@@ -12,6 +12,8 @@ interface RoleContextType {
   modules: ModuleLevels;
   /** True while the gateway's answer for the signed-in user is pending (the admin waits before deciding access). */
   accessLoading: boolean;
+  /** The gateway refused this person: a Super Admin or Admin disabled the account (Users > Disable). */
+  accountDisabled: boolean;
 }
 
 const roleUsers: Record<UserRole, { name: string; email: string; agencyId?: string; agencyName?: string }> = {
@@ -68,6 +70,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
   const switched = useRef(false);
   const loadedFor = useRef<string | null>(null);
   const [accessLoading, setAccessLoading] = useState(() => !!getSession()?.accessToken);
+  const [accountDisabled, setAccountDisabled] = useState(false);
   const setCurrentRole = (role: UserRole) => {
     // A manual switch (Super Admin testing another role) shows that role's static menus only.
     switched.current = true;
@@ -95,6 +98,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
     if (!session?.accessToken) {
       setModules(null);
       setAccessLoading(false);
+      setAccountDisabled(false);
       loadedFor.current = null;
       switched.current = false;
       return;
@@ -107,11 +111,21 @@ export function RoleProvider({ children }: { children: ReactNode }) {
     loadAccess()
       .then((access) => {
         if (cancelled || switched.current) return;
+        setAccountDisabled(false);
         setCurrentRoleState(access.role);
         setModules(access.modules);
       })
-      // Gateway unreachable or not configured: keep the role from the sign-in token and show its static menus.
-      .catch(() => undefined)
+      .catch((error: { status?: number }) => {
+        if (cancelled) return;
+        // 403 from /v1/auth/me: the account is disabled. Never fall back to the sign-in role (that showed a disabled
+        // staff member the customer menu); the admin shows only "account disabled" and Sign out.
+        if (error?.status === 403) {
+          setAccountDisabled(true);
+          setModules({});
+          setCurrentRoleState("customer");
+        }
+        // Otherwise the gateway is unreachable or not configured: keep the sign-in role and its static menus.
+      })
       .finally(() => {
         if (cancelled) return;
         loadedFor.current = user;
@@ -128,7 +142,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
     : fallbackUser;
 
   return (
-    <RoleContext.Provider value={{ currentRole, setCurrentRole, currentUser, modules, accessLoading }}>
+    <RoleContext.Provider value={{ currentRole, setCurrentRole, currentUser, modules, accessLoading, accountDisabled }}>
       {children}
     </RoleContext.Provider>
   );
