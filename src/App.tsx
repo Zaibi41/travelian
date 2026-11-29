@@ -46,6 +46,7 @@ const BookingRequestPage = lazy(() => import("./pages/public/BookingRequestPage"
 // Admin pages
 const DashboardPage = lazy(() => import("./pages/DashboardPage"));
 const AgenciesPage = lazy(() => import("./pages/AgenciesPage"));
+const AgencyDetailPage = lazy(() => import("./pages/AgencyDetailPage"));
 const PackagesPage = lazy(() => import("./pages/PackagesPage"));
 const WalletPage = lazy(() => import("./pages/WalletPage"));
 const PaymentsPage = lazy(() => import("./pages/PaymentsPage"));
@@ -137,6 +138,7 @@ const App = () => (
             {/* Admin routes */}
             <Route path="/admin" element={<AdminLayout><DashboardPage /></AdminLayout>} />
             <Route path="/admin/agencies" element={<AdminLayout><AgenciesPage /></AdminLayout>} />
+            <Route path="/admin/agencies/:agencyId" element={<AdminLayout><AgencyDetailPage /></AdminLayout>} />
             <Route path="/admin/packages" element={<AdminLayout><PackagesPage /></AdminLayout>} />
             <Route path="/admin/bookings" element={<AdminLayout><BookingsRoute /></AdminLayout>} />
             {/* New Booking: the old Search page (agency and customer roles keep their own search on it). */}
