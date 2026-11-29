@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { ticketBaggage, inventoryOptions, isCompleteSearch, parseGroupSearch, resultRows, searchGroupFares, sectorCodes, sourceLine, writeGroupSearch, type GroupInventory } from "./group-ticketing";
+// These searches use fixed November 2026 dates; "today" is pinned before them (a date that has passed is dropped).
+vi.mock("@/lib/admin-search/date-display", async (original) => ({ ...(await original<object>()), todayIso: () => "2026-11-01" }));
 
 const ticket = (id: string, overrides: Record<string, unknown> = {}) => ({
   id, sector: "LHE - DMM", departure_date: "2026-11-13", departure_time: "09:45", airline: "Airblue", remaining: 9, baggage: "20 KG",

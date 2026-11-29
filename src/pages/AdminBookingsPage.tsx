@@ -9,15 +9,14 @@ import { FileText, Hotel, LayoutList, MessageSquare, Plane, Search, Users, type 
 import { Button } from "@/components/admin/ui/button";
 import { Input } from "@/components/admin/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
-import { StatusKpiCard } from "@/components/admin/StatusKpiCard";
-import { DashboardErrorNotice, CardGridSkeleton } from "@/components/admin/dashboard/DashboardStates";
+import { DashboardErrorNotice } from "@/components/admin/dashboard/DashboardStates";
 import { LabeledSelect } from "@/components/admin/ui/LabeledSelect";
 import { NotAvailableNotice } from "@/components/admin/bookings/NotAvailable";
 import { PaidChip, SampleDataBadge, StatusChips } from "@/components/admin/bookings/BookingChips";
 import { GatewayError } from "@/lib/gateway/client";
 import { bookingReportPeriods } from "@/lib/booking-report-period";
 import { formatCount } from "@/lib/admin-dashboard/format";
-import { severityForCount } from "@/lib/admin-dashboard/severity";
+import { SEVERITY_LABEL, severityForCount } from "@/lib/admin-dashboard/severity";
 import {
   BOOKING_STATUS_OPTIONS, ISSUANCE_STATUS_OPTIONS, PAGE_SIZE, PAYMENT_STATUS_OPTIONS,
   parseBookingsFilters, serializeBookingsFilters, type BookingsFilters,
@@ -108,7 +107,7 @@ function BookingsRegister({ tab }: { tab: BookingsTab }) {
         <DashboardErrorNotice message={errorMessage(bookings.error)} />
       ) : (
         <>
-          {data ? <Cards cards={data.cards} flights={flights} filters={filters} /> : <CardGridSkeleton count={flights ? 4 : 6} className={flights ? "grid-cols-2 sm:grid-cols-2 xl:grid-cols-4" : "grid-cols-2 lg:grid-cols-3 xl:grid-cols-6"} />}
+          {data ? <Cards cards={data.cards} flights={flights} filters={filters} /> : <div aria-hidden="true" className="flex flex-wrap gap-2">{Array.from({ length: flights ? 4 : 6 }, (_, i) => <Skeleton key={i} className="h-11 w-32 rounded-full" />)}</div>}
           <Filters filters={filters} data={data} flights={flights} onChange={change} />
           {bookings.error && <DashboardErrorNotice message={errorMessage(bookings.error)} />}
           <BookingsTable data={data} loading={bookings.isPending} flights={flights} filters={filters} onPage={page => change({ page })}
@@ -127,13 +126,8 @@ function Cards({ cards, flights, filters }: { cards: BookingList["cards"]; fligh
     return next ? `?${next}` : "?";
   };
   const card = (name: BookingCard, label: string, value: number, severity?: "action" | "critical") => (
-    <StatusKpiCard
-      label={label}
-      value={count(value)}
-      severity={severity ? severityForCount(value, severity) : undefined}
-      to={href(name)}
-      selected={filters.card === name}
-    />
+    <FilterChip label={label} value={count(value)} severity={severity ? severityForCount(value, severity) : undefined}
+      to={href(name)} selected={filters.card === name} />
   );
   const expiringLabel = `Expiring within ${cards.expiring_window_hours} ${cards.expiring_window_hours === 1 ? "hour" : "hours"}`;
   if (flights) {
@@ -141,7 +135,7 @@ function Cards({ cards, flights, filters }: { cards: BookingList["cards"]; fligh
     // Expiring are added (not in the mockup) so each dashboard needs-action card
     // opens here with its card picked and the same count (docs/mockups/README.md).
     return (
-      <div className="grid grid-cols-2 gap-card-gap xl:grid-cols-4">
+      <nav aria-label="Show bookings" className="flex flex-wrap gap-2">
         {cards.hold_deadlines != null && card("hold_deadlines", "Hold deadlines", cards.hold_deadlines, "action")}
         {cards.awaiting_issuance != null && card("awaiting_issuance", "Awaiting issuance", cards.awaiting_issuance, "action")}
         {cards.payment_pending != null && card("payment_pending", "Payment pending", cards.payment_pending, "action")}
@@ -150,19 +144,38 @@ function Cards({ cards, flights, filters }: { cards: BookingList["cards"]; fligh
         {cards.paid_not_issued != null && card("paid_not_issued", "Paid, not ticketed", cards.paid_not_issued, "critical")}
         {/* gateway#85: issuing timed out, a ticket may or may not exist; the dashboard card opens this. */}
         {cards.unknown_issuance != null && card("unknown_issuance", "Unknown issuance", cards.unknown_issuance, "critical")}
-      </div>
+      </nav>
     );
   }
   // Unassigned is hidden: not recorded yet. Unknown issuance is on the Flights tab (issuance is flights only).
   return (
-    <div className="grid grid-cols-2 gap-card-gap lg:grid-cols-3 xl:grid-cols-6">
-      <StatusKpiCard label="All Bookings" value={count(cards.all_bookings)} to={href(undefined)} selected={!filters.card} />
+    <nav aria-label="Show bookings" className="flex flex-wrap gap-2">
+      <FilterChip label="All" value={count(cards.all_bookings)} to={href(undefined)} selected={!filters.card} />
       {card("confirmed", "Confirmed", cards.confirmed)}
       {card("on_hold", "On Hold", cards.on_hold, "action")}
       {card("cancelled", "Cancelled", cards.cancelled)}
       {card("unpaid", "Unpaid", cards.unpaid, "action")}
       {card("expiring_soon", expiringLabel, cards.expiring_soon, "action")}
-    </div>
+    </nav>
+  );
+}
+
+const CHIP_TONE = { critical: "bg-status-critical", action: "bg-status-action", fine: "bg-status-fine" } as const;
+
+/** One count that filters the list (was a large card; the Dashboard keeps the cards). The label always names it; the
+ *  dot adds the status colour (green: a real zero on a needs-action count). The selected chip clears its filter. */
+function FilterChip({ label, value, to, selected, severity }: {
+  label: string; value: string; to: string; selected: boolean; severity?: "critical" | "action" | "fine";
+}) {
+  return (
+    <Link to={to} aria-current={selected ? "true" : undefined}
+      aria-label={`${label}: ${value}${severity ? `, ${SEVERITY_LABEL[severity]}` : ""}`}
+      className={cn("inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-body transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        selected ? "border-brand-navy bg-brand-navy text-white" : "border-border bg-card text-foreground hover:border-brand-navy/40 hover:bg-accent/40")}>
+      {severity && <span aria-hidden="true" className={cn("h-2 w-2 shrink-0 rounded-full", CHIP_TONE[severity])} />}
+      <span className="whitespace-nowrap">{label}</span>
+      <span className={cn("font-semibold tabular-nums", selected ? "text-white" : "text-foreground")}>{value}</span>
+    </Link>
   );
 }
 

@@ -1,6 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { gatewayView, isGateway, isLocal } from "./support/gateway";
 import { expectReadableText } from "./support/type-scale";
+// The searches below use fixed November 2026 dates; the browser's "today" is set before them (a date in the address that
+// has passed is dropped from the New Booking form).
+test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(new Date("2026-11-01T09:00:00+05:00")); });
 
 // One type scale across the admin: no text under 12px, labels and tables at least 13px, no
 // sideways scroll. Pages not covered by their own specs (customers, booking detail and the hold
@@ -47,10 +50,10 @@ const PAGES: [string, string, (page: Page) => Promise<void>][] = [
   ["Dashboard", "/admin", page => expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible()],
   ["Search Flights with results", "/admin/bookings/new?tab=flights&from=LHE&to=KHI&date=2026-11-19",
     page => expect(page.getByRole("region", { name: "Results" })).toContainText("Z8266")],
-  ["Search Group Ticketing", "/admin/bookings/new?tab=group-ticketing", page => expect(page.getByRole("heading", { level: 1, name: "New Booking" })).toBeVisible()],
+  ["Search Group Ticketing", "/admin/bookings/new?tab=group-ticketing", page => expect(page.getByRole("heading", { level: 1, name: "Bookings" })).toBeVisible()],
   ["Search Hotels", "/admin/bookings/new?tab=hotels", page => expect(page.getByRole("button", { name: "Search hotels" })).toBeVisible()],
   ["Bookings", "/admin/bookings", page => expect(page.getByRole("region", { name: "Bookings" })).toContainText("CAEDEC")],
-  ["Customers & Travelers", "/admin/customers", page => expect(page.getByRole("heading", { level: 1, name: "Customers & Travelers" })).toBeVisible()],
+  ["Customers", "/admin/customers", page => expect(page.getByRole("heading", { level: 1, name: "Customers" })).toBeVisible()],
 ];
 
 for (const width of [1280, 1440]) {

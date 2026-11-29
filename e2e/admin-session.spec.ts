@@ -54,7 +54,7 @@ const signedIn = (page: Page) => page.addInitScript(key => {
   }
 }, KEY);
 
-const menu = (page: Page) => page.getByRole("link", { name: "Customers & Travelers" });
+const menu = (page: Page) => page.locator(".travelian-sidebar-nav").getByRole("link", { name: "Customers", exact: true });
 
 async function signIn(page: Page) {
   await page.getByLabel("Email").fill("staff@travelian.com");
@@ -72,7 +72,7 @@ test("no session: /admin/customers shows sign-in and no menu, then returns there
 
   await signIn(page);
   await expect(page).toHaveURL(/\/admin\/customers$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Customers & Travelers" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Customers" })).toBeVisible();
 });
 
 test("an expired session never shows the shell", async ({ page }) => {

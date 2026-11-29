@@ -37,8 +37,8 @@ export default function CustomersTravelersPage({ tab = "" }: { tab?: string }) {
     <div className="flex min-w-0 flex-col gap-section-gap">
       {current.slug === "communications" ? (
         <>
-          <h1 className="font-display text-page-title font-bold text-foreground">Customers &amp; Travelers</h1>
-          <ProductTabLinks label="Customers & Travelers" tabs={CUSTOMERS_TABS.map(entry => ({ to: customersTabPath(entry, q), label: entry.label, icon: TAB_ICONS[entry.slug] }))} />
+          <h1 className="font-display text-page-title font-bold text-foreground">Customers</h1>
+          <ProductTabLinks label="Customers" tabs={CUSTOMERS_TABS.map(entry => ({ to: customersTabPath(entry, q), label: entry.label, icon: TAB_ICONS[entry.slug] }))} />
           <NotAvailableNotice title="Communications aren't available yet">
             Message history comes with the notification service. Shared WhatsApp inbox is decided after the dashboard is built.
           </NotAvailableNotice>
@@ -76,10 +76,10 @@ function PeopleRegister({ tab, q }: { tab: CustomersTab; q: string }) {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-page-title font-bold text-foreground">Customers &amp; Travelers</h1>
+        <h1 className="font-display text-page-title font-bold text-foreground">Customers</h1>
         {customers && canManage && !forbidden && <Button onClick={() => setAdding(true)}>Add Customer</Button>}
       </div>
-      <ProductTabLinks label="Customers & Travelers" tabs={CUSTOMERS_TABS.map(entry => ({ to: customersTabPath(entry, q), label: entry.label, icon: TAB_ICONS[entry.slug] }))} />
+      <ProductTabLinks label="Customers" tabs={CUSTOMERS_TABS.map(entry => ({ to: customersTabPath(entry, q), label: entry.label, icon: TAB_ICONS[entry.slug] }))} />
       {forbidden ? (
         <NotAvailableNotice title="Not available for your role">
           Saved customers and travelers are for the Travelian back office. A super admin can tell you who to ask.

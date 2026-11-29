@@ -149,7 +149,7 @@ export default function AgenciesPage() {
     <div className="space-y-6 animate-fade-in">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <h1 className="text-page-title font-bold font-display">Agency Management</h1>
+          <h1 className="text-page-title font-bold font-display">Agencies</h1>
           <p className="text-body text-muted-foreground">
             {isAgencyOwner ? "Manage your agency branches and team users." : "Create agencies, manage branches, and control B2B partners."}
           </p>

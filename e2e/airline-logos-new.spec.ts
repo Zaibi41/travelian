@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { gatewayView, isGateway, isLocal } from "./support/gateway";
+// The searches below use fixed November 2026 dates; the browser's "today" is set before them (a date in the address that
+// has passed is dropped from the New Booking form).
+test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(new Date("2026-11-01T09:00:00+05:00")); });
 
 // #164 British Airways, #97 SriLankan, #136 Centrum Air, and AirSial (was a near-empty box at phone size): the logo
 // from the shared manifest (public/airline-logos/index.json) on the public and admin results, never an empty box.

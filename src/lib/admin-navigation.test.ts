@@ -3,7 +3,7 @@ import type { UserRole } from "@/data/models";
 import { INTERNAL_ROLES, RENAMED_ADMIN_PATHS, adminPageTitle, sidebarPathFor, canAccessAdminPath, getInternalSidebarForRole, getNavigationForRole, hubTabsForRole, isInternalRole } from "./admin-navigation";
 
 const SPEC_MENUS = [
-  "Dashboard", "Bookings", "Customers & Travelers", "Finance", "B2B Partners", "Pricing", "Integrations", "Users", "Reports",
+  "Dashboard", "Bookings", "Customers", "Finance", "Agencies", "Pricing", "Integrations", "Users", "Reports",
   "Website", "System",
 ];
 const ALL_ROLES: UserRole[] = ["super_admin", "admin", "staff", "agency_owner", "agency_staff", "customer", "qa", "internal_support"];
@@ -98,7 +98,7 @@ describe("internal sidebar: the 11 menus (menu cleanup 2026-11-27)", () => {
     const menus = Object.fromEntries(getInternalSidebarForRole("super_admin").map((menu) => [menu.title, menu.items.map((item) => item.url)]));
     expect(menus["System"]).toEqual(["/admin/system/settings", "/admin/system/announcements", "/admin/system/logs"]);
     for (const [title, url] of [["Bookings", "/admin/bookings"], ["Pricing", "/admin/pricing"], ["Integrations", "/admin/integrations"],
-      ["Users", "/admin/users"], ["Website", "/admin/website"], ["B2B Partners", "/admin/agencies"]]) {
+      ["Users", "/admin/users"], ["Website", "/admin/website"], ["Agencies", "/admin/agencies"]]) {
       expect(menus[title], title).toEqual([url]);
     }
   });
@@ -172,8 +172,8 @@ describe("agency and customer sidebars are unchanged", () => {
 describe("admin page titles", () => {
   it("uses the label the sidebar shows", () => {
     expect(adminPageTitle("super_admin", "/admin")).toBe("Dashboard");
-    expect(adminPageTitle("super_admin", "/admin/customers")).toBe("Customers & Travelers");
-    expect(adminPageTitle("super_admin", "/admin/agencies")).toBe("B2B Partners");
+    expect(adminPageTitle("super_admin", "/admin/customers")).toBe("Customers");
+    expect(adminPageTitle("super_admin", "/admin/agencies")).toBe("Agencies");
     expect(adminPageTitle("super_admin", "/admin/pricing")).toBe("Pricing");
     expect(adminPageTitle("super_admin", "/admin/system/settings")).toBe("Settings");
     expect(adminPageTitle("super_admin", "/admin/wallet")).toBe("Wallets");

@@ -67,7 +67,7 @@ describe("Bookings register", () => {
 
   it("shows the cards with data and hides those without (Unknown Issuance, Unassigned)", () => {
     renderPage();
-    expect(screen.getByRole("link", { name: "All Bookings: 18" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "All: 18" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /On Hold: 2, Needs action/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Unpaid: 0, Fine/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Expiring within 2 hours: 1, Needs action/ })).toBeInTheDocument();
@@ -80,7 +80,7 @@ describe("Bookings register", () => {
     const selected = screen.getByRole("link", { name: /^On Hold:/ });
     expect(selected).toHaveAttribute("aria-current", "true");
     expect(selected).toHaveAttribute("href", "/admin/bookings?payment_status=unpaid");  // clicking again clears it
-    expect(screen.getByRole("link", { name: /^All Bookings:/ })).toHaveAttribute("href", "/admin/bookings?payment_status=unpaid");
+    expect(screen.getByRole("link", { name: /^All:/ })).toHaveAttribute("href", "/admin/bookings?payment_status=unpaid");
   });
 
   it("shows only filters and columns with data, no Create manual booking, Assign or Add note", () => {

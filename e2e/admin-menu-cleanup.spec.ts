@@ -5,7 +5,7 @@ import { gatewayView, isGateway, isLocal } from "./support/gateway";
 // tab), and every old URL opening its new page. Local-only session; every gateway call answers 404.
 if (process.env.PLAYWRIGHT_CHANNEL) test.use({ channel: process.env.PLAYWRIGHT_CHANNEL });
 
-const MENUS = ["Dashboard", "Bookings", "Customers & Travelers", "Finance", "B2B Partners", "Pricing", "Integrations", "Users",
+const MENUS = ["Dashboard", "Bookings", "Customers", "Finance", "Agencies", "Pricing", "Integrations", "Users",
   "Reports", "Website", "System"];
 
 const REDIRECTS: [string, string][] = [
@@ -54,6 +54,7 @@ test("the sidebar shows exactly the 11 menus, System with Settings, Announcement
 });
 
 test("every old URL opens its new page", async ({ page }) => {
+  test.setTimeout(90_000); // 15 pages, one after another
   await signIn(page);
   for (const [from, to] of REDIRECTS) {
     await page.goto(from);
@@ -80,16 +81,25 @@ test("tabs follow the URL: click, refresh and Back keep the right tab", async ({
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
 });
 
-test("Bookings: New Booking opens the search; Operations is a tab", async ({ page }) => {
+test("Bookings: tabs Bookings, New Booking, Operations; New Booking opens the search", async ({ page }) => {
   await signIn(page);
   await page.goto("/admin/bookings");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bookings");
   await page.getByRole("navigation", { name: "Bookings" }).first().getByRole("link", { name: "Operations" }).click();
   await expect(page).toHaveURL(/\/admin\/bookings\?tab=operations$/);
   await expect(page.getByRole("heading", { level: 2, name: "Flight Operations" })).toBeVisible();
-  await page.getByRole("link", { name: "New Booking" }).click();
+  const tabs = page.getByRole("navigation", { name: "Bookings" }).first();
+  await expect(tabs.getByRole("link")).toHaveText(["Bookings", "New Booking", "Operations"]);
+  await tabs.getByRole("link", { name: "New Booking" }).click();
   await expect(page).toHaveURL(/\/admin\/bookings\/new$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("New Booking");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bookings");
+  await expect(tabs.getByRole("link", { name: "New Booking" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("button", { name: "Search flights" })).toBeVisible();
+  // The product tab (?tab=hotels) doesn't move the page tab off New Booking.
+  await page.getByRole("navigation", { name: "Search products" }).getByRole("link", { name: "Hotels" }).click();
+  await expect(tabs.getByRole("link", { name: "New Booking" })).toHaveAttribute("aria-current", "page");
+  // No separate New Booking button any more: the tab does it.
+  await expect(page.getByRole("main").getByRole("link", { name: "New Booking" })).toHaveCount(1);
   // The sidebar keeps Bookings highlighted on New Booking.
   await expect(page.locator(".travelian-sidebar-nav").getByRole("link", { name: "Bookings" })).toHaveAttribute("data-active", "true");
 });
@@ -129,4 +139,20 @@ test("Finance opens its overview, and a second click folds it up (and back open)
   await expect(nav.getByRole("link", { name: "Logs" })).toBeVisible();
   await system.click();
   await expect(nav.getByRole("link", { name: "Logs" })).toBeHidden();
+});
+
+test("the Bookings counts are one row of chips that filter the list", async ({ page }) => {
+  await signIn(page);
+  await page.route(/\/v1\/admin\/bookings(\?|$)/, route => route.fulfill({ json: {
+    source: "gateway_bookings", total: 0, items: [], filter_options: { agencies: [], providers: [] },
+    cards: { all_bookings: 52, confirmed: 0, on_hold: 0, cancelled: 30, unpaid: 6, expiring_soon: 0, expiring_window_hours: 2 },
+  } }));
+  await page.goto("/admin/bookings");
+  const chips = page.getByRole("navigation", { name: "Show bookings" });
+  await expect(chips.getByRole("link", { name: "All: 52" })).toHaveAttribute("aria-current", "true");
+  await expect(chips.getByRole("link", { name: "Unpaid: 6, Needs action" })).toBeVisible();
+  const boxes = await chips.getByRole("link").evaluateAll(links => links.map(link => link.getBoundingClientRect().top));
+  expect(new Set(boxes).size).toBe(1);
+  await chips.getByRole("link", { name: /^Unpaid/ }).click();
+  await expect(page).toHaveURL(/card=unpaid/);
 });

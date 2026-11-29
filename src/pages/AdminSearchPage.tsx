@@ -6,7 +6,7 @@ import { SearchTabs } from "@/components/public/SearchTabs";
 import { useAdmin } from "@/contexts/AdminStore";
 import { useRole } from "@/contexts/RoleContext";
 import { isInternalRole } from "@/lib/admin-navigation";
-import InternalSearchPage from "./InternalSearchPage";
+import { BookingsMenuPage } from "./AdminMenuPages";
 
 const searchTabs = [
   { id: "flights", label: "Flights", icon: Plane },
@@ -15,10 +15,10 @@ const searchTabs = [
 ] as const;
 
 type SearchTabId = typeof searchTabs[number]["id"];
-/** Internal roles get the gateway Search (spec 6); agency and customer roles keep this one. */
+/** Internal roles: Bookings → New Booking (the gateway search, spec 6). Agency and customer roles keep this one. */
 export default function AdminSearchPage() {
   const { currentRole } = useRole();
-  return isInternalRole(currentRole) ? <InternalSearchPage /> : <LegacyAdminSearchPage />;
+  return isInternalRole(currentRole) ? <BookingsMenuPage newBooking /> : <LegacyAdminSearchPage />;
 }
 
 function LegacyAdminSearchPage() {
