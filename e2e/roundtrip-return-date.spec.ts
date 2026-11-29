@@ -103,6 +103,9 @@ for (const width of [1440, 1024, 768, 390]) {
       await card(page).getByRole("button", { name: /Departure date/i }).click();
       await pickIn(page, /departure date/i, addDays(back, 2));
       await expect(returnDialog).toBeVisible();
+      // The departure calendar is still closing (its animation) when the return one opens; until it is gone it is the
+      // top layer and takes the Escape. A person can't press that fast; a slow test machine can.
+      await expect(page.getByRole("dialog", { name: /departure date/i })).toBeHidden();
       await page.keyboard.press("Escape");
       await expect(returnDialog).toBeHidden();
       await expect(card(page).getByRole("alert")).toContainText("Pick a new return date");

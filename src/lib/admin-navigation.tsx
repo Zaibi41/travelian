@@ -476,6 +476,8 @@ export function sidebarPathFor(pathname: string) {
 }
 
 export function roleLabel(role: UserRole) {
+  // "Travelian Staff", so it isn't confused with an agency's own staff ("Agency Staff").
+  if (role === "staff") return "Travelian Staff";
   return role.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 

@@ -17,7 +17,7 @@ interface RoleContextType {
 const roleUsers: Record<UserRole, { name: string; email: string; agencyId?: string; agencyName?: string }> = {
   super_admin: { name: "Super Admin", email: "" },
   admin: { name: "Admin", email: "" },
-  staff: { name: "Staff", email: "" },
+  staff: { name: "Travelian Staff", email: "" },
   agency_owner: { name: "Agency Owner", email: "" },
   agency_staff: { name: "Agency Staff", email: "" },
   customer: { name: "Customer", email: "" },

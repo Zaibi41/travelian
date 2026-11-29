@@ -21,7 +21,7 @@ import {
 // People appear after they sign in once; agency users are added inside their agency (B2B Partners).
 
 const AUDIENCES: { id: Audience; label: string }[] = [
-  { id: "staff", label: "Staff" },
+  { id: "staff", label: "Travelian staff" },
   { id: "agency", label: "Agency users" },
   { id: "all", label: "All" },
 ];
