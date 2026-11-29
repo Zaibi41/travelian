@@ -7,7 +7,7 @@ import { SearchPageHero, PageSection } from "@/components/public/SearchPageShell
 import { WhatsAppIcon } from "@/components/public/WhatsAppIcon";
 import { whatsappUrl } from "@/lib/site-config";
 import { useSitePage } from "@/hooks/use-site-page";
-import { useSiteSwitches } from "@/lib/site-switches";
+import { useSiteContact, useSiteSwitches } from "@/lib/site-switches";
 
 const services = [
   { icon: Plane, title: "Flight Booking", text: "service_flights", to: "/flights-search" },
@@ -30,6 +30,7 @@ const steps = [
 ];
 
 export default function AboutPage() {
+  useSiteContact(); // keeps the WhatsApp links current
   const { umrah } = useSiteSwitches(); // D39: Umrah wording only when Umrah is switched on
   const texts = useSitePage("about", umrah); // Website > Pages
   return (

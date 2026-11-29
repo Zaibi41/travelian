@@ -132,7 +132,7 @@ function ContactCard({ contact }: { contact?: SiteContactInput | null }) {
   return (
     <Panel as="section" aria-labelledby="site-contact" className="flex min-w-0 flex-col gap-3">
       <PanelHeader id="site-contact" title="Contact details" />
-      <p className="text-body text-muted-foreground">Shown in the public site's header, footer, WhatsApp button and policy pages.</p>
+      <p className="text-body text-muted-foreground">Shown across the public site, and in customer emails and PDFs.</p>
       <div className="grid gap-3 md:grid-cols-3">
         {([["phone", "Phone", "tel"], ["whatsapp", "WhatsApp", "tel"], ["email", "Email", "email"]] as const).map(([key, label, type]) => (
           <FieldShell key={key} id={`contact-${key}`} label={label} error={errors[key]}>

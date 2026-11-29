@@ -21,10 +21,12 @@ import {
 import { useAdmin } from "@/contexts/AdminStore";
 import { isPublishedUmrahPackage } from "@/lib/package-availability";
 import { whatsappUrl } from "@/lib/site-config";
+import { useSiteContact } from "@/lib/site-switches";
 import { makkahHotels, madinahHotels, umrahOffers } from "@/data/services/umrah";
 import { packageToUmrahOffer } from "@/data/services/umrah-adapter";
 
 export default function PublicPackagesPage() {
+  useSiteContact(); // keeps the WhatsApp links current
   const { packages } = useAdmin();
   const [params, setParams] = useSearchParams();
   const search = useMemo(() => parseUmrahSearch(params), [params]);

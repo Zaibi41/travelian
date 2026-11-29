@@ -134,3 +134,29 @@ for (const width of [390, 768, 1024, 1440]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
   });
 }
+
+test("no public page keeps the built-in phone, WhatsApp or email once others are saved", async ({ page }) => {
+  for (const path of ["/", "/about", "/contact", "/faq", "/terms", "/privacy", "/refund-policy", "/flights-search", "/group-ticketing", "/hotels-search"]) {
+    await open(page, path, { branding: { contact: CONTACT } });
+    await expect(page.getByRole("link", { name: "Chat with Travelian on WhatsApp" })).toHaveAttribute("href", /wa\.me\/923011111111/);
+    await page.waitForLoadState("networkidle");
+    const support = page.getByRole("button", { name: "How do I reach Travelian support?" });
+    if (await support.count()) await support.click();
+    const old = await page.evaluate(() => document.documentElement.outerHTML.match(/.{0,60}(4440014|info@travelian\.pk).{0,40}/g) ?? []);
+    expect(old, path).toEqual([]);
+  }
+});
+
+test("an already open page follows the saved details when they arrive late", async ({ page }) => {
+  await open(page, "/contact");
+  let release = () => {};
+  const wait = new Promise<void>(resolve => { release = resolve; });
+  await page.route(/\/v1\/public\/site-config/, async route => { await wait; await route.fulfill({ json: { umrah_enabled: false, branding: { contact: CONTACT } } }); });
+  await page.goto("/contact");
+  const main = page.getByRole("main");
+  await expect(main.locator('a[href*="wa.me/923244440014"]').first()).toBeVisible();
+  release();
+  await expect(main.locator('a[href*="wa.me/923011111111"]').first()).toBeVisible();
+  await expect(main.locator('a[href*="4440014"]')).toHaveCount(0);
+  await expect(main.getByRole("link", { name: new RegExp(CONTACT.email) })).toHaveAttribute("href", `mailto:${CONTACT.email}`);
+});

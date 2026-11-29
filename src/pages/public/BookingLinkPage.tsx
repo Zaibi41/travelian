@@ -7,10 +7,12 @@ import { SEO } from "@/components/SEO";
 import { BookingLookupResult } from "@/components/public/BookingLookupResult";
 import { bookingByLink, PublicBookingError, type BookingLookup } from "@/lib/public-booking";
 import { whatsappUrl } from "@/lib/site-config";
+import { useSiteContact } from "@/lib/site-switches";
 
 // The page a customer email's button opens: one booking, read-only, no login. When the link has expired, the customer
 // finds the booking with its reference and email or phone instead.
 export default function BookingLinkPage() {
+  useSiteContact(); // keeps the WhatsApp links current
   const { token = "" } = useParams();
   const [result, setResult] = useState<BookingLookup | null>(null);
   const [error, setError] = useState<string | null>(null);

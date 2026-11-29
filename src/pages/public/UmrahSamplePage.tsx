@@ -10,6 +10,7 @@ import { WhatsAppIcon } from "@/components/public/WhatsAppIcon";
 import { SectionHeading } from "@/components/public/SectionHeading";
 import { UmrahFaqs } from "@/components/public/umrah/UmrahSections";
 import { whatsappUrl } from "@/lib/site-config";
+import { useSiteContact } from "@/lib/site-switches";
 import { isPriced, priceValue, PRICING_DISCLAIMER } from "@/lib/service-pricing";
 import {
   UMRAH_DEPARTURE_CITIES,
@@ -69,6 +70,7 @@ function offerMessage(o: UmrahOffer) {
 }
 
 export default function UmrahSamplePage() {
+  useSiteContact(); // keeps the WhatsApp links current
   const [searchParams, setSearchParams] = useSearchParams();
   const city = searchParams.get("city") ?? ALL;
   const month = searchParams.get("month") ?? ALL;
@@ -275,6 +277,7 @@ function FilterSelect({ icon, label, value, onChange, options, allLabel }: {
 }
 
 function PackageCard({ offer: o }: { offer: UmrahOffer }) {
+  useSiteContact(); // keeps the WhatsApp links current
   return (
     <article className="grid overflow-hidden rounded-2xl border bg-card shadow-card transition-shadow hover:shadow-elevated md:grid-cols-[200px_1fr_210px]">
       <div className="relative min-h-36 overflow-hidden bg-accent">

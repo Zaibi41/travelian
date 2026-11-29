@@ -9,6 +9,7 @@ import { UmrahPackageShowcase } from "@/components/public/UmrahPackageShowcase";
 import { useAdmin } from "@/contexts/AdminStore";
 import { isPublishedUmrahPackage } from "@/lib/package-availability";
 import { whatsappUrl, SITE_URL } from "@/lib/site-config";
+import { useSiteContact } from "@/lib/site-switches";
 import { findSeedUmrahOffer, umrahOfferToPackage } from "@/data/services/umrah-adapter";
 
 
@@ -17,6 +18,7 @@ function formatPrice(value?: number) {
 }
 
 export default function UmrahDetailPage() {
+  useSiteContact(); // keeps the WhatsApp links current
   const { id } = useParams();
   const { packages } = useAdmin();
   const adminItem = packages.find((entry) => entry.packageId === id && isPublishedUmrahPackage(entry));
