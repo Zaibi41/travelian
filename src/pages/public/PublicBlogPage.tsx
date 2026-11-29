@@ -18,7 +18,7 @@ export default function PublicBlogPage() {
   const loadPosts = useCallback(() => {
     setLoading(true);
     setLoadError(false);
-    listBlogPosts("published")
+    listBlogPosts()
       .then((items) => {
         setPosts(items);
       })
@@ -81,7 +81,7 @@ export default function PublicBlogPage() {
                 </div>
                 <CardContent className="p-5">
                   <div className="flex items-center gap-2 mb-3">
-                    <Badge variant="secondary" className="text-xs">{post.category}</Badge>
+                    {post.category && <Badge variant="secondary" className="text-xs">{post.category}</Badge>}
                     <span className="text-xs text-muted-foreground">{post.publishedAt}</span>
                   </div>
                   <h3 className="text-lg font-semibold text-foreground group-hover:text-primary transition-colors">{post.title}</h3>
