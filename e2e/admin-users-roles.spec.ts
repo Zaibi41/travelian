@@ -209,3 +209,19 @@ test("a gateway that can't be reached still keeps the sign-in role (not treated 
   await expect(page.locator(".travelian-sidebar-nav").getByRole("link", { name: "Bookings" })).toBeVisible();
   await expect(page.getByText("Your account is disabled")).toHaveCount(0);
 });
+
+test("another refusal from the gateway isn't read as a disabled account", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.route("**/*", route => {
+    const url = gatewayView(route.request().url());
+    if (!isGateway(url)) return isLocal(url) ? route.continue() : route.fulfill({ json: {} });
+    return route.fulfill({ status: 403, json: { detail: "Back-office access denied." } });
+  });
+  await page.addInitScript(() => localStorage.setItem("travelian.session.v1", JSON.stringify({
+    email: "layout-test@travelian.com", groups: ["super_admin"], name: "Layout Test", createdAt: new Date().toISOString(),
+    accessToken: "local-test-only", idToken: "local-test-only", expiresAt: Date.now() + 3_600_000,
+  })));
+  await page.goto("/admin/bookings");
+  await expect(page.locator(".travelian-sidebar-nav").getByRole("link", { name: "Bookings" })).toBeVisible();
+  await expect(page.getByText("Your account is disabled")).toHaveCount(0);
+});

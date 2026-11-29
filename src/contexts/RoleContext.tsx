@@ -56,6 +56,9 @@ async function syncProfile(session: AuthSession) {
 }
 
 /** The signed-in user's role and module access as the gateway holds them (roadmap item 8: one role source). */
+/** What the gateway says when a Super Admin or Admin has disabled the account (Users > Disable). */
+const INACTIVE = "User account is inactive.";
+
 async function loadAccess(): Promise<{ role: UserRole; modules: ModuleLevels }> {
   const { gatewayGet } = await import("@/lib/gateway/client");
   const me = await gatewayGet("/v1/auth/me");
@@ -115,11 +118,11 @@ export function RoleProvider({ children }: { children: ReactNode }) {
         setCurrentRoleState(access.role);
         setModules(access.modules);
       })
-      .catch((error: { status?: number }) => {
+      .catch((error: { status?: number; extra?: { detail?: unknown } }) => {
         if (cancelled) return;
-        // 403 from /v1/auth/me: the account is disabled. Never fall back to the sign-in role (that showed a disabled
-        // staff member the customer menu); the admin shows only "account disabled" and Sign out.
-        if (error?.status === 403) {
+        // The gateway's answer for a disabled account (app.db.users.ensure_user). Never fall back to the sign-in role
+        // (that showed a disabled staff member the customer menu); the admin shows only "account disabled" and Sign out.
+        if (error?.status === 403 && error.extra?.detail === INACTIVE) {
           setAccountDisabled(true);
           setModules({});
           setCurrentRoleState("customer");
