@@ -1,0 +1,70 @@
+// Agencies menu: agencies, sub-agencies, website sign-ups (Pending requests) and each agency's people. The gateway
+// stores them, decides who may change what (Super Admin and Admin, and the Agencies module) and audits every change.
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { gatewayGet, gatewayPost, gatewayPut } from "@/lib/gateway/client";
+import type { components } from "@/lib/gateway/schema";
+
+export type Agency = components["schemas"]["AgencyView"];
+export type AgencyCreate = components["schemas"]["AgencyCreate"];
+export type AgencyUser = components["schemas"]["AgencyUser"];
+
+const KEY = ["agencies"];
+const unavailableMessage = "Agencies can't be loaded right now. Try again in a minute.";
+const saveMessage = "Nothing was saved: the server didn't answer. Try again in a minute.";
+
+export function useAgencies(view: "agencies" | "requests", q = "", parent?: string) {
+  return useQuery({
+    queryKey: [...KEY, "list", view, q, parent ?? ""],
+    queryFn: ({ signal }) => gatewayGet("/v1/admin/agencies/list", { view, q: q || undefined, parent_agency_id: parent, limit: 200 }, { signal, unavailableMessage }),
+  });
+}
+
+export function useAgency(agencyId: string) {
+  return useQuery({
+    queryKey: [...KEY, "one", agencyId],
+    queryFn: ({ signal }) => gatewayGet("/v1/admin/agencies/{agency_id}/profile", undefined, { pathParams: { agency_id: agencyId }, signal, unavailableMessage }),
+  });
+}
+
+export function useAgencyUsers(agencyId: string) {
+  return useQuery({
+    queryKey: [...KEY, "users", agencyId],
+    queryFn: ({ signal }) => gatewayGet("/v1/admin/agencies/{agency_id}/users", undefined, { pathParams: { agency_id: agencyId }, signal, unavailableMessage }),
+  });
+}
+
+export function useAgencyActions() {
+  const queryClient = useQueryClient();
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: KEY });
+  const path = (agency: Agency) => ({ pathParams: { agency_id: agency.agency_id }, unavailableMessage: saveMessage });
+  return {
+    create: useMutation({ mutationFn: (body: AgencyCreate) => gatewayPost("/v1/admin/agencies", body, { unavailableMessage: saveMessage }), onSuccess: refresh }),
+    setCity: useMutation({
+      mutationFn: ({ agency, city }: { agency: Agency; city: string }) =>
+        gatewayPut("/v1/admin/agencies/{agency_id}/city", { city: city || null, expected_revision: agency.revision }, path(agency)),
+      onSuccess: refresh,
+    }),
+    review: useMutation({
+      mutationFn: ({ agency, action, reason }: { agency: Agency; action: "approve" | "reject" | "suspend" | "reactivate"; reason: string }) => {
+        const body = { expected_revision: agency.revision, reason };
+        if (action === "approve") return gatewayPost("/v1/admin/agencies/{agency_id}/approve", body, path(agency));
+        if (action === "reject") return gatewayPost("/v1/admin/agencies/{agency_id}/reject", body, path(agency));
+        if (action === "suspend") return gatewayPost("/v1/admin/agencies/{agency_id}/suspend", body, path(agency));
+        return gatewayPost("/v1/admin/agencies/{agency_id}/reactivate", body, path(agency));
+      },
+      onSuccess: refresh,
+    }),
+    addUser: useMutation({
+      mutationFn: ({ agency, email, role, reason }: { agency: Agency; email: string; role: "agency_owner" | "agency_staff"; reason: string }) =>
+        gatewayPost("/v1/admin/agencies/{agency_id}/users", { email, role, reason }, path(agency)),
+      onSuccess: refresh,
+    }),
+  };
+}
+
+export function rupees(minor?: number | null) {
+  if (minor == null) return "—";
+  return `Rs ${(minor / 100).toLocaleString("en-PK", { maximumFractionDigits: 0 })}`;
+}
+
+export const agencyPath = (agencyId: string, tab?: string) => `/admin/agencies/${encodeURIComponent(agencyId)}${tab ? `?tab=${tab}` : ""}`;

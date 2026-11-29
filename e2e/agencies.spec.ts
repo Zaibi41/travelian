@@ -1,0 +1,133 @@
+import { expect, test, type Page } from "@playwright/test";
+import { docsShot } from "./support/docs-shot";
+import { gatewayView, isGateway, isLocal } from "./support/gateway";
+import { expectReadableText } from "./support/type-scale";
+
+// Agencies (B2B) on the gateway: list, Add agency, Pending requests, and one agency's tabs. Every call is answered here.
+if (process.env.PLAYWRIGHT_CHANNEL) test.use({ channel: process.env.PLAYWRIGHT_CHANNEL });
+
+const LONG = "Long Name Travel & Tours International (Private) Limited of Lahore and Islamabad";
+const agency = (id: string, name: string, extra: Record<string, unknown> = {}) => ({
+  agency_id: id, agency_name: name, city: "Lahore", parent_agency_id: null, parent_agency_name: null, agency_status: "active",
+  application_status: "approved", submitted_at: "2026-11-20T09:00:00Z", revision: 1, contact_name: "Bilal Haider",
+  contact_email: "bilal@alhaider.pk", contact_phone: "+923001234567", user_count: 1, sub_agency_count: 0, wallet_balance_minor: 12_345_600, ...extra,
+});
+const A1 = agency("a1", LONG, { sub_agency_count: 1 });
+const A2 = agency("a2", "Sky Travels", { agency_status: "suspended", city: null, wallet_balance_minor: 0 });
+const REQUEST = agency("r1", "New Website Agency", { application_status: "pending_review", agency_status: "suspended" });
+const SUB = agency("s1", "Al Haider Multan", { parent_agency_id: "a1", parent_agency_name: LONG, city: "Multan" });
+
+async function open(page: Page, path: string, { width = 1440, walletStatus = 200, addUserStatus = 200 } = {}) {
+  const sent: { method: string; path: string; body: unknown }[] = [];
+  await page.setViewportSize({ width, height: 900 });
+  await page.route("**/*", route => {
+    const request = route.request();
+    const url = gatewayView(request.url());
+    if (!isGateway(url)) return isLocal(url) ? route.continue() : route.fulfill({ json: {} });
+    const at = url.pathname;
+    if (request.method() !== "GET") sent.push({ method: request.method(), path: at, body: request.postDataJSON() });
+    if (at === "/v1/auth/me") return route.fulfill({ json: { role: "super_admin", modules: {} } });
+    if (at === "/v1/admin/agencies/list") {
+      const view = url.searchParams.get("view"), parent = url.searchParams.get("parent_agency_id");
+      return route.fulfill({ json: view === "requests" ? [REQUEST] : parent ? [SUB] : [A1, A2] });
+    }
+    if (at === "/v1/admin/agencies" && request.method() === "POST") return route.fulfill({ status: 201, json: agency("n1", request.postDataJSON().agency_name) });
+    if (at === "/v1/admin/agencies/a1/profile") return route.fulfill({ json: A1 });
+    if (at === "/v1/admin/agencies/a1/users") {
+      if (request.method() === "POST" && addUserStatus !== 200) return route.fulfill({ status: addUserStatus, json: { detail: "No Travelian account uses this email yet. Ask the person to register on the website and sign in once, then add them here." } });
+      return route.fulfill({ json: [{ user_id: "u1", display_name: "Bilal Haider", email: "bilal@alhaider.pk", role: "agency_owner", active: true, added_at: "2026-11-20T09:00:00Z" }] });
+    }
+    if (at === "/v1/admin/finance/agency-wallets/a1") {
+      if (walletStatus !== 200) return route.fulfill({ status: walletStatus, json: { detail: "Finance access denied." } });
+      const money = (minor: number) => ({ amount_minor: minor, currency: "PKR" });
+      return route.fulfill({ json: { wallet: { agency_id: "a1", agency_name: LONG, agency_status: "active", balance: money(12_345_600), deposits: money(12_345_600), last_deposit_at: "2026-11-25T09:00:00Z" },
+        entries: [{ kind: "deposit", amount: money(12_345_600), balance_after: money(12_345_600), at: "2026-11-25T09:00:00Z", reference: "IBFT-1", account: "HBL" }] } });
+    }
+    if (at.startsWith("/v1/admin/agencies/")) return route.fulfill({ json: { ...A1, revision: 2 } });
+    return route.fulfill({ status: 404, json: { detail: "Not found." } });
+  });
+  await page.addInitScript(() => localStorage.setItem("travelian.session.v1", JSON.stringify({
+    email: "layout-test@travelian.com", groups: ["super_admin"], name: "Layout Test", createdAt: new Date().toISOString(),
+    accessToken: "local-test-only", idToken: "local-test-only", expiresAt: Date.now() + 3_600_000,
+  })));
+  await page.goto(path);
+  return sent;
+}
+
+test("the list shows name, city, wallet balance and Active/Blocked; Add agency sends the form; it stays after a refresh", async ({ page }) => {
+  const sent = await open(page, "/admin/agencies");
+  const rows = page.getByTestId("agency-row");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText("Rs 123,456");
+  await expect(rows.nth(1)).toContainText("Blocked");
+  await page.getByRole("button", { name: "Add agency" }).click();
+  const form = page.getByRole("dialog");
+  await form.getByRole("button", { name: "Add agency" }).click();
+  await expect(form.getByText("Enter the agency's name.")).toBeVisible();
+  await form.getByLabel("Agency name").fill("Green Line Travels");
+  await form.getByLabel("City (optional)").fill("Karachi");
+  await form.getByLabel("Contact person").fill("Sana Khan");
+  await form.getByLabel("Contact email").fill("sana@greenline.pk");
+  await form.getByLabel("Contact phone").fill("0300 1234567");
+  await form.getByRole("button", { name: "Add agency" }).click();
+  await expect(form).toHaveCount(0);
+  expect(sent.at(-1)).toEqual({ method: "POST", path: "/v1/admin/agencies", body: {
+    agency_name: "Green Line Travels", city: "Karachi", contact_name: "Sana Khan", contact_email: "sana@greenline.pk", contact_phone: "+923001234567", parent_agency_id: null } });
+  await page.reload();
+  await expect(page.getByTestId("agency-row")).toHaveCount(2); // the list always comes from the gateway
+});
+
+test("Pending requests: approve asks for a reason", async ({ page }) => {
+  const sent = await open(page, "/admin/agencies?tab=requests");
+  await expect(page.getByTestId("agency-request")).toContainText("New Website Agency");
+  await page.getByRole("button", { name: "Approve New Website Agency" }).click();
+  await page.getByRole("dialog").getByLabel("Reason").fill("Documents checked");
+  await page.getByRole("dialog").getByRole("button", { name: "Approve" }).click();
+  await expect.poll(() => sent.at(-1)).toEqual({ method: "POST", path: "/v1/admin/agencies/r1/approve", body: { expected_revision: 1, reason: "Documents checked" } });
+});
+
+test("one agency: Profile, Users (add explains a missing account), Sub-agencies, Wallet, Bookings", async ({ page }) => {
+  const sent = await open(page, "/admin/agencies/a1", { addUserStatus: 409 });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(LONG);
+  const tabs = page.getByRole("navigation", { name: "Agency" });
+  await expect(tabs.getByRole("link")).toHaveText(["Profile", "Users", "Sub-agencies", "Wallet", "Bookings"]);
+  await page.getByRole("button", { name: "Block" }).click();
+  await page.getByRole("dialog").getByLabel("Reason").fill("Unpaid dues");
+  await page.getByRole("dialog").getByRole("button", { name: "Block" }).click();
+  await expect.poll(() => sent.at(-1)?.path).toBe("/v1/admin/agencies/a1/suspend");
+  await tabs.getByRole("link", { name: "Users" }).click();
+  await expect(page).toHaveURL(/tab=users/);
+  await expect(page.getByTestId("agency-user")).toContainText("Agency Owner");
+  await page.getByRole("button", { name: "Add user" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Email").fill("new@alhaider.pk");
+  await dialog.getByLabel("Reason").fill("New staff member");
+  await dialog.getByRole("button", { name: "Add user" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("No Travelian account uses this email yet");
+  await page.keyboard.press("Escape");
+  await tabs.getByRole("link", { name: "Sub-agencies" }).click();
+  await expect(page.getByTestId("agency-row")).toContainText("Al Haider Multan");
+  await tabs.getByRole("link", { name: "Wallet" }).click();
+  await expect(page.getByRole("region", { name: "Wallet history" })).toContainText("Top-up");
+  await tabs.getByRole("link", { name: "Bookings" }).click();
+  await expect(page.getByRole("link", { name: "Open its bookings" })).toHaveAttribute("href", "/admin/bookings?agency=a1");
+});
+
+test("Wallet without Finance access says so instead of failing", async ({ page }) => {
+  await open(page, "/admin/agencies/a1?tab=wallet", { walletStatus: 403 });
+  await expect(page.getByText("History needs Finance access")).toBeVisible();
+  await expect(page.getByText("Rs 123,456")).toBeVisible();
+});
+
+for (const width of [390, 768, 1024, 1440]) {
+  test(`Agencies fit at ${width}px with long names`, async ({ page }) => {
+    await open(page, "/admin/agencies", { width });
+    await expect(page.getByTestId("agency-row")).toHaveCount(2);
+    await expectReadableText(page, `agencies at ${width}px`);
+    await docsShot(page, `agencies-${width}`);
+    await page.goto("/admin/agencies/a1");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(LONG);
+    await expectReadableText(page, `agency at ${width}px`);
+    await docsShot(page, `agency-${width}`);
+  });
+}

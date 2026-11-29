@@ -1,0 +1,266 @@
+import { useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowLeft, Plus } from "lucide-react";
+import { toast } from "sonner";
+import { TabbedAdminPage } from "@/components/admin/TabbedAdminPage";
+import { ReasonDialog } from "@/components/admin/ReasonDialog";
+import { AgencyForm } from "@/components/admin/agencies/AgencyForm";
+import { AgencyTable } from "@/components/admin/agencies/AgencyTable";
+import { Button } from "@/components/admin/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
+import { EmptyState, LoadingCards, Notice, Panel, PanelHeader } from "@/components/admin/ui/feedback";
+import { FieldShell, Input, Textarea } from "@/components/admin/ui/field";
+import { LabeledSelect } from "@/components/admin/ui/LabeledSelect";
+import { Tag } from "@/components/admin/ui/StatusBadge";
+import { useRole } from "@/contexts/RoleContext";
+import { canEditModule } from "@/lib/admin-modules";
+import { agencyPath, rupees, useAgencies, useAgency, useAgencyActions, useAgencyUsers, type Agency } from "@/lib/admin-agencies";
+import { formatDateTime, formatMoney } from "@/lib/admin-bookings/format";
+import { fetchAgencyWalletStatement } from "@/lib/finance/ops-api";
+
+// One agency (Agencies > View): Profile, Users, Sub-agencies, Wallet, Bookings. Data: travelian-api-gateway.
+
+const STATUS_LABEL = { active: "Active", suspended: "Blocked" } as const;
+const APPLICATION_LABEL = { pending_review: "Waiting for approval", more_information_required: "More information asked", approved: "Approved", rejected: "Rejected" } as const;
+
+export default function AgencyDetailPage() {
+  const { agencyId = "" } = useParams();
+  const { currentRole, modules } = useRole();
+  const canEdit = currentRole === "super_admin" || canEditModule(modules, "b2b");
+  const query = useAgency(agencyId);
+  const back = <Link to="/admin/agencies" className="inline-flex min-h-11 items-center gap-1.5 text-body font-medium text-primary hover:underline"><ArrowLeft className="h-4 w-4" aria-hidden="true" />All agencies</Link>;
+  if (query.isLoading) return <div className="flex flex-col gap-3">{back}<LoadingCards count={3} label="Loading the agency" /></div>;
+  if (query.error || !query.data) {
+    return (
+      <div className="flex flex-col gap-3">
+        {back}
+        <Notice tone="critical" title="This agency couldn't be loaded" role="alert">
+          {query.error?.message ?? "Agency not found."} <button type="button" className="font-semibold underline" onClick={() => void query.refetch()}>Try again</button>
+        </Notice>
+      </div>
+    );
+  }
+  const agency = query.data;
+  const approved = agency.application_status === "approved";
+  return (
+    <div className="flex min-w-0 flex-col gap-3">
+      {back}
+      <TabbedAdminPage title={agency.agency_name} label="Agency" basePath={agencyPath(agency.agency_id)}
+        actions={<Tag tone={agency.agency_status === "active" ? "teal" : "neutral"}>{approved ? STATUS_LABEL[agency.agency_status] : APPLICATION_LABEL[agency.application_status]}</Tag>}
+        tabs={[
+          { id: "profile", label: "Profile", render: () => <Profile agency={agency} canEdit={canEdit} /> },
+          { id: "users", label: "Users", render: () => <Users agency={agency} canEdit={canEdit && approved} /> },
+          ...(agency.parent_agency_id ? [] : [{ id: "sub-agencies", label: "Sub-agencies", render: () => <SubAgencies agency={agency} canEdit={canEdit && approved} /> }]),
+          { id: "wallet", label: "Wallet", render: () => <Wallet agency={agency} /> },
+          { id: "bookings", label: "Bookings", render: () => <Bookings agency={agency} /> },
+        ]} />
+    </div>
+  );
+}
+
+function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+  return <div className="min-w-0"><dt className="text-label text-muted-foreground">{label}</dt><dd className="mt-0.5 break-words text-body text-foreground">{children}</dd></div>;
+}
+
+function Profile({ agency, canEdit }: { agency: Agency; canEdit: boolean }) {
+  const { setCity, review } = useAgencyActions();
+  const [city, setCityText] = useState(agency.city ?? "");
+  const [error, setError] = useState<string | null>(null);
+  const [blocking, setBlocking] = useState(false);
+  const active = agency.agency_status === "active";
+  const saveCity = async () => {
+    setError(null);
+    try {
+      await setCity.mutateAsync({ agency, city: city.trim() });
+      toast.success("City saved.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Nothing was saved. Try again.");
+    }
+  };
+  return (
+    <div className="flex flex-col gap-section-gap">
+      <Panel as="section" aria-labelledby="agency-profile" className="flex flex-col gap-4">
+        <PanelHeader id="agency-profile" title="Profile" />
+        <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Fact label="Contact person">{agency.contact_name ?? "—"}</Fact>
+          <Fact label="Email">{agency.contact_email ? <a href={`mailto:${agency.contact_email}`} className="text-primary hover:underline">{agency.contact_email}</a> : "—"}</Fact>
+          <Fact label="Phone">{agency.contact_phone ?? "—"}</Fact>
+          {agency.parent_agency_id && <Fact label="Sub-agency of"><Link to={agencyPath(agency.parent_agency_id)} className="text-primary hover:underline">{agency.parent_agency_name}</Link></Fact>}
+          <Fact label="Since">{formatDateTime(agency.submitted_at)}</Fact>
+          <Fact label="Approval">{APPLICATION_LABEL[agency.application_status]}</Fact>
+        </dl>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+          <FieldShell id="agency-city" label="City" error={error ?? undefined} className="sm:max-w-xs sm:flex-1">
+            <Input id="agency-city" value={city} maxLength={100} disabled={!canEdit} onChange={event => setCityText(event.target.value)} />
+          </FieldShell>
+          {canEdit && <Button variant="outline" disabled={city.trim() === (agency.city ?? "") || setCity.isPending} onClick={() => void saveCity()}>{setCity.isPending ? "Saving…" : "Save city"}</Button>}
+        </div>
+      </Panel>
+      {canEdit && agency.application_status === "approved" && (
+        <Panel as="section" aria-labelledby="agency-access" className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 id="agency-access" className="text-section font-semibold text-foreground">{active ? "Block this agency" : "This agency is blocked"}</h2>
+            <p className="text-body text-muted-foreground">{active ? "Its people can't search or book until it's unblocked. Its bookings and wallet are kept." : "Unblock it so its people can search and book again."}</p>
+          </div>
+          <Button variant={active ? "destructive" : "primary"} onClick={() => setBlocking(true)}>{active ? "Block" : "Unblock"}</Button>
+        </Panel>
+      )}
+      {blocking && (
+        <ReasonDialog title={`${active ? "Block" : "Unblock"} ${agency.agency_name}?`}
+          description={active ? "Its people can't search or book until it's unblocked." : "Its people can search and book again."}
+          confirm={active ? "Block" : "Unblock"} danger={active} onClose={() => setBlocking(false)}
+          onConfirm={async reason => {
+            await review.mutateAsync({ agency, action: active ? "suspend" : "reactivate", reason });
+            toast.success(`${agency.agency_name} is ${active ? "blocked" : "active again"}.`);
+          }} />
+      )}
+    </div>
+  );
+}
+
+const ROLE_LABEL: Record<string, string> = { agency_owner: "Agency Owner", agency_staff: "Agency Staff", customer: "Customer" };
+
+function Users({ agency, canEdit }: { agency: Agency; canEdit: boolean }) {
+  const query = useAgencyUsers(agency.agency_id);
+  const [adding, setAdding] = useState(false);
+  const users = query.data ?? [];
+  return (
+    <div className="flex flex-col gap-section-gap">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-body text-muted-foreground">The people who use this agency's account. Each has one role.</p>
+        {canEdit && <Button variant="primary" onClick={() => setAdding(true)}><Plus className="mr-2 h-4 w-4" aria-hidden="true" />Add user</Button>}
+      </div>
+      {query.isLoading && <LoadingCards count={2} label="Loading users" />}
+      {query.error && <Notice tone="critical" title="Users couldn't be loaded" role="alert">{query.error.message}</Notice>}
+      {query.isSuccess && users.length === 0 && <EmptyState title="No users yet">{canEdit ? "Click Add user to give someone access to this agency." : "No one uses this agency's account yet."}</EmptyState>}
+      {users.length > 0 && (
+        <Panel padded={false} className="divide-y divide-border">
+          {users.map(user => (
+            <div key={user.user_id} data-testid="agency-user" className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <p className="truncate font-semibold text-foreground">{user.display_name || user.email || "Name not saved yet"}</p>
+                {user.display_name && user.email && <p className="truncate text-table text-muted-foreground">{user.email}</p>}
+              </div>
+              <div className="flex shrink-0 gap-2">
+                <Tag tone="navy">{ROLE_LABEL[user.role] ?? user.role}</Tag>
+                {!user.active && <Tag>Disabled</Tag>}
+              </div>
+            </div>
+          ))}
+        </Panel>
+      )}
+      {adding && <AddUserDialog agency={agency} onClose={() => setAdding(false)} />}
+    </div>
+  );
+}
+
+function AddUserDialog({ agency, onClose }: { agency: Agency; onClose: () => void }) {
+  const { addUser } = useAgencyActions();
+  const [email, setEmail] = useState("");
+  const [role, setRole] = useState<"agency_owner" | "agency_staff">("agency_staff");
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const save = async () => {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setError("Enter the person's email address.");
+    if (!reason.trim()) return setError("Write a reason. It is saved in the audit log.");
+    setError(null);
+    try {
+      await addUser.mutateAsync({ agency, email: email.trim(), role, reason: reason.trim() });
+      toast.success(`Added to ${agency.agency_name}.`);
+      onClose();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Nothing was saved. Try again.");
+    }
+  };
+  return (
+    <Dialog open onOpenChange={open => { if (!open && !addUser.isPending) onClose(); }}>
+      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="break-words">Add a user to {agency.agency_name}</DialogTitle>
+          <DialogDescription>The person needs a Travelian account with this email, verified, and must have signed in once.</DialogDescription>
+        </DialogHeader>
+        <div className="flex flex-col gap-3">
+          <FieldShell id="agency-user-email" label="Email"><Input id="agency-user-email" type="email" value={email} maxLength={254} onChange={event => setEmail(event.target.value)} /></FieldShell>
+          <LabeledSelect id="agency-user-role" label="Role" value={role} onChange={value => setRole(value as typeof role)}
+            options={[{ value: "agency_staff", label: "Agency Staff" }, { value: "agency_owner", label: "Agency Owner" }]} />
+          <FieldShell id="agency-user-reason" label="Reason" hint="Saved in the audit log.">
+            <Textarea id="agency-user-reason" value={reason} maxLength={1000} onChange={event => setReason(event.target.value)} />
+          </FieldShell>
+          {error && <p role="alert" className="text-body text-destructive">{error}</p>}
+        </div>
+        <DialogFooter className="gap-2">
+          <Button variant="outline" onClick={onClose} disabled={addUser.isPending}>Cancel</Button>
+          <Button variant="primary" onClick={() => void save()} disabled={addUser.isPending}>{addUser.isPending ? "Saving…" : "Add user"}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function SubAgencies({ agency, canEdit }: { agency: Agency; canEdit: boolean }) {
+  const query = useAgencies("agencies", "", agency.agency_id);
+  const [adding, setAdding] = useState(false);
+  const subs = query.data ?? [];
+  return (
+    <div className="flex flex-col gap-section-gap">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-body text-muted-foreground">Branches or partner offices that book under {agency.agency_name}.</p>
+        {canEdit && <Button variant="primary" onClick={() => setAdding(true)}><Plus className="mr-2 h-4 w-4" aria-hidden="true" />Add sub-agency</Button>}
+      </div>
+      {query.isLoading && <LoadingCards count={2} label="Loading sub-agencies" />}
+      {query.error && <Notice tone="critical" title="Sub-agencies couldn't be loaded" role="alert">{query.error.message}</Notice>}
+      {query.isSuccess && subs.length === 0 && <EmptyState title="No sub-agencies yet">{canEdit ? "Click Add sub-agency to add one." : "None have been added."}</EmptyState>}
+      {subs.length > 0 && <AgencyTable agencies={subs} caption={`Sub-agencies of ${agency.agency_name}`} />}
+      {adding && <AgencyForm parent={agency} onClose={() => setAdding(false)} />}
+    </div>
+  );
+}
+
+function Wallet({ agency }: { agency: Agency }) {
+  const query = useQuery({ queryKey: ["agencies", "wallet", agency.agency_id], queryFn: ({ signal }) => fetchAgencyWalletStatement(agency.agency_id, { signal }), retry: false });
+  const forbidden = (query.error as { status?: number } | null)?.status === 403;
+  const entries = [...(query.data?.entries ?? [])].reverse();
+  return (
+    <div className="flex flex-col gap-section-gap">
+      <Panel as="section" aria-labelledby="wallet-balance" className="flex flex-col gap-1">
+        <h2 id="wallet-balance" className="text-label text-muted-foreground">Wallet balance</h2>
+        <p className="font-display text-kpi font-bold tabular-nums text-foreground">{query.data ? formatMoney(query.data.wallet.balance) : rupees(agency.wallet_balance_minor)}</p>
+        {query.data?.wallet.last_deposit_at && <p className="text-table text-muted-foreground">Last top-up {formatDateTime(query.data.wallet.last_deposit_at)}</p>}
+        <p className="text-table text-muted-foreground">Record a top-up or an adjustment in <Link to="/admin/wallet" className="font-medium text-primary hover:underline">Finance › Wallets</Link>.</p>
+      </Panel>
+      {query.isLoading && <LoadingCards count={2} label="Loading wallet history" />}
+      {forbidden && <Notice title="History needs Finance access">Ask a Super Admin for the Finance permission to see top-ups and payments.</Notice>}
+      {query.error && !forbidden && <Notice tone="critical" title="Wallet history couldn't be loaded" role="alert">{query.error.message}</Notice>}
+      {query.isSuccess && entries.length === 0 && <EmptyState title="No wallet history yet">Top-ups and adjustments appear here.</EmptyState>}
+      {entries.length > 0 && (
+        <Panel padded={false} as="section" aria-label="Wallet history" className="divide-y divide-border">
+          {entries.map((entry, index) => (
+            <div key={index} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2"><Tag>{entry.kind === "deposit" ? "Top-up" : "Adjustment"}</Tag><span className="truncate text-body">{entry.reason ?? entry.reference ?? ""}</span></div>
+                <p className="text-table text-muted-foreground">{formatDateTime(entry.at)}{entry.account ? ` · into ${entry.account}` : ""}</p>
+              </div>
+              <div className="shrink-0 text-right tabular-nums">
+                <p className="font-semibold">{entry.amount.amount_minor > 0 ? "+" : ""}{formatMoney(entry.amount)}</p>
+                <p className="text-table text-muted-foreground">Balance {formatMoney(entry.balance_after)}</p>
+              </div>
+            </div>
+          ))}
+        </Panel>
+      )}
+    </div>
+  );
+}
+
+function Bookings({ agency }: { agency: Agency }) {
+  return (
+    <Panel className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <p className="text-body text-muted-foreground">Every booking made by {agency.agency_name}, with the usual filters.</p>
+      <Link to={`/admin/bookings?agency=${encodeURIComponent(agency.agency_id)}`}
+        className="inline-flex min-h-11 items-center justify-center rounded-md bg-action px-4 text-body font-semibold text-action-foreground hover:bg-action/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        Open its bookings
+      </Link>
+    </Panel>
+  );
+}
