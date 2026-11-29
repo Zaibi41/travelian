@@ -170,3 +170,58 @@ test("renewing the sign-in token keeps the open page and what was typed", async 
   await answered;
   await expect(reason).toHaveValue("half-typed reason");
 });
+
+test("a disabled person sees only 'account disabled' and Sign out, never another role's menu", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.route("**/*", route => {
+    const url = gatewayView(route.request().url());
+    if (!isGateway(url)) return isLocal(url) ? route.continue() : route.fulfill({ json: {} });
+    if (url.pathname === "/v1/auth/me") return route.fulfill({ status: 403, json: { detail: "User account is inactive." } });
+    return route.fulfill({ status: 403, json: { detail: "User account is inactive." } });
+  });
+  // Signed in with no Cognito group: before the fix the admin fell back to the customer menu.
+  await page.addInitScript(() => localStorage.setItem("travelian.session.v1", JSON.stringify({
+    email: "disabled@travelian.pk", groups: [], name: "Disabled Staff", createdAt: new Date().toISOString(),
+    accessToken: "local-test-only", idToken: "local-test-only-id-token-value-0123456789", expiresAt: Date.now() + 3_600_000,
+  })));
+  for (const path of ["/admin", "/admin/bookings", "/admin/customer"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your account is disabled");
+    await expect(page.locator(".travelian-sidebar-nav")).toHaveCount(0);
+    await expect(page.getByText(/My Trips|Help Center|My Bookings/)).toHaveCount(0);
+  }
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/signin|cognito|amazoncognito/);
+});
+
+test("a gateway that can't be reached still keeps the sign-in role (not treated as disabled)", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.route("**/*", route => {
+    const url = gatewayView(route.request().url());
+    if (!isGateway(url)) return isLocal(url) ? route.continue() : route.fulfill({ json: {} });
+    return route.fulfill({ status: 503, json: { detail: "Database not available." } });
+  });
+  await page.addInitScript(() => localStorage.setItem("travelian.session.v1", JSON.stringify({
+    email: "layout-test@travelian.com", groups: ["super_admin"], name: "Layout Test", createdAt: new Date().toISOString(),
+    accessToken: "local-test-only", idToken: "local-test-only", expiresAt: Date.now() + 3_600_000,
+  })));
+  await page.goto("/admin/bookings");
+  await expect(page.locator(".travelian-sidebar-nav").getByRole("link", { name: "Bookings" })).toBeVisible();
+  await expect(page.getByText("Your account is disabled")).toHaveCount(0);
+});
+
+test("another refusal from the gateway isn't read as a disabled account", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.route("**/*", route => {
+    const url = gatewayView(route.request().url());
+    if (!isGateway(url)) return isLocal(url) ? route.continue() : route.fulfill({ json: {} });
+    return route.fulfill({ status: 403, json: { detail: "Back-office access denied." } });
+  });
+  await page.addInitScript(() => localStorage.setItem("travelian.session.v1", JSON.stringify({
+    email: "layout-test@travelian.com", groups: ["super_admin"], name: "Layout Test", createdAt: new Date().toISOString(),
+    accessToken: "local-test-only", idToken: "local-test-only", expiresAt: Date.now() + 3_600_000,
+  })));
+  await page.goto("/admin/bookings");
+  await expect(page.locator(".travelian-sidebar-nav").getByRole("link", { name: "Bookings" })).toBeVisible();
+  await expect(page.getByText("Your account is disabled")).toHaveCount(0);
+});

@@ -146,7 +146,8 @@ async function send(path: string, init: { method: Method; query?: Record<string,
   }
   if (response.status === 403) {
     const body = await errorBody(response);
-    throw new GatewayError("forbidden", "Your role can't view this data. A super admin can grant access.", 403, body.code);
+    // The page shows its own sentence; the gateway's reason is kept in extra.detail (e.g. "User account is inactive.").
+    throw new GatewayError("forbidden", "Your role can't view this data. A super admin can grant access.", 403, body.code, [], { ...body.extra, detail: body.detail });
   }
   if (response.status === 404) {
     const body = await errorBody(response);

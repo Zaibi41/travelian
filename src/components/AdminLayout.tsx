@@ -79,7 +79,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
   const unreadCount = notifications.filter(notification => !notification.read).length + alerts.unseen;
   const navigate = useNavigate();
   const location = useLocation();
-  const { currentRole, currentUser, modules, accessLoading } = useRole();
+  const { currentRole, currentUser, modules, accessLoading, accountDisabled } = useRole();
   // Top bar: sidebar toggle, the announcements from the gateway (#92: every staff role, Super Admin included; nothing when
   // there are none) and the user menu. No Wallet chip (#73): it returns when the gateway serves wallets.
   const announcements = useLiveAnnouncements(isInternalRole(currentRole));
@@ -124,6 +124,29 @@ function AdminShell({ children }: { children: React.ReactNode }) {
     }
     navigate("/signin");
   };
+
+  if (isAuthenticated && accountDisabled) {
+    return (
+      <>
+        <Helmet>
+          <title>Account disabled · Travelian Admin</title>
+          <meta name="robots" content="noindex, nofollow" />
+        </Helmet>
+        <main id="admin-main-content" className="flex min-h-svh items-center justify-center bg-muted/20 p-6">
+          <div className="w-full max-w-md rounded-xl border bg-card p-8 text-center shadow-card">
+            <h1 className="font-display text-page-title font-bold text-foreground">Your account is disabled</h1>
+            <p className="mt-2 text-body text-muted-foreground">
+              You can't use the Travelian admin right now. Ask a Super Admin or Admin to enable your account.
+            </p>
+            <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
+              <Button variant="primary" onClick={handleLogout}>Sign out</Button>
+              <Button variant="outline" asChild><Link to="/">Public site</Link></Button>
+            </div>
+          </div>
+        </main>
+      </>
+    );
+  }
 
   return (
     <>
