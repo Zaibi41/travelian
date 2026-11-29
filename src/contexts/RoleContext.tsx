@@ -1,12 +1,17 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, ReactNode } from "react";
 import { UserRole } from "@/data/models";
-import { getSession } from "@/lib/auth-session";
+import type { ModuleLevels } from "@/lib/admin-modules";
+import { getSession, type AuthSession } from "@/lib/auth-session";
 import { roleForSession } from "@/lib/role-mapping";
 
 interface RoleContextType {
   currentRole: UserRole;
   setCurrentRole: (role: UserRole) => void;
   currentUser: { name: string; email: string; agencyId?: string; agencyName?: string };
+  /** The role's module access from the gateway (Users > Roles); null until known, or after a manual role switch. */
+  modules: ModuleLevels;
+  /** True while the gateway's answer for the signed-in user is pending (the admin waits before deciding access). */
+  accessLoading: boolean;
 }
 
 const roleUsers: Record<UserRole, { name: string; email: string; agencyId?: string; agencyName?: string }> = {
@@ -37,9 +42,36 @@ function getInitialRole(): UserRole {
   return "customer";
 }
 
+const PROFILE_SYNC_KEY = "travelian.profile.synced.v1";
+
+/** Once per sign-in: the gateway saves the user's name and email from their own ID token (it verifies it). */
+async function syncProfile(session: AuthSession) {
+  const { gatewayPost } = await import("@/lib/gateway/client");
+  const marker = session.idToken!.slice(-24);
+  if (sessionStorage.getItem(PROFILE_SYNC_KEY) === marker) return;
+  await gatewayPost("/v1/auth/me/profile", { id_token: session.idToken! });
+  sessionStorage.setItem(PROFILE_SYNC_KEY, marker);
+}
+
+/** The signed-in user's role and module access as the gateway holds them (roadmap item 8: one role source). */
+async function loadAccess(): Promise<{ role: UserRole; modules: ModuleLevels }> {
+  const { gatewayGet } = await import("@/lib/gateway/client");
+  const me = await gatewayGet("/v1/auth/me");
+  if (!me || typeof me.role !== "string" || !(me.role in roleUsers)) throw new Error("Unexpected identity answer");
+  return { role: me.role as UserRole, modules: me.modules && typeof me.modules === "object" ? me.modules : {} };
+}
+
 export function RoleProvider({ children }: { children: ReactNode }) {
   const [currentRoleState, setCurrentRoleState] = useState<UserRole>(getInitialRole);
+  const [modules, setModules] = useState<ModuleLevels>(null);
+  // Refs: an answer that arrives later must see a role switch made meanwhile, and which user was already loaded.
+  const switched = useRef(false);
+  const loadedFor = useRef<string | null>(null);
+  const [accessLoading, setAccessLoading] = useState(() => !!getSession()?.accessToken);
   const setCurrentRole = (role: UserRole) => {
+    // A manual switch (Super Admin testing another role) shows that role's static menus only.
+    switched.current = true;
+    setModules(null);
     setCurrentRoleState(role);
     try {
       localStorage.setItem(ROLE_STORAGE_KEY, role);
@@ -58,13 +90,45 @@ export function RoleProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("storage", update);
     };
   }, []);
+  const accessToken = session?.accessToken;
+  useEffect(() => {
+    if (!session?.accessToken) {
+      setModules(null);
+      setAccessLoading(false);
+      loadedFor.current = null;
+      switched.current = false;
+      return;
+    }
+    let cancelled = false;
+    // Same user with a renewed token: check again in the background, so the open page (and its form) stays mounted.
+    const user = session.sub || session.email;
+    if (loadedFor.current !== user) setAccessLoading(true);
+    if (session.idToken) void syncProfile(session).catch(() => undefined);
+    loadAccess()
+      .then((access) => {
+        if (cancelled || switched.current) return;
+        setCurrentRoleState(access.role);
+        setModules(access.modules);
+      })
+      // Gateway unreachable or not configured: keep the role from the sign-in token and show its static menus.
+      .catch(() => undefined)
+      .finally(() => {
+        if (cancelled) return;
+        loadedFor.current = user;
+        setAccessLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reload only when the signed-in token changes
+  }, [accessToken]);
   const fallbackUser = roleUsers[currentRole];
   const currentUser = session
     ? { ...fallbackUser, name: session.name || fallbackUser.name, email: session.email || fallbackUser.email }
     : fallbackUser;
 
   return (
-    <RoleContext.Provider value={{ currentRole, setCurrentRole, currentUser }}>
+    <RoleContext.Provider value={{ currentRole, setCurrentRole, currentUser, modules, accessLoading }}>
       {children}
     </RoleContext.Provider>
   );

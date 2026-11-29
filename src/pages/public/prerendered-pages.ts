@@ -5,6 +5,7 @@ export const AboutPage = lazyPage(() => import("./AboutPage"));
 export const DealsPage = lazyPage(() => import("./DealsPage"));
 export const FaqPage = lazyPage(() => import("./FaqPage"));
 export const PrivacyPage = lazyPage(() => import("./PrivacyPage"));
+export const RefundPolicyPage = lazyPage(() => import("./RefundPolicyPage"));
 export const TermsPage = lazyPage(() => import("./TermsPage"));
 export const CareersPage = lazyPage(() => import("./CareersPage"));
 export const GroupTicketingPage = lazyPage(() => import("./GroupTicketingPage"));
@@ -20,4 +21,5 @@ export const PRERENDERED_PAGE_PRELOADS: Record<string, () => Promise<unknown>> =
   "/careers": CareersPage.preload,
   "/privacy": PrivacyPage.preload,
   "/terms": TermsPage.preload,
+  "/refund-policy": RefundPolicyPage.preload,
 };

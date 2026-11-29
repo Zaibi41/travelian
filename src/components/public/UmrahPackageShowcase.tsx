@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import type { UmrahPackage } from "@/data/models";
 import { WhatsAppIcon } from "@/components/public/WhatsAppIcon";
 import { whatsappUrl, SITE_URL } from "@/lib/site-config";
+import { useSiteContact } from "@/lib/site-switches";
 
 
 function formatPrice(value?: number) {
@@ -63,6 +64,7 @@ interface UmrahPackageShowcaseProps {
 }
 
 export function UmrahPackageShowcase({ item, detailMode = false }: UmrahPackageShowcaseProps) {
+  useSiteContact(); // keeps the WhatsApp links current
   const prices = getRoomPrices(item);
   const hotelOption = item.hotelOptions?.[0];
   const packageType = item.packageType || "Umrah";

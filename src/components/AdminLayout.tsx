@@ -79,7 +79,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
   const unreadCount = notifications.filter(notification => !notification.read).length + alerts.unseen;
   const navigate = useNavigate();
   const location = useLocation();
-  const { currentRole, currentUser } = useRole();
+  const { currentRole, currentUser, modules, accessLoading } = useRole();
   // Top bar: sidebar toggle, the announcements from the gateway (#92: every staff role, Super Admin included; nothing when
   // there are none) and the user menu. No Wallet chip (#73): it returns when the gateway serves wallets.
   const announcements = useLiveAnnouncements(isInternalRole(currentRole));
@@ -90,7 +90,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
   const [pendingProfileAction, setPendingProfileAction] = useState<ProfileAction | null>(null);
   const session = getSession();
   const isAuthenticated = !!session;
-  const allowed = isAuthenticated && canAccessAdminPath(currentRole, location.pathname);
+  const allowed = isAuthenticated && canAccessAdminPath(currentRole, location.pathname, modules);
 
   // Activate the admin design tokens (src/styles/theme.css). Set on <html>, not a
   // wrapper, so portal content (dropdowns, dialogs, toasts) is themed too.
@@ -128,7 +128,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
   return (
     <>
     <Helmet>
-      <title>{`${adminPageTitle(currentRole, location.pathname)} · Travelian Admin`}</title>
+      <title>{`${adminPageTitle(currentRole, location.pathname, modules)} · Travelian Admin`}</title>
       <meta name="robots" content="noindex, nofollow" />
     </Helmet>
     <SidebarProvider>
@@ -195,7 +195,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
           </header>
           {/* Bottom padding keeps content scrollable clear of the fixed Move-to-top button. */}
           <main id="admin-main-content" tabIndex={-1} className="flex-1 bg-muted/20 p-4 pb-24 focus:outline-none md:p-6 md:pb-24">
-            {!isAuthenticated ? null : allowed ? <PageErrorBoundary key={location.pathname}>{children}</PageErrorBoundary> : <AccessDeniedPage />}
+            {!isAuthenticated ? null : accessLoading ? <div role="status" className="text-body text-muted-foreground">Loading your access…</div> : allowed ? <PageErrorBoundary key={location.pathname}>{children}</PageErrorBoundary> : <AccessDeniedPage />}
           </main>
           {/* No WhatsApp chat button in the admin: it is a public-site help channel. */}
           <MoveToTopButton className="bottom-6" />

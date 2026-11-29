@@ -30,6 +30,7 @@ export function sitemapEntries({ umrah }: Pick<SitemapOptions, "umrah">): Sitema
     { path: "/faq", changefreq: "monthly", priority: "0.4" },
     { path: "/privacy", changefreq: "yearly", priority: "0.3" },
     { path: "/terms", changefreq: "yearly", priority: "0.3" },
+    { path: "/refund-policy", changefreq: "yearly", priority: "0.3" },
   ];
   return entries.filter((entry) => isPublicPathVisible(entry.path));
 }

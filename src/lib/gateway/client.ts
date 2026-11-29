@@ -166,6 +166,7 @@ async function send(path: string, init: { method: Method; query?: Record<string,
       ?? "Booking data isn't available yet. The gateway's booking source isn't configured or can't be read.", 503, body.code, [], body.extra);
   }
   if (!response.ok) throw new GatewayError("unavailable", `The admin service returned an error (${response.status}). Data will load when it recovers.`);
+  if (response.status === 204) return undefined;
   return init.accept && init.accept !== "application/json" ? response.blob() : response.json();
 }
 

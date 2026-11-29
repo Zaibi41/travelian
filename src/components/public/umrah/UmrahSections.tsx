@@ -7,10 +7,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { WhatsAppIcon } from "@/components/public/WhatsAppIcon";
 import { SectionHeading } from "@/components/public/SectionHeading";
 import { whatsappUrl } from "@/lib/site-config";
+import { useSiteContact } from "@/lib/site-switches";
 import { startingFrom, PRICING_DISCLAIMER } from "@/lib/service-pricing";
 import { umrahCityOffers, umrahFaqs, umrahNotes, umrahTierComparison } from "@/data/services/umrah";
 
 export function UmrahCityPackages() {
+  useSiteContact(); // keeps the WhatsApp links current
   return (
     <section id="umrah-cities" className="scroll-mt-24">
       <SectionHeading
@@ -125,6 +127,7 @@ export function UmrahFaqs() {
 }
 
 export function UmrahFinalCta() {
+  useSiteContact(); // keeps the WhatsApp links current
   return (
     <section className="relative isolate overflow-hidden rounded-xl bg-sidebar px-6 py-10 text-center md:px-10">
       <div className="absolute inset-0 opacity-[0.08]" aria-hidden="true"

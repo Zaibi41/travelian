@@ -31,6 +31,7 @@ import { formatDateOnly, parseDateOnly } from "@/lib/date-only";
 import { keepReturnDate, returnDateError, RETURN_CLEARED_MESSAGE } from "@/lib/return-date";
 import { firstLegError, legErrors, nextLeg, remainingLegErrors, updateLeg, type Leg, type LegErrors } from "@/lib/multi-city";
 import { whatsappUrl } from "@/lib/site-config";
+import { useSiteContact } from "@/lib/site-switches";
 import { airportByCode, loadPublicAirports } from "@/data/airports";
 import { isGroupTicketingProvider, groupTicketToFlight } from "@/lib/provider-systems";
 import { publicGroupCalendar, searchPublicGroups, GATEWAY_GROUP_PROVIDER } from "@/lib/public-booking";
@@ -223,6 +224,7 @@ function CardAirlineLogos({ flight, adminMode }: { flight: TravelianFlight; admi
 }
 
 export default function PublicFlightsPage({ bookingPath = "/booking", adminMode = false, groupsOnly = false }: { bookingPath?: string; adminMode?: boolean; groupsOnly?: boolean } = {}) {
+  useSiteContact(); // keeps the WhatsApp links current
   const { currency: selectedCurrency } = useLocale();
   const [params, setParams] = useSearchParams();
   const initFrom = params.get("from") || "LHE";

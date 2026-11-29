@@ -6,48 +6,48 @@ import { Button } from "@/components/ui/button";
 import { SearchPageHero, PageSection } from "@/components/public/SearchPageShell";
 import { WhatsAppIcon } from "@/components/public/WhatsAppIcon";
 import { whatsappUrl } from "@/lib/site-config";
-import { useSiteSwitches } from "@/lib/site-switches";
+import { useSitePage } from "@/hooks/use-site-page";
+import { useSiteContact, useSiteSwitches } from "@/lib/site-switches";
 
 const services = [
-  { icon: Plane, title: "Flight Booking", desc: "Search available domestic and international flight fares.", to: "/flights-search" },
-  { icon: Tickets, title: "Group Ticketing", desc: "Explore available group flight inventory and travel dates.", to: "/group-ticketing" },
-  { icon: Hotel, title: "Hotel Booking", desc: "Search available hotel rates for your destination.", to: "/hotels-search" },
-  { icon: Package, title: "Umrah Packages", desc: "Browse published Umrah packages with package details.", to: "/umrah-packages", umrah: true },
+  { icon: Plane, title: "Flight Booking", text: "service_flights", to: "/flights-search" },
+  { icon: Tickets, title: "Group Ticketing", text: "service_groups", to: "/group-ticketing" },
+  { icon: Hotel, title: "Hotel Booking", text: "service_hotels", to: "/hotels-search" },
+  { icon: Package, title: "Umrah Packages", text: "service_umrah", to: "/umrah-packages", umrah: true },
 ];
 
 const why = [
-  { icon: Shield, title: "Booking Support", desc: "Assistance from search through ticketing." },
-  { icon: Headphones, title: "Customer Support", desc: "Help with travel service inquiries." },
-  { icon: Zap, title: "Travel Assistance", desc: "Support for flights, hotels and Umrah packages.", noUmrah: "Support for flights, hotels and group travel." },
+  { icon: Shield, title: "Booking Support", text: "why_booking" },
+  { icon: Headphones, title: "Customer Support", text: "why_support" },
+  { icon: Zap, title: "Travel Assistance", text: "why_travel" },
 ];
 
 const steps = [
-  { icon: Search, title: "Search", desc: "Find flights, hotels and packages." },
-  { icon: MousePointerClick, title: "Select", desc: "Choose the option that fits your journey." },
-  { icon: Plane, title: "Book", desc: "Continue with the available booking flow." },
-  { icon: Compass, title: "Travel", desc: "Keep your itinerary ready for your trip." },
+  { icon: Search, title: "Search", text: "step_search" },
+  { icon: MousePointerClick, title: "Select", text: "step_select" },
+  { icon: Plane, title: "Book", text: "step_book" },
+  { icon: Compass, title: "Travel", text: "step_travel" },
 ];
 
 export default function AboutPage() {
+  useSiteContact(); // keeps the WhatsApp links current
   const { umrah } = useSiteSwitches(); // D39: Umrah wording only when Umrah is switched on
+  const texts = useSitePage("about", umrah); // Website > Pages
   return (
     <div>
       <SEO breadcrumbs={[{ name: "About", path: "/about" }]} title={umrah ? "About Travelian | Flights, Hotels & Umrah" : "About Travelian | Flights & Hotels"}
         description={umrah ? "Learn about Travelian and our support for flight bookings, group ticketing, hotels and Umrah travel." : "Learn about Travelian and our support for flight bookings, group ticketing and hotels."} />
-      <SearchPageHero title="About Travelian" description={umrah ? "Building a modern travel platform for flights, hotels, Umrah and group travel." : "Building a modern travel platform for flights, hotels and group travel."} />
+      <SearchPageHero title="About Travelian" description={texts.tagline} />
 
       <PageSection>
           <h2 className="text-xl md:text-2xl font-bold font-display text-foreground mb-4">Who We Are</h2>
-          <p className="max-w-3xl text-sm text-muted-foreground leading-7">
-            {umrah ? "Travelian provides travel management services for flights, hotels and Umrah packages." : "Travelian provides travel management services for flights, group tickets and hotels."}{" "}
-            Our team helps travelers and agencies find available options and continue through the appropriate booking process.
-          </p>
+          <p className="max-w-3xl whitespace-pre-line text-sm text-muted-foreground leading-7">{texts.who}</p>
       </PageSection>
 
       <PageSection className="bg-muted/30">
           <div className="text-center mb-6">
             <h2 className="text-xl md:text-2xl font-bold font-display text-foreground">Our Services</h2>
-            <p className="text-sm text-muted-foreground mt-2">Everything you need to plan, book and travel.</p>
+            <p className="text-sm text-muted-foreground mt-2">{texts.services_intro}</p>
           </div>
           <div className={`grid grid-cols-1 sm:grid-cols-2 ${umrah ? "lg:grid-cols-4" : "lg:grid-cols-3"} gap-4`}>
             {services.filter(service => umrah || !("umrah" in service)).map(service => (
@@ -58,7 +58,7 @@ export default function AboutPage() {
                       <service.icon className="h-5 w-5 text-primary" />
                     </div>
                     <h3 className="font-semibold text-foreground">{service.title}</h3>
-                    <p className="text-sm text-muted-foreground mt-1">{service.desc}</p>
+                    <p className="text-sm text-muted-foreground mt-1">{texts[service.text]}</p>
                   </CardContent>
                 </Card>
               </Link>
@@ -71,14 +71,14 @@ export default function AboutPage() {
             <h2 className="text-xl md:text-2xl font-bold font-display text-foreground">Why Choose Us</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {why.map(item => ("noUmrah" in item && !umrah ? { ...item, desc: item.noUmrah } : item)).map(item => (
+            {why.map(item => (
               <Card key={item.title} className="rounded-xl border-border/70 text-center shadow-card">
                 <CardContent className="p-5">
                   <div className="h-11 w-11 rounded-xl bg-accent flex items-center justify-center mx-auto mb-3">
                     <item.icon className="h-5 w-5 text-primary" />
                   </div>
                   <h3 className="font-semibold text-foreground text-sm">{item.title}</h3>
-                  <p className="text-xs text-muted-foreground mt-1">{item.desc}</p>
+                  <p className="text-xs text-muted-foreground mt-1">{texts[item.text]}</p>
                 </CardContent>
               </Card>
             ))}
@@ -97,7 +97,7 @@ export default function AboutPage() {
                   <step.icon className="h-6 w-6" />
                 </div>
                 <p className="font-semibold text-foreground">{index + 1}. {step.title}</p>
-                <p className="text-xs text-muted-foreground mt-1">{step.desc}</p>
+                <p className="text-xs text-muted-foreground mt-1">{texts[step.text]}</p>
               </div>
             ))}
           </div>
@@ -106,7 +106,7 @@ export default function AboutPage() {
       <PageSection>
           <div className="text-center">
             <h2 className="text-xl md:text-2xl font-bold font-display text-foreground">Ready to plan your next trip?</h2>
-            <p className="text-muted-foreground mt-2">Talk to our experts or start searching now.</p>
+            <p className="text-muted-foreground mt-2">{texts.cta}</p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3 mt-6">
             <Button asChild variant="outline" className="h-12 rounded-xl px-5"><Link to="/contact">Contact Us</Link></Button>

@@ -18,6 +18,7 @@ import FlightPricingPage from "./FlightPricingPage";
 import ProviderSystemsPage from "./ProviderSystemsPage";
 import RBACPage from "./RBACPage";
 import SiteLogoPage from "./SiteLogoPage";
+import SitePagesPage from "./SitePagesPage";
 import UsersPage from "./UsersPage";
 
 /** A tab whose screen is not built yet: says so in one line (no sample data). */
@@ -32,6 +33,7 @@ function MenuPage({ title, basePath, renderers, actions }: {
   actions?: ReactNode;
 }) {
   const { currentRole } = useRole();
+  // All of a page's tabs share its module, so module access is already checked for the whole page (AdminLayout).
   const tabs: AdminTab[] = hubTabsForRole(basePath, currentRole)
     .filter(tab => renderers[tab.id])
     .map(tab => ({ id: tab.id, label: tab.label, render: renderers[tab.id] }));
@@ -88,7 +90,7 @@ export function WebsiteMenuPage() {
   return (
     <MenuPage title="Website" basePath="/admin/website" renderers={{
       blog: () => <BlogPage />,
-      pages: () => <NotBuiltYet>Edit the About, Terms, Privacy Policy and Refund Policy pages here.</NotBuiltYet>,
+      pages: () => <SitePagesPage />,
       branding: () => <SiteLogoPage />,
     }} />
   );

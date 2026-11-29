@@ -1,10 +1,11 @@
 import { Phone, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { WhatsAppIcon } from "@/components/public/WhatsAppIcon";
-import { SUPPORT_PHONE_TEL, whatsappUrl } from "@/lib/site-config";
-import { useSiteSwitches } from "@/lib/site-switches";
+import { whatsappUrl } from "@/lib/site-config";
+import { useSiteContact, useSiteSwitches } from "@/lib/site-switches";
 
 export function HomeSupportCta() {
+  const contact = useSiteContact();
   const { umrah } = useSiteSwitches(); // D39: Umrah wording only when Umrah is switched on
   return (
     <section className="py-6 md:py-9">
@@ -36,7 +37,7 @@ export function HomeSupportCta() {
                 variant="outline"
                 className="rounded-xl border-primary bg-primary font-semibold text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground active:bg-primary/95 sm:border-white/25 sm:bg-white/5 sm:hover:bg-white/10"
               >
-                <a href={`tel:${SUPPORT_PHONE_TEL}`}>
+                <a href={`tel:${contact.phoneTel}`}>
                   <Phone className="mr-2 h-4 w-4" /> Call Travelian
                 </a>
               </Button>

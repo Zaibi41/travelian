@@ -4,8 +4,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/public/PageHeader";
-import { useSiteSwitches } from "@/lib/site-switches";
-import { SUPPORT_EMAIL, SUPPORT_PHONE_DISPLAY } from "@/lib/site-config";
+import { useSiteContact, useSiteSwitches } from "@/lib/site-switches";
 
 const faqs = [
   { q: "How do I book a flight on Travelian?", a: "Use our flight search on the homepage, select an available fare, and continue with the booking flow or contact our travel desk for assisted confirmation." },
@@ -13,12 +12,14 @@ const faqs = [
   { q: "Can I cancel or change my booking?", a: "Cancellation and date-change rules depend on the selected airline, hotel, or fare type. Regular airline fares follow carrier rules shown before confirmation; group fares are non-refundable and non-changeable." },
   { umrah: true, q: "Do you offer Umrah packages with visa?", a: "Published Umrah packages show the services included in each package. Contact our team when you need a custom option." },
   { q: "What payment methods do you accept?", a: "Supported payment options (including documented bank transfer and online methods where available) are confirmed in writing during the booking process." },
-  { q: "How do I reach Travelian support?", a: `Email ${SUPPORT_EMAIL}, call ${SUPPORT_PHONE_DISPLAY}, or message our Lahore travel desk on WhatsApp during working hours (Mon–Sat, 9:00 AM – 6:00 PM PKT).` },
+  { q: "How do I reach Travelian support?", a: "", support: true },
 ];
 
 export default function FaqPage() {
   const { umrah } = useSiteSwitches(); // D39: Umrah wording only when Umrah is switched on
-  const visibleFaqs = faqs.filter(f => umrah || !("umrah" in f));
+  const { email, phone } = useSiteContact();
+  const visibleFaqs = faqs.filter(f => umrah || !("umrah" in f))
+    .map(f => ("support" in f ? { ...f, a: `Email ${email}, call ${phone}, or message our Lahore travel desk on WhatsApp during working hours (Mon–Sat, 9:00 AM – 6:00 PM PKT).` } : f));
   return (
     <div>
       <SEO breadcrumbs={[{ name: "FAQ", path: "/faq" }]}

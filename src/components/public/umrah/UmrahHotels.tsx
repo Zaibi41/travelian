@@ -6,6 +6,7 @@ import { PackageImage } from "@/components/public/PackageImage";
 import { WhatsAppIcon } from "@/components/public/WhatsAppIcon";
 import { SectionHeading } from "@/components/public/SectionHeading";
 import { whatsappUrl } from "@/lib/site-config";
+import { useSiteContact } from "@/lib/site-switches";
 import { priceValue } from "@/lib/service-pricing";
 import type { UmrahHotelRate } from "@/data/services/umrah";
 
@@ -34,6 +35,7 @@ interface Props {
 }
 
 export function UmrahHotels({ id, eyebrow, title, description, hotels }: Props) {
+  useSiteContact(); // keeps the WhatsApp links current
   return (
     <section id={id} className="scroll-mt-24">
       <SectionHeading eyebrow={eyebrow} title={title} description={description} />

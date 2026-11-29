@@ -3,7 +3,7 @@
 // Every failure says what went wrong ("Image upload failed: …"), so it is never silent.
 import { gatewayPost } from "@/lib/gateway/client";
 
-export type UploadPurpose = "site_logo" | "payment_qr" | "payment_proof" | "bank_logo";
+export type UploadPurpose = "site_logo" | "payment_qr" | "payment_proof" | "bank_logo" | "blog_cover" | "site_logo_dark" | "favicon";
 const TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
 export const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
 
@@ -33,7 +33,9 @@ function s3Message(code: string | undefined, status: number): string {
 }
 
 const signUpload = (purpose: UploadPurpose, contentType: (typeof TYPES)[number]) =>
-  gatewayPost("/v1/admin/uploads", { purpose, content_type: contentType }, { unavailableMessage: "Uploads aren't available right now." });
+  purpose === "blog_cover" // checked against the Website module, not Finance
+    ? gatewayPost("/v1/admin/blog/uploads", { content_type: contentType }, { unavailableMessage: "Uploads aren't available right now." })
+    : gatewayPost("/v1/admin/uploads", { purpose, content_type: contentType }, { unavailableMessage: "Uploads aren't available right now." });
 
 export async function uploadImage(purpose: UploadPurpose, file: File): Promise<{ assetKey: string; publicUrl?: string | null }> {
   if (!(TYPES as readonly string[]).includes(file.type)) throw new Error(`${FAILED} choose a PNG, JPEG or WebP image.`);
