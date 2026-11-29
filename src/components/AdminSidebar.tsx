@@ -108,7 +108,7 @@ export function AdminSidebar() {
                   tooltip={item.comingSoon ? `${item.title} (coming soon)` : item.title}
                   className="mx-auto h-10 w-10 rounded-xl p-0 data-[active=true]:bg-sidebar-primary data-[active=true]:text-sidebar-primary-foreground data-[active=true]:shadow-sm hover:bg-sidebar-accent/80"
                 >
-                  <NavLink to={item.url} end={item.url === "/admin"} activeClassName="text-sidebar-primary-foreground" className="flex h-full w-full items-center justify-center">
+                  <NavLink to={item.opens ?? item.url} end={item.url === "/admin"} activeClassName="text-sidebar-primary-foreground" className="flex h-full w-full items-center justify-center">
                     <item.icon className="h-5 w-5 shrink-0" />
                   </NavLink>
                 </SidebarMenuButton>
@@ -138,7 +138,7 @@ export function AdminSidebar() {
                         isActive={isActive(section.category, item.url, item.title)}
                         className="h-10 rounded-xl px-2.5 text-nav font-bold data-[active=true]:bg-sidebar-primary data-[active=true]:text-sidebar-primary-foreground data-[active=true]:shadow-sm hover:bg-sidebar-accent/80"
                       >
-                        <NavLink to={item.url} end={item.url === "/admin"} activeClassName="text-primary-foreground font-bold">
+                        <NavLink to={item.opens ?? item.url} end={item.url === "/admin"} activeClassName="text-primary-foreground font-bold">
                           {!internal && <item.icon className="h-5 w-5 shrink-0" />}
                           <span className="min-w-0 break-words">{internal ? section.category : item.title}</span>
                           {!internal && item.comingSoon && <ComingSoon />}
@@ -189,7 +189,7 @@ export function AdminSidebar() {
                             isActive={isActive(section.category, item.url, item.title)}
                             className="h-9 rounded-xl px-2.5 text-nav font-semibold data-[active=true]:bg-sidebar-primary data-[active=true]:text-sidebar-primary-foreground data-[active=true]:shadow-sm hover:bg-sidebar-accent/80"
                           >
-                            <NavLink to={item.url} end={item.url === "/admin"} activeClassName="text-primary-foreground font-semibold">
+                            <NavLink to={item.opens ?? item.url} end={item.url === "/admin"} activeClassName="text-primary-foreground font-semibold">
                               {!internal && <item.icon className="h-5 w-5 shrink-0" />}
                               <span>{item.title}</span>
                               {item.comingSoon && <ComingSoon />}

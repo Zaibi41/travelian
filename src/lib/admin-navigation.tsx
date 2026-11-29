@@ -71,6 +71,8 @@ export interface AdminNavItem {
   roles: UserRole[];
   /** Kept in the menu so staff know it's coming; the page says it isn't built yet (#73). */
   comingSoon?: boolean;
+  /** Where clicking the menu item goes, when not `url` itself (which still decides access and the highlight). */
+  opens?: string;
 }
 
 export interface AdminNavSection {
@@ -315,8 +317,8 @@ export interface AdminHubTab {
 
 export const ADMIN_HUB_TABS: Record<string, AdminHubTab[]> = {
   "/admin/bookings": [
-    { id: "bookings", label: "Bookings", roles: ["super_admin", "admin", "staff", "qa", "internal_support"] },
     { id: "new", label: "New Booking", roles: ["super_admin", "admin", "staff", "qa", "internal_support"] },
+    { id: "bookings", label: "Bookings", roles: ["super_admin", "admin", "staff", "qa", "internal_support"] },
     { id: "operations", label: "Operations", roles: ["super_admin", "admin", "staff", "qa", "internal_support"] },
   ],
   "/admin/pricing": [
@@ -381,7 +383,8 @@ export interface SidebarMenuEntry {
 const internalSidebarMenus: SidebarMenuEntry[] = [
   { number: "01", title: "Dashboard", icon: LayoutDashboard, items: [item("Dashboard", "/admin", LayoutDashboard, INTERNAL_ROLES)] },
   // Bookings has the Bookings and Operations tabs and a New Booking button (/admin/bookings/new, the old Search).
-  { number: "02", title: "Bookings", icon: ClipboardCheck, items: [item("Bookings", "/admin/bookings", ClipboardCheck, INTERNAL_ROLES)] },
+  // Clicking Bookings opens New Booking (its first tab); the list stays at /admin/bookings for filters and old links.
+  { number: "02", title: "Bookings", icon: ClipboardCheck, items: [{ ...item("Bookings", "/admin/bookings", ClipboardCheck, INTERNAL_ROLES), opens: "/admin/bookings/new" }] },
   { number: "03", title: "Customers", icon: Users, items: [item("Customers", "/admin/customers", Users, [...internalAdminRoles, "staff"])] },
   {
     // D50: "Finance" opens the overview; the submenu has no Dashboard entry.
