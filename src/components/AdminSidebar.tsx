@@ -158,10 +158,15 @@ export function AdminSidebar() {
                   <CollapsibleTrigger
                     aria-current={onOverview ? "page" : undefined}
                     onClick={overview ? (event) => {
-                      // The menu opens its overview and stays expanded (it doesn't fold up on a second click there).
+                      // From another page the menu opens its overview, expanded. On the overview a click folds it up
+                      // or opens it again, like any other menu.
                       event.preventDefault();
+                      if (onOverview) {
+                        setOpenGroups(open ? {} : { [section.category]: true });
+                        return;
+                      }
                       setOpenGroups({ [section.category]: true });
-                      if (!onOverview) navigate(overview.url);
+                      navigate(overview.url);
                     } : undefined}
                     className={internal
                       ? cn("group flex h-10 w-full items-center justify-between gap-2 rounded-xl px-2.5 text-nav font-bold text-sidebar-foreground transition-colors hover:bg-sidebar-accent/80 data-[state=open]:bg-sidebar-accent/60",
