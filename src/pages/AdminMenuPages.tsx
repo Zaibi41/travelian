@@ -32,6 +32,7 @@ function MenuPage({ title, basePath, renderers, actions }: {
   actions?: ReactNode;
 }) {
   const { currentRole } = useRole();
+  // All of a page's tabs share its module, so module access is already checked for the whole page (AdminLayout).
   const tabs: AdminTab[] = hubTabsForRole(basePath, currentRole)
     .filter(tab => renderers[tab.id])
     .map(tab => ({ id: tab.id, label: tab.label, render: renderers[tab.id] }));

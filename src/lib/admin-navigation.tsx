@@ -37,6 +37,7 @@ import {
 } from "lucide-react";
 import type { UserRole } from "@/data/models";
 import { RENAMED_ADMIN_PATHS } from "@/lib/admin-redirects";
+import { moduleAllows, type ModuleLevels } from "@/lib/admin-modules";
 
 export type AdminNavCategory =
   | "Dashboard"
@@ -284,12 +285,18 @@ export const adminNavigation: AdminNavSection[] = [
   },
 ];
 
-export function getNavigationForRole(role: UserRole): AdminNavSection[] {
+/** Module access applies to every role except Super Admin and customers (Users > Roles). */
+function modulesFor(role: UserRole, modules: ModuleLevels): ModuleLevels {
+  return role === "super_admin" || role === "customer" ? null : modules;
+}
+
+export function getNavigationForRole(role: UserRole, modules: ModuleLevels = null): AdminNavSection[] {
+  const levels = modulesFor(role, modules);
   return adminNavigation
     .filter((section) => section.category !== "Flight Bookings")
     .map((section) => ({
       ...section,
-      items: section.items.filter((navItem) => navItem.roles.includes(role)),
+      items: section.items.filter((navItem) => navItem.roles.includes(role) && moduleAllows(levels, navItem.url)),
     }))
     .filter((section) => section.items.length > 0);
 }
@@ -404,19 +411,28 @@ const internalSidebarMenus: SidebarMenuEntry[] = [
 ];
 
 /** The 11 menus for an internal role, keeping only items that role may open. */
-export function getInternalSidebarForRole(role: UserRole): SidebarMenuEntry[] {
+export function getInternalSidebarForRole(role: UserRole, modules: ModuleLevels = null): SidebarMenuEntry[] {
+  const levels = modulesFor(role, modules);
+  const allowed = (navItem: AdminNavItem) => navItem.roles.includes(role) && moduleAllows(levels, navItem.url);
   return internalSidebarMenus
     .map((menu) => ({
       ...menu,
-      items: menu.items.filter((navItem) => navItem.roles.includes(role)),
-      overview: menu.overview && menu.overview.roles.includes(role) ? menu.overview : undefined,
+      items: menu.items.filter(allowed),
+      overview: menu.overview && allowed(menu.overview) ? menu.overview : undefined,
     }))
     .filter((menu) => menu.items.length > 0);
 }
 
 export { RENAMED_ADMIN_PATHS };
 
-export function canAccessAdminPath(role: UserRole, pathname: string) {
+/** The role may open the page, and (when known) its module access allows it. Module access only takes access away. */
+export function canAccessAdminPath(role: UserRole, pathname: string, modules: ModuleLevels = null) {
+  const trimmed = pathname.replace(/\/+$/, "") || "/admin";
+  const normalized = (RENAMED_ADMIN_PATHS[trimmed] ?? trimmed).split("?")[0];
+  return roleCanAccessAdminPath(role, pathname) && moduleAllows(modulesFor(role, modules), normalized);
+}
+
+function roleCanAccessAdminPath(role: UserRole, pathname: string) {
   const trimmed = pathname.replace(/\/+$/, "") || "/admin";
   const normalized = (RENAMED_ADMIN_PATHS[trimmed] ?? trimmed).split("?")[0];
   // Tabbed menu pages: open when the role may open at least one tab.
@@ -476,7 +492,7 @@ const ADMIN_PAGES_OUTSIDE_SIDEBAR: Record<string, string> = {
   "/admin/search/flights/hold/result": "Hold result",
 };
 
-export function adminPageTitle(role: UserRole, pathname: string): string {
+export function adminPageTitle(role: UserRole, pathname: string, modules: ModuleLevels = null): string {
   const path = pathname.replace(/\/+$/, "") || "/admin";
   if (ADMIN_PAGES_OUTSIDE_SIDEBAR[path]) return ADMIN_PAGES_OUTSIDE_SIDEBAR[path];
   const matches = (url: string) => {
@@ -484,13 +500,13 @@ export function adminPageTitle(role: UserRole, pathname: string): string {
     return target === "/admin" ? path === "/admin" : path === target || path.startsWith(`${target}/`);
   };
   if (isInternalRole(role)) {
-    for (const menu of getInternalSidebarForRole(role)) {
+    for (const menu of getInternalSidebarForRole(role, modules)) {
       if (menu.overview && path === menu.overview.url) return menu.overview.title;
       const found = menu.items.find((navItem) => matches(navItem.url));
       if (found) return menu.items.length === 1 ? menu.title : found.title;
     }
   } else {
-    for (const section of getNavigationForRole(role)) {
+    for (const section of getNavigationForRole(role, modules)) {
       const found = section.items.find((navItem) => matches(navItem.url));
       if (found) return found.title;
     }

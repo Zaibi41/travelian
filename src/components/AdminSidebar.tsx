@@ -32,18 +32,18 @@ export function AdminSidebar() {
   const collapsed = state === "collapsed" && !isMobile;
   const location = useLocation();
   const navigate = useNavigate();
-  const { currentRole } = useRole();
+  const { currentRole, modules } = useRole();
   // Internal roles: the 14 spec menus. Agency and customer roles: unchanged sidebar.
   const internal = isInternalRole(currentRole);
   const { umrah } = useSiteSwitches();
   const sections = useMemo<SidebarSection[]>(
     () => (internal
-      ? getInternalSidebarForRole(currentRole).map((menu) => ({ category: menu.title, items: menu.items, icon: menu.icon, overview: menu.overview }))
-      : getNavigationForRole(currentRole))
+      ? getInternalSidebarForRole(currentRole, modules).map((menu) => ({ category: menu.title, items: menu.items, icon: menu.icon, overview: menu.overview }))
+      : getNavigationForRole(currentRole, modules))
       // D39: "Umrah Packages" is hidden with the rest of Umrah until the gateway's switch is on.
       .map((section) => ({ ...section, items: section.items.filter((navItem) => umrah || navItem.url !== UMRAH_ADMIN_PATH) }))
       .filter((section) => section.items.length > 0),
-    [currentRole, internal, umrah],
+    [currentRole, internal, umrah, modules],
   );
   const currentPath = sidebarPathFor(location.pathname);
   const isPathActive = (path: string) =>

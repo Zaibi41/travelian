@@ -2457,6 +2457,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/roles/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Role Access
+         * @description Users > Roles: each role's access per admin menu module. Super Admin is locked to full access.
+         */
+        get: operations["role_access_v1_admin_roles_access_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/roles/{role}/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change Role Access
+         * @description Super Admin only. Sets every module's level ("none", "view" or "edit") for one role; written to the audit log.
+         */
+        put: operations["change_role_access_v1_admin_roles__role__access_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/site-assets/{slot}": {
         parameters: {
             query?: never;
@@ -3502,7 +3542,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Users */
+        /**
+         * List Users
+         * @description Users > Users. `audience`: staff (Super Admin, Admin, Staff), agency (Agency Owner, Agency Staff) or all.
+         *     `q` matches name, email or agency name.
+         */
         get: operations["list_users_v1_admin_users_get"];
         put?: never;
         post?: never;
@@ -3540,6 +3584,26 @@ export interface paths {
         get: operations["user_history_v1_admin_users__user_id__history_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{user_id}/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Password
+         * @description Cognito emails the user a code to choose a new password at their next sign-in. No password is shown here.
+         */
+        post: operations["reset_password_v1_admin_users__user_id__reset_password_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3762,6 +3826,27 @@ export interface paths {
         get: operations["current_identity_v1_auth_me_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/me/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sync Profile
+         * @description Saves the signed-in user's name, email and Cognito username from their own Cognito ID token (verified: same
+         *     pool, this app, same user). Called by the frontend after sign-in so Users can list people by name.
+         */
+        post: operations["sync_profile_v1_auth_me_profile_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6298,11 +6383,15 @@ export interface components {
             client_id: string;
             /** Issuer */
             issuer: string;
+            /** Modules */
+            modules?: {
+                [key: string]: "view" | "edit";
+            };
             /**
              * Role
              * @enum {string}
              */
-            role: "customer" | "agency_owner" | "super_admin";
+            role: "customer" | "agency_owner" | "super_admin" | "staff" | "admin" | "agency_staff";
             /** Role Id */
             role_id: number;
             /** Subject */
@@ -8649,6 +8738,21 @@ export interface components {
              */
             status: "open" | "explained" | "resolved";
         };
+        /** ModuleAccess */
+        ModuleAccess: {
+            /** Label */
+            label: string;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "none" | "view" | "edit";
+            /**
+             * Module
+             * @enum {string}
+             */
+            module: "dashboard" | "bookings" | "customers" | "finance" | "b2b" | "pricing" | "integrations" | "users" | "reports" | "website" | "system";
+        };
         /**
          * NeedsAction
          * @description Not affected by the date filter.
@@ -8841,6 +8945,11 @@ export interface components {
              */
             type: "ADT" | "CHD" | "INF";
         };
+        /** PasswordReset */
+        PasswordReset: {
+            /** Reason */
+            reason: string;
+        };
         /** PasswordResetMessage */
         PasswordResetMessage: {
             /** Message */
@@ -9014,6 +9123,11 @@ export interface components {
             total_bookings: number;
             /** Total Sales */
             total_sales: components["schemas"]["CurrencyAmount"][];
+        };
+        /** ProfileSync */
+        ProfileSync: {
+            /** Id Token */
+            id_token: string;
         };
         /** ProfitView */
         ProfitView: {
@@ -9760,6 +9874,31 @@ export interface components {
              * @description paid, failed, already_paid, already_failed, amount_mismatch, unknown_basket, not_verified, or not_paid (Bank Alfalah: the order isn't paid, yet).
              */
             result: string;
+        };
+        /** RoleAccess */
+        RoleAccess: {
+            /** Label */
+            label: string;
+            /** Locked */
+            locked: boolean;
+            /** Modules */
+            modules: components["schemas"]["ModuleAccess"][];
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "super_admin" | "admin" | "staff" | "agency_owner" | "agency_staff";
+            /** Updated At */
+            updated_at?: string | null;
+        };
+        /** RoleAccessChange */
+        RoleAccessChange: {
+            /** Modules */
+            modules: {
+                [key: string]: "none" | "view" | "edit";
+            };
+            /** Reason */
+            reason?: string | null;
         };
         /** RoleRecord */
         RoleRecord: {
@@ -11159,6 +11298,8 @@ export interface components {
             active: boolean;
             /** Agency Id */
             agency_id?: string | null;
+            /** Agency Name */
+            agency_name?: string | null;
             /** Cognito Issuer */
             cognito_issuer: string;
             /** Cognito Sub */
@@ -11168,13 +11309,17 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Display Name */
+            display_name?: string | null;
+            /** Email */
+            email?: string | null;
             /** Revision */
             revision: number;
             /**
              * Role
              * @enum {string}
              */
-            role: "customer" | "agency_owner" | "super_admin" | "staff";
+            role: "customer" | "agency_owner" | "super_admin" | "staff" | "admin" | "agency_staff";
             /** Role Id */
             role_id: number;
             /** User Id */
@@ -11190,7 +11335,7 @@ export interface components {
              * Role Id
              * @enum {integer}
              */
-            role_id: 1 | 2 | 3 | 4;
+            role_id: 1 | 2 | 3 | 4 | 5 | 6;
         };
         /** UserStatusChange */
         UserStatusChange: {
@@ -18239,6 +18384,61 @@ export interface operations {
             };
         };
     };
+    role_access_v1_admin_roles_access_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleAccess"][];
+                };
+            };
+        };
+    };
+    change_role_access_v1_admin_roles__role__access_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                role: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleAccessChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleAccess"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     set_site_asset_v1_admin_site_assets__slot__put: {
         parameters: {
             query?: never;
@@ -21997,6 +22197,8 @@ export interface operations {
                 offset?: number;
                 role_id?: number | null;
                 active?: boolean | null;
+                audience?: ("staff" | "agency" | "all") | null;
+                q?: string | null;
             };
             header?: never;
             path?: never;
@@ -22076,6 +22278,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserAdminEvent"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_password_v1_admin_users__user_id__reset_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordReset"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserRecord"];
                 };
             };
             /** @description Validation Error */
@@ -22496,6 +22733,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CurrentUser"];
+                };
+            };
+        };
+    };
+    sync_profile_v1_auth_me_profile_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileSync"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -1,317 +1,240 @@
-import { PageHeading } from "@/components/admin/TabbedAdminPage";
-import { useMemo, useState } from "react";
-import type { ComponentType, ReactNode } from "react";
-import { Card, CardContent } from "@/components/admin/ui/card";
-import { Button } from "@/components/admin/ui/button";
-import { StatusBadge } from "@/components/StatusBadge";
-import { Plus, Building2, Pencil, Search, Shield, Users, UserCheck } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/admin/ui/field";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
-import { Label } from "@/components/admin/ui/field";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useAdmin } from "@/contexts/AdminStore";
-import { useRole } from "@/contexts/RoleContext";
-import type { User, UserRole } from "@/data/models";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { Search } from "lucide-react";
 import { toast } from "sonner";
+import { Button } from "@/components/admin/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
+import { Chip, EmptyState, LoadingCards, Notice, Panel } from "@/components/admin/ui/feedback";
+import { FieldShell, Input, Textarea } from "@/components/admin/ui/field";
+import { LabeledSelect } from "@/components/admin/ui/LabeledSelect";
+import { Tag } from "@/components/admin/ui/StatusBadge";
+import { useRole } from "@/contexts/RoleContext";
+import { isInternalRole } from "@/lib/admin-navigation";
+import {
+  PROTECTED_ROLES, ROLE_LABELS, USERS_PAGE_SIZE, useAdminUsers, useUserActions, userLabel,
+  type AdminUser, type Audience, type GatewayRole,
+} from "@/lib/admin-users";
 
-const roleLabels: Record<string, { label: string; color: string }> = {
-  super_admin: { label: "Super Admin", color: "bg-primary/10 text-primary border-primary/20" },
-  admin: { label: "Admin", color: "bg-info/10 text-info border-info/20" },
-  staff: { label: "Staff", color: "bg-muted text-muted-foreground" },
-  agency_owner: { label: "Agency Owner", color: "bg-warning/10 text-warning border-warning/20" },
-  agency_staff: { label: "Agency Staff", color: "bg-accent text-accent-foreground" },
-};
+// Users > Users (internal roles). Data: travelian-api-gateway only. Each user has exactly one role. Actions: Edit
+// (role), Reset password, Disable / Enable; no Delete, so history is kept. The gateway decides who may change whom
+// (an Admin can't change Super Admin or Admin accounts) and writes every change to the audit log.
+// People appear after they sign in once; agency users are added inside their agency (B2B Partners).
 
-const emptyUser = {
-  name: "",
-  email: "",
-  role: "agency_staff" as UserRole,
-  agencyId: "none",
-  designation: "",
-  status: "active" as User["status"],
-};
+const AUDIENCES: { id: Audience; label: string }[] = [
+  { id: "staff", label: "Staff" },
+  { id: "agency", label: "Agency users" },
+  { id: "all", label: "All" },
+];
+
+const STAFF_ROLES: GatewayRole[] = ["super_admin", "admin", "staff"];
+const AGENCY_ROLES: GatewayRole[] = ["agency_owner", "agency_staff"];
+
+type Action =
+  | { kind: "role"; user: AdminUser }
+  | { kind: "reset"; user: AdminUser }
+  | { kind: "status"; user: AdminUser };
 
 export default function UsersPage() {
-  const { users, agencies, addUser, updateUser } = useAdmin();
-  const { currentRole, currentUser } = useRole();
-  const [search, setSearch] = useState("");
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingUser, setEditingUser] = useState<User | null>(null);
-  const [form, setForm] = useState(emptyUser);
+  const { currentRole } = useRole();
+  if (!isInternalRole(currentRole)) {
+    return (
+      <Notice title="Not built yet">Agency users aren't available here yet.</Notice>
+    );
+  }
+  return <StaffUsers />;
+}
 
+function StaffUsers() {
+  const { currentRole } = useRole();
+  const [params, setParams] = useSearchParams();
+  const audience = (AUDIENCES.find(a => a.id === params.get("audience"))?.id ?? "staff") as Audience;
+  const q = params.get("q") ?? "";
+  const [search, setSearch] = useState(q);
+  useEffect(() => setSearch(q), [q]);
+  const query = useAdminUsers(audience, q);
+  const users = query.data ?? [];
+  const [action, setAction] = useState<Action | null>(null);
   const isSuperAdmin = currentRole === "super_admin";
-  const isAdmin = currentRole === "admin";
-  const isAgencyOwner = currentRole === "agency_owner";
-  const managedAgencyIds = useMemo(() => {
-    if (!isAgencyOwner || !currentUser.agencyId) return agencies.map(a => a.agencyId);
-    return agencies
-      .filter(a => a.agencyId === currentUser.agencyId || a.parentAgencyId === currentUser.agencyId)
-      .map(a => a.agencyId);
-  }, [agencies, currentUser.agencyId, isAgencyOwner]);
 
-  const visibleUsers = users.filter(user => {
-    if (isAgencyOwner) return !!user.agencyId && managedAgencyIds.includes(user.agencyId);
-    return true;
-  });
-
-  const filtered = visibleUsers.filter(user =>
-    user.name.toLowerCase().includes(search.toLowerCase()) ||
-    user.email.toLowerCase().includes(search.toLowerCase()) ||
-    (agencyName(user.agencyId, agencies) || "").toLowerCase().includes(search.toLowerCase())
-  );
-
-  const roleOptions: UserRole[] = isAgencyOwner
-    ? ["agency_staff"]
-    : isSuperAdmin
-      ? ["super_admin", "admin", "staff", "agency_owner", "agency_staff"]
-      : ["staff", "agency_owner", "agency_staff"];
-
-  const assignableAgencies = isAgencyOwner
-    ? agencies.filter(a => managedAgencyIds.includes(a.agencyId))
-    : agencies;
-
-  const openAdd = () => {
-    setEditingUser(null);
-    setForm({
-      ...emptyUser,
-      role: isAgencyOwner ? "agency_staff" : "admin",
-      agencyId: isAgencyOwner ? (currentUser.agencyId || "none") : "none",
-      designation: isAgencyOwner ? "Agency Staff" : "",
-    });
-    setDialogOpen(true);
+  const setParam = (key: string, value: string | null) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value); else next.delete(key);
+    setParams(next, { replace: key === "q" });
   };
 
-  const openEdit = (user: User) => {
-    setEditingUser(user);
-    setForm({
-      name: user.name,
-      email: user.email,
-      role: user.role,
-      agencyId: user.agencyId || "none",
-      designation: user.designation || "",
-      status: user.status,
-    });
-    setDialogOpen(true);
-  };
-
-  const handleSave = () => {
-    if (!form.name || !form.email) {
-      toast.error("Name and email are required");
-      return;
-    }
-    const isAgencyRole = form.role === "agency_owner" || form.role === "agency_staff";
-    if (isAgencyRole && form.agencyId === "none") {
-      toast.error("Select an agency for agency users");
-      return;
-    }
-    if (isAgencyOwner && !managedAgencyIds.includes(form.agencyId)) {
-      toast.error("You can only create users for your own agency network");
-      return;
-    }
-
-    const agency = agencies.find(a => a.agencyId === form.agencyId);
-    const payload: Partial<User> = {
-      name: form.name,
-      email: form.email,
-      role: form.role,
-      status: form.status,
-      designation: form.designation,
-      agencyId: isAgencyRole ? form.agencyId : undefined,
-      parentAgencyId: agency?.parentAgencyId,
-    };
-
-    if (editingUser) {
-      updateUser(editingUser.userId, payload);
-      toast.success("User updated");
-    } else {
-      addUser({
-        userId: `u${Date.now()}`,
-        createdAt: new Date().toISOString().split("T")[0],
-        ...payload,
-      } as User);
-      toast.success(isAgencyOwner ? "Agency user created" : "User created");
-    }
-    setDialogOpen(false);
-  };
+  // An Admin can't act on Super Admin or Admin accounts; the gateway refuses it too.
+  const canManage = (user: AdminUser) => isSuperAdmin || !PROTECTED_ROLES.includes(user.role);
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <PageHeading className="text-page-title font-bold font-display">{isAgencyOwner ? "Agency Users" : "User Management"}</PageHeading>
-          <p className="text-body text-muted-foreground">
-            {isAgencyOwner ? "Create staff users for your agency and sub agencies." : "Manage super admin, admin, staff, agency owner, and agency staff users."}
-          </p>
+    <div className="flex min-w-0 flex-col gap-section-gap">
+      <p className="text-body text-muted-foreground">
+        People appear here after they sign in once. Give each person one role with Edit. Agency users are added inside their agency.
+      </p>
+
+      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+        <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
+          {AUDIENCES.map(entry => (
+            <Chip key={entry.id} pressed={audience === entry.id} onClick={() => setParam("audience", entry.id === "staff" ? null : entry.id)}>
+              {entry.label}
+            </Chip>
+          ))}
         </div>
-        {(isSuperAdmin || isAdmin || isAgencyOwner) && (
-          <Button onClick={openAdd} className="gradient-primary text-primary-foreground gap-2">
-            <Plus className="h-4 w-4" /> Add User
-          </Button>
-        )}
+        <form role="search" className="w-full md:max-w-sm" onSubmit={event => { event.preventDefault(); setParam("q", search.trim() || null); }}>
+          <label htmlFor="users-search" className="sr-only">Search users</label>
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <Input id="users-search" type="search" value={search} onChange={event => setSearch(event.target.value)}
+              onBlur={() => { if (search.trim() !== q) setParam("q", search.trim() || null); }}
+              placeholder="Name, email or agency" className="pl-9" maxLength={100} />
+          </div>
+        </form>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Summary title="Total Users" value={filtered.length} icon={Users} />
-        <Summary title="Agency Users" value={filtered.filter(u => u.role.startsWith("agency")).length} icon={Building2} />
-        <Summary title="Active Users" value={filtered.filter(u => u.status === "active").length} icon={UserCheck} />
-      </div>
+      {query.isLoading && <LoadingCards count={3} label="Loading users" />}
+      {query.error && (
+        <Notice tone="critical" title="Users couldn't be loaded" role="alert">
+          {query.error.message} <button type="button" className="font-semibold underline" onClick={() => void query.refetch()}>Try again</button>
+        </Notice>
+      )}
+      {query.isSuccess && users.length === 0 && (
+        <EmptyState title={q ? "No users match your search" : audience === "agency" ? "No agency users yet" : "No users yet"}>
+          {q ? "Check the spelling or clear the search." : audience === "agency"
+            ? "Agency users are added inside their agency in B2B Partners."
+            : "Ask the person to sign in once; then set their role here with Edit."}
+        </EmptyState>
+      )}
 
-      <div className="relative max-w-sm">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input placeholder="Search users..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
-      </div>
-
-      <Card className="shadow-card">
-        <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full text-body">
-              <thead>
-                <tr className="border-b text-left text-muted-foreground bg-muted/50">
-                  <th className="p-3 font-medium">Name</th>
-                  <th className="p-3 font-medium">Email</th>
-                  <th className="p-3 font-medium">Role</th>
-                  <th className="p-3 font-medium">Agency</th>
-                  <th className="p-3 font-medium">Designation</th>
-                  <th className="p-3 font-medium">Status</th>
-                  <th className="p-3 font-medium">Created</th>
-                  <th className="p-3 font-medium">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map(user => {
-                  const role = roleLabels[user.role];
-                  return (
-                    <tr key={user.userId} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
-                      <td className="p-3">
-                        <div className="flex items-center gap-2">
-                          <div className="h-8 w-8 rounded-full bg-accent flex items-center justify-center">
-                            <span className="text-helper font-bold text-accent-foreground">{initials(user.name)}</span>
-                          </div>
-                          <span className="font-medium whitespace-nowrap">{user.name}</span>
-                        </div>
-                      </td>
-                      <td className="p-3 text-muted-foreground">{user.email}</td>
-                      <td className="p-3"><Badge variant="outline" className={`text-helper ${role.color}`}>{role.label}</Badge></td>
-                      <td className="p-3 text-muted-foreground">
-                        {user.agencyId ? (
-                          <span className="flex items-center gap-1 whitespace-nowrap">
-                            <Building2 className="h-3 w-3" />{agencyName(user.agencyId, agencies)}
-                          </span>
-                        ) : "-"}
-                      </td>
-                      <td className="p-3 text-muted-foreground">{user.designation || "-"}</td>
-                      <td className="p-3"><StatusBadge status={user.status} /></td>
-                      <td className="p-3 text-muted-foreground">{user.createdAt}</td>
-                      <td className="p-3">
-                        <Button variant="ghost" size="sm" className="gap-1" onClick={() => openEdit(user)}>
-                          <Pencil className="h-3 w-3" /> Edit
-                        </Button>
-                      </td>
-                    </tr>
-                  );
-                })}
-                {filtered.length === 0 && (
-                  <tr>
-                    <td colSpan={9} className="p-8 text-center text-muted-foreground">
-                      {search.trim() ? "No users match your search." : "No users yet."}
+      {users.length > 0 && (
+        <Panel padded={false} className="overflow-hidden">
+          <table className="w-full table-fixed text-table">
+            <caption className="sr-only">Users</caption>
+            <thead className="hidden border-b border-border bg-muted/40 text-left text-label text-muted-foreground md:table-header-group">
+              <tr>
+                <th scope="col" className="w-[26%] px-4 py-3 font-semibold">Name</th>
+                <th scope="col" className="w-[14%] px-4 py-3 font-semibold">Role</th>
+                <th scope="col" className="w-[18%] px-4 py-3 font-semibold">Agency</th>
+                <th scope="col" className="w-[10%] px-4 py-3 font-semibold">Status</th>
+                <th scope="col" className="w-[32%] px-4 py-3 text-right font-semibold"><span className="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {users.map(user => {
+                const manage = canManage(user);
+                const label = userLabel(user);
+                return (
+                  <tr key={user.user_id} data-testid="user-row" className="flex flex-col gap-2 px-4 py-3 md:table-row md:p-0">
+                    <td className="min-w-0 md:px-4 md:py-3">
+                      <p className={user.display_name || user.email ? "truncate font-semibold text-foreground" : "truncate italic text-muted-foreground"} title={label}>{label}</p>
+                      {user.display_name && user.email && <p className="truncate text-table text-muted-foreground" title={user.email}>{user.email}</p>}
+                    </td>
+                    <td className="md:px-4 md:py-3"><Tag tone={STAFF_ROLES.includes(user.role) ? "navy" : "neutral"}>{ROLE_LABELS[user.role]}</Tag></td>
+                    <td className={user.agency_name ? "min-w-0 truncate text-muted-foreground md:px-4 md:py-3" : "hidden md:table-cell md:px-4 md:py-3"} title={user.agency_name ?? undefined}>
+                      {user.agency_name}
+                    </td>
+                    <td className="md:px-4 md:py-3"><Tag tone={user.active ? "teal" : "neutral"}>{user.active ? "Active" : "Disabled"}</Tag></td>
+                    <td className="md:px-4 md:py-3">
+                      <div className="flex flex-wrap gap-2 md:justify-end xl:flex-nowrap">
+                        <Button variant="outline" disabled={!manage} onClick={() => setAction({ kind: "role", user })}
+                          aria-label={`Edit ${label}`} title={manage ? undefined : "Only a Super Admin can change this account"}>Edit</Button>
+                        <Button variant="outline" disabled={!manage || !user.active} onClick={() => setAction({ kind: "reset", user })}
+                          aria-label={`Reset password for ${label}`}>Reset password</Button>
+                        <Button variant="ghost" disabled={!manage} onClick={() => setAction({ kind: "status", user })}
+                          aria-label={`${user.active ? "Disable" : "Enable"} ${label}`}
+                          className={user.active ? "text-destructive" : undefined}>{user.active ? "Disable" : "Enable"}</Button>
+                      </div>
                     </td>
                   </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </CardContent>
-      </Card>
+                );
+              })}
+            </tbody>
+          </table>
+        </Panel>
+      )}
+      {users.length >= USERS_PAGE_SIZE && (
+        <p className="text-helper text-muted-foreground">Showing the first {USERS_PAGE_SIZE}. Search to find someone else.</p>
+      )}
 
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-xl">
-          <DialogHeader>
-            <DialogTitle className="font-display">{editingUser ? "Edit User" : isAgencyOwner ? "Add Agency User" : "Add User"}</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Field label="Name *"><Input value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} /></Field>
-              <Field label="Email *"><Input type="email" value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))} /></Field>
-              <Field label="Role">
-                <Select value={form.role} onValueChange={v => setForm(p => ({ ...p, role: v as UserRole, agencyId: v.startsWith("agency") ? p.agencyId : "none" }))} disabled={isAgencyOwner}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {roleOptions.map(role => <SelectItem key={role} value={role}>{roleLabels[role].label}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field label="Agency">
-                <Select value={form.agencyId} onValueChange={v => setForm(p => ({ ...p, agencyId: v }))} disabled={!form.role.startsWith("agency")}>
-                  <SelectTrigger><SelectValue placeholder="Select agency" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">No agency</SelectItem>
-                    {assignableAgencies.map(a => (
-                      <SelectItem key={a.agencyId} value={a.agencyId}>
-                        {a.agencyName}{a.agencyType === "sub" ? " (sub)" : ""}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field label="Designation"><Input value={form.designation} onChange={e => setForm(p => ({ ...p, designation: e.target.value }))} placeholder="Ticketing, Sales, Manager..." /></Field>
-              <Field label="Status">
-                <Select value={form.status} onValueChange={v => setForm(p => ({ ...p, status: v as User["status"] }))}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="active">Active</SelectItem>
-                    <SelectItem value="inactive">Inactive</SelectItem>
-                  </SelectContent>
-                </Select>
-              </Field>
-            </div>
-            <div className="rounded-lg border bg-muted/30 p-3 text-helper text-muted-foreground">
-              <Shield className="h-3.5 w-3.5 inline mr-1" />
-              Agency owners can only create staff users inside their own agency network. Super admins can create platform users and agency owners.
-            </div>
-            <div className="flex gap-2 pt-2">
-              <Button onClick={handleSave} className="flex-1 gradient-primary text-primary-foreground">
-                {editingUser ? "Update User" : "Create User"}
-              </Button>
-              <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <ActionDialog action={action} isSuperAdmin={isSuperAdmin} onClose={() => setAction(null)} />
     </div>
   );
 }
 
-function Summary({ title, value, icon: Icon }: { title: string; value: number; icon: ComponentType<{ className?: string }> }) {
+function ActionDialog({ action, isSuperAdmin, onClose }: { action: Action | null; isSuperAdmin: boolean; onClose: () => void }) {
+  const { changeRole, setActive, resetPassword } = useUserActions();
+  const [reason, setReason] = useState("");
+  const [role, setRole] = useState<GatewayRole>("staff");
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    setReason("");
+    setError(null);
+    if (action?.user) setRole(action.user.role);
+  }, [action]);
+  const roleOptions = useMemo(() => [...STAFF_ROLES, ...AGENCY_ROLES, "customer" as GatewayRole]
+    .filter(r => isSuperAdmin || !PROTECTED_ROLES.includes(r))
+    .map(r => ({ value: r, label: ROLE_LABELS[r] })), [isSuperAdmin]);
+  const pending = changeRole.isPending || setActive.isPending || resetPassword.isPending;
+  if (!action) return null;
+  const { user } = action;
+  const label = userLabel(user);
+
+  const submit = async () => {
+    if (action.kind === "role" && role === user.role) {
+      setError("Choose a different role, or Cancel.");
+      return;
+    }
+    if (!reason.trim()) {
+      setError("Write a reason. It is saved in the audit log.");
+      return;
+    }
+    setError(null);
+    try {
+      if (action.kind === "role") {
+        await changeRole.mutateAsync({ user, role, reason: reason.trim() });
+        toast.success(`${label} is now ${ROLE_LABELS[role]}.`);
+      } else if (action.kind === "status") {
+        await setActive.mutateAsync({ user, active: !user.active, reason: reason.trim() });
+        toast.success(user.active ? `${label} is disabled and can't use Travelian.` : `${label} is enabled again.`);
+      } else {
+        await resetPassword.mutateAsync({ user, reason: reason.trim() });
+        toast.success(`Password reset sent. ${label} gets an email code and chooses a new password at sign-in.`);
+      }
+      onClose();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The change wasn't saved. Try again.");
+    }
+  };
+
+  const title = action.kind === "role" ? `Edit ${label}` : action.kind === "reset" ? `Reset password for ${label}?`
+    : user.active ? `Disable ${label}?` : `Enable ${label}?`;
+  const description = action.kind === "role" ? "Each person has one role. Agency roles need the person to be added inside their agency first."
+    : action.kind === "reset" ? "Cognito emails them a code; they choose a new password at their next sign-in. Their current password stops working."
+      : user.active ? "They can't use Travelian until enabled again. Their bookings and history are kept."
+        : "They can sign in and use Travelian again with their role.";
+  const confirm = action.kind === "role" ? "Save role" : action.kind === "reset" ? "Send reset" : user.active ? "Disable" : "Enable";
+
   return (
-    <Card className="shadow-card">
-      <CardContent className="p-4 flex items-center gap-3">
-        <div className="h-10 w-10 rounded-lg bg-accent flex items-center justify-center">
-          <Icon className="h-5 w-5 text-primary" />
+    <Dialog open onOpenChange={open => { if (!open && !pending) onClose(); }}>
+      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="break-words">{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
+        </DialogHeader>
+        <div className="flex flex-col gap-3">
+          {action.kind === "role" && (
+            <LabeledSelect id="user-role" label="Role" value={role} options={roleOptions} onChange={value => setRole(value as GatewayRole)} />
+          )}
+          <FieldShell id="user-action-reason" label="Reason" hint="Saved in the audit log." error={error ?? undefined}>
+            <Textarea id="user-action-reason" value={reason} maxLength={1000} onChange={event => setReason(event.target.value)}
+              aria-invalid={error ? true : undefined} aria-describedby={error ? "user-action-reason-error" : "user-action-reason-hint"} />
+          </FieldShell>
         </div>
-        <div>
-          <p className="text-helper text-muted-foreground">{title}</p>
-          <p className="text-kpi-sm font-bold font-display">{value}</p>
-        </div>
-      </CardContent>
-    </Card>
+        <DialogFooter className="gap-2">
+          <Button variant="outline" onClick={onClose} disabled={pending}>Cancel</Button>
+          <Button variant={action.kind === "status" && user.active ? "destructive" : "primary"} onClick={() => void submit()} disabled={pending}>
+            {pending ? "Saving…" : confirm}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
-}
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="space-y-2">
-      <Label>{label}</Label>
-      {children}
-    </div>
-  );
-}
-
-function initials(name: string) {
-  return name.split(" ").map(part => part[0]).join("").slice(0, 2).toUpperCase();
-}
-
-function agencyName(agencyId: string | undefined, agencies: { agencyId: string; agencyName: string }[]) {
-  if (!agencyId) return "";
-  return agencies.find(a => a.agencyId === agencyId)?.agencyName || agencyId;
 }
