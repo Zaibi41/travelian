@@ -37,26 +37,7 @@ for (const width of [1440, 390]) {
     await expect(page.getByRole("region", { name: "Announcements" })).toHaveCount(0);
     await expect(page.locator("header")).not.toContainText("Demo:");
   });
-
-  test(`Agency Management at ${width}px: no wallet balance on the card or in the details`, async ({ page }) => {
-    await open(page, "/admin/agencies", width);
-    await page.getByRole("button", { name: "Add Agency" }).click();
-    const form = page.getByRole("dialog");
-    const inputs = form.locator("input");
-    await inputs.nth(0).fill("Long Name Travel & Tours International (Private) Limited");
-    await inputs.nth(2).fill("test-agency@travelian.invalid");
-    await form.getByRole("button", { name: "Create Agency" }).click();
-    await expect(page.getByText("Long Name Travel & Tours International (Private) Limited").first()).toBeVisible();
-    await shot(page, `agency-card-${width}`);
-    if (!BEFORE) await expect(page.locator("main")).not.toContainText(/Rs\s?\d/);
-    await page.locator("main [aria-haspopup='menu']").first().click(); // the card's actions menu
-    await page.getByRole("menuitem", { name: "View Details" }).click();
-    await expect(page.getByRole("dialog")).toContainText("Commission");
-    await shot(page, `agency-details-${width}`);
-    if (!BEFORE) await expect(page.getByRole("dialog")).not.toContainText(/Wallet|Rs\s?\d/);
-    await page.keyboard.press("Escape");
-    if (!BEFORE) expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
-  });
+  // Agencies come from the gateway now (e2e/agencies.spec.ts); the old device-only form is gone.
 }
 
 test("the old device-only announcements are cleared and never shown (#73); the page now uses the gateway (#92)", async ({ page }) => {

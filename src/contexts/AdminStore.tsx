@@ -58,8 +58,6 @@ interface AdminState {
 
 
   // Agency actions
-  addAgency: (a: Agency) => void;
-  updateAgency: (id: string, data: Partial<Agency>) => void;
 
   // Ticket actions
   addTicket: (t: TravelTicket) => void;
@@ -157,8 +155,6 @@ export function AdminProvider({ children }: { children: ReactNode }) {
 
 
   // Agency
-  const addAgency = useCallback((a: Agency) => setAgencies(p => [...p, a]), []);
-  const updateAgency = useCallback((id: string, data: Partial<Agency>) => setAgencies(p => p.map(a => a.agencyId === id ? { ...a, ...data } : a)), []);
 
   // Tickets
   const addTicket = useCallback((t: TravelTicket) => {
@@ -242,7 +238,6 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       loadHotelContent,
       updateBookingStatus, addBooking, deleteBooking,
       addFlight, updateFlight, deleteFlight,
-      addAgency, updateAgency,
       addTicket, updateTicket, deleteTicket, issueTicketForBooking,
       addNotification, markNotificationRead, markAllRead,
       addUser, updateUser, deleteUser,

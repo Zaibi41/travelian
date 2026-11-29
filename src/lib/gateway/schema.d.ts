@@ -48,6 +48,30 @@ export interface paths {
         /** List Agencies */
         get: operations["list_agencies_v1_admin_agencies_get"];
         put?: never;
+        /**
+         * Create Agency
+         * @description Add an agency (or a sub-agency with parent_agency_id). It is active straight away; its people are added after.
+         */
+        post: operations["create_agency_v1_admin_agencies_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/agencies/list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Agencies
+         * @description Agencies list (approved, top level), one agency's sub-agencies (parent_agency_id), or Pending requests.
+         */
+        get: operations["list_agencies_v1_admin_agencies_list_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -90,6 +114,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/agencies/{agency_id}/city": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set City */
+        put: operations["set_city_v1_admin_agencies__agency_id__city_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/agencies/{agency_id}/history": {
         parameters: {
             query?: never;
@@ -99,6 +140,23 @@ export interface paths {
         };
         /** Admin History */
         get: operations["admin_history_v1_admin_agencies__agency_id__history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/agencies/{agency_id}/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Agency Profile */
+        get: operations["agency_profile_v1_admin_agencies__agency_id__profile_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -169,6 +227,27 @@ export interface paths {
         put?: never;
         /** Agency Suspend */
         post: operations["agency_suspend_v1_admin_agencies__agency_id__suspend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/agencies/{agency_id}/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Agency Users */
+        get: operations["agency_users_v1_admin_agencies__agency_id__users_get"];
+        put?: never;
+        /**
+         * Add Agency User
+         * @description Give an existing Travelian account (signed in once) an agency role in this agency.
+         */
+        post: operations["add_agency_user_v1_admin_agencies__agency_id__users_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5383,6 +5462,24 @@ export interface components {
              */
             submitted_at: string;
         };
+        /** AgencyCreate */
+        AgencyCreate: {
+            /** Agency Name */
+            agency_name: string;
+            /** City */
+            city?: string | null;
+            /**
+             * Contact Email
+             * Format: email
+             */
+            contact_email: string;
+            /** Contact Name */
+            contact_name: string;
+            /** Contact Phone */
+            contact_phone: string;
+            /** Parent Agency Id */
+            parent_agency_id?: string | null;
+        };
         /** AgencyEvent */
         AgencyEvent: {
             /** Action */
@@ -5409,6 +5506,81 @@ export interface components {
             contact_phone?: string | null;
             /** Expected Revision */
             expected_revision: number;
+        };
+        /** AgencyUser */
+        AgencyUser: {
+            /** Active */
+            active: boolean;
+            /**
+             * Added At
+             * Format: date-time
+             */
+            added_at: string;
+            /** Display Name */
+            display_name: string | null;
+            /** Email */
+            email: string | null;
+            /** Role */
+            role: string;
+            /** User Id */
+            user_id: string;
+        };
+        /** AgencyUserAdd */
+        AgencyUserAdd: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "agency_owner" | "agency_staff";
+        };
+        /** AgencyView */
+        AgencyView: {
+            /** Agency Id */
+            agency_id: string;
+            /** Agency Name */
+            agency_name: string;
+            /**
+             * Agency Status
+             * @enum {string}
+             */
+            agency_status: "active" | "suspended";
+            /**
+             * Application Status
+             * @enum {string}
+             */
+            application_status: "pending_review" | "more_information_required" | "approved" | "rejected";
+            /** City */
+            city: string | null;
+            /** Contact Email */
+            contact_email: string | null;
+            /** Contact Name */
+            contact_name: string | null;
+            /** Contact Phone */
+            contact_phone: string | null;
+            /** Parent Agency Id */
+            parent_agency_id: string | null;
+            /** Parent Agency Name */
+            parent_agency_name: string | null;
+            /** Revision */
+            revision: number;
+            /** Sub Agency Count */
+            sub_agency_count: number;
+            /**
+             * Submitted At
+             * Format: date-time
+             */
+            submitted_at: string;
+            /** User Count */
+            user_count: number;
+            /** Wallet Balance Minor */
+            wallet_balance_minor: number | null;
         };
         /** AgencyWalletEntryRequest */
         AgencyWalletEntryRequest: {
@@ -6519,6 +6691,13 @@ export interface components {
              * @description My Bookings: the email or phone the booking was made with.
              */
             contact?: string | null;
+        };
+        /** CityChange */
+        CityChange: {
+            /** City */
+            city?: string | null;
+            /** Expected Revision */
+            expected_revision: number;
         };
         /** ConfirmSlipRequest */
         ConfirmSlipRequest: {
@@ -12019,6 +12198,74 @@ export interface operations {
             };
         };
     };
+    create_agency_v1_admin_agencies_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgencyCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_agencies_v1_admin_agencies_list_get: {
+        parameters: {
+            query?: {
+                view?: "agencies" | "requests";
+                q?: string | null;
+                parent_agency_id?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyView"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     admin_agency_v1_admin_agencies__agency_id__get: {
         parameters: {
             query?: never;
@@ -12120,6 +12367,41 @@ export interface operations {
             };
         };
     };
+    set_city_v1_admin_agencies__agency_id__city_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agency_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CityChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     admin_history_v1_admin_agencies__agency_id__history_get: {
         parameters: {
             query?: {
@@ -12141,6 +12423,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgencyEvent"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    agency_profile_v1_admin_agencies__agency_id__profile_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agency_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyView"];
                 };
             };
             /** @description Validation Error */
@@ -12281,6 +12594,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgencyApplicationResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    agency_users_v1_admin_agencies__agency_id__users_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agency_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyUser"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_agency_user_v1_admin_agencies__agency_id__users_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agency_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgencyUserAdd"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyUser"][];
                 };
             };
             /** @description Validation Error */
