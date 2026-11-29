@@ -9,7 +9,7 @@ describe("sitemap (travelian#127)", () => {
     const paths = sitemapEntries({ umrah: false }).map(e => e.path);
     expect(paths).not.toContain("/blog");
     expect(paths).not.toContain("/deals");
-    expect(paths).toEqual(["/", "/flights-search", "/group-ticketing", "/hotels-search", "/about", "/contact", "/careers", "/faq", "/privacy", "/terms"]);
+    expect(paths).toEqual(["/", "/flights-search", "/group-ticketing", "/hotels-search", "/about", "/contact", "/careers", "/faq", "/privacy", "/terms", "/refund-policy"]);
   });
 
   it("lists Umrah only when switched on, still without /blog and /deals", () => {
@@ -20,12 +20,12 @@ describe("sitemap (travelian#127)", () => {
 
   it("builds valid entries on the given site URL", () => {
     const { xml, count } = buildSitemap({ baseUrl: "https://travelian.pk/", umrah: false, lastmod: "2026-11-22" });
-    expect(count).toBe(10);
+    expect(count).toBe(11);
     expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">')).toBe(true);
-    expect(locs(xml)).toHaveLength(10);
+    expect(locs(xml)).toHaveLength(11);
     expect(locs(xml)[0]).toBe("https://travelian.pk/");
     expect(locs(xml).every(loc => loc.startsWith("https://travelian.pk/") && !loc.includes("//", 8))).toBe(true);
-    expect(xml.match(/<lastmod>2026-11-22<\/lastmod>/g)).toHaveLength(10);
+    expect(xml.match(/<lastmod>2026-11-22<\/lastmod>/g)).toHaveLength(11);
   });
 
   it("the committed public/sitemap.xml has no /blog or /deals", () => {

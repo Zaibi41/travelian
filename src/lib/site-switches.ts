@@ -2,10 +2,10 @@
 // loading, or if it can't be fetched, every Umrah entry point stays hidden. Nothing Umrah is deleted.
 // Fetched once per page load and shared by every component (no provider needed).
 import { useSyncExternalStore } from "react";
-import { getSiteConfig } from "@/lib/public-booking";
-import { SITE_URL } from "./site-config";
+import { getSiteConfig, type SiteBranding } from "@/lib/public-booking";
+import { SITE_URL, SUPPORT_EMAIL, SUPPORT_PHONE_DISPLAY, SUPPORT_PHONE_TEL, SUPPORT_WHATSAPP_DIGITS } from "./site-config";
 
-interface Switches { loaded: boolean; umrah: boolean }
+interface Switches { loaded: boolean; umrah: boolean; branding?: SiteBranding | null }
 
 let state: Switches = { loaded: false, umrah: false };
 let started = false;
@@ -15,7 +15,7 @@ function load() {
   if (started) return;
   started = true;
   getSiteConfig()
-    .then(config => { state = { loaded: true, umrah: config.umrah_enabled === true }; })
+    .then(config => { state = { loaded: true, umrah: config.umrah_enabled === true, branding: config.branding ?? null }; })
     .catch(() => { state = { loaded: true, umrah: false }; })
     .finally(() => listeners.forEach(listener => listener()));
 }
@@ -28,6 +28,15 @@ function subscribe(listener: () => void) {
 
 export function useSiteSwitches(): Switches {
   return useSyncExternalStore(subscribe, () => state, () => state);
+}
+
+export interface SiteContact { phone: string; phoneTel: string; whatsappDigits: string; email: string }
+
+/** Contact details for the header, footer and policy pages (Website > Branding), else the built-in ones. */
+export function useSiteContact(): SiteContact {
+  const contact = useSiteSwitches().branding?.contact;
+  if (!contact) return { phone: SUPPORT_PHONE_DISPLAY, phoneTel: SUPPORT_PHONE_TEL, whatsappDigits: SUPPORT_WHATSAPP_DIGITS, email: SUPPORT_EMAIL };
+  return { phone: contact.phone, phoneTel: contact.phone.replace(/[^\d+]/g, ""), whatsappDigits: contact.whatsapp.replace(/\D/g, ""), email: contact.email };
 }
 
 /** Tests only: set the switches without the gateway. */

@@ -22,6 +22,7 @@ export const PRERENDER_ROUTES = [
   "/careers",
   "/privacy",
   "/terms",
+  "/refund-policy",
 ];
 
 const PORT = Number(process.env.PRERENDER_PORT || 4179);

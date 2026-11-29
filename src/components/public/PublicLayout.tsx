@@ -4,16 +4,28 @@ import { isPublicPathVisible } from "@/lib/public-services";
 import { PublicFooter } from "./PublicFooter";
 import { WhatsAppIcon } from "./WhatsAppIcon";
 import { MoveToTopButton } from "@/components/MoveToTopButton";
-import { whatsappUrl } from "@/lib/site-config";
+import { useEffect } from "react";
+import { whatsappUrlFor } from "@/lib/site-config";
 import { PageErrorBoundary } from "@/components/PageErrorBoundary";
-import { isUmrahPath, useSiteSwitches } from "@/lib/site-switches";
+import { isUmrahPath, useSiteContact, useSiteSwitches } from "@/lib/site-switches";
 import NotFound from "@/pages/NotFound";
 import { Helmet } from "react-helmet-async";
 import { isPrivatePath } from "@/lib/private-paths";
 
 export function PublicLayout({ children, showFooter = true }: { children: React.ReactNode; showFooter?: boolean }) {
   const { pathname, search } = useLocation();
-  const { loaded, umrah } = useSiteSwitches();
+  const { loaded, umrah, branding } = useSiteSwitches();
+  const contact = useSiteContact();
+  const favicon = branding?.favicon_url;
+  useEffect(() => {
+    // Website > Branding: the uploaded favicon replaces the built-in icons in index.html.
+    if (!favicon) return;
+    document.querySelectorAll<HTMLLinkElement>('link[rel="icon"]').forEach(link => {
+      link.removeAttribute("type");
+      link.removeAttribute("sizes");
+      link.href = favicon;
+    });
+  }, [favicon]);
   if (!isPublicPathVisible(pathname + search)) return <Navigate to="/" replace />;
   // D39: with Umrah switched off, its URLs show the normal "page not found" state, never a working page.
   const hidden = isUmrahPath(pathname + search) && !umrah;
@@ -34,7 +46,7 @@ export function PublicLayout({ children, showFooter = true }: { children: React.
         <>
         <MoveToTopButton />
         <a
-          href={whatsappUrl("Assalam o Alaikum Travelian, I need help with a booking.")}
+          href={whatsappUrlFor(contact.whatsappDigits, "Assalam o Alaikum Travelian, I need help with a booking.")}
           target="_blank"
           rel="noreferrer"
           aria-label="Chat with Travelian on WhatsApp"

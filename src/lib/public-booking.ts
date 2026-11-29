@@ -270,7 +270,18 @@ export function publicFlightCalendar(origin: string, destination: string, adults
 
 /** Site switches from the gateway (D39): read at page load, so they change with a server setting and no rebuild. */
 export function getSiteConfig(signal?: AbortSignal) {
-  return call<{ umrah_enabled: boolean }>("/site-config", { signal });
+  return call<{ umrah_enabled: boolean; branding?: SiteBranding | null }>("/site-config", { signal });
+}
+
+/** Website > Branding: what Super Admin set; a missing value means the built-in one. */
+export interface SiteBranding {
+  logo_url?: string | null; logo_dark_url?: string | null; favicon_url?: string | null;
+  contact?: { phone: string; whatsapp: string; email: string } | null;
+}
+
+/** A public page's edited text (Website > Pages), or null content for the built-in text. */
+export function getSitePage(slug: "about" | "terms" | "privacy" | "refund", signal?: AbortSignal) {
+  return call<{ content: Record<string, string> | null }>(`/pages/${slug}`, { signal });
 }
 
 // ---------- website flight booking (B19, D43, D45, D48, D49) ----------
