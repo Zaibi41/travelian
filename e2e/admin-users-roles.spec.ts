@@ -25,7 +25,7 @@ const access = (role: string, label: string, levels: Record<string, string>, loc
 const ROLES = [
   access("super_admin", "Super Admin", {}, true),
   access("admin", "Admin", { dashboard: "edit", bookings: "edit", users: "edit" }),
-  access("staff", "Staff", { dashboard: "view", bookings: "edit", customers: "edit", finance: "edit", reports: "view" }),
+  access("staff", "Travelian Staff", { dashboard: "view", bookings: "edit", customers: "edit", finance: "edit", reports: "view" }),
   access("agency_owner", "Agency Owner", { bookings: "edit" }),
   access("agency_staff", "Agency Staff", { bookings: "edit" }),
 ];
@@ -105,20 +105,20 @@ test("Edit changes the role with a reason; Reset password shows the gateway's re
 test("Roles lists roles, not users; heading names the role; Super Admin is locked; saving sends every module", async ({ page }) => {
   const sent = await open(page, "/admin/users?tab=roles");
   const list = page.getByRole("region", { name: "Roles" });
-  await expect(list.getByRole("button")).toHaveText(["Super AdminFull access", "Admin", "Staff", "Agency Owner", "Agency Staff"]);
+  await expect(list.getByRole("button")).toHaveText(["Super AdminFull access", "Admin", "Travelian Staff", "Agency Owner", "Agency Staff"]);
   await expect(page.getByRole("heading", { name: "Module Access - Admin" })).toBeVisible();
   await list.getByRole("button", { name: /^Super Admin/ }).click();
   await expect(page.getByRole("heading", { name: "Module Access - Super Admin" })).toBeVisible();
   await expect(page.getByText("Super Admin has full access to every module. It can't be changed.")).toBeVisible();
   await expect(page.getByRole("radio", { name: "Edit" }).first()).toBeDisabled();
-  await list.getByRole("button", { name: "Staff", exact: true }).click();
+  await list.getByRole("button", { name: "Travelian Staff", exact: true }).click();
   await expect(page).toHaveURL(/role=staff/);
   const rows = page.getByRole("radiogroup");
   await expect(rows).toHaveCount(11);
   await expect(page.getByRole("radiogroup", { name: "Reports" }).getByRole("radio", { name: "View" })).toHaveAttribute("aria-checked", "true");
   await page.getByRole("radiogroup", { name: "Reports" }).getByRole("radio", { name: "Edit" }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText("Staff permissions saved. The change is in the audit log.")).toBeVisible();
+  await expect(page.getByText("Travelian Staff permissions saved. The change is in the audit log.")).toBeVisible();
   const put = sent.find(call => call.method === "PUT")!;
   expect(put.path).toBe("/v1/admin/roles/staff/access");
   expect(Object.keys((put.body as { modules: object }).modules)).toEqual(MODULES);
@@ -151,7 +151,7 @@ for (const width of [390, 768, 1024, 1440]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
     await expectReadableText(page, `users at ${width}px`);
     await page.goto("/admin/users?tab=roles&role=staff");
-    await expect(page.getByRole("heading", { name: "Module Access - Staff" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Module Access - Travelian Staff" })).toBeVisible();
     await docsShot(page, `roles-${width}`);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
   });

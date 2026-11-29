@@ -13,7 +13,7 @@ export type AccessLevel = "none" | "view" | "edit";
 export const ROLE_LABELS: Record<GatewayRole, string> = {
   super_admin: "Super Admin",
   admin: "Admin",
-  staff: "Staff",
+  staff: "Travelian Staff",
   agency_owner: "Agency Owner",
   agency_staff: "Agency Staff",
   customer: "Customer",

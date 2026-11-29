@@ -10,7 +10,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 const roleOptions: { value: UserRole; label: string; icon: React.ReactNode; color: string }[] = [
   { value: "super_admin", label: "Super Admin", icon: <Shield className="h-3.5 w-3.5" />, color: "text-primary" },
   { value: "admin", label: "Admin", icon: <User className="h-3.5 w-3.5" />, color: "text-info" },
-  { value: "staff", label: "Staff", icon: <Users className="h-3.5 w-3.5" />, color: "text-muted-foreground" },
+  { value: "staff", label: "Travelian Staff", icon: <Users className="h-3.5 w-3.5" />, color: "text-muted-foreground" },
   { value: "agency_owner", label: "Agency Owner", icon: <Building2 className="h-3.5 w-3.5" />, color: "text-warning" },
   { value: "agency_staff", label: "Agency Staff", icon: <Building2 className="h-3.5 w-3.5" />, color: "text-accent-foreground" },
   { value: "customer", label: "Customer", icon: <User className="h-3.5 w-3.5" />, color: "text-muted-foreground" },
