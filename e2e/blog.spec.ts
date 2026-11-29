@@ -95,6 +95,7 @@ test("public list and article come from the gateway; paragraphs are kept", async
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Guide");
   const body = page.getByText("First paragraph.");
   await expect(body).toHaveCSS("white-space", "pre-line");
+  await expect(page.getByText(/Key takeaways|plan with confidence/)).toHaveCount(0); // only what was written
   await open(page, "/blog/missing");
   await expect(page.getByRole("heading", { name: "Article not found" })).toBeVisible();
 });

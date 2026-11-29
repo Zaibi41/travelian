@@ -7,10 +7,8 @@ import type { BlogPost } from "@/data/models";
 import { SEO } from "@/components/SEO";
 import { getBlogPost } from "@/lib/content-api";
 import { getBlogImage } from "@/lib/blog-images";
-import { useSiteSwitches } from "@/lib/site-switches";
 
 export default function BlogDetailPage() {
-  const { umrah } = useSiteSwitches(); // D39: Umrah wording only when Umrah is switched on
   const { slug } = useParams();
   const [post, setPost] = useState<BlogPost | null | undefined>(undefined);
 
@@ -52,16 +50,6 @@ export default function BlogDetailPage() {
       </div>
       <div className="prose prose-sm md:prose-base max-w-none mt-8 text-foreground leading-relaxed space-y-4">
         <p className="whitespace-pre-line break-words">{post.content || post.excerpt}</p>
-        <p>
-          {umrah ? "At Travelian we help you plan your journey with flights, hotels and Umrah packages." : "At Travelian we help you plan your journey with flights, group tickets and hotels."}
-          This article covers the essentials you need to plan with confidence.
-        </p>
-        <h2 className="text-xl font-semibold mt-6">Key takeaways</h2>
-        <ul className="list-disc pl-5 space-y-1">
-          <li>Plan early to secure the best rates and availability.</li>
-          <li>Keep documents organized and verified before departure.</li>
-          <li>Talk to our specialists for tailored recommendations.</li>
-        </ul>
       </div>
       <div className="flex flex-wrap gap-2 mt-8">
         {post.tags.map(t => <Badge key={t} variant="outline" className="text-xs">#{t}</Badge>)}
