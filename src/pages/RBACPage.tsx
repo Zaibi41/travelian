@@ -1,131 +1,128 @@
-import { PageHeading } from "@/components/admin/TabbedAdminPage";
-import { useState } from "react";
-import { availableModules, User, UserRole } from "@/data/models";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/admin/ui/card";
-import { Button } from "@/components/admin/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Shield, Save, Users } from "lucide-react";
-import { Checkbox } from "@/components/admin/ui/choice";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useRole } from "@/contexts/RoleContext";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { Lock } from "lucide-react";
 import { toast } from "sonner";
+import { Button } from "@/components/admin/ui/button";
+import { LoadingCards, Notice, Panel, PanelHeader } from "@/components/admin/ui/feedback";
+import { FieldShell, Input } from "@/components/admin/ui/field";
+import { useRole } from "@/contexts/RoleContext";
+import { useRoleAccess, useSaveRoleAccess, type AccessLevel, type RoleAccess } from "@/lib/admin-users";
+import { cn } from "@/lib/utils";
+
+// Users > Roles. Roles on the left (Super Admin locked to full access), the 11 admin menu modules on the right, each
+// No access, View or Edit. The gateway stores the levels, enforces them on its admin endpoints and writes every
+// change to the audit log; only a Super Admin can change them.
+
+const LEVELS: { value: AccessLevel; label: string }[] = [
+  { value: "none", label: "No access" },
+  { value: "view", label: "View" },
+  { value: "edit", label: "Edit" },
+];
 
 export default function RBACPage() {
   const { currentRole } = useRole();
-  const [users, setUsers] = useState<User[]>([]);
-  const [selectedUser, setSelectedUser] = useState<string>(users[0]?.userId || '');
+  const query = useRoleAccess();
+  const [params, setParams] = useSearchParams();
+  const roles = query.data ?? [];
+  const selectedId = roles.find(r => r.role === params.get("role"))?.role ?? roles.find(r => !r.locked)?.role ?? roles[0]?.role;
+  const selected = roles.find(r => r.role === selectedId);
 
-  if (currentRole !== 'super_admin') {
-    return (
-      <div className="flex items-center justify-center h-[60vh]">
-        <div className="text-center space-y-2">
-          <Shield className="h-12 w-12 text-muted-foreground mx-auto" />
-          <h2 className="text-kpi-sm font-bold font-display">Access Denied</h2>
-          <p className="text-body text-muted-foreground">Only Super Admins can manage access control</p>
-        </div>
-      </div>
-    );
-  }
-
-  const user = users.find(u => u.userId === selectedUser);
-  const userModules = user?.moduleAccess || [];
-  const isAllAccess = userModules.includes('all');
-
-  const toggleModule = (moduleId: string) => {
-    setUsers(prev => prev.map(u => {
-      if (u.userId !== selectedUser) return u;
-      const current = u.moduleAccess || [];
-      if (moduleId === 'all') {
-        return { ...u, moduleAccess: current.includes('all') ? [] : ['all'] };
-      }
-      const filtered = current.filter(m => m !== 'all');
-      return { ...u, moduleAccess: filtered.includes(moduleId) ? filtered.filter(m => m !== moduleId) : [...filtered, moduleId] };
-    }));
+  const choose = (role: string) => {
+    const next = new URLSearchParams(params);
+    next.set("role", role);
+    setParams(next, { replace: true });
   };
 
-  const handleSave = () => toast.success(`Permissions saved for ${user?.name}`);
+  if (query.isLoading) return <LoadingCards count={3} label="Loading roles" />;
+  if (query.error) {
+    return (
+      <Notice tone="critical" title="Roles couldn't be loaded" role="alert">
+        {query.error.message} <button type="button" className="font-semibold underline" onClick={() => void query.refetch()}>Try again</button>
+      </Notice>
+    );
+  }
+  return (
+    <div className="grid min-w-0 gap-section-gap lg:grid-cols-[minmax(14rem,18rem)_1fr]">
+      <Panel as="section" aria-labelledby="roles-list" className="flex flex-col gap-2 self-start">
+        <h2 id="roles-list" className="text-section font-semibold text-foreground">Roles</h2>
+        <ul className="flex flex-col gap-1">
+          {roles.map(role => (
+            <li key={role.role}>
+              <button type="button" onClick={() => choose(role.role)} aria-current={role.role === selectedId ? "true" : undefined}
+                className={cn("flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-body transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  role.role === selectedId ? "bg-accent font-semibold text-brand-navy" : "text-foreground hover:bg-muted")}>
+                <span className="truncate">{role.label}</span>
+                {role.locked && <span className="flex shrink-0 items-center gap-1 text-helper text-muted-foreground"><Lock className="h-3.5 w-3.5" aria-hidden="true" />Full access</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Panel>
+      {selected && <ModuleAccess key={selected.role} role={selected} canEdit={currentRole === "super_admin" && !selected.locked} />}
+    </div>
+  );
+}
 
-  const roleColor: Record<string, string> = {
-    super_admin: 'bg-primary/10 text-primary',
-    admin: 'bg-info/10 text-info',
-    staff: 'bg-muted text-muted-foreground',
-    agency_owner: 'bg-warning/10 text-warning',
-    agency_staff: 'bg-accent text-accent-foreground',
+function ModuleAccess({ role, canEdit }: { role: RoleAccess; canEdit: boolean }) {
+  const saved = useMemo(() => Object.fromEntries(role.modules.map(m => [m.module, m.level])) as Record<string, AccessLevel>, [role]);
+  const [levels, setLevels] = useState(saved);
+  const [reason, setReason] = useState("");
+  const save = useSaveRoleAccess();
+  useEffect(() => setLevels(saved), [saved]);
+  const changed = role.modules.some(m => levels[m.module] !== saved[m.module]);
+
+  const submit = async () => {
+    try {
+      await save.mutateAsync({ role: role.role, modules: levels, reason: reason.trim() });
+      setReason("");
+      toast.success(`${role.label} permissions saved. The change is in the audit log.`);
+    } catch (cause) {
+      toast.error(cause instanceof Error ? cause.message : "Permissions weren't saved. Try again.");
+    }
   };
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      <div>
-        <PageHeading className="text-page-title font-bold font-display">Access Control (RBAC)</PageHeading>
-        <p className="text-body text-muted-foreground">Manage module-level access for each user</p>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="shadow-card">
-          <CardHeader>
-            <CardTitle className="text-body font-display flex items-center gap-2"><Users className="h-4 w-4 text-primary" /> Users</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-1 p-2">
-            {users.filter(u => u.role !== 'agency_owner' && u.role !== 'agency_staff').map(u => (
-              <button
-                key={u.userId}
-                onClick={() => setSelectedUser(u.userId)}
-                className={`w-full text-left p-3 rounded-lg transition-colors flex items-center justify-between ${selectedUser === u.userId ? 'bg-primary/10 border border-primary/20' : 'hover:bg-muted/50'}`}
-              >
-                <div>
-                  <p className="text-body font-medium">{u.name}</p>
-                  <p className="text-helper text-muted-foreground">{u.email}</p>
-                </div>
-                <Badge variant="outline" className={`text-helper ${roleColor[u.role] || ''}`}>
-                  {u.role.replace('_', ' ')}
-                </Badge>
-              </button>
-            ))}
-          </CardContent>
-        </Card>
-
-        <Card className="lg:col-span-2 shadow-card">
-          <CardHeader className="flex flex-row items-center justify-between">
-            <div>
-              <CardTitle className="text-body font-display flex items-center gap-2">
-                <Shield className="h-4 w-4 text-primary" />
-                Module Access - {user?.name}
-              </CardTitle>
-              <p className="text-helper text-muted-foreground mt-1">Select which modules this user can access</p>
-            </div>
-            <Button onClick={handleSave} className="gradient-primary text-primary-foreground gap-2"><Save className="h-4 w-4" /> Save</Button>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-1">
-              {/* All access toggle */}
-              <div className="flex items-center justify-between p-3 rounded-lg border bg-accent/30">
-                <div className="flex items-center gap-3">
-                  <Checkbox checked={isAllAccess} onCheckedChange={() => toggleModule('all')} />
-                  <div>
-                    <p className="text-body font-bold">Full Access (All Modules)</p>
-                    <p className="text-helper text-muted-foreground">Grant access to every module</p>
-                  </div>
-                </div>
-              </div>
-
-              {!isAllAccess && availableModules.map(mod => {
-                const checked = userModules.includes(mod.moduleId);
+    <Panel as="section" aria-labelledby="module-access-title" className="flex min-w-0 flex-col gap-3">
+      <PanelHeader id="module-access-title" title={`Module Access - ${role.label}`} />
+      <p className="text-body text-muted-foreground">
+        {role.locked ? "Super Admin has full access to every module. It can't be changed."
+          : canEdit ? "View lets this role open a module; Edit also lets it make changes there."
+            : "Only a Super Admin can change role permissions."}
+      </p>
+      <ul className="divide-y divide-border rounded-lg border border-border">
+        {role.modules.map(module => (
+          <li key={module.module} className="flex flex-col gap-2 px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
+            <span id={`module-${module.module}`} className="min-w-0 truncate text-body font-medium text-foreground">{module.label}</span>
+            <div role="radiogroup" aria-labelledby={`module-${module.module}`} className="grid w-full shrink-0 grid-cols-3 overflow-hidden rounded-md border border-border sm:w-[19.5rem]">
+              {LEVELS.map(level => {
+                const checked = levels[module.module] === level.value;
                 return (
-                  <div key={mod.moduleId} className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/30 transition-colors">
-                    <div className="flex items-center gap-3">
-                      <Checkbox checked={checked} onCheckedChange={() => toggleModule(mod.moduleId)} />
-                      <div>
-                        <p className="text-body font-medium">{mod.moduleName}</p>
-                        <p className="text-helper text-muted-foreground">{mod.description}</p>
-                      </div>
-                    </div>
-                  </div>
+                  <button key={level.value} type="button" role="radio" aria-checked={checked} disabled={!canEdit}
+                    onClick={() => setLevels(current => ({ ...current, [module.module]: level.value }))}
+                    className={cn("min-h-11 min-w-0 border-l border-border px-3 text-body transition-colors duration-150 first:border-l-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:cursor-not-allowed",
+                      checked ? "bg-brand-navy font-semibold text-white" : "bg-card text-foreground hover:bg-muted disabled:hover:bg-card",
+                      !canEdit && !checked && "text-muted-foreground")}>
+                    {level.label}
+                  </button>
                 );
               })}
             </div>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+          </li>
+        ))}
+      </ul>
+      {canEdit && (
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <FieldShell id="role-access-reason" label="Reason (optional)" className="sm:max-w-md sm:flex-1">
+            <Input id="role-access-reason" value={reason} maxLength={1000} onChange={event => setReason(event.target.value)} />
+          </FieldShell>
+          <div className="flex gap-2">
+            <Button variant="outline" disabled={!changed || save.isPending} onClick={() => setLevels(saved)}>Undo changes</Button>
+            <Button variant="primary" disabled={!changed || save.isPending} onClick={() => void submit()}>
+              {save.isPending ? "Saving…" : "Save"}
+            </Button>
+          </div>
+        </div>
+      )}
+    </Panel>
   );
 }

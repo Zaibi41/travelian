@@ -483,21 +483,4 @@ export interface ModulePermission {
 // Travel Tickets
 
 // Module Permissions
-export const availableModules: ModulePermission[] = [
-  { moduleId: 'dashboard', moduleName: 'Dashboard', description: 'View system dashboard and analytics', icon: 'LayoutDashboard' },
-  { moduleId: 'agencies', moduleName: 'Agencies', description: 'Manage travel agencies', icon: 'Building2' },
-  { moduleId: 'packages', moduleName: 'Umrah Packages', description: 'Manage Umrah packages', icon: 'Package' },
-  { moduleId: 'bookings', moduleName: 'Bookings', description: 'Manage all bookings', icon: 'CalendarCheck' },
-  { moduleId: 'tickets', moduleName: 'Travel Tickets', description: 'Issue and manage travel tickets', icon: 'Ticket' },
-  { moduleId: 'wallet', moduleName: 'Wallet', description: 'Manage agency wallets', icon: 'Wallet' },
-  { moduleId: 'hotels', moduleName: 'Hotels', description: 'Manage hotel listings', icon: 'Hotel' },
-  { moduleId: 'flights', moduleName: 'Flights', description: 'Manage flight inventory', icon: 'Plane' },
-  { moduleId: 'users', moduleName: 'Users', description: 'Manage system users', icon: 'Users' },
-  { moduleId: 'coupons', moduleName: 'Coupons & Deals', description: 'Manage promotional offers', icon: 'Tag' },
-  { moduleId: 'blog', moduleName: 'Blog', description: 'Manage blog posts', icon: 'PenTool' },
-  { moduleId: 'documents', moduleName: 'Documents', description: 'Manage uploaded documents', icon: 'FileText' },
-  { moduleId: 'notifications', moduleName: 'Notifications', description: 'System notifications', icon: 'Bell' },
-  { moduleId: 'settings', moduleName: 'Settings', description: 'System settings', icon: 'Settings' },
-  { moduleId: 'rbac', moduleName: 'Access Control', description: 'Manage role-based access', icon: 'Shield' },
-];
 
