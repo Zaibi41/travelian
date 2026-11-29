@@ -3784,6 +3784,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/users/invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Invite User
+         * @description Add user: a verified account with this email gets the role; anyone else gets a Cognito invite email with a
+         *     temporary password and is listed straight away. Agency roles need agency_id. Audited.
+         */
+        post: operations["invite_user_v1_admin_users_invite_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/users/{user_id}": {
         parameters: {
             query?: never;
@@ -11877,6 +11898,25 @@ export interface components {
             reason: string;
             /** Revision */
             revision: number;
+        };
+        /** UserInvite */
+        UserInvite: {
+            /** Agency Id */
+            agency_id?: string | null;
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Name */
+            name: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "super_admin" | "admin" | "staff" | "agency_owner" | "agency_staff";
         };
         /** UserRecord */
         UserRecord: {
@@ -23363,6 +23403,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserRecord"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    invite_user_v1_admin_users_invite_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserInvite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserRecord"];
                 };
             };
             /** @description Validation Error */

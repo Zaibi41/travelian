@@ -86,7 +86,7 @@ test("Pending requests: approve asks for a reason", async ({ page }) => {
   await expect.poll(() => sent.at(-1)).toEqual({ method: "POST", path: "/v1/admin/agencies/r1/approve", body: { expected_revision: 1, reason: "Documents checked" } });
 });
 
-test("one agency: Profile, Users (add explains a missing account), Sub-agencies, Wallet, Bookings", async ({ page }) => {
+test("one agency: Profile, Users (add explains a refusal), Sub-agencies, Wallet, Bookings", async ({ page }) => {
   const sent = await open(page, "/admin/agencies/a1", { addUserStatus: 409 });
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(LONG);
   const tabs = page.getByRole("navigation", { name: "Agency" });
@@ -98,12 +98,17 @@ test("one agency: Profile, Users (add explains a missing account), Sub-agencies,
   await tabs.getByRole("link", { name: "Users" }).click();
   await expect(page).toHaveURL(/tab=users/);
   await expect(page.getByTestId("agency-user")).toContainText("Agency Owner");
+  await page.route(/\/v1\/admin\/users\/invite$/, route => route.fulfill({ status: 409, json: { detail: "This email already has a Travelian account. Ask the person to sign in once, then add them again." } }));
   await page.getByRole("button", { name: "Add user" }).click();
   const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("combobox", { name: "Agency" })).toHaveCount(0); // the agency is this one
   await dialog.getByLabel("Email").fill("new@alhaider.pk");
+  await dialog.getByLabel("Full name").fill("New Person");
   await dialog.getByLabel("Reason").fill("New staff member");
+  const request = page.waitForRequest(/\/v1\/admin\/users\/invite$/);
   await dialog.getByRole("button", { name: "Add user" }).click();
-  await expect(dialog.getByRole("alert")).toContainText("No Travelian account uses this email yet");
+  expect((await request).postDataJSON()).toMatchObject({ role: "agency_staff", agency_id: "a1" });
+  await expect(dialog.getByRole("alert")).toContainText("Ask the person to sign in once");
   await page.keyboard.press("Escape");
   await tabs.getByRole("link", { name: "Sub-agencies" }).click();
   await expect(page.getByTestId("agency-row")).toContainText("Al Haider Multan");

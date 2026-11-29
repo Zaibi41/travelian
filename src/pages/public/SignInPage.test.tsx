@@ -4,9 +4,9 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import SignInPage from "./SignInPage";
-import { signInWithPassword } from "@/lib/cognito-auth";
+import { completeNewPassword, signInWithPassword } from "@/lib/cognito-auth";
 
-vi.mock("@/lib/cognito-auth", () => ({ signInWithPassword: vi.fn() }));
+vi.mock("@/lib/cognito-auth", () => ({ signInWithPassword: vi.fn(), completeNewPassword: vi.fn() }));
 const renewSession = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/session-renewal", () => ({ renewSession: () => renewSession() }));
 vi.mock("@/contexts/RoleContext", () => ({ useRole: () => ({ setCurrentRole: vi.fn() }) }));
@@ -149,3 +149,29 @@ describe("Sign In presentation", () => {
   });
 });
 
+
+
+describe("an invited person's first sign-in", () => {
+  it("asks for their own password, checks it, then finishes signing in", async () => {
+    vi.mocked(signInWithPassword).mockRejectedValueOnce(Object.assign(new Error("Choose your own password to finish signing in."), { code: "NEW_PASSWORD_REQUIRED" }));
+    vi.mocked(completeNewPassword).mockRejectedValueOnce(new Error("Choose a stronger password: at least 8 characters, with upper- and lowercase letters, a number and a symbol."));
+    vi.mocked(completeNewPassword).mockResolvedValueOnce({ email: "invited@travelian.pk", name: "Invited", createdAt: "", groups: [] });
+    renderPage();
+    fireEvent.change(screen.getByLabelText(/email/i), { target: { value: "invited@travelian.pk" } });
+    fireEvent.change(screen.getByLabelText(/^password/i), { target: { value: "Temp-Password-1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Sign In" }));
+    expect(await screen.findByText("Welcome to Travelian. Choose your own password to finish signing in.")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("New password"), { target: { value: "short" } });
+    fireEvent.click(screen.getByRole("button", { name: "Set password and sign in" }));
+    expect(await screen.findByText("Choose a password of at least 8 characters.")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("New password"), { target: { value: "weakpassword" } });
+    fireEvent.change(screen.getByLabelText("New password again"), { target: { value: "weakpassword" } });
+    fireEvent.click(screen.getByRole("button", { name: "Set password and sign in" }));
+    expect(await screen.findByText(/Choose a stronger password/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("New password"), { target: { value: "Strong-Pass-1" } });
+    fireEvent.change(screen.getByLabelText("New password again"), { target: { value: "Strong-Pass-1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Set password and sign in" }));
+    await waitFor(() => expect(completeNewPassword).toHaveBeenLastCalledWith("Strong-Pass-1"));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Set password and sign in" })).not.toBeInTheDocument());
+  });
+});
