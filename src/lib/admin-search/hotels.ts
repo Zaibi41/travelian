@@ -1,6 +1,7 @@
 // Search > Hotels on the gateway (POST /v1/hotels/destinations, /v1/hotels/search). The search and its
 // filters live in the URL. Prices, provider names and supplier cost come from the gateway as it decides
 // per role; this file only builds requests, filters the list and formats what the gateway sent.
+import { todayIso } from "@/lib/admin-search/date-display";
 
 import { format, parseISO } from "date-fns";
 import type { components } from "@/lib/gateway/schema";
@@ -70,8 +71,9 @@ export function parseHotelSearch(params: URLSearchParams): HotelSearch {
     destination: (params.get("dest") ?? "").trim().slice(0, 120),
     destinationKind: known ? kind : undefined,
     destinationId: known ? id : undefined,
-    checkIn: DATE.test(checkIn) ? checkIn : undefined,
-    checkOut: DATE.test(checkOut) ? checkOut : undefined,
+    // Dates that have passed (old or shared link) are dropped, so the form asks for new ones.
+    checkIn: DATE.test(checkIn) && checkIn >= todayIso() ? checkIn : undefined,
+    checkOut: DATE.test(checkOut) && checkOut > todayIso() ? checkOut : undefined,
     rooms,
     adults: int(params.get("adults"), rooms, rooms * MAX_ADULTS_PER_ROOM, Math.max(2, rooms)),
     childAges: ages,

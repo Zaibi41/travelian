@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { GatewayError } from "@/lib/gateway/client";
 import type { HoldDraft } from "@/lib/admin-search/hold";
 
@@ -135,6 +135,10 @@ describe("Shared booking form on the Flights hold page", () => {
   });
 
   it("checks each traveler as the website does before calling the gateway (gender, passport format, expiry after the travel date)", async () => {
+    // The expiry calendar opens on the current month: keep "today" in November 2026, before the 19 Nov travel date.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-10T09:00:00+05:00"));
+    onTestFinished(() => { vi.useRealTimers(); });
     renderPage(STAFF_DRAFT);
     fillCustomer();
     type("Passport Number", "AB12", screen.getByRole("region", { name: "Customer" }));

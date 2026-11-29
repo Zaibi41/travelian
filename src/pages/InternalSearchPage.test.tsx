@@ -18,6 +18,8 @@ vi.mock("@/lib/admin-search/group-ticketing", async importOriginal => ({
 }));
 
 import AdminSearchPage from "./AdminSearchPage";
+// These searches use fixed November 2026 dates; "today" is pinned before them (a date that has passed is dropped).
+vi.mock("@/lib/admin-search/date-display", async (original) => ({ ...(await original<object>()), todayIso: () => "2026-11-01" }));
 
 // What the gateway sends staff (D23): selling price and a gateway logo path, nothing else.
 const INVENTORY = {

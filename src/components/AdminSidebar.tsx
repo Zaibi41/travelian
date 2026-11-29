@@ -67,7 +67,9 @@ export function AdminSidebar() {
   useEffect(() => {
     const categoryToOpen = activeCategory || sections[0]?.category;
     setOpenGroups(categoryToOpen ? { [categoryToOpen]: true } : {});
-  }, [activeCategory, currentRole, sections]);
+    // Not on every rebuild of `sections` (the access answer arriving later rebuilds it): a menu folded by hand stays folded.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeCategory, currentRole, sections.length]);
 
   // Collapsed sidebar. Internal roles: one icon per menu (opens its first screen,
   // highlighted while on any of its screens). Others: one icon per item, as before.

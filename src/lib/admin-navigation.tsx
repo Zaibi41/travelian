@@ -316,6 +316,7 @@ export interface AdminHubTab {
 export const ADMIN_HUB_TABS: Record<string, AdminHubTab[]> = {
   "/admin/bookings": [
     { id: "bookings", label: "Bookings", roles: ["super_admin", "admin", "staff", "qa", "internal_support"] },
+    { id: "new", label: "New Booking", roles: ["super_admin", "admin", "staff", "qa", "internal_support"] },
     { id: "operations", label: "Operations", roles: ["super_admin", "admin", "staff", "qa", "internal_support"] },
   ],
   "/admin/pricing": [
@@ -381,7 +382,7 @@ const internalSidebarMenus: SidebarMenuEntry[] = [
   { number: "01", title: "Dashboard", icon: LayoutDashboard, items: [item("Dashboard", "/admin", LayoutDashboard, INTERNAL_ROLES)] },
   // Bookings has the Bookings and Operations tabs and a New Booking button (/admin/bookings/new, the old Search).
   { number: "02", title: "Bookings", icon: ClipboardCheck, items: [item("Bookings", "/admin/bookings", ClipboardCheck, INTERNAL_ROLES)] },
-  { number: "03", title: "Customers & Travelers", icon: Users, items: [item("Customers", "/admin/customers", Users, [...internalAdminRoles, "staff"])] },
+  { number: "03", title: "Customers", icon: Users, items: [item("Customers", "/admin/customers", Users, [...internalAdminRoles, "staff"])] },
   {
     // D50: "Finance" opens the overview; the submenu has no Dashboard entry.
     number: "04", title: "Finance", icon: Wallet, overview: item("Finance", "/admin/finance", Wallet, financeRoles), items: [
@@ -395,7 +396,7 @@ const internalSidebarMenus: SidebarMenuEntry[] = [
       item("Customer Dues", "/admin/finance/customer-dues", Hourglass, financeRoles),
     ],
   },
-  { number: "05", title: "B2B Partners", icon: Building2, items: [item("Agencies", "/admin/agencies", Building2, internalAdminRoles)] },
+  { number: "05", title: "Agencies", icon: Building2, items: [item("Agencies", "/admin/agencies", Building2, internalAdminRoles)] },
   { number: "06", title: "Pricing", icon: Tag, items: [item("Pricing", "/admin/pricing", Tag, hubRoles("/admin/pricing"))] },
   { number: "07", title: "Integrations", icon: CloudCog, items: [item("Integrations", "/admin/integrations", CloudCog, hubRoles("/admin/integrations"))] },
   { number: "08", title: "Users", icon: UserCog, items: [item("Users", "/admin/users", UserCog, internalAdminRoles)] },

@@ -3,7 +3,7 @@ import { AdminSidebar } from "@/components/AdminSidebar";
 import { Bell, ChevronDown, Globe, KeyRound, LogOut, Pencil, UserRound } from "lucide-react";
 import { Button } from "@/components/admin/ui/button";
 import { Link, useNavigate } from "react-router-dom";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, Suspense } from "react";
 
 import { clearSession, getSession, onSessionEvent } from "@/lib/auth-session";
 import { sessionState, signInUrl } from "@/lib/auth-guard";
@@ -218,7 +218,11 @@ function AdminShell({ children }: { children: React.ReactNode }) {
           </header>
           {/* Bottom padding keeps content scrollable clear of the fixed Move-to-top button. */}
           <main id="admin-main-content" tabIndex={-1} className="flex-1 bg-muted/20 p-4 pb-24 focus:outline-none md:p-6 md:pb-24">
-            {!isAuthenticated ? null : accessLoading ? <div role="status" className="text-body text-muted-foreground">Loading your access…</div> : allowed ? <PageErrorBoundary key={location.pathname}>{children}</PageErrorBoundary> : <AccessDeniedPage />}
+            {!isAuthenticated ? null : accessLoading ? <div role="status" className="text-body text-muted-foreground">Loading your access…</div> : allowed ? <PageErrorBoundary key={location.pathname}>
+              {/* A page's code loads here, inside the admin: the sidebar and header stay as they are (a menu folded or
+                  opened by hand isn't reset, and a click during the load isn't lost). */}
+              <Suspense fallback={<div role="status" className="text-body text-muted-foreground">Loading page…</div>}>{children}</Suspense>
+            </PageErrorBoundary> : <AccessDeniedPage />}
           </main>
           {/* No WhatsApp chat button in the admin: it is a public-site help channel. */}
           <MoveToTopButton className="bottom-6" />

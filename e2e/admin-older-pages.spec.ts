@@ -9,7 +9,7 @@ if (process.env.PLAYWRIGHT_CHANNEL) test.use({ channel: process.env.PLAYWRIGHT_C
 test.use({ launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } });
 
 const PAGES: [string, string][] = [
-  ["/admin/agencies", "Agency Management"], ["/admin/packages", "Umrah Package Management"], ["/admin/reports", "Reports"],
+  ["/admin/agencies", "Agencies"], ["/admin/packages", "Umrah Package Management"], ["/admin/reports", "Reports"],
   ["/admin/pricing?tab=rules", "Pricing"], ["/admin/bookings?tab=operations", "Bookings"],
   ["/admin/requests", "Bookings"], ["/admin/wallet", "Wallets"], ["/admin/payments", "Payments"], ["/admin/users", "Users"],
   ["/admin/users?tab=roles", "Users"], ["/admin/integrations?tab=suppliers", "Integrations"], ["/admin/integrations?tab=payments", "Integrations"],

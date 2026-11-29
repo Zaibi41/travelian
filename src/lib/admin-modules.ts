@@ -5,9 +5,9 @@
 export const ADMIN_MODULES = [
   { id: "dashboard", label: "Dashboard" },
   { id: "bookings", label: "Bookings" },
-  { id: "customers", label: "Customers & Travelers" },
+  { id: "customers", label: "Customers" },
   { id: "finance", label: "Finance" },
-  { id: "b2b", label: "B2B Partners" },
+  { id: "b2b", label: "Agencies" },
   { id: "pricing", label: "Pricing" },
   { id: "integrations", label: "Integrations" },
   { id: "users", label: "Users" },
