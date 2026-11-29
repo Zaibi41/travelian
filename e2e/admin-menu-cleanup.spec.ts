@@ -102,3 +102,31 @@ for (const width of [390, 768, 1024]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
   });
 }
+
+test("Finance opens its overview, and a second click folds it up (and back open)", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/admin/bookings");
+  const nav = page.locator(".travelian-sidebar-nav");
+  const finance = nav.getByRole("button", { name: "Finance" });
+  const submenu = nav.getByRole("link", { name: "Supplier Balances" });
+  await finance.click();
+  await expect(page).toHaveURL(/\/admin\/finance$/);
+  await expect(submenu).toBeVisible();
+  await finance.click();
+  await expect(submenu).toBeHidden();
+  await expect(page).toHaveURL(/\/admin\/finance$/);
+  await finance.click();
+  await expect(submenu).toBeVisible();
+  // From a Finance page, a click opens the overview (it doesn't fold the menu away).
+  await submenu.click();
+  await expect(page).toHaveURL(/supplier-balances$/);
+  await finance.click();
+  await expect(page).toHaveURL(/\/admin\/finance$/);
+  await expect(submenu).toBeVisible();
+  // System has no overview page: it simply opens and closes.
+  const system = nav.getByRole("button", { name: "System" });
+  await system.click();
+  await expect(nav.getByRole("link", { name: "Logs" })).toBeVisible();
+  await system.click();
+  await expect(nav.getByRole("link", { name: "Logs" })).toBeHidden();
+});
