@@ -41,7 +41,7 @@ import { useRole } from "@/contexts/RoleContext";
 import { whatsappUrl } from "@/lib/site-config";
 import { Loader2 } from "lucide-react";
 import { CopyPnr } from "@/components/CopyPnr";
-import { useSiteSwitches } from "@/lib/site-switches";
+import { useSiteContact, useSiteSwitches } from "@/lib/site-switches";
 
 const steps = [
   { id: 1, label: "Traveler Details" },
@@ -208,6 +208,7 @@ function PublicBooking({ params }: { params: URLSearchParams }) {
 }
 
 function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params: URLSearchParams }) {
+  useSiteContact(); // keeps the WhatsApp links current
   const { currency: activeCurrency } = useLocale();
   const isFlight = productCtx.type === "flight";
   const adultCount = isFlight ? Math.max(1, Number(params.get("adults") || "1") || 1) : 1;

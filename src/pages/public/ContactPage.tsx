@@ -5,10 +5,11 @@ import { SEO } from "@/components/SEO";
 import { SearchPageHero, PageSection } from "@/components/public/SearchPageShell";
 import { WhatsAppIcon } from "@/components/public/WhatsAppIcon";
 import { ContactForm } from "@/components/public/ContactForm";
-import { SUPPORT_ADDRESS, SUPPORT_EMAIL, SUPPORT_PHONE_DISPLAY, SUPPORT_PHONE_TEL, whatsappUrl } from "@/lib/site-config";
-import { useSiteSwitches } from "@/lib/site-switches";
+import { SUPPORT_ADDRESS, whatsappUrl } from "@/lib/site-config";
+import { useSiteContact, useSiteSwitches } from "@/lib/site-switches";
 
 export default function ContactPage() {
+  const contact = useSiteContact();
   const { umrah } = useSiteSwitches(); // D39: Umrah wording only when Umrah is switched on
 
   return (
@@ -51,28 +52,28 @@ export default function ContactPage() {
                 </a>
 
                 <a
-                  href={`tel:${SUPPORT_PHONE_TEL}`}
+                  href={`tel:${contact.phoneTel}`}
                   className="group flex min-h-16 items-center gap-3 rounded-lg px-3 py-3 transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-primary">
                     <Phone className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold text-foreground group-hover:text-primary">{SUPPORT_PHONE_DISPLAY}</span>
+                    <span className="block text-sm font-semibold text-foreground group-hover:text-primary">{contact.phone}</span>
                     <span className="block text-xs text-muted-foreground">Call our travel desk</span>
                   </span>
                   <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true" />
                 </a>
 
                 <a
-                  href={`mailto:${SUPPORT_EMAIL}`}
+                  href={`mailto:${contact.email}`}
                   className="group flex min-h-16 items-center gap-3 rounded-lg px-3 py-3 transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-primary">
                     <Mail className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold text-foreground group-hover:text-primary">{SUPPORT_EMAIL}</span>
+                    <span className="block truncate text-sm font-semibold text-foreground group-hover:text-primary">{contact.email}</span>
                     <span className="block text-xs text-muted-foreground">Email our support team</span>
                   </span>
                   <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true" />

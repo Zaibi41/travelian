@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { WhatsAppIcon } from "@/components/public/WhatsAppIcon";
 import { SectionHeading } from "@/components/public/SectionHeading";
 import { whatsappUrl } from "@/lib/site-config";
+import { useSiteContact } from "@/lib/site-switches";
 import { contactForPrice } from "@/lib/service-pricing";
 import { umrahTransportRates, type UmrahTransportRate } from "@/data/services/umrah";
 
@@ -23,6 +24,7 @@ function transportMessage(item: UmrahTransportRate) {
 }
 
 export function UmrahTransport() {
+  useSiteContact(); // keeps the WhatsApp links current
   return (
     <section id="umrah-transport" className="scroll-mt-24">
       <SectionHeading

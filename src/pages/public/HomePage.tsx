@@ -9,10 +9,11 @@ import { HomeHowItWorks } from "@/components/public/HomeHowItWorks";
 import { HomePopularLinks } from "@/components/public/HomePopularLinks";
 import { HomeFaq } from "@/components/public/HomeFaq";
 import { HomeSupportCta } from "@/components/public/HomeSupportCta";
-import { useSiteSwitches } from "@/lib/site-switches";
-import { SITE_URL, SOCIAL_LINKS, SUPPORT_EMAIL, SUPPORT_PHONE_TEL } from "@/lib/site-config";
+import { useSiteContact, useSiteSwitches } from "@/lib/site-switches";
+import { SITE_URL, SOCIAL_LINKS } from "@/lib/site-config";
 
 export default function HomePage() {
+  const contact = useSiteContact();
   const { umrah } = useSiteSwitches(); // D39: Umrah wording only when Umrah is switched on
   return (
     <div>
@@ -27,8 +28,8 @@ export default function HomePage() {
             url: SITE_URL,
             logo: `${SITE_URL}/travelian-logo-wordmark.png`,
             image: `${SITE_URL}/og-image.png`,
-            email: SUPPORT_EMAIL,
-            telephone: SUPPORT_PHONE_TEL,
+            email: contact.email,
+            telephone: contact.phoneTel,
             address: {
               "@type": "PostalAddress",
               streetAddress: "589-J2, Johar Town",
@@ -39,7 +40,7 @@ export default function HomePage() {
             sameAs: SOCIAL_LINKS.map((link) => link.href),
             contactPoint: {
               "@type": "ContactPoint",
-              telephone: "+92-324-4440014",
+              telephone: contact.phoneTel,
               contactType: "customer support",
               areaServed: "PK",
               availableLanguage: ["English", "Urdu", "Arabic"],

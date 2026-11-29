@@ -2582,10 +2582,84 @@ export interface paths {
         get?: never;
         /**
          * Set Site Asset
-         * @description Website & CMS: point a site slot (the logo) at an uploaded image.
+         * @description Point a site image (logo, white logo, favicon) at an uploaded image.
          */
         put: operations["set_site_asset_v1_admin_site_assets__slot__put"];
         post?: never;
+        /**
+         * Reset Site Asset
+         * @description Back to the website's built-in image.
+         */
+        delete: operations["reset_site_asset_v1_admin_site_assets__slot__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/site-branding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Branding */
+        get: operations["get_branding_v1_admin_site_branding_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/site-branding/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Contact */
+        put: operations["save_contact_v1_admin_site_branding_contact_put"];
+        post?: never;
+        /** Reset Contact */
+        delete: operations["reset_contact_v1_admin_site_branding_contact_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/site-pages/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Page */
+        get: operations["get_page_v1_admin_site_pages__slug__get"];
+        /** Save Page */
+        put: operations["save_page_v1_admin_site_pages__slug__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/site-pages/{slug}/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reset Page */
+        post: operations["reset_page_v1_admin_site_pages__slug__reset_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4886,6 +4960,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/pages/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public Page */
+        get: operations["public_page_v1_public_pages__slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/public/payment-methods": {
         parameters: {
             query?: never;
@@ -6320,6 +6411,16 @@ export interface components {
              * @enum {string}
              */
             payment: "paid" | "unpaid" | "part_paid";
+        };
+        /** Branding */
+        Branding: {
+            contact: components["schemas"]["SiteContact"] | null;
+            /** Favicon Url */
+            favicon_url: string | null;
+            /** Logo Dark Url */
+            logo_dark_url: string | null;
+            /** Logo Url */
+            logo_url: string | null;
         };
         /**
          * BusinessResults
@@ -9615,6 +9716,13 @@ export interface components {
             /** Currency */
             currency: string;
         };
+        /** PublicPage */
+        PublicPage: {
+            /** Content */
+            content: {
+                [key: string]: string;
+            } | null;
+        };
         /** ReceivableRow */
         ReceivableRow: {
             /** Booking Reference */
@@ -10757,7 +10865,7 @@ export interface components {
              * Purpose
              * @enum {string}
              */
-            purpose: "site_logo" | "payment_qr" | "payment_proof" | "bank_logo";
+            purpose: "site_logo" | "site_logo_dark" | "favicon" | "payment_qr" | "payment_proof" | "bank_logo";
         };
         /** SignedUploadView */
         SignedUploadView: {
@@ -10780,27 +10888,74 @@ export interface components {
              */
             url: string;
         };
-        /** SiteAssetRequest */
-        SiteAssetRequest: {
-            /** Asset Key */
-            asset_key: string;
-        };
-        /** SiteAssetView */
-        SiteAssetView: {
-            /** Asset Key */
-            asset_key: string;
-            /** Slot */
-            slot: string;
-            /** Url */
-            url: string;
-        };
         /** SiteConfig */
         SiteConfig: {
+            branding?: components["schemas"]["Branding"] | null;
             /**
              * Umrah Enabled
              * @description Show Umrah anywhere on the site (D39). Off: every Umrah entry point and URL is hidden.
              */
             umrah_enabled: boolean;
+        };
+        /** SiteContact */
+        SiteContact: {
+            /** Email */
+            email: string;
+            /** Phone */
+            phone: string;
+            /** Whatsapp */
+            whatsapp: string;
+        };
+        /** SiteImage */
+        SiteImage: {
+            /** Asset Key */
+            asset_key: string;
+            /**
+             * Slot
+             * @enum {string}
+             */
+            slot: "site_logo" | "site_logo_dark" | "favicon";
+            /** Url */
+            url: string;
+        };
+        /** SiteImageChange */
+        SiteImageChange: {
+            /** Asset Key */
+            asset_key: string;
+        };
+        /** SitePage */
+        SitePage: {
+            /**
+             * Content
+             * @description null: the website shows its built-in text.
+             */
+            content: {
+                [key: string]: string;
+            } | null;
+            /**
+             * Slug
+             * @enum {string}
+             */
+            slug: "about" | "terms" | "privacy" | "refund";
+            /** Updated At */
+            updated_at: string | null;
+        };
+        /** SitePageChange */
+        SitePageChange: {
+            /** Content */
+            content: {
+                [key: string]: string;
+            };
+            /**
+             * Expected Updated At
+             * @description updated_at of the version being edited.
+             */
+            expected_updated_at?: string | null;
+        };
+        /** SitePageReset */
+        SitePageReset: {
+            /** Expected Updated At */
+            expected_updated_at?: string | null;
         };
         /** SlipLink */
         SlipLink: {
@@ -18855,13 +19010,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                slot: "site_logo";
+                slot: "site_logo" | "site_logo_dark" | "favicon";
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SiteAssetRequest"];
+                "application/json": components["schemas"]["SiteImageChange"];
             };
         };
         responses: {
@@ -18871,7 +19026,212 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SiteAssetView"];
+                    "application/json": components["schemas"]["SiteImage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_site_asset_v1_admin_site_assets__slot__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slot: "site_logo" | "site_logo_dark" | "favicon";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Branding"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_branding_v1_admin_site_branding_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Branding"];
+                };
+            };
+        };
+    };
+    save_contact_v1_admin_site_branding_contact_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteContact"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Branding"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_contact_v1_admin_site_branding_contact_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Branding"];
+                };
+            };
+        };
+    };
+    get_page_v1_admin_site_pages__slug__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: "about" | "terms" | "privacy" | "refund";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SitePage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_page_v1_admin_site_pages__slug__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: "about" | "terms" | "privacy" | "refund";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SitePageChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SitePage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_page_v1_admin_site_pages__slug__reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: "about" | "terms" | "privacy" | "refund";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SitePageReset"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SitePage"];
                 };
             };
             /** @description Validation Error */
@@ -25454,6 +25814,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    public_page_v1_public_pages__slug__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: "about" | "terms" | "privacy" | "refund";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

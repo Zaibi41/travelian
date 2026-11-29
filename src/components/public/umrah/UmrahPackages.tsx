@@ -11,6 +11,7 @@ import { Slider } from "@/components/ui/slider";
 import { WhatsAppIcon } from "@/components/public/WhatsAppIcon";
 import { SectionHeading } from "@/components/public/SectionHeading";
 import { whatsappUrl } from "@/lib/site-config";
+import { useSiteContact } from "@/lib/site-switches";
 import { priceValue, startingFrom } from "@/lib/service-pricing";
 import { UMRAH_DEPARTURE_CITIES, UMRAH_DURATIONS, UMRAH_TIERS, type UmrahOffer } from "@/data/services/umrah";
 
@@ -49,6 +50,7 @@ function inquiryMessage(offer: UmrahOffer, search?: UmrahSearchValues) {
 }
 
 export function UmrahPackages({ offers, search = DEFAULT_UMRAH_SEARCH, onResetSearch }: { offers: UmrahOffer[]; search?: UmrahSearchValues; onResetSearch?: () => void }) {
+  useSiteContact(); // keeps the WhatsApp links current
   const [filtersOpen, setFiltersOpen] = useState(false);
   useEffect(() => {
     if (!filtersOpen) return;
@@ -207,6 +209,7 @@ function FilterSelect({ label, value, onChange, options, placeholder }: {
 }
 
 function OfferCard({ offer, search }: { offer: UmrahOffer; search?: UmrahSearchValues }) {
+  useSiteContact(); // keeps the WhatsApp links current
   const includes = [
     { label: "Air ticket", ok: offer.includes.ticket },
     { label: "Umrah visa", ok: offer.includes.visa },

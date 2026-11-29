@@ -14,7 +14,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { CURRENCIES, LANGUAGES, useLocale } from "@/contexts/LocaleContext";
-import { SUPPORT_PHONE_DISPLAY, SUPPORT_PHONE_TEL, whatsappUrl } from "@/lib/site-config";
+import { whatsappUrlFor } from "@/lib/site-config";
+import { useSiteContact } from "@/lib/site-switches";
 import { useBookingLink } from "@/hooks/use-booking-link";
 
 const quickLinks = [
@@ -73,6 +74,7 @@ export function PublicNavbar() {
   // #159: "Find my booking" (guests) / "My Bookings" (signed in), in the header and the mobile menu's Quick Links.
   const bookingLink = useBookingLink();
   // Website & CMS > Site logo (S3, D38); the built-in logo until one is uploaded or if it can't be loaded.
+  const contact = useSiteContact();
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
   useEffect(() => { void loadSiteLogo().then(setLogoUrl); }, []);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -148,8 +150,8 @@ export function PublicNavbar() {
     });
 
   const phoneLink = (
-    <a href={`tel:${SUPPORT_PHONE_TEL}`} className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-sm font-semibold text-muted-foreground hover:bg-muted/60 hover:text-foreground lg:min-h-0 lg:h-8 lg:text-xs">
-      <Phone className="h-3.5 w-3.5" aria-hidden="true" /> {SUPPORT_PHONE_DISPLAY}
+    <a href={`tel:${contact.phoneTel}`} className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-sm font-semibold text-muted-foreground hover:bg-muted/60 hover:text-foreground lg:min-h-0 lg:h-8 lg:text-xs">
+      <Phone className="h-3.5 w-3.5" aria-hidden="true" /> {contact.phone}
     </a>
   );
   const signInActive = pathname === "/signin";
@@ -201,7 +203,7 @@ export function PublicNavbar() {
                 </div>
                 <div className="shrink-0 border-t border-border bg-muted/30 px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 sm:px-6">
                   <div className="grid grid-cols-2 gap-3">
-                    <a href={whatsappUrl("Assalam o Alaikum Travelian, I would like to request a booking.")} target="_blank" rel="noreferrer" onClick={() => setMobileOpen(false)}
+                    <a href={whatsappUrlFor(contact.whatsappDigits, "Assalam o Alaikum Travelian, I would like to request a booking.")} target="_blank" rel="noreferrer" onClick={() => setMobileOpen(false)}
                       className="inline-flex h-11 min-w-0 items-center justify-center truncate rounded-lg border border-primary/30 bg-card px-3 text-sm font-semibold text-primary transition-colors hover:bg-accent">
                       Request a Booking
                     </a>

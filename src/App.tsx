@@ -17,7 +17,7 @@ import { LocaleProvider } from "@/contexts/LocaleContext";
 // Public pages
 import HomePage from "./pages/public/HomePage";
 // Pages prerendered at deploy time (scripts/prerender.mjs); they load without a "Loading page…" flash.
-import { AboutPage, CareersPage, ContactPage, DealsPage, FaqPage, GroupTicketingPage, PrivacyPage, TermsPage } from "./pages/public/prerendered-pages";
+import { AboutPage, CareersPage, ContactPage, DealsPage, FaqPage, GroupTicketingPage, PrivacyPage, RefundPolicyPage, TermsPage } from "./pages/public/prerendered-pages";
 // The admin shell (sidebar, header, guards) is only fetched by admin routes, not by public visitors.
 const AdminLayout = lazy(() => import("@/components/AdminLayout").then(m => ({ default: m.AdminLayout })));
 const PublicHotelsPage = lazy(() => import("./pages/public/PublicHotelsPage"));
@@ -129,6 +129,7 @@ const App = () => (
             <Route path="/faq" element={<PublicLayout><FaqPage /></PublicLayout>} />
             <Route path="/privacy" element={<PublicLayout><PrivacyPage /></PublicLayout>} />
             <Route path="/terms" element={<PublicLayout><TermsPage /></PublicLayout>} />
+            <Route path="/refund-policy" element={<PublicLayout><RefundPolicyPage /></PublicLayout>} />
             <Route path="/careers" element={<PublicLayout><Suspense fallback={<div role="status" className="px-4 py-8 text-sm text-muted-foreground">Loading page…</div>}><CareersPage /></Suspense></PublicLayout>} />
 
             {/* Admin routes */}

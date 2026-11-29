@@ -4,7 +4,7 @@ import { isLocal } from "./support/gateway";
 
 // D39: Umrah is hidden while the gateway switch is off.
 const products = [["Flights", "/"], ["Group Ticketing", "/group-ticketing"], ["Hotels", "/hotels-search"]];
-const policies = [["FAQ", "/faq"], ["Terms & Conditions", "/terms"], ["Privacy Policy", "/privacy"], ["Refund / Cancellation Policy", "/terms"]];
+const policies = [["FAQ", "/faq"], ["Terms & Conditions", "/terms"], ["Privacy Policy", "/privacy"], ["Refund / Cancellation Policy", "/refund-policy"]];
 
 for (const [width, height] of [[1366, 768], [1440, 900], [1920, 1080], [1024, 768], [768, 1024], [375, 812], [320, 740]]) {
   test(`footer information and responsive layout at ${width}px`, async ({ page }) => {
@@ -55,6 +55,8 @@ test("footer links reach existing product, company, and legal pages", async ({ p
     await expect(page).toHaveURL(new RegExp(`${path}$`));
     await expect(page.getByRole("main")).not.toContainText("Page not found");
   }
+  await expect(page.getByRole("heading", { level: 2, name: "Refund Policy", exact: true })).toBeVisible();
+  await page.getByRole("main").getByRole("link", { name: "Terms & Conditions", exact: true }).click();
   await expect(page.getByRole("heading", { name: "2. Cancellation Policy", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "3. Refund Policy", exact: true })).toBeVisible();
 });
