@@ -24,6 +24,7 @@ export default function SignInPage() {
   const [loading, setLoading] = useState(false);
   const submitting = useRef(false);
   const [errors, setErrors] = useState({ email: "", password: "" });
+  const [resetFor, setResetFor] = useState<string | null>(null);
   const [serverError, setServerError] = useState("");
   // Decided before the first render, so the form never flashes for someone already signed in.
   const [gate, setGate] = useState<SignInDecision>(() => signInDecision(getSession(), searchParams.get("redirect")));
@@ -77,6 +78,12 @@ export default function SignInPage() {
       navigate(safeReturnPath(searchParams.get("redirect")) ?? fallback, { replace: true });
     } catch (error) {
       setLoading(false);
+      if ((error as { code?: string })?.code === "PasswordResetRequiredException") {
+        // Travelian staff reset this password: Cognito emailed a code; the reset page takes it and the new password.
+        setResetFor(email.trim().toLowerCase());
+        setServerError("");
+        return;
+      }
       const message = error instanceof Error ? error.message : "Sign in failed. Please try again.";
       setServerError(message);
       toast.error(message);
@@ -107,7 +114,7 @@ export default function SignInPage() {
                   <Label htmlFor="email" className="text-sm font-medium">Email</Label>
                   <div className="relative mt-2">
                     <Mail aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input id="email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required aria-invalid={!!errors.email} aria-describedby="email-error" onChange={() => { if (errors.email) setErrors(current => ({ ...current, email: "" })); }} className="h-12 rounded-lg bg-white pl-10" />
+                    <Input id="email" name="email" type="email" autoComplete="email" defaultValue={searchParams.get("email") ?? undefined} placeholder="you@example.com" required aria-invalid={!!errors.email} aria-describedby="email-error" onChange={() => { if (errors.email) setErrors(current => ({ ...current, email: "" })); }} className="h-12 rounded-lg bg-white pl-10" />
                   </div>
                   <p id="email-error" aria-live="polite" className="min-h-6 pt-1 text-xs leading-5 text-destructive">{errors.email}</p>
                 </div>
@@ -119,10 +126,20 @@ export default function SignInPage() {
                   <p id="password-error" aria-live="polite" className="min-h-6 pt-1 text-xs leading-5 text-destructive">{errors.password}</p>
                 </div>
                 <div className="flex justify-end">
-                  <button type="button" className="min-h-8 rounded text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => toast.info("Password reset is available through Travelian support while account recovery is being finalized.")}>
+                  <Link to="/reset-password" className="inline-flex min-h-8 items-center rounded text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    onClick={event => {
+                      const typed = (document.getElementById("email") as HTMLInputElement | null)?.value.trim();
+                      if (typed) { event.preventDefault(); navigate(`/reset-password?email=${encodeURIComponent(typed)}`); }
+                    }}>
                     Forgot password?
-                  </button>
+                  </Link>
                 </div>
+                {resetFor && (
+                  <p role="alert" className="mb-2 rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 text-sm text-foreground">
+                    Your password was reset. We emailed you a code.{" "}
+                    <Link to={`/reset-password?email=${encodeURIComponent(resetFor)}&step=code`} className="font-semibold text-primary underline">Enter the code and choose a new password</Link>
+                  </p>
+                )}
                 <p role="alert" className="min-h-6 py-1 text-sm leading-5 text-destructive">{serverError}</p>
                 <Button type="submit" disabled={loading} className={`h-12 w-full rounded-lg bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary/90 ${loading ? "signin-loading-gradient disabled:opacity-100" : ""}`}>
                   {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}

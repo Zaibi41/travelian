@@ -187,7 +187,8 @@ export async function signInWithPassword(email: string, password: string): Promi
         }));
       },
       onFailure: (error) => {
-        reject(new Error(error?.message || "Sign in failed. Please check your email and password."));
+        // Keep Cognito's code (e.g. PasswordResetRequiredException after staff reset the password) for the sign-in page.
+        reject(Object.assign(new Error(error?.message || "Sign in failed. Please check your email and password."), { code: error?.code }));
       },
       newPasswordRequired: () => {
         reject(new Error("This account requires a new password before sign in can continue."));

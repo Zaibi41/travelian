@@ -11,5 +11,6 @@ Disallow: /find-booking
 Disallow: /auth/
 Disallow: /signin
 Disallow: /register
+Disallow: /reset-password
 
 Sitemap: https://travelian.pk/sitemap.xml

@@ -11,6 +11,7 @@ export const PRIVATE_PATH_PREFIXES = [
   "/auth/",
   "/signin",
   "/register",
+  "/reset-password",
 ] as const;
 
 export function isPrivatePath(pathname: string) {

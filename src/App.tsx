@@ -31,6 +31,7 @@ const PublicBlogPage = lazy(() => import("./pages/public/PublicBlogPage"));
 const BookingPage = lazy(() => import("./pages/public/BookingPage"));
 const AccountPage = lazy(() => import("./pages/public/AccountPage"));
 const SignInPage = lazy(() => import("./pages/public/SignInPage"));
+const ResetPasswordPage = lazy(() => import("./pages/public/ResetPasswordPage"));
 const RegisterPage = lazy(() => import("./pages/public/RegisterPage"));
 const AuthCallbackPage = lazy(() => import("./pages/public/AuthCallbackPage"));
 const UmrahDetailPage = lazy(() => import("./pages/public/UmrahDetailPage"));
@@ -125,6 +126,7 @@ const App = () => (
             <Route path="/find-booking" element={<PublicLayout><FindBookingPage /></PublicLayout>} />
             <Route path="/my-bookings/view/:token" element={<PublicLayout><BookingLinkPage /></PublicLayout>} />
             <Route path="/signin" element={<PublicLayout showFooter={false}><SignInPage /></PublicLayout>} />
+            <Route path="/reset-password" element={<PublicLayout showFooter={false}><ResetPasswordPage /></PublicLayout>} />
             <Route path="/register" element={<PublicLayout showFooter={false}><RegisterPage /></PublicLayout>} />
             <Route path="/auth/callback" element={<PublicLayout showFooter={false}><AuthCallbackPage /></PublicLayout>} />
             <Route path="/faq" element={<PublicLayout><FaqPage /></PublicLayout>} />
