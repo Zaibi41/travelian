@@ -41,7 +41,7 @@ export default function BlogDetailPage() {
         <ArrowLeft className="h-4 w-4 mr-1" /> All articles
       </Link>
       <div className="mt-6 flex flex-wrap items-center gap-3">
-        <Badge variant="secondary">{post.category}</Badge>
+        {post.category && <Badge variant="secondary">{post.category}</Badge>}
         <span className="text-xs text-muted-foreground flex items-center gap-1"><Calendar className="h-3 w-3" /> {post.publishedAt}</span>
         <span className="text-xs text-muted-foreground flex items-center gap-1"><User className="h-3 w-3" /> {post.author}</span>
       </div>
@@ -51,7 +51,7 @@ export default function BlogDetailPage() {
         <img src={getBlogImage(post)} alt={post.title} className="h-full w-full object-cover" />
       </div>
       <div className="prose prose-sm md:prose-base max-w-none mt-8 text-foreground leading-relaxed space-y-4">
-        <p>{post.content || post.excerpt}</p>
+        <p className="whitespace-pre-line break-words">{post.content || post.excerpt}</p>
         <p>
           {umrah ? "At Travelian we help you plan your journey with flights, hotels and Umrah packages." : "At Travelian we help you plan your journey with flights, group tickets and hotels."}
           This article covers the essentials you need to plan with confidence.
