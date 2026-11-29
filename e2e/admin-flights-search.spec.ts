@@ -2,6 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { gatewayView, isGateway, isLocal } from "./support/gateway";
 import { docsShot } from "./support/docs-shot";
 import { expectRowAligned } from "./support/row-alignment";
+// The searches below use fixed November 2026 dates; the browser's "today" is set before them (a date in the address that
+// has passed is dropped from the New Booking form).
+test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(new Date("2026-11-01T09:00:00+05:00")); });
 
 // Admin Search > Flights layout. Nothing reaches a real gateway or supplier: a local-only
 // session (no real token) and intercepted gateway responses shaped like the gateway's output.

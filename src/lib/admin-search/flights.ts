@@ -1,6 +1,7 @@
 // Live flight search on travelian-api-gateway (/v1/live-ticketing/flights/search, Southair).
 // The gateway decides what each role receives (D23): opaque IDs and the selling price;
 // supplier name and cost only with permission. This page shows the selling price only.
+import { todayIso } from "@/lib/admin-search/date-display";
 
 import { gatewayPost, type GatewayOptions } from "@/lib/gateway/client";
 import { baggageFilterOptions, baggageText, underBaggageLabel } from "@/lib/baggage";
@@ -39,17 +40,20 @@ export function parseFlightSearch(params: URLSearchParams): FlightSearch {
     const value = params.get(key)?.trim().toUpperCase();
     return value && CODE.test(value) ? value : undefined;
   };
+  // A date from an old or shared link that has passed is dropped, so the form asks for a new one.
+  const today = todayIso();
   const date = (key: string) => {
     const value = params.get(key) ?? "";
-    return DATE.test(value) ? value : undefined;
+    return DATE.test(value) && value >= today ? value : undefined;
   };
+  const returnAfter = (value: string | undefined, departure: string) => (value && value >= departure ? value : undefined);
   const trip = params.get("trip") === "roundtrip" ? "roundtrip" : "oneway";
   return {
     trip,
     from: code("from"),
     to: code("to"),
     date: date("date"),
-    returnDate: trip === "roundtrip" ? date("return") : undefined,
+    returnDate: trip === "roundtrip" ? returnAfter(date("return"), date("date") ?? today) : undefined,
     adults: count(params.get("adults"), 1, 9, 1),
     children: count(params.get("children"), 0, 8, 0),
     infants: count(params.get("infants"), 0, 8, 0),

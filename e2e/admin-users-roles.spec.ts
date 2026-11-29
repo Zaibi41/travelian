@@ -7,7 +7,7 @@ import { expectReadableText } from "./support/type-scale";
 if (process.env.PLAYWRIGHT_CHANNEL) test.use({ channel: process.env.PLAYWRIGHT_CHANNEL });
 
 const MODULES = ["dashboard", "bookings", "customers", "finance", "b2b", "pricing", "integrations", "users", "reports", "website", "system"];
-const LABELS = ["Dashboard", "Bookings", "Customers & Travelers", "Finance", "B2B Partners", "Pricing", "Integrations", "Users", "Reports", "Website", "System"];
+const LABELS = ["Dashboard", "Bookings", "Customers", "Finance", "Agencies", "Pricing", "Integrations", "Users", "Reports", "Website", "System"];
 const user = (id: string, role: string, extra: Record<string, unknown> = {}) => ({
   user_id: id, cognito_issuer: "x", cognito_sub: id, role_id: 1, role, active: true, revision: 1, created_at: "2026-11-01T00:00:00Z",
   agency_id: null, agency_name: null, email: null, display_name: null, ...extra,
@@ -132,7 +132,7 @@ test("the gateway's role and modules decide the menus: Staff without Customers s
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Access Denied");
   const nav = page.locator(".travelian-sidebar-nav");
   await expect(nav.getByRole("link", { name: "Bookings" })).toBeVisible();
-  await expect(nav.getByText("Customers & Travelers")).toHaveCount(0);
+  await expect(nav.getByText("Customers", { exact: true })).toHaveCount(0);
 });
 
 test("the profile is sent once after sign-in, with the ID token", async ({ page }) => {

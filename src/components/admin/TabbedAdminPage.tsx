@@ -19,10 +19,14 @@ export interface AdminTab {
   label: string;
   /** Rendered only while the tab is open. */
   render: () => ReactNode;
+  /** A tab with its own page path instead of `?tab=` (Bookings → New Booking, /admin/bookings/new). */
+  path?: string;
 }
 
 /** Path of one tab: the first tab is the page's own URL (no `?tab=`). */
-export function adminTabPath(basePath: string, tabs: Pick<AdminTab, "id">[], id: string) {
+export function adminTabPath(basePath: string, tabs: Pick<AdminTab, "id" | "path">[], id: string) {
+  const own = tabs.find(tab => tab.id === id)?.path;
+  if (own) return own;
   return id === tabs[0]?.id ? basePath : `${basePath}?tab=${encodeURIComponent(id)}`;
 }
 
@@ -37,7 +41,7 @@ export function useAdminTab(tabs: Pick<AdminTab, "id">[]) {
  * A menu page made of tabs (Pricing, Integrations, Users, Website, Logs). The open tab lives in the URL (`?tab=`),
  * so refresh, Back and shared links open the same tab.
  */
-export function TabbedAdminPage({ title, basePath, tabs, actions, label }: {
+export function TabbedAdminPage({ title, basePath, tabs, actions, label, activeTab, className }: {
   title: string;
   basePath: string;
   tabs: AdminTab[];
@@ -45,11 +49,16 @@ export function TabbedAdminPage({ title, basePath, tabs, actions, label }: {
   actions?: ReactNode;
   /** Accessible name of the tab strip; defaults to the title. */
   label?: string;
+  /** The open tab, when the page's own path decides it (a tab with `path`) rather than `?tab=`. */
+  activeTab?: string;
+  /** Extra classes for the page (e.g. a width cap). */
+  className?: string;
 }) {
-  const activeId = useAdminTab(tabs);
+  const fromQuery = useAdminTab(tabs.filter(tab => !tab.path));
+  const activeId = activeTab ?? fromQuery;
   const active = tabs.find(tab => tab.id === activeId) ?? tabs[0];
   return (
-    <div className="flex min-w-0 flex-col gap-section-gap animate-fade-in">
+    <div className={cn("flex min-w-0 flex-col gap-section-gap animate-fade-in", className)}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-page-title font-bold text-foreground">{title}</h1>
         {actions}

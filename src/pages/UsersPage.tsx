@@ -18,7 +18,7 @@ import {
 // Users > Users (internal roles). Data: travelian-api-gateway only. Each user has exactly one role. Actions: Edit
 // (role), Reset password, Disable / Enable; no Delete, so history is kept. The gateway decides who may change whom
 // (an Admin can't change Super Admin or Admin accounts) and writes every change to the audit log.
-// People appear after they sign in once; agency users are added inside their agency (B2B Partners).
+// People appear after they sign in once; agency users are added inside their agency (Agencies).
 
 const AUDIENCES: { id: Audience; label: string }[] = [
   { id: "staff", label: "Travelian staff" },
@@ -99,7 +99,7 @@ function StaffUsers() {
       {query.isSuccess && users.length === 0 && (
         <EmptyState title={q ? "No users match your search" : audience === "agency" ? "No agency users yet" : "No users yet"}>
           {q ? "Check the spelling or clear the search." : audience === "agency"
-            ? "Agency users are added inside their agency in B2B Partners."
+            ? "Agency users are added inside their agency in Agencies."
             : "Ask the person to sign in once; then set their role here with Edit."}
         </EmptyState>
       )}

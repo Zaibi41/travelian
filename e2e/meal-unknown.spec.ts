@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { gatewayView, isGateway, isLocal } from "./support/gateway";
+// The searches below use fixed November 2026 dates; the browser's "today" is set before them (a date in the address that
+// has passed is dropped from the New Booking form).
+test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(new Date("2026-11-01T09:00:00+05:00")); });
 
 // #154/#198/#217: the website card says "Meal included" when the fare serves one and nothing otherwise (#217 put Refund in that
 // place), never "No Meal" or "Meal info not available". Flight details (the per-flight WhatsApp message of #53 has no meal line and never says "No Meal"). Admin: a missing meal is "No Meal" too (#198).

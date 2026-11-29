@@ -2,6 +2,7 @@
 // what each role receives (D23): everyone gets the selling price and a gateway-served logo;
 // supplier, supplier cost and raw supplier fields only with permission. This page shows
 // only the selling price, never supplier cost.
+import { todayIso } from "@/lib/admin-search/date-display";
 
 import { gatewayGet, gatewayPost, type GatewayOptions } from "@/lib/gateway/client";
 import { groupBaggageText, type BaggageText } from "@/lib/baggage";
@@ -91,7 +92,8 @@ export function parseGroupSearch(params: URLSearchParams): GroupSearch {
   return {
     from: code("from"),
     to: code("to"),
-    date: DATE.test(date) ? date : undefined,
+    // A date that has passed (old or shared link) is dropped, so the form asks for a new one.
+    date: DATE.test(date) && date >= todayIso() ? date : undefined,
     adults: Number.isInteger(adults) && adults >= 1 && adults <= 9 ? adults : 1,
     airline: params.get("airline")?.trim() || undefined,
   };
