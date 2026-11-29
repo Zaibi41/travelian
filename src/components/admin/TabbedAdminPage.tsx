@@ -27,7 +27,8 @@ export interface AdminTab {
 export function adminTabPath(basePath: string, tabs: Pick<AdminTab, "id" | "path">[], id: string) {
   const own = tabs.find(tab => tab.id === id)?.path;
   if (own) return own;
-  return id === tabs[0]?.id ? basePath : `${basePath}?tab=${encodeURIComponent(id)}`;
+  // The first tab without a path of its own is the page's plain URL.
+  return id === tabs.find(tab => !tab.path)?.id ? basePath : `${basePath}?tab=${encodeURIComponent(id)}`;
 }
 
 /** The open tab from `?tab=`; an unknown or missing value opens the first tab. */
