@@ -1853,7 +1853,10 @@ export interface paths {
         };
         /**
          * Finance Report
-         * @description Daily (weekly, monthly) sales and profit, receivables, refunds due, supplier spend, payments by method / account.
+         * @description channel: b2b = bookings of an agency, b2c = the others. agency_id: one agency. With either, supplier top-ups (which
+         *     belong to no booking) are left out. missing_cost: "Profit by booking" lists only bookings whose profit isn't known.
+         *
+         *     Daily (weekly, monthly) sales and profit, receivables, refunds due, supplier spend, payments by method / account.
          *     Same sale rule and profit formula as the dashboard and the booking. Profit and supplier figures need cost and margin.
          */
         get: operations["finance_report_v1_admin_finance_reports_get"];
@@ -2515,7 +2518,7 @@ export interface paths {
         put?: never;
         /**
          * Create Rule
-         * @description One rule per supplier, source and airline (409 if it exists). Applies to new searches within seconds.
+         * @description One rule per product, supplier, source, airline and channel (409 if it exists). Applies to new searches within seconds.
          */
         post: operations["create_rule_v1_admin_flight_pricing_rules_post"];
         delete?: never;
@@ -7653,6 +7656,11 @@ export interface components {
         /** FinanceReport */
         FinanceReport: {
             /**
+             * Agencies
+             * @description Agencies with bookings, for the Agency filter.
+             */
+            agencies?: components["schemas"]["ReportAgency"][];
+            /**
              * By Booking
              * @description Profit by booking (cost and margin permission only), largest sales first.
              */
@@ -7804,8 +7812,22 @@ export interface components {
              * @description Rs per passenger, in paisa (whole rupees): negative takes it off the selling price (even below the supplier's cost), positive adds it.
              */
             amount_minor: number;
+            /**
+             * Channel
+             * @description b2c: the website and Travelian staff; b2b: agency users; both.
+             * @default both
+             * @enum {string}
+             */
+            channel: "b2c" | "b2b" | "both";
             /** Id */
             id: string;
+            /**
+             * Product
+             * @description Flights, or group fares.
+             * @default flights
+             * @enum {string}
+             */
+            product: "flights" | "groups";
             /**
              * Source
              * @description SooperFare only; empty = any source.
@@ -7815,7 +7837,7 @@ export interface components {
              * Supplier
              * @enum {string}
              */
-            supplier: "southair" | "sooperfare" | "kyte";
+            supplier: "southair" | "sooperfare" | "kyte" | "dhillu_sahi" | "skypass" | "al_haider";
             /**
              * Updated At
              * Format: date-time
@@ -7840,6 +7862,20 @@ export interface components {
              */
             amount_minor: number;
             /**
+             * Channel
+             * @description b2c: the website and Travelian staff; b2b: agency users; both.
+             * @default both
+             * @enum {string}
+             */
+            channel: "b2c" | "b2b" | "both";
+            /**
+             * Product
+             * @description Flights, or group fares.
+             * @default flights
+             * @enum {string}
+             */
+            product: "flights" | "groups";
+            /**
              * Source
              * @description SooperFare only; empty = any source.
              */
@@ -7848,7 +7884,7 @@ export interface components {
              * Supplier
              * @enum {string}
              */
-            supplier: "southair" | "sooperfare" | "kyte";
+            supplier: "southair" | "sooperfare" | "kyte" | "dhillu_sahi" | "skypass" | "al_haider";
         };
         /** FlightPricingRuleList */
         FlightPricingRuleList: {
@@ -7931,9 +7967,15 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "southair" | "sooperfare" | "kyte";
+            code: "southair" | "sooperfare" | "kyte" | "dhillu_sahi" | "skypass" | "al_haider";
             /** Name */
             name: string;
+            /**
+             * Product
+             * @default flights
+             * @enum {string}
+             */
+            product: "flights" | "groups";
             /**
              * Sources
              * @description SooperFare only: the sources a rule can be limited to.
@@ -10531,6 +10573,13 @@ export interface components {
         RejectSlipRequest: {
             /** Reason */
             reason: string;
+        };
+        /** ReportAgency */
+        ReportAgency: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
         };
         /** ReportBucket */
         ReportBucket: {
@@ -17681,6 +17730,9 @@ export interface operations {
                 date_to?: string | null;
                 granularity?: string;
                 product?: string | null;
+                channel?: string | null;
+                agency_id?: string | null;
+                missing_cost?: boolean;
             };
             header?: never;
             path?: never;
@@ -17730,6 +17782,8 @@ export interface operations {
                 date_to?: string | null;
                 granularity?: string;
                 product?: string | null;
+                channel?: string | null;
+                agency_id?: string | null;
             };
             header?: never;
             path?: never;
@@ -17778,6 +17832,8 @@ export interface operations {
                 date_to?: string | null;
                 granularity?: string;
                 product?: string | null;
+                channel?: string | null;
+                agency_id?: string | null;
             };
             header?: never;
             path?: never;

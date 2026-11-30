@@ -38,6 +38,33 @@ describe("ReportsPage", () => {
     await waitFor(() => expect(api.saveBlob).toHaveBeenCalled());
   });
 
+  it("channel and agency go to the gateway; the agencies come from it; exports keep the filters", async () => {
+    api.fetchFinanceReport.mockResolvedValue({ ...REPORT, agencies: [{ id: "a1", name: "Al Haider" }] });
+    api.exportReportXlsx.mockResolvedValue(new Blob(["x"]));
+    renderPage("/admin/reports?channel=b2b&agency=a1&cost=missing");
+    await waitFor(() => expect(api.fetchFinanceReport.mock.calls[0][0]).toMatchObject({ channel: "b2b", agency_id: "a1", missing_cost: true }));
+    fireEvent.click(await screen.findByRole("button", { name: "Export Excel" }));
+    await waitFor(() => expect(api.exportReportXlsx).toHaveBeenCalledWith({ granularity: "day", product: undefined, channel: "b2b", agency_id: "a1" }));
+  });
+
+  it("Fix missing costs lists those bookings; the cards open their lists", async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole("link", { name: "Fix missing costs" }));
+    await waitFor(() => expect(api.fetchFinanceReport.mock.calls.at(-1)?.[0]).toMatchObject({ missing_cost: true }));
+    expect(await screen.findByText(/Only bookings whose supplier cost is missing/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "TRV-OLD001" })).toHaveAttribute("href", "/admin/bookings/TRV-OLD001/supplier-payment");
+    fireEvent.click(screen.getByRole("link", { name: "Receivables" }));
+    expect(await screen.findByRole("table", { name: "Receivables" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Refunds due" })).toHaveAttribute("href", "/admin/finance/payments?tab=refunds");
+  });
+
+  it.each([[1, "1 card payment has no PayFast fee recorded yet; its profit leaves the fee out until it is recorded."],
+    [2, "2 card payments have no PayFast fee recorded yet; their profit leaves the fee out until it is recorded."]])("%i card payments without a fee", async (count, text) => {
+    api.fetchFinanceReport.mockResolvedValue({ ...REPORT, totals: { ...REPORT.totals, payment_fees_missing: count } });
+    renderPage();
+    expect(await screen.findByText(text)).toBeInTheDocument();
+  });
+
   it("without cost access there is no profit tile or profit by booking", async () => {
     api.fetchFinanceReport.mockResolvedValue({ ...REPORT, totals: { ...REPORT.totals, profit: null, supplier_charge: null }, by_booking: null, supplier_spend: null });
     renderPage();
