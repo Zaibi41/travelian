@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { toast } from "sonner";
+import { InviteUserDialog } from "@/components/admin/InviteUserDialog";
 import { Button } from "@/components/admin/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
 import { Chip, EmptyState, LoadingCards, Notice, Panel } from "@/components/admin/ui/feedback";
@@ -54,6 +55,7 @@ function StaffUsers() {
   const query = useAdminUsers(audience, q);
   const users = query.data ?? [];
   const [action, setAction] = useState<Action | null>(null);
+  const [inviting, setInviting] = useState(false);
   const isSuperAdmin = currentRole === "super_admin";
 
   const setParam = (key: string, value: string | null) => {
@@ -67,9 +69,10 @@ function StaffUsers() {
 
   return (
     <div className="flex min-w-0 flex-col gap-section-gap">
-      <p className="text-body text-muted-foreground">
-        People appear here after they sign in once. Give each person one role with Edit. Agency users are added inside their agency.
-      </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-body text-muted-foreground">Add a person with Add user, or change someone's role with Edit. Each person has one role.</p>
+        <Button variant="primary" onClick={() => setInviting(true)}><Plus className="mr-2 h-4 w-4" aria-hidden="true" />Add user</Button>
+      </div>
 
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
@@ -100,7 +103,7 @@ function StaffUsers() {
         <EmptyState title={q ? "No users match your search" : audience === "agency" ? "No agency users yet" : "No users yet"}>
           {q ? "Check the spelling or clear the search." : audience === "agency"
             ? "Agency users are added inside their agency in Agencies."
-            : "Ask the person to sign in once; then set their role here with Edit."}
+            : "Click Add user to invite someone."}
         </EmptyState>
       )}
 
@@ -155,6 +158,7 @@ function StaffUsers() {
       )}
 
       <ActionDialog action={action} isSuperAdmin={isSuperAdmin} onClose={() => setAction(null)} />
+      {inviting && <InviteUserDialog isSuperAdmin={isSuperAdmin} onClose={() => setInviting(false)} />}
     </div>
   );
 }

@@ -73,3 +73,4 @@ for (const width of [390, 768, 1440]) {
     await expectReadableText(page, `reset password at ${width}px`);
   });
 }
+

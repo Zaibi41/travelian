@@ -54,11 +54,6 @@ export function useAgencyActions() {
       },
       onSuccess: refresh,
     }),
-    addUser: useMutation({
-      mutationFn: ({ agency, email, role, reason }: { agency: Agency; email: string; role: "agency_owner" | "agency_staff"; reason: string }) =>
-        gatewayPost("/v1/admin/agencies/{agency_id}/users", { email, role, reason }, path(agency)),
-      onSuccess: refresh,
-    }),
   };
 }
 

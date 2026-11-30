@@ -6,13 +6,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2, Mail } from "lucide-react";
 import { toast } from "sonner";
-import { signInWithPassword } from "@/lib/cognito-auth";
-import { isAdminPortalRole, roleForSession } from "@/lib/role-mapping";
+import { completeNewPassword, signInWithPassword } from "@/lib/cognito-auth";
+import { roleForSession } from "@/lib/role-mapping";
 import { useRole } from "@/contexts/RoleContext";
 import { PasswordInput } from "@/components/PasswordInput";
 import { AuthAside } from "@/components/public/AuthAside";
 import { EXPIRED_MESSAGE, EXPIRED_REASON, safeReturnPath, signInDecision, type SignInDecision } from "@/lib/auth-guard";
-import { clearSession, getSession } from "@/lib/auth-session";
+import { clearSession, getSession, type AuthSession } from "@/lib/auth-session";
 import { renewSession } from "@/lib/session-renewal";
 import { SEO } from "@/components/SEO";
 
@@ -25,6 +25,31 @@ export default function SignInPage() {
   const submitting = useRef(false);
   const [errors, setErrors] = useState({ email: "", password: "" });
   const [resetFor, setResetFor] = useState<string | null>(null);
+  const [choosing, setChoosing] = useState(false);
+  const [newPassword, setNewPassword] = useState({ first: "", again: "", error: "" });
+
+  const finish = (session: AuthSession) => {
+    const role = roleForSession(session);
+    if (role) setCurrentRole(role);
+    toast.success("Welcome back");
+    // The admin waits for the gateway's role, then sends customers to their own area; so every sign-in starts at
+    // /admin (the Cognito group alone sent staff added in the admin to the customer area).
+    // Only a relative path inside /admin is followed (no other site, //host or javascript:).
+    navigate(safeReturnPath(searchParams.get("redirect")) ?? "/admin", { replace: true });
+  };
+
+  const choosePassword = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (newPassword.first.length < 8) return setNewPassword(current => ({ ...current, error: "Choose a password of at least 8 characters." }));
+    if (newPassword.first !== newPassword.again) return setNewPassword(current => ({ ...current, error: "The two passwords don't match." }));
+    setLoading(true);
+    try {
+      finish(await completeNewPassword(newPassword.first));
+    } catch (error) {
+      setLoading(false);
+      setNewPassword(current => ({ ...current, error: error instanceof Error ? error.message : "The password couldn't be set. Try again." }));
+    }
+  };
   const [serverError, setServerError] = useState("");
   // Decided before the first render, so the form never flashes for someone already signed in.
   const [gate, setGate] = useState<SignInDecision>(() => signInDecision(getSession(), searchParams.get("redirect")));
@@ -69,15 +94,15 @@ export default function SignInPage() {
     try {
       submitting.current = true;
       setLoading(true);
-      const session = await signInWithPassword(email, password);
-      const role = roleForSession(session);
-      if (role) setCurrentRole(role);
-      toast.success("Welcome back");
-      // Only a relative path inside /admin is followed (no other site, //host or javascript:).
-      const fallback = isAdminPortalRole(role) ? "/admin" : "/admin/customer";
-      navigate(safeReturnPath(searchParams.get("redirect")) ?? fallback, { replace: true });
+      finish(await signInWithPassword(email, password));
     } catch (error) {
       setLoading(false);
+      if ((error as { code?: string })?.code === "NEW_PASSWORD_REQUIRED") {
+        // An invited person's first sign-in with the emailed temporary password: they choose their own now.
+        setChoosing(true);
+        setServerError("");
+        return;
+      }
       if ((error as { code?: string })?.code === "PasswordResetRequiredException") {
         // Travelian staff reset this password: Cognito emailed a code; the reset page takes it and the new password.
         setResetFor(email.trim().toLowerCase());
@@ -109,6 +134,25 @@ export default function SignInPage() {
                 <p role="status" className="mt-4 rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 text-sm text-foreground">{EXPIRED_MESSAGE}</p>
               )}
 
+              {choosing ? (
+                <form onSubmit={choosePassword} noValidate aria-busy={loading} className="mt-7 flex flex-col gap-4">
+                  <p role="status" className="rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 text-sm text-foreground">Welcome to Travelian. Choose your own password to finish signing in.</p>
+                  <div>
+                    <label htmlFor="new-password" className="text-sm font-medium text-foreground">New password</label>
+                    <PasswordInput id="new-password" autoComplete="new-password" value={newPassword.first} onChange={event => setNewPassword(current => ({ ...current, first: event.target.value }))}
+                      aria-describedby="new-password-hint" className="mt-1.5 h-12 rounded-lg bg-white pr-12" />
+                    <p id="new-password-hint" className="pt-1 text-xs leading-5 text-muted-foreground">At least 8 characters, with upper- and lowercase letters, a number and a symbol.</p>
+                  </div>
+                  <div>
+                    <label htmlFor="new-password-again" className="text-sm font-medium text-foreground">New password again</label>
+                    <PasswordInput id="new-password-again" autoComplete="new-password" value={newPassword.again} onChange={event => setNewPassword(current => ({ ...current, again: event.target.value }))} className="mt-1.5 h-12 rounded-lg bg-white pr-12" />
+                  </div>
+                  <p role="alert" className="min-h-6 text-sm leading-5 text-destructive">{newPassword.error}</p>
+                  <Button type="submit" disabled={loading} className="h-12 w-full rounded-lg text-sm font-semibold">
+                    {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}{loading ? "Saving…" : "Set password and sign in"}
+                  </Button>
+                </form>
+              ) : (
               <form onSubmit={signIn} noValidate aria-busy={loading} className="mt-7">
                 <div>
                   <Label htmlFor="email" className="text-sm font-medium">Email</Label>
@@ -146,6 +190,7 @@ export default function SignInPage() {
                   {loading ? "Signing in…" : "Sign In"}
                 </Button>
               </form>
+              )}
               <p className="mt-6 text-center text-sm text-muted-foreground">
                 New to Travelian? <Link to="/register" className="rounded font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Create an account</Link>
               </p>

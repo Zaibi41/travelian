@@ -4,14 +4,13 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { TabbedAdminPage } from "@/components/admin/TabbedAdminPage";
+import { InviteUserDialog } from "@/components/admin/InviteUserDialog";
 import { ReasonDialog } from "@/components/admin/ReasonDialog";
 import { AgencyForm } from "@/components/admin/agencies/AgencyForm";
 import { AgencyTable } from "@/components/admin/agencies/AgencyTable";
 import { Button } from "@/components/admin/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
 import { EmptyState, LoadingCards, Notice, Panel, PanelHeader } from "@/components/admin/ui/feedback";
-import { FieldShell, Input, Textarea } from "@/components/admin/ui/field";
-import { LabeledSelect } from "@/components/admin/ui/LabeledSelect";
+import { FieldShell, Input } from "@/components/admin/ui/field";
 import { Tag } from "@/components/admin/ui/StatusBadge";
 import { useRole } from "@/contexts/RoleContext";
 import { canEditModule } from "@/lib/admin-modules";
@@ -150,51 +149,8 @@ function Users({ agency, canEdit }: { agency: Agency; canEdit: boolean }) {
           ))}
         </Panel>
       )}
-      {adding && <AddUserDialog agency={agency} onClose={() => setAdding(false)} />}
+      {adding && <InviteUserDialog isSuperAdmin={false} agency={{ id: agency.agency_id, name: agency.agency_name }} onClose={() => setAdding(false)} />}
     </div>
-  );
-}
-
-function AddUserDialog({ agency, onClose }: { agency: Agency; onClose: () => void }) {
-  const { addUser } = useAgencyActions();
-  const [email, setEmail] = useState("");
-  const [role, setRole] = useState<"agency_owner" | "agency_staff">("agency_staff");
-  const [reason, setReason] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const save = async () => {
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setError("Enter the person's email address.");
-    if (!reason.trim()) return setError("Write a reason. It is saved in the audit log.");
-    setError(null);
-    try {
-      await addUser.mutateAsync({ agency, email: email.trim(), role, reason: reason.trim() });
-      toast.success(`Added to ${agency.agency_name}.`);
-      onClose();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Nothing was saved. Try again.");
-    }
-  };
-  return (
-    <Dialog open onOpenChange={open => { if (!open && !addUser.isPending) onClose(); }}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="break-words">Add a user to {agency.agency_name}</DialogTitle>
-          <DialogDescription>The person needs a Travelian account with this email, verified, and must have signed in once.</DialogDescription>
-        </DialogHeader>
-        <div className="flex flex-col gap-3">
-          <FieldShell id="agency-user-email" label="Email"><Input id="agency-user-email" type="email" value={email} maxLength={254} onChange={event => setEmail(event.target.value)} /></FieldShell>
-          <LabeledSelect id="agency-user-role" label="Role" value={role} onChange={value => setRole(value as typeof role)}
-            options={[{ value: "agency_staff", label: "Agency Staff" }, { value: "agency_owner", label: "Agency Owner" }]} />
-          <FieldShell id="agency-user-reason" label="Reason" hint="Saved in the audit log.">
-            <Textarea id="agency-user-reason" value={reason} maxLength={1000} onChange={event => setReason(event.target.value)} />
-          </FieldShell>
-          {error && <p role="alert" className="text-body text-destructive">{error}</p>}
-        </div>
-        <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={onClose} disabled={addUser.isPending}>Cancel</Button>
-          <Button variant="primary" onClick={() => void save()} disabled={addUser.isPending}>{addUser.isPending ? "Saving…" : "Add user"}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }
 

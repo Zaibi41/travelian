@@ -165,6 +165,21 @@ function sessionFromTokens(tokens: TokenResponse): AuthSession {
   return session;
 }
 
+/** An invited person's first sign-in: Cognito asks them to replace the emailed temporary password (see completeNewPassword). */
+let pendingNewPassword: CognitoUser | null = null;
+
+function sessionFromCognito(session: CognitoUserSession): AuthSession {
+  const accessToken = session.getAccessToken();
+  const expiresIn = Math.max(1, accessToken.getExpiration() - Math.floor(Date.now() / 1000));
+  return sessionFromTokens({
+    id_token: session.getIdToken().getJwtToken(),
+    access_token: accessToken.getJwtToken(),
+    refresh_token: session.getRefreshToken().getToken(),
+    expires_in: expiresIn,
+    token_type: "Bearer",
+  });
+}
+
 export async function signInWithPassword(email: string, password: string): Promise<AuthSession> {
   const username = email.trim().toLowerCase();
   const cognitoUser = new CognitoUser({ Username: username, Pool: getUserPool() });
@@ -175,29 +190,39 @@ export async function signInWithPassword(email: string, password: string): Promi
 
   return new Promise((resolve, reject) => {
     cognitoUser.authenticateUser(authenticationDetails, {
-      onSuccess: (session: CognitoUserSession) => {
-        const accessToken = session.getAccessToken();
-        const expiresIn = Math.max(1, accessToken.getExpiration() - Math.floor(Date.now() / 1000));
-        resolve(sessionFromTokens({
-          id_token: session.getIdToken().getJwtToken(),
-          access_token: accessToken.getJwtToken(),
-          refresh_token: session.getRefreshToken().getToken(),
-          expires_in: expiresIn,
-          token_type: "Bearer",
-        }));
-      },
+      onSuccess: (session: CognitoUserSession) => resolve(sessionFromCognito(session)),
       onFailure: (error) => {
         // Keep Cognito's code (e.g. PasswordResetRequiredException after staff reset the password) for the sign-in page.
         reject(Object.assign(new Error(error?.message || "Sign in failed. Please check your email and password."), { code: error?.code }));
       },
       newPasswordRequired: () => {
-        reject(new Error("This account requires a new password before sign in can continue."));
+        pendingNewPassword = cognitoUser;
+        reject(Object.assign(new Error("Choose your own password to finish signing in."), { code: "NEW_PASSWORD_REQUIRED" }));
       },
       mfaRequired: () => {
         reject(new Error("MFA is required for this account. Please contact Travelian support."));
       },
       totpRequired: () => {
         reject(new Error("Authenticator verification is required for this account."));
+      },
+    });
+  });
+}
+
+/** Finishes an invited person's first sign-in with the password they chose. */
+export async function completeNewPassword(newPassword: string): Promise<AuthSession> {
+  const cognitoUser = pendingNewPassword;
+  if (!cognitoUser) throw new Error("Sign in again with the temporary password from your email.");
+  return new Promise((resolve, reject) => {
+    cognitoUser.completeNewPasswordChallenge(newPassword, {}, {
+      onSuccess: (session: CognitoUserSession) => {
+        pendingNewPassword = null;
+        resolve(sessionFromCognito(session));
+      },
+      onFailure: (error) => {
+        const policy = error?.code === "InvalidPasswordException";
+        reject(new Error(policy ? "Choose a stronger password: at least 8 characters, with upper- and lowercase letters, a number and a symbol."
+          : error?.message || "The password couldn't be set. Try again."));
       },
     });
   });

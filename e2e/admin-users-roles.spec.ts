@@ -225,3 +225,34 @@ test("another refusal from the gateway isn't read as a disabled account", async 
   await expect(page.locator(".travelian-sidebar-nav").getByRole("link", { name: "Bookings" })).toBeVisible();
   await expect(page.getByText("Your account is disabled")).toHaveCount(0);
 });
+
+test("Add user invites a new person with a role; the reason is required", async ({ page }) => {
+  await open(page, "/admin/users");
+  await page.route(/\/v1\/admin\/users\/invite$/, route => route.fulfill({ status: 201, json: user("u9", "staff", { display_name: "Hanzala Ahmed", email: "hanzala@travelian.pk" }) }));
+  await page.getByRole("button", { name: "Add user" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Email").fill("hanzala@travelian.pk");
+  await dialog.getByLabel("Full name").fill("Hanzala Ahmed");
+  await dialog.getByRole("button", { name: "Add user" }).click();
+  await expect(dialog.getByRole("alert")).toHaveText("Write a reason. It is saved in the audit log.");
+  await dialog.getByLabel("Reason").fill("Joined the ops team");
+  const request = page.waitForRequest(/\/v1\/admin\/users\/invite$/);
+  await dialog.getByRole("button", { name: "Add user" }).click();
+  expect((await request).postDataJSON()).toEqual({ email: "hanzala@travelian.pk", name: "Hanzala Ahmed", role: "staff", agency_id: null, reason: "Joined the ops team" });
+  await expect(dialog).toHaveCount(0);
+});
+
+test("an agency role asks for the agency", async ({ page }) => {
+  await open(page, "/admin/users");
+  await page.route(/\/v1\/admin\/agencies\/list/, route => route.fulfill({ json: [{ agency_id: "a1", agency_name: "Al Haider Travel" }] }));
+  await page.getByRole("button", { name: "Add user" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("combobox", { name: "Role" }).click();
+  await page.getByRole("option", { name: "Agency Owner" }).click();
+  await expect(dialog.getByRole("combobox", { name: "Agency" })).toBeVisible();
+  await dialog.getByLabel("Email").fill("owner@alhaider.pk");
+  await dialog.getByLabel("Full name").fill("Bilal");
+  await dialog.getByLabel("Reason").fill("Agency owner");
+  await dialog.getByRole("button", { name: "Add user" }).click();
+  await expect(dialog.getByRole("alert")).toHaveText("Choose the agency.");
+});
