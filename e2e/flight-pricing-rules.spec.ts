@@ -63,6 +63,15 @@ async function open(page: Page, width: number, path = "/admin/pricing?tab=rules"
   return { rules, sent };
 }
 
+const scrollSettled = async (page: Page) => {
+  let last = -1;
+  await expect.poll(async () => {
+    const now = await page.evaluate(() => window.scrollY + (document.querySelector("main")?.getBoundingClientRect().top ?? 0) * 1000);
+    const same = now === last;
+    last = now;
+    return same;
+  }, { intervals: [150] }).toBe(true);
+};
 const noSideScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 test("the old /admin/flights and /admin/pricing/flights links open Pricing → Rules", async ({ page }) => {
@@ -90,6 +99,7 @@ for (const width of [390, 768, 1024, 1440]) {
 
     // Add: SooperFare, source PIA, airline PIA, -100.
     await page.getByRole("button", { name: "Add rule for SooperFare" }).click();
+    await scrollSettled(page); // "Add rule" scrolls smoothly to the form
     await page.getByLabel("Source").click();
     await page.getByRole("option", { name: "PIA" }).click();
     await page.getByRole("combobox", { name: "Airline" }).click();
