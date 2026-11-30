@@ -2515,7 +2515,7 @@ export interface paths {
         put?: never;
         /**
          * Create Rule
-         * @description One rule per supplier, source and airline (409 if it exists). Applies to new searches within seconds.
+         * @description One rule per product, supplier, source, airline and channel (409 if it exists). Applies to new searches within seconds.
          */
         post: operations["create_rule_v1_admin_flight_pricing_rules_post"];
         delete?: never;
@@ -7804,8 +7804,22 @@ export interface components {
              * @description Rs per passenger, in paisa (whole rupees): negative takes it off the selling price (even below the supplier's cost), positive adds it.
              */
             amount_minor: number;
+            /**
+             * Channel
+             * @description b2c: the website and Travelian staff; b2b: agency users; both.
+             * @default both
+             * @enum {string}
+             */
+            channel: "b2c" | "b2b" | "both";
             /** Id */
             id: string;
+            /**
+             * Product
+             * @description Flights, or group fares.
+             * @default flights
+             * @enum {string}
+             */
+            product: "flights" | "groups";
             /**
              * Source
              * @description SooperFare only; empty = any source.
@@ -7815,7 +7829,7 @@ export interface components {
              * Supplier
              * @enum {string}
              */
-            supplier: "southair" | "sooperfare" | "kyte";
+            supplier: "southair" | "sooperfare" | "kyte" | "dhillu_sahi" | "skypass" | "al_haider";
             /**
              * Updated At
              * Format: date-time
@@ -7840,6 +7854,20 @@ export interface components {
              */
             amount_minor: number;
             /**
+             * Channel
+             * @description b2c: the website and Travelian staff; b2b: agency users; both.
+             * @default both
+             * @enum {string}
+             */
+            channel: "b2c" | "b2b" | "both";
+            /**
+             * Product
+             * @description Flights, or group fares.
+             * @default flights
+             * @enum {string}
+             */
+            product: "flights" | "groups";
+            /**
              * Source
              * @description SooperFare only; empty = any source.
              */
@@ -7848,7 +7876,7 @@ export interface components {
              * Supplier
              * @enum {string}
              */
-            supplier: "southair" | "sooperfare" | "kyte";
+            supplier: "southair" | "sooperfare" | "kyte" | "dhillu_sahi" | "skypass" | "al_haider";
         };
         /** FlightPricingRuleList */
         FlightPricingRuleList: {
@@ -7931,9 +7959,15 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "southair" | "sooperfare" | "kyte";
+            code: "southair" | "sooperfare" | "kyte" | "dhillu_sahi" | "skypass" | "al_haider";
             /** Name */
             name: string;
+            /**
+             * Product
+             * @default flights
+             * @enum {string}
+             */
+            product: "flights" | "groups";
             /**
              * Sources
              * @description SooperFare only: the sources a rule can be limited to.
