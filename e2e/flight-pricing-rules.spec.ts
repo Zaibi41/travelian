@@ -9,11 +9,12 @@ if (process.env.PLAYWRIGHT_CHANNEL) test.use({ channel: process.env.PLAYWRIGHT_C
 const SHOTS = process.env.PRICING_SHOTS_DIR;
 
 const SUPPLIERS = { suppliers: [
-  { code: "southair", name: "Southair", status: "live", sources: [] },
-  { code: "sooperfare", name: "SooperFare", status: "live", sources: [
+  { code: "southair", name: "Southair", product: "flights", status: "live", sources: [] },
+  { code: "sooperfare", name: "SooperFare", product: "flights", status: "live", sources: [
     { code: "PK", name: "PIA" }, { code: "PA", name: "Airblue" }, { code: "PF", name: "AirSial" },
     { code: "ONEAPI", name: "OneAPI (Fly Jinnah)" }, { code: "Z8", name: "South Air" }, { code: "SABRE", name: "Sabre (GDS)" }] },
-  { code: "kyte", name: "Kyte", status: "not_public", sources: [] },
+  { code: "kyte", name: "Kyte", product: "flights", status: "not_public", sources: [] },
+  { code: "skypass", name: "Skypass", product: "groups", status: "live", sources: [] },
 ] };
 
 type Rule = { id: string; supplier: string; source: string | null; airline_code: string | null; amount_minor: number; active: boolean; updated_at: string };
@@ -75,7 +76,7 @@ for (const width of [390, 768, 1024, 1440]) {
   test(`${width}px: suppliers listed; add, edit and delete a -100 rule`, async ({ page }) => {
     const { sent } = await open(page, width);
     const suppliers = page.getByTestId("flight-supplier");
-    await expect(suppliers).toHaveCount(3);
+    await expect(suppliers).toHaveCount(4);
     await expect(suppliers.nth(0)).toContainText("Southair");
     await expect(suppliers.nth(0)).toContainText("Live");
     await expect(suppliers.nth(1)).toContainText("Sources: PIA, Airblue, AirSial, OneAPI (Fly Jinnah), South Air, Sabre (GDS)");
@@ -97,10 +98,10 @@ for (const width of [390, 768, 1024, 1440]) {
     await page.getByLabel("Rs per passenger").fill("-100");
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/form-${width}.png`, fullPage: true });
     await page.getByRole("button", { name: "Save rule" }).click();
-    expect(sent[0]).toEqual({ method: "POST", body: { supplier: "sooperfare", source: "PK", airline_code: "PK", amount_minor: -10_000, active: true } });
+    expect(sent[0]).toEqual({ method: "POST", body: { product: "flights", channel: "both", supplier: "sooperfare", source: "PK", airline_code: "PK", amount_minor: -10_000, active: true } });
     const rule = page.getByTestId("flight-rule");
     await expect(rule).toHaveCount(1);
-    await expect(rule).toContainText("SooperFare · Source: PIA · Airline: PIA (PK)");
+    await expect(rule).toContainText("Flights · SooperFare · Source: PIA · Airline: PIA (PK) · Channel: Both");
     await expect(rule).toContainText("-Rs 100 per passenger");
     await expect(rule).toContainText("Active");
     await expect(page.getByTestId("flight-supplier").nth(1)).toContainText("1 rule");
@@ -113,7 +114,7 @@ for (const width of [390, 768, 1024, 1440]) {
     await page.getByLabel("Rs per passenger").fill("-200");
     await page.getByRole("switch").click();
     await page.getByRole("button", { name: "Update rule" }).click();
-    expect(sent[1]).toEqual({ method: "PUT", body: { supplier: "sooperfare", source: "PK", airline_code: "PK", amount_minor: -20_000, active: false } });
+    expect(sent[1]).toEqual({ method: "PUT", body: { product: "flights", channel: "both", supplier: "sooperfare", source: "PK", airline_code: "PK", amount_minor: -20_000, active: false } });
     await expect(rule).toContainText("-Rs 200 per passenger");
     await expect(rule).toContainText("Off");
 
@@ -134,4 +135,21 @@ test("an amount of 0 or with paisa is refused before sending", async ({ page }) 
   await page.getByRole("button", { name: "Save rule" }).click();
   await expect(page.getByRole("alert")).toContainText("whole rupees");
   expect(sent).toHaveLength(0);
+});
+
+test("a group rule for agencies: product and channel are sent; a negative amount warns; Kyte says who its rules reach", async ({ page }) => {
+  const { sent } = await open(page, 1440);
+  await expect(page.getByTestId("flight-supplier").filter({ hasText: "Kyte" })).toContainText("Rules apply, but only to staff and agency searches");
+  await page.getByRole("combobox", { name: "Product" }).click();
+  await page.getByRole("option", { name: "Groups" }).click();
+  await expect(page.getByRole("combobox", { name: "Supplier" })).toHaveText("Skypass");
+  await page.getByRole("combobox", { name: "Channel" }).click();
+  await page.getByRole("option", { name: "B2B" }).click();
+  await page.getByLabel("Rs per passenger").fill("500");
+  await expect(page.getByText("This sells below supplier price.")).toHaveCount(0);
+  await page.getByLabel("Rs per passenger").fill("-500");
+  await expect(page.getByText("This sells below supplier price.")).toBeVisible();
+  await page.getByRole("button", { name: "Save rule" }).click();
+  await expect(page.getByTestId("flight-rule")).toContainText("Groups · Skypass · Airline: Any · Channel: B2B");
+  expect(sent.at(-1)?.body).toEqual({ product: "groups", channel: "b2b", supplier: "skypass", source: null, airline_code: null, amount_minor: -50_000, active: true });
 });

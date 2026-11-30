@@ -28,8 +28,18 @@ const STATUS: Record<FlightSupplier["status"], { label: string; tone: "teal" | "
   not_configured: { label: "Not set up", tone: "neutral" },
 };
 
-interface Draft { supplier: string; source: string; airline: string; amount: string; active: boolean }
-const EMPTY: Draft = { supplier: "southair", source: ANY, airline: ANY, amount: "", active: true };
+type Product = FlightPricingRule["product"];
+type Channel = FlightPricingRule["channel"];
+const PRODUCT_LABEL: Record<NonNullable<Product>, string> = { flights: "Flights", groups: "Groups" };
+const CHANNEL_LABEL: Record<NonNullable<Channel>, string> = { b2c: "B2C", b2b: "B2B", both: "Both" };
+/** What a supplier's status means for its rules, when they don't reach customers. */
+const RULES_NOTE: Partial<Record<FlightSupplier["status"], string>> = {
+  not_public: "Rules apply, but only to staff and agency searches: the website doesn't search it yet.",
+  not_configured: "Rules apply once it is set up.",
+};
+
+interface Draft { product: NonNullable<Product>; channel: NonNullable<Channel>; supplier: string; source: string; airline: string; amount: string; active: boolean }
+const EMPTY: Draft = { product: "flights", channel: "both", supplier: "southair", source: ANY, airline: ANY, amount: "", active: true };
 
 function AirlineSelect({ id, value, onChange }: { id: string; value: string; onChange: (code: string) => void }) {
   const [open, setOpen] = useState(false);
@@ -75,6 +85,8 @@ export default function FlightPricingPage() {
   const suppliers = useMemo(() => suppliersQuery.data?.suppliers ?? [], [suppliersQuery.data]);
   const rules = rulesQuery.data?.rules ?? [];
   const supplierByCode = useMemo(() => new Map(suppliers.map(supplier => [supplier.code, supplier])), [suppliers]);
+  const productSuppliers = suppliers.filter(supplier => supplier.product === draft.product);
+  const negative = Number(draft.amount) < 0;
   const chosen = supplierByCode.get(draft.supplier as FlightSupplier["code"]);
   const sourceName = (rule: { supplier: string; source?: string | null }) =>
     rule.source ? supplierByCode.get(rule.supplier as FlightSupplier["code"])?.sources?.find(s => s.code === rule.source)?.name ?? rule.source : "Any source";
@@ -84,13 +96,13 @@ export default function FlightPricingPage() {
   const change = (patch: Partial<Draft>) => { setDraft(current => ({ ...current, ...patch })); setFormError(null); };
   const startFor = (supplier: string) => {
     setEditingId(null);
-    setDraft({ ...EMPTY, supplier });
+    setDraft({ ...EMPTY, supplier, product: supplierByCode.get(supplier as FlightSupplier["code"])?.product ?? "flights" });
     setFormError(null);
     document.getElementById("flight-rule-form")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
   const startEdit = (rule: FlightPricingRule) => {
     setEditingId(rule.id);
-    setDraft({ supplier: rule.supplier, source: rule.source ?? ANY, airline: rule.airline_code ?? ANY, amount: String(rule.amount_minor / 100), active: rule.active ?? true });
+    setDraft({ product: rule.product ?? "flights", channel: rule.channel ?? "both", supplier: rule.supplier, source: rule.source ?? ANY, airline: rule.airline_code ?? ANY, amount: String(rule.amount_minor / 100), active: rule.active ?? true });
     setFormError(null);
     document.getElementById("flight-rule-form")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
@@ -101,6 +113,8 @@ export default function FlightPricingPage() {
     if (!draft.supplier) return setFormError("Choose a supplier.");
     if (!draft.amount.trim() || !Number.isInteger(rupees) || rupees === 0) return setFormError("Enter the amount in whole rupees, for example -100 or 500.");
     const body: FlightPricingRuleInput = {
+      product: draft.product,
+      channel: draft.channel,
       supplier: draft.supplier as FlightPricingRuleInput["supplier"],
       source: draft.supplier === "sooperfare" && draft.source !== ANY ? draft.source : null,
       airline_code: draft.airline !== ANY ? draft.airline : null,
@@ -119,9 +133,11 @@ export default function FlightPricingPage() {
   });
 
   const scopeText = (rule: FlightPricingRule) => [
+    PRODUCT_LABEL[rule.product ?? "flights"],
     supplierName(rule.supplier),
     rule.supplier === "sooperfare" ? `Source: ${rule.source ? sourceName(rule) : "Any"}` : null,
     `Airline: ${rule.airline_code ? `${airlineName(rule.airline_code)} (${rule.airline_code})` : "Any"}`,
+    `Channel: ${CHANNEL_LABEL[rule.channel ?? "both"]}`,
   ].filter(Boolean).join(" · ");
 
   return (
@@ -150,6 +166,7 @@ export default function FlightPricingPage() {
                   {(supplier.sources ?? []).length > 0 && (
                     <p className="text-helper text-muted-foreground">Sources: {(supplier.sources ?? []).map(source => source.name).join(", ")}</p>
                   )}
+                  {RULES_NOTE[supplier.status] && <p className="text-helper text-muted-foreground">{RULES_NOTE[supplier.status]}</p>}
                   <div className="mt-auto flex items-center justify-between gap-2 pt-1">
                     <span className="text-helper text-muted-foreground">{count === 0 ? "No rules" : `${count} ${count === 1 ? "rule" : "rules"}`}</span>
                     <Button variant="outline" onClick={() => startFor(supplier.code)} aria-label={`Add rule for ${supplier.name}`}>Add rule</Button>
@@ -163,9 +180,16 @@ export default function FlightPricingPage() {
 
       <Panel as="section" id="flight-rule-form" aria-labelledby="flight-rule-title" className="flex scroll-mt-6 flex-col gap-3">
         <PanelHeader id="flight-rule-title" title={editingId ? "Edit rule" : "New rule"} />
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <LabeledSelect id="flight-rule-product" label="Product" value={draft.product}
+            options={(Object.keys(PRODUCT_LABEL) as NonNullable<Product>[]).map(value => ({ value, label: PRODUCT_LABEL[value] }))}
+            onChange={value => change({ product: value as NonNullable<Product>, source: ANY,
+              supplier: suppliers.find(supplier => supplier.product === value)?.code ?? "" })} />
+          <LabeledSelect id="flight-rule-channel" label="Channel" value={draft.channel}
+            options={(["b2c", "b2b", "both"] as const).map(value => ({ value, label: CHANNEL_LABEL[value] }))}
+            onChange={value => change({ channel: value as NonNullable<Channel> })} />
           <LabeledSelect id="flight-rule-supplier" label="Supplier" value={draft.supplier}
-            options={suppliers.length ? suppliers.map(s => ({ value: s.code, label: s.name })) : [{ value: draft.supplier, label: "Loading…" }]}
+            options={productSuppliers.length ? productSuppliers.map(s => ({ value: s.code, label: s.name })) : [{ value: draft.supplier, label: "Loading…" }]}
             onChange={supplier => change({ supplier, source: ANY })} />
           {draft.supplier === "sooperfare" && (
             <LabeledSelect id="flight-rule-source" label="Source" value={draft.source}
@@ -181,6 +205,7 @@ export default function FlightPricingPage() {
               onChange={event => change({ amount: event.target.value.replace(/[^\d-]/g, "") })} />
           </FieldShell>
         </div>
+        {negative && <Notice tone="action">This sells below supplier price.</Notice>}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <label htmlFor="flight-rule-active" className="flex items-center gap-2 text-body text-foreground">
             <Switch id="flight-rule-active" checked={draft.active} onCheckedChange={active => change({ active })} /> Active
