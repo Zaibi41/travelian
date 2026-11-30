@@ -47,6 +47,8 @@ export const markRefundPaid = (refundId: string, body: { payout_reference: strin
 
 /** Plain-language names for audit actions (unknown ones are shown as written). */
 export const AUDIT_ACTION_LABEL: Record<string, string> = {
+  ticket_sale_voided: "Ticket sale voided",
+  ticket_sale_deleted: "Ticket sale voided",
   supplier_charge_recorded: "Supplier charge recorded",
   payment_fee_recorded: "Payment fee recorded",
   refund_requested: "Refund requested",
