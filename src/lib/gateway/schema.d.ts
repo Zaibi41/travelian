@@ -1853,7 +1853,10 @@ export interface paths {
         };
         /**
          * Finance Report
-         * @description Daily (weekly, monthly) sales and profit, receivables, refunds due, supplier spend, payments by method / account.
+         * @description channel: b2b = bookings of an agency, b2c = the others. agency_id: one agency. With either, supplier top-ups (which
+         *     belong to no booking) are left out. missing_cost: "Profit by booking" lists only bookings whose profit isn't known.
+         *
+         *     Daily (weekly, monthly) sales and profit, receivables, refunds due, supplier spend, payments by method / account.
          *     Same sale rule and profit formula as the dashboard and the booking. Profit and supplier figures need cost and margin.
          */
         get: operations["finance_report_v1_admin_finance_reports_get"];
@@ -7653,6 +7656,11 @@ export interface components {
         /** FinanceReport */
         FinanceReport: {
             /**
+             * Agencies
+             * @description Agencies with bookings, for the Agency filter.
+             */
+            agencies?: components["schemas"]["ReportAgency"][];
+            /**
              * By Booking
              * @description Profit by booking (cost and margin permission only), largest sales first.
              */
@@ -10565,6 +10573,13 @@ export interface components {
         RejectSlipRequest: {
             /** Reason */
             reason: string;
+        };
+        /** ReportAgency */
+        ReportAgency: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
         };
         /** ReportBucket */
         ReportBucket: {
@@ -17715,6 +17730,9 @@ export interface operations {
                 date_to?: string | null;
                 granularity?: string;
                 product?: string | null;
+                channel?: string | null;
+                agency_id?: string | null;
+                missing_cost?: boolean;
             };
             header?: never;
             path?: never;
@@ -17764,6 +17782,8 @@ export interface operations {
                 date_to?: string | null;
                 granularity?: string;
                 product?: string | null;
+                channel?: string | null;
+                agency_id?: string | null;
             };
             header?: never;
             path?: never;
@@ -17812,6 +17832,8 @@ export interface operations {
                 date_to?: string | null;
                 granularity?: string;
                 product?: string | null;
+                channel?: string | null;
+                agency_id?: string | null;
             };
             header?: never;
             path?: never;
