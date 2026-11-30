@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, ListChecks, Pencil, Trash2, UserPlus, X } from "lucide-react";
+import { CheckCircle2, ListChecks, Pencil, Ban, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/admin/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
@@ -16,7 +16,7 @@ import { FinanceForbidden, FinancePageHeader, isForbidden, moneyOrDash } from "@
 import { formatDateTime } from "@/lib/admin-bookings/format";
 import { rupeesToPaisa } from "@/lib/admin-bookings/payments";
 import {
-  CHANNEL_LABEL, confirmTicketSale, correctTicketSale, deleteTicketSale, fetchSaleOptions, fetchTicketSales, previewTicketSale,
+  CHANNEL_LABEL, confirmTicketSale, correctTicketSale, voidTicketSale, fetchSaleOptions, fetchTicketSales, previewTicketSale,
   previewTicketSaleCorrection, rejectTicketSale, roleName, saveTicketSale, type SaleRequest, type TicketSale,
 } from "@/lib/finance/ops-api";
 import { fetchPerson } from "@/lib/saved-people/api";
@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils";
 
 // Finance > Ticket Sale Entry: a ticket sold outside the booking flow (replaces the Excel sheet). The gateway works out the
 // profit and what saving will do ("This entry will also"), checks the negative-balance block (D52), and decides who
-// saves it confirmed (Finance, D55) and who submits it for Finance to confirm. Editing and deleting a saved entry is Super
+// saves it confirmed (Finance, D55) and who submits it for Finance to confirm. Editing and voiding a saved entry is Super
 // Admin only: the gateway refuses anyone else and says (can_edit) whether to show the buttons. An edit to a confirmed
 // entry's money reverses it and saves a corrected entry; the gateway decides that and works out what it will do.
 const NONE = "none";
@@ -246,7 +246,7 @@ function SaleState({ sale }: { sale: TicketSale }) {
   if (sale.state === "reversed" || sale.state === "deleted") {
     return (
       <>
-        <Tag>{sale.state === "reversed" ? "Reversed" : "Deleted"}</Tag>
+        <Tag>{sale.state === "reversed" ? "Reversed" : "Voided"}</Tag>
         {sale.corrected_by_number != null && <span className="mt-0.5 block text-label text-muted-foreground">Replaced by #{sale.corrected_by_number}</span>}
         {sale.correction_reason && <span className="mt-0.5 block max-w-[12rem] truncate text-label text-muted-foreground" title={sale.correction_reason}>{sale.correction_reason}</span>}
       </>
@@ -263,11 +263,11 @@ function SaleState({ sale }: { sale: TicketSale }) {
 
 function SalesList({ onEdit }: { onEdit: (sale: TicketSale) => void }) {
   const [params, setParams] = useSearchParams();
-  const filter = (["pending", "confirmed", "rejected"] as const).find(value => value === params.get("state")) ?? "all";
+  const filter = (["pending", "confirmed", "rejected", "voided"] as const).find(value => value === params.get("state")) ?? "all";
   const highlighted = Number(params.get("entry")) || null;
   const sales = useQuery({ queryKey: [...SALES_KEY, filter], queryFn: ({ signal }) => fetchTicketSales(filter === "all" ? undefined : filter, { signal }) });
   const [rejecting, setRejecting] = useState<TicketSale | null>(null);
-  const [deleting, setDeleting] = useState<TicketSale | null>(null);
+  const [voiding, setVoiding] = useState<TicketSale | null>(null);
   const canEdit = sales.data?.can_edit ?? false;
   const queryClient = useQueryClient();
   const confirm = useMutation({
@@ -281,7 +281,7 @@ function SalesList({ onEdit }: { onEdit: (sale: TicketSale) => void }) {
     <section aria-labelledby="sales-heading" className="space-y-3">
       <PanelHeader id="sales-heading" title={sales.data?.can_confirm ? "Ticket sales" : "Your entries"}
         action={<LabeledSelect id="sales-state" label="Show" value={filter} onChange={setFilter} triggerClassName="h-control w-44"
-          options={[{ value: "all", label: "All" }, { value: "pending", label: "Waiting for Finance" }, { value: "confirmed", label: "Confirmed" }, { value: "rejected", label: "Rejected" }]} />} />
+          options={[{ value: "all", label: "All" }, { value: "pending", label: "Waiting for Finance" }, { value: "confirmed", label: "Confirmed" }, { value: "rejected", label: "Rejected" }, { value: "voided", label: "Voided" }]} />} />
       {sales.isPending && <LoadingCards count={3} label="Loading ticket sales" itemClassName="h-12" />}
       {sales.error && <Notice tone="critical">{sales.error.message}</Notice>}
       {sales.data && items.length === 0 && <EmptyState title="No ticket sales here yet." />}
@@ -321,7 +321,7 @@ function SalesList({ onEdit }: { onEdit: (sale: TicketSale) => void }) {
                         <Button size="sm" variant="outline" onClick={() => onEdit(sale)} aria-label={`Edit entry #${sale.number}`}><Pencil aria-hidden="true" /> Edit</Button>
                       )}
                       {canEdit && sale.state !== "reversed" && sale.state !== "deleted" && (
-                        <Button size="sm" variant="outline" className="text-status-critical-text" onClick={() => setDeleting(sale)} aria-label={`Delete entry #${sale.number}`}><Trash2 aria-hidden="true" /> Delete</Button>
+                        <Button size="sm" variant="outline" className="text-status-critical-text" onClick={() => setVoiding(sale)} aria-label={`Void entry #${sale.number}`}><Ban aria-hidden="true" /> Void</Button>
                       )}
                     </span>
                   </td>
@@ -333,7 +333,7 @@ function SalesList({ onEdit }: { onEdit: (sale: TicketSale) => void }) {
       )}
       {!sales.data?.can_confirm && sales.data && <p className="flex items-center gap-1.5 text-label text-muted-foreground"><ListChecks className="h-4 w-4" aria-hidden="true" /> Only the entries you submitted are shown.</p>}
       {rejecting && <RejectDialog sale={rejecting} onClose={() => setRejecting(null)} />}
-      {deleting && <DeleteDialog sale={deleting} onClose={() => setDeleting(null)} />}
+      {voiding && <VoidDialog sale={voiding} onClose={() => setVoiding(null)} />}
     </section>
   );
 }
@@ -369,34 +369,34 @@ function RejectDialog({ sale, onClose }: { sale: TicketSale; onClose: () => void
   );
 }
 
-function DeleteDialog({ sale, onClose }: { sale: TicketSale; onClose: () => void }) {
+function VoidDialog({ sale, onClose }: { sale: TicketSale; onClose: () => void }) {
   const id = useId();
   const queryClient = useQueryClient();
   const [reason, setReason] = useState("");
   const [touched, setTouched] = useState(false);
   const save = useMutation({
-    mutationFn: () => deleteTicketSale(sale.id, reason.trim()),
-    onSuccess: () => { toast.success(`Ticket Sale Entry #${sale.number} deleted.`); void queryClient.invalidateQueries({ queryKey: ["finance"] }); onClose(); },
+    mutationFn: () => voidTicketSale(sale.id, reason.trim()),
+    onSuccess: () => { toast.success(`Ticket Sale Entry #${sale.number} voided.`); void queryClient.invalidateQueries({ queryKey: ["finance"] }); onClose(); },
   });
   return (
     <Dialog open onOpenChange={open => !open && !save.isPending && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Delete Ticket Sale Entry #{sale.number}?</DialogTitle>
+          <DialogTitle>Void Ticket Sale Entry #{sale.number}?</DialogTitle>
           <DialogDescription>
-            It comes off this list and out of every balance: the supplier balance, the payment account, Customer Dues and profit.
-            The audit log keeps a record of it and the reason.
+            It comes out of every balance: the supplier balance, the payment account, Customer Dues and profit.
+            It stays under Voided, and the audit log keeps the reason.
           </DialogDescription>
         </DialogHeader>
         <form id={id} onSubmit={event => { event.preventDefault(); setTouched(true); if (reason.trim()) save.mutate(); }}>
-          <FieldShell id={`${id}-reason`} label="Reason" error={touched && !reason.trim() ? "Say why it's deleted." : undefined}>
+          <FieldShell id={`${id}-reason`} label="Reason" error={touched && !reason.trim() ? "Say why it's voided." : undefined}>
             <Input id={`${id}-reason`} value={reason} maxLength={500} onChange={event => setReason(event.target.value)} />
           </FieldShell>
           {save.error && <Notice tone="critical" className="mt-3">{save.error.message}</Notice>}
         </form>
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
-          <Button type="submit" form={id} variant="destructive" disabled={save.isPending}>{save.isPending ? "Deleting…" : "Delete entry"}</Button>
+          <Button type="submit" form={id} variant="destructive" disabled={save.isPending}>{save.isPending ? "Voiding…" : "Void entry"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
