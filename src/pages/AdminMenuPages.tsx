@@ -14,16 +14,14 @@ import FlightOperationsPage from "./FlightOperationsPage";
 import FlightPricingPage from "./FlightPricingPage";
 import IntegrationsSuppliersPage from "./IntegrationsSuppliersPage";
 import IntegrationsPaymentsPage from "./IntegrationsPaymentsPage";
+import SystemErrorsPage from "./SystemErrorsPage";
+import SystemJobsPage from "./SystemJobsPage";
 import RBACPage from "./RBACPage";
 import SiteLogoPage from "./SiteLogoPage";
 import SitePagesPage from "./SitePagesPage";
 import UsersPage from "./UsersPage";
 
 /** A tab whose screen is not built yet: says so in one line (no sample data). */
-function NotBuiltYet({ children }: { children: ReactNode }) {
-  return <Notice title="Not built yet">{children}</Notice>;
-}
-
 function MenuPage({ title, basePath, renderers, actions, paths = {}, activeTab, className }: {
   title: string;
   basePath: string;
@@ -104,8 +102,8 @@ export function LogsMenuPage() {
   return (
     <MenuPage title="Logs" basePath="/admin/system/logs" renderers={{
       audit: () => <AuditLogPage />,
-      errors: () => <NotBuiltYet>Search, booking, payment and supplier errors will be listed here with their booking reference.</NotBuiltYet>,
-      jobs: () => <NotBuiltYet>Background jobs (supplier balance check, safe-journey reminders, notification sending) will be listed here with their last result.</NotBuiltYet>,
+      errors: () => <SystemErrorsPage />,
+      jobs: () => <SystemJobsPage />,
     }} />
   );
 }

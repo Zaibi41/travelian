@@ -428,18 +428,6 @@ export interface BookingRequest {
   updatedAt?: string;
 }
 
-export interface NotificationSettings {
-  adminNotificationEmail: string;
-  adminNotificationPhone: string;
-  emailNotificationsEnabled: boolean;
-  smsNotificationsEnabled: boolean;
-  whatsappNotificationsEnabled: boolean;
-  journeyReminderEnabled: boolean;
-  journeyReminderHoursBefore: number;
-  journeyReminderTemplate: string;
-  updatedAt?: string;
-}
-
 export interface NotificationDeliveryLog {
   logId: string;
   purpose: string;

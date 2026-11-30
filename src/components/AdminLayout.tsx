@@ -80,9 +80,9 @@ function AdminShell({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { currentRole, currentUser, modules, accessLoading, accountDisabled } = useRole();
-  // Top bar: sidebar toggle, the announcements from the gateway (#92: every staff role, Super Admin included; nothing when
+  // Top bar: sidebar toggle, the announcements from the gateway (#92: staff, and agency users see the ones for agencies; nothing when
   // there are none) and the user menu. No Wallet chip (#73): it returns when the gateway serves wallets.
-  const announcements = useLiveAnnouncements(isInternalRole(currentRole));
+  const announcements = useLiveAnnouncements(currentRole !== "customer");
   const accountTriggerRef = useRef<HTMLButtonElement>(null);
   const [profileAction, setProfileAction] = useState<ProfileAction | null>(null);
   const profileActionRef = useRef(profileAction);
