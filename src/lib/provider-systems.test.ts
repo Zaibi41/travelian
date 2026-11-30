@@ -1,31 +1,12 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   isGroupTicketingProvider,
-  loadProviderSystems,
-  saveProviderSystems,
   groupTicketToFlight,
   decodeGroupTicketId,
-  INITIAL_PROVIDERS,
 } from "./provider-systems";
 import type { GroupTicket } from "./group-ticketing";
 
 describe("provider-systems helper", () => {
-  beforeEach(() => {
-    localStorage.clear();
-  });
-
-  it("loads default provider systems including group ticketing providers", () => {
-    const providers = loadProviderSystems();
-    expect(providers.length).toBeGreaterThanOrEqual(10);
-    const skypass = providers.find((p) => p.id === "skypass");
-    const alhaider = providers.find((p) => p.id === "alhaider");
-    const travelport = providers.find((p) => p.id === "travelport");
-
-    expect(skypass?.isGroupTicketing).toBe(true);
-    expect(alhaider?.isGroupTicketing).toBe(true);
-    expect(travelport?.isGroupTicketing).toBe(false);
-  });
-
   it("correctly identifies group ticketing providers", () => {
     expect(isGroupTicketingProvider("skypass")).toBe(true);
     expect(isGroupTicketingProvider("Skypass")).toBe(true);
@@ -45,19 +26,6 @@ describe("provider-systems helper", () => {
     // btoa("alhaider:3361") = "YWxoYWlkZXI6MzM2MQ=="
     const base64AlHaider = typeof btoa === "function" ? btoa("alhaider:3361") : "YWxoYWlkZXI6MzM2MQ==";
     expect(isGroupTicketingProvider(base64AlHaider)).toBe(true);
-  });
-
-  it("updates and persists provider group ticketing toggle", () => {
-    const providers = loadProviderSystems();
-    const airsial = providers.find((p) => p.id === "airsial");
-    expect(airsial?.isGroupTicketing).toBe(false);
-
-    // Toggle AirSial to group ticketing provider
-    const updated = providers.map((p) => (p.id === "airsial" ? { ...p, isGroupTicketing: true } : p));
-    saveProviderSystems(updated);
-
-    expect(isGroupTicketingProvider("airsial")).toBe(true);
-    expect(loadProviderSystems().find((p) => p.id === "airsial")?.isGroupTicketing).toBe(true);
   });
 
   it("decodes group ticket ID correctly", () => {

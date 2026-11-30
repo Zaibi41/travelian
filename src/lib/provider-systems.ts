@@ -1,5 +1,4 @@
 import type { TravelianFlight } from "@/lib/travelian-api";
-import { API_BASE_URL } from "@/lib/api-config";
 import { BAGGAGE_UNKNOWN, baggageText, underBaggageLabel } from "@/lib/baggage";
 import { normalizeAirlineName } from "@/lib/airline-normalization";
 import { groupJourneys, legArrivalDate } from "@/lib/group-journeys";
@@ -9,207 +8,8 @@ import {
   groupTicketDestinationCode,
 } from "@/lib/group-ticketing";
 
-/** Shown as the endpoint label: the configured API host (VITE_TRAVELIAN_API_BASE_URL), not a fixed name. */
-const API_HOST = new URL(API_BASE_URL).host;
-
-export interface ProviderSystem {
-  id: string;
-  name: string;
-  category: "flight" | "hotel" | "transfer" | "payment";
-  environment: "production" | "staging";
-  status: "healthy" | "degraded" | "not_configured";
-  enabled: boolean;
-  secretId: string;
-  endpoint: string;
-  priority: number;
-  lastChecked: string;
-  isGroupTicketing?: boolean;
-}
-
-export const INITIAL_PROVIDERS: ProviderSystem[] = [
-  {
-    id: "skypass",
-    name: "Skypass",
-    category: "flight",
-    environment: "production",
-    status: "healthy",
-    enabled: true,
-    secretId: "travelian/providers/skypass",
-    endpoint: `${API_HOST}/skypass/tickets`,
-    priority: 1,
-    lastChecked: "Live API verified",
-    isGroupTicketing: true,
-  },
-  {
-    id: "alhaider",
-    name: "Al Haider",
-    category: "flight",
-    environment: "production",
-    status: "healthy",
-    enabled: true,
-    secretId: "travelian/providers/alhaider",
-    endpoint: `${API_HOST}/alhaider/tickets`,
-    priority: 2,
-    lastChecked: "Live API verified",
-    isGroupTicketing: true,
-  },
-  {
-    id: "dhilluandsahi",
-    name: "Dhillon & Sahi",
-    category: "flight",
-    environment: "production",
-    status: "healthy",
-    enabled: true,
-    secretId: "travelian/providers/dhilluandsahi",
-    endpoint: `${API_HOST}/dhilluandsahi/tickets`,
-    priority: 3,
-    lastChecked: "Live API verified",
-    isGroupTicketing: true,
-  },
-  {
-    id: "travelntours",
-    name: "Travel n Tours",
-    category: "flight",
-    environment: "production",
-    status: "healthy",
-    enabled: true,
-    secretId: "travelian/providers/travelntours",
-    endpoint: `${API_HOST}/travelntours/tickets`,
-    priority: 4,
-    lastChecked: "Live API verified",
-    isGroupTicketing: true,
-  },
-  {
-    id: "sooperfare",
-    name: "SooperFare",
-    category: "flight",
-    environment: "production",
-    status: "healthy",
-    enabled: true,
-    secretId: "travelian/providers/sooperfare",
-    endpoint: `${API_HOST}/flights/search`,
-    priority: 5,
-    lastChecked: "Live GDS verified",
-    isGroupTicketing: false,
-  },
-  {
-    id: "travelport",
-    name: "Travelport",
-    category: "flight",
-    environment: "production",
-    status: "not_configured",
-    enabled: true,
-    secretId: "travelian/providers/travelport",
-    endpoint: `${API_HOST}/flights/search`,
-    priority: 6,
-    lastChecked: "Replace placeholder OAuth credentials",
-    isGroupTicketing: false,
-  },
-  {
-    id: "airsial",
-    name: "AirSial",
-    category: "flight",
-    environment: "staging",
-    status: "not_configured",
-    enabled: false,
-    secretId: "travelian/providers/airsial",
-    endpoint: `${API_HOST}/flights/search`,
-    priority: 7,
-    lastChecked: "Pending credentials",
-    isGroupTicketing: false,
-  },
-  {
-    id: "flyadeal",
-    name: "Flyadeal",
-    category: "flight",
-    environment: "staging",
-    status: "not_configured",
-    enabled: false,
-    secretId: "travelian/providers/flyadeal",
-    endpoint: `${API_HOST}/flights/search`,
-    priority: 8,
-    lastChecked: "Pending credentials",
-    isGroupTicketing: false,
-  },
-  {
-    id: "pia",
-    name: "PIA",
-    category: "flight",
-    environment: "staging",
-    status: "not_configured",
-    enabled: false,
-    secretId: "travelian/providers/pia",
-    endpoint: `${API_HOST}/flights/search`,
-    priority: 9,
-    lastChecked: "Pending credentials",
-    isGroupTicketing: false,
-  },
-  {
-    id: "travelport-hotels",
-    name: "Travelport Hotels",
-    category: "hotel",
-    environment: "production",
-    status: "not_configured",
-    enabled: false,
-    secretId: "travelian/providers/travelport",
-    endpoint: `${API_HOST}/hotels/search`,
-    priority: 1,
-    lastChecked: "Waiting for Travelport OAuth credentials",
-    isGroupTicketing: false,
-  },
-  {
-    id: "travelport-transfers",
-    name: "Travelport Transfers",
-    category: "transfer",
-    environment: "production",
-    status: "not_configured",
-    enabled: false,
-    secretId: "travelian/providers/travelport",
-    endpoint: `${API_HOST}/transfers/search`,
-    priority: 1,
-    lastChecked: "Waiting for Travelport OAuth credentials",
-    isGroupTicketing: false,
-  },
-];
-
-const STORAGE_KEY = "travelian:provider-systems";
-
-export function loadProviderSystems(): ProviderSystem[] {
-  if (typeof window === "undefined") return INITIAL_PROVIDERS;
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return INITIAL_PROVIDERS;
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed) || !parsed.length) return INITIAL_PROVIDERS;
-
-    // Merge any newly introduced default providers that might be missing in stored copy
-    const byId = new Map(parsed.map((p) => [p.id, p]));
-    const merged = INITIAL_PROVIDERS.map((def) => {
-      const existing = byId.get(def.id);
-      return existing ? { ...def, ...existing } : def;
-    });
-
-    // Also include any extra custom providers that were saved
-    for (const item of parsed) {
-      if (!merged.some((m) => m.id === item.id)) {
-        merged.push(item);
-      }
-    }
-    return merged;
-  } catch {
-    return INITIAL_PROVIDERS;
-  }
-}
-
-export function saveProviderSystems(providers: ProviderSystem[]): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(providers));
-    window.dispatchEvent(new CustomEvent("travelian:provider-systems-changed", { detail: providers }));
-  } catch {
-    // localStorage unavailable
-  }
-}
+/** The group ticketing suppliers, as their fares name them. */
+const GROUP_PROVIDERS = ["skypass", "alhaider", "dhilluandsahi", "dhillon", "travelntours", "sahi"];
 
 function normalizeProviderName(raw?: string): string {
   return String(raw || "")
@@ -219,7 +19,7 @@ function normalizeProviderName(raw?: string): string {
 }
 
 /**
- * Checks if a given provider ID, name, or raw supplier identifier is configured as a Group Ticketing provider.
+ * Checks if a given provider ID, name, or raw supplier identifier is a Group Ticketing provider.
  */
 export function isGroupTicketingProvider(providerIdOrName?: string): boolean {
   if (!providerIdOrName) return false;
@@ -237,24 +37,7 @@ export function isGroupTicketingProvider(providerIdOrName?: string): boolean {
     }
   }
 
-  const providers = loadProviderSystems();
-  const matched = providers.find((p) => {
-    const pId = normalizeProviderName(p.id);
-    const pName = normalizeProviderName(p.name);
-    return (
-      pId === normalized ||
-      pName === normalized ||
-      (normalized.length > 2 && (pId.includes(normalized) || normalized.includes(pId)))
-    );
-  });
-
-  if (matched) {
-    return Boolean(matched.isGroupTicketing);
-  }
-
-  // Fallback defaults for known group ticketing suppliers
-  const knownGroup = ["skypass", "alhaider", "dhilluandsahi", "dhillon", "travelntours", "sahi"];
-  return knownGroup.some((k) => normalized.includes(k));
+  return GROUP_PROVIDERS.some(provider => normalized.includes(provider));
 }
 
 export function decodeGroupTicketId(id: string): string {

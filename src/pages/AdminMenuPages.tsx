@@ -12,7 +12,8 @@ import BlogPage from "./BlogPage";
 import CouponsPage from "./CouponsPage";
 import FlightOperationsPage from "./FlightOperationsPage";
 import FlightPricingPage from "./FlightPricingPage";
-import ProviderSystemsPage from "./ProviderSystemsPage";
+import IntegrationsSuppliersPage from "./IntegrationsSuppliersPage";
+import IntegrationsPaymentsPage from "./IntegrationsPaymentsPage";
 import RBACPage from "./RBACPage";
 import SiteLogoPage from "./SiteLogoPage";
 import SitePagesPage from "./SitePagesPage";
@@ -74,8 +75,8 @@ export function PricingMenuPage() {
 export function IntegrationsMenuPage() {
   return (
     <MenuPage title="Integrations" basePath="/admin/integrations" renderers={{
-      suppliers: () => <ProviderSystemsPage />,
-      payments: () => <NotBuiltYet>Online gateways and the bank accounts shown to agencies for wallet top-ups will be listed here.</NotBuiltYet>,
+      suppliers: () => <IntegrationsSuppliersPage />,
+      payments: () => <IntegrationsPaymentsPage />,
     }} />
   );
 }

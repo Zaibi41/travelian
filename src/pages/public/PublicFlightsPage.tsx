@@ -448,17 +448,6 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
   const toggleDepartureTimeFilter = (value: string) => setSelectedDepartureTimes(prev => prev.includes(value) ? prev.filter(x => x !== value) : [...prev, value]);
   const toggleBaggageFilter = (value: string) => setSelectedBaggage(prev => prev.includes(value) ? prev.filter(x => x !== value) : [...prev, value]);
 
-  const [, setProviderUpdateCounter] = useState(0);
-  useEffect(() => {
-    const onProviderChanged = () => setProviderUpdateCounter((c) => c + 1);
-    window.addEventListener("travelian:provider-systems-changed", onProviderChanged);
-    window.addEventListener("storage", onProviderChanged);
-    return () => {
-      window.removeEventListener("travelian:provider-systems-changed", onProviderChanged);
-      window.removeEventListener("storage", onProviderChanged);
-    };
-  }, []);
-
   useEffect(() => {
     const controller = new AbortController();
     setApiStatus("loading");
