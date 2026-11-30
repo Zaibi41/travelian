@@ -1,6 +1,5 @@
 import { GROUP_FARE_CUSTOMER_LINE } from "./group-fare-terms";
 import { baggageText, groupBaggageText, underBaggageLabel } from "@/lib/baggage";
-import { listPublicGroupTicketingCollections } from "@/lib/group-ticketing-collections-api";
 import { normalizeAirlineName } from "@/lib/airline-normalization";
 
 export interface GroupTicketLeg {
@@ -74,8 +73,6 @@ let collectionLabelBySlug: Record<string, string> = Object.fromEntries(
 let collectionInternalBySlug: Record<string, string> = Object.fromEntries(
   FALLBACK_GROUP_TICKET_COLLECTIONS.map((entry) => [entry.slug, entry.supplierName]),
 );
-let collectionsLoaded = false;
-let collectionsLoadPromise: Promise<void> | null = null;
 
 function normalizeCollectionSupplierName(name: string) {
   const trimmed = String(name || "").trim();
@@ -88,41 +85,10 @@ function applyCollectionMaps(collections: Array<Pick<GroupTicketCollection, "slu
   collectionInternalBySlug = Object.fromEntries(collections.map((entry) => [entry.slug, normalizeCollectionSupplierName(entry.supplierName)]));
 }
 
-export async function ensureGroupTicketCollectionsLoaded(signal?: AbortSignal, force = false): Promise<void> {
-  if (force) {
-    collectionsLoaded = false;
-    collectionsLoadPromise = null;
-  }
-  if (collectionsLoaded) return;
-  if (!collectionsLoadPromise) {
-    collectionsLoadPromise = (async () => {
-      try {
-        const publicCollections = await listPublicGroupTicketingCollections();
-        if (publicCollections.length) {
-          applyCollectionMaps(publicCollections.map((entry) => ({
-            slug: entry.slug,
-            publicLabel: entry.publicLabel,
-            supplierName: entry.supplierName || "",
-          })));
-        }
-      } catch {
-        applyCollectionMaps(FALLBACK_GROUP_TICKET_COLLECTIONS);
-      } finally {
-        collectionsLoaded = true;
-        collectionsLoadPromise = null;
-      }
-    })();
-  }
-  await collectionsLoadPromise;
-  if (signal?.aborted) return;
-}
-
-/** @deprecated Loaded from database — use ensureGroupTicketCollectionsLoaded */
 export const GROUP_TICKET_COLLECTIONS = FALLBACK_GROUP_TICKET_COLLECTIONS;
 
 export function setGroupTicketCollectionMaps(collections: GroupTicketCollection[]) {
   applyCollectionMaps(collections);
-  collectionsLoaded = true;
 }
 
 export function groupTicketSupplierInternalLabel(slug?: string) {

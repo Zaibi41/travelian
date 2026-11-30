@@ -26,7 +26,7 @@ const sources = {
     "/src/pages/FlightPricingPage.tsx", "/src/pages/FlightOperationsPage.tsx",
     "/src/pages/WalletPage.tsx", "/src/pages/FinanceOverviewPage.tsx", "/src/pages/SupplierBalancesPage.tsx", "/src/pages/TicketSaleEntryPage.tsx",
     "/src/pages/SupplierRefundsPage.tsx", "/src/pages/CustomerDuesPage.tsx", "/src/pages/PaymentsPage.tsx", "/src/pages/CouponsPage.tsx", "/src/pages/BlogPage.tsx",
-    "/src/pages/NotificationsPage.tsx", "/src/pages/SettingsPage.tsx", "/src/pages/ProviderSystemsPage.tsx",
+    "/src/pages/NotificationsPage.tsx", "/src/pages/SettingsPage.tsx", "/src/pages/IntegrationsSuppliersPage.tsx", "/src/pages/IntegrationsPaymentsPage.tsx",
     "/src/pages/ReportsPage.tsx", "/src/pages/CustomerPortalPage.tsx",
     "/src/pages/RoadmapPlaceholderPage.tsx", "/src/pages/AdminBookingsRoutes.tsx", "/src/components/AdminHotelSearchPanel.tsx",
   ], { query: "?raw", import: "default", eager: true }),
@@ -54,7 +54,6 @@ const PUBLIC_IMPORT_EXCEPTIONS = new Set(["/src/pages/AdminSearchPage.tsx", "/sr
 // class list, so any new palette colour still fails.
 const PALETTE_EXCEPTIONS: Record<string, string[]> = {
   "/src/pages/WalletPage.tsx": ["text-amber-600"],
-  "/src/pages/ProviderSystemsPage.tsx": ["border-blue-200 bg-blue-50 text-blue-700", "text-blue-600"],
 };
 const PALETTE_RULE = "Tailwind palette colour (use a colour token)";
 const allowedPalette = (file: string, line: string) => (PALETTE_EXCEPTIONS[file] ?? []).some(classes => line.includes(classes));

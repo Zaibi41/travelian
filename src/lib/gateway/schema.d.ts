@@ -2768,6 +2768,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Suppliers
+         * @description Every supplier and payment gateway in the gateway, by product and priority, with its last answer.
+         */
+        get: operations["list_suppliers_v1_admin_suppliers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/suppliers/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Reorder Suppliers
+         * @description When two suppliers have a flight at the same time, the one higher up is listed first.
+         */
+        put: operations["reorder_suppliers_v1_admin_suppliers_order_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/suppliers/ratehawk/operations": {
         parameters: {
             query?: never;
@@ -3746,6 +3786,27 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/suppliers/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change Supplier
+         * @description On/off, environment, and a group supplier's public label and category. Off takes it out of new searches (a payment
+         *     gateway: out of checkout); existing bookings keep working.
+         */
+        patch: operations["change_supplier_v1_admin_suppliers__code__patch"];
         trace?: never;
     };
     "/v1/admin/travelers/search": {
@@ -8519,6 +8580,11 @@ export interface components {
              * @default false
              */
             can_hold: boolean;
+            /**
+             * Category
+             * @description The category set for this group supplier (Integrations), e.g. Umrah.
+             */
+            category?: string | null;
             /** Departure Date */
             departure_date?: string | null;
             /**
@@ -8563,6 +8629,11 @@ export interface components {
              * @description Supplier PNR. Only with the supplier names permission.
              */
             pnr?: string | null;
+            /**
+             * Public Label
+             * @description The collection name set for this group supplier (Integrations). Never the supplier's name.
+             */
+            public_label?: string | null;
             /** Remaining */
             remaining?: number | null;
             /** Sector */
@@ -11533,6 +11604,20 @@ export interface components {
             /** Supplier */
             supplier: string;
         };
+        /**
+         * SupplierChange
+         * @description Fields left out keep their value. public_label and category: group suppliers only; empty clears them.
+         */
+        SupplierChange: {
+            /** Category */
+            category?: string | null;
+            /** Enabled */
+            enabled?: boolean | null;
+            /** Environment */
+            environment?: ("live" | "test") | null;
+            /** Public Label */
+            public_label?: string | null;
+        };
         /** SupplierChargeView */
         SupplierChargeView: {
             amount: components["schemas"]["BookingMoney"];
@@ -11559,10 +11644,23 @@ export interface components {
             /** Traveler Position */
             traveler_position?: number | null;
         };
-        /** SupplierList */
-        SupplierList: {
-            /** Suppliers */
-            suppliers: components["schemas"]["SupplierView"][];
+        /** SupplierOrder */
+        SupplierOrder: {
+            /**
+             * Codes
+             * @description Every supplier of the product, in the new order.
+             */
+            codes: string[];
+            /**
+             * Expected
+             * @description The order shown before the change.
+             */
+            expected: string[];
+            /**
+             * Product
+             * @enum {string}
+             */
+            product: "flights" | "groups" | "hotels" | "payments";
         };
         /**
          * SupplierPayment
@@ -11657,6 +11755,58 @@ export interface components {
             supplier_id: string;
             /** Supplier Name */
             supplier_name: string;
+        };
+        /** SupplierRow */
+        SupplierRow: {
+            /** Category */
+            category?: string | null;
+            /** Checked At */
+            checked_at?: string | null;
+            /** Code */
+            code: string;
+            /**
+             * Configured
+             * @description Its address and credentials are on the server.
+             */
+            configured: boolean;
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Environment
+             * @enum {string}
+             */
+            environment: "live" | "test";
+            /** Error */
+            error?: string | null;
+            /** Failing Since */
+            failing_since?: string | null;
+            /**
+             * Health
+             * @description From its last answer in real use.
+             * @enum {string}
+             */
+            health: "ok" | "failing" | "unknown" | "not_set_up";
+            /** Last Ok At */
+            last_ok_at?: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Priority
+             * @description Place among the suppliers of its product, from 1.
+             */
+            priority: number;
+            /**
+             * Product
+             * @enum {string}
+             */
+            product: "flights" | "groups" | "hotels" | "payments";
+            /** Public Label */
+            public_label?: string | null;
+            /**
+             * Secret
+             * @description Where the credentials are kept. A name only, never a value.
+             */
+            secret: string;
         };
         /** SupplierSource */
         SupplierSource: {
@@ -12089,6 +12239,11 @@ export interface components {
              */
             threshold_minor?: number | null;
         };
+        /** SupplierList */
+        app__api__routes__finance_ops__SupplierList: {
+            /** Suppliers */
+            suppliers: components["schemas"]["SupplierView"][];
+        };
         /** BookingPassenger */
         app__api__routes__group_ticketing__BookingPassenger: {
             /** Dob */
@@ -12168,6 +12323,11 @@ export interface components {
              * @enum {string}
              */
             type: "ADT" | "CHD" | "INF";
+        };
+        /** SupplierList */
+        app__schemas__suppliers__SupplierList: {
+            /** Suppliers */
+            suppliers: components["schemas"]["SupplierRow"][];
         };
     };
     responses: never;
@@ -18142,7 +18302,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SupplierList"];
+                    "application/json": components["schemas"]["app__api__routes__finance_ops__SupplierList"];
                 };
             };
             /** @description Not allowed for this role. */
@@ -19745,6 +19905,106 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    list_suppliers_v1_admin_suppliers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__schemas__suppliers__SupplierList"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Super Admin only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reorder_suppliers_v1_admin_suppliers_order_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierOrder"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__schemas__suppliers__SupplierList"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Super Admin only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -23380,6 +23640,67 @@ export interface operations {
             };
             /** @description Timeout. */
             504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    change_supplier_v1_admin_suppliers__code__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__schemas__suppliers__SupplierList"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Super Admin only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not available. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
