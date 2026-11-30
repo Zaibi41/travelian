@@ -7,7 +7,7 @@ import { gatewayView, isGateway, isLocal } from "./support/gateway";
 if (process.env.PLAYWRIGHT_CHANNEL) test.use({ channel: process.env.PLAYWRIGHT_CHANNEL });
 const SHOTS = process.env.ANNOUNCE_SHOTS;
 
-type Item = { id: string; message: string; created_at: string; starts_at: string | null; ends_at: string | null; status: string; ended_at: string | null };
+type Item = { id: string; message: string; created_at: string; starts_at: string | null; ends_at: string | null; status: string; ended_at: string | null; audience?: string };
 
 function mockGateway(page: Page, items: Item[], options: { failList?: boolean } = {}) {
   const calls: { method: string; path: string; body?: unknown }[] = [];
@@ -26,7 +26,7 @@ function mockGateway(page: Page, items: Item[], options: { failList?: boolean } 
     if (method === "GET" && path === "/v1/admin/announcements/all") return route.fulfill({ json: { items } });
     if (method === "POST" && path === "/v1/admin/announcements") {
       const body = request.postDataJSON() as { message: string };
-      const created = { id: `id-${next++}`, message: body.message, created_at: new Date().toISOString(), starts_at: null, ends_at: null, status: "active", ended_at: null };
+      const created = { id: `id-${next++}`, message: body.message, created_at: new Date().toISOString(), starts_at: null, ends_at: null, status: "active", ended_at: null, audience: "staff" };
       items.unshift(created);
       return route.fulfill({ status: 201, json: created });
     }
@@ -37,6 +37,11 @@ function mockGateway(page: Page, items: Item[], options: { failList?: boolean } 
       return route.fulfill({ json: item });
     }
     const one = path.match(/^\/v1\/admin\/announcements\/([^/]+)$/);
+    if (method === "PUT" && one) {
+      const item = items.find(entry => entry.id === one[1])!;
+      Object.assign(item, request.postDataJSON());
+      return route.fulfill({ json: item });
+    }
     if (method === "DELETE" && one) {
       items.splice(items.findIndex(entry => entry.id === one[1]), 1);
       return route.fulfill({ json: { id: one[1], deleted: true } });
@@ -75,8 +80,8 @@ test("Super Admin: empty state, post, show in the top bar, end, delete", async (
 
   await page.getByLabel("Announcement text").fill("  New group seats on LHE-JED for 12 Dec  ");
   await page.getByRole("button", { name: "Post announcement" }).click();
-  await expect(page.getByText("Announcement posted. Staff see it in the top bar within a minute.")).toBeVisible();
-  expect(calls.find(call => call.method === "POST")?.body).toEqual({ message: "New group seats on LHE-JED for 12 Dec", starts_at: null, ends_at: null });
+  await expect(page.getByText("Announcement posted. It shows in the top bar within a minute.")).toBeVisible();
+  expect(calls.find(call => call.method === "POST")?.body).toEqual({ message: "New group seats on LHE-JED for 12 Dec", starts_at: null, ends_at: null, audience: "staff" });
   await expect(page.getByRole("article").filter({ hasText: "New group seats on LHE-JED for 12 Dec" })).toContainText("In top bar");
   await expect(ticker(page)).toContainText("New group seats on LHE-JED for 12 Dec");
   await expect(page.getByLabel("Announcement text")).toHaveValue("");
@@ -195,11 +200,35 @@ test("with reduced motion nothing moves and the text can be scrolled by hand", a
   expect(await noSidewaysScroll(page)).toBe(0);
 });
 
-test("agency roles don't ask for staff announcements", async ({ page }) => {
+test("customers don't ask for announcements", async ({ page }) => {
   const calls = await mockGateway(page, [{ id: "a", message: "Staff only", created_at: "2026-11-22T08:00:00Z", starts_at: null, ends_at: null, status: "active", ended_at: null }]);
-  await signIn(page, "agency_owner", 1440);
+  await signIn(page, "customer", 1440);
   await page.goto("/admin");
   await page.waitForLoadState("networkidle");
   await expect(ticker(page)).toHaveCount(0);
   expect(calls).toEqual([]);
+});
+
+test("Super Admin edits an announcement and its audience; an agency user sees theirs", async ({ page, browser }) => {
+  const items: Item[] = [{ id: "a", message: "Old text", created_at: new Date().toISOString(), starts_at: null, ends_at: null, status: "active", ended_at: null, audience: "staff" }];
+  const calls = await mockGateway(page, items);
+  await signIn(page, "super_admin", 1440);
+  await page.goto("/admin/system/announcements");
+  await page.getByRole("button", { name: "Edit announcement: Old text" }).click();
+  await expect(page.getByRole("heading", { name: "Edit announcement" })).toBeVisible();
+  await page.getByLabel("Announcement text").fill("New text");
+  await page.getByRole("combobox", { name: "Audience" }).click();
+  await page.getByRole("option", { name: "Both" }).click();
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Announcement changed.")).toBeVisible();
+  expect(calls.find(call => call.method === "PUT")?.body).toEqual({ message: "New text", starts_at: null, ends_at: null, audience: "both" });
+  await expect(page.getByRole("article").filter({ hasText: "New text" })).toContainText("Both");
+  await expect(page.getByRole("button", { name: "End announcement: New text" })).toHaveText("End now");
+
+  const agency = await browser.newPage();
+  await mockGateway(agency, items);
+  await signIn(agency, "agency_owner", 1440);
+  await agency.goto("/admin");
+  await expect(ticker(agency)).toContainText("New text");
+  await agency.close();
 });

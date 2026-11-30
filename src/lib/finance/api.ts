@@ -47,6 +47,29 @@ export const markRefundPaid = (refundId: string, body: { payout_reference: strin
 
 /** Plain-language names for audit actions (unknown ones are shown as written). */
 export const AUDIT_ACTION_LABEL: Record<string, string> = {
+  ticket_sale_submitted: "Ticket sale submitted",
+  ticket_sale_confirmed: "Ticket sale confirmed",
+  ticket_sale_rejected: "Ticket sale rejected",
+  ticket_sale_corrected: "Ticket sale corrected",
+  user_invited: "User added",
+  user_role_changed: "User role changed",
+  user_enabled: "User enabled",
+  user_disabled: "User disabled",
+  user_password_reset: "Password reset",
+  role_permissions_changed: "Role permissions changed",
+  agency_created: "Agency added",
+  agency_updated: "Agency changed",
+  agency_user_added: "Agency user added",
+  announcement_posted: "Announcement posted",
+  announcement_changed: "Announcement changed",
+  announcement_ended: "Announcement ended",
+  announcement_deleted: "Announcement deleted",
+  notification_settings_saved: "Settings changed",
+  test_email_sent: "Test email sent",
+  job_run_now: "Job run by hand",
+  pricing_rule_added: "Pricing rule added",
+  pricing_rule_changed: "Pricing rule changed",
+  pricing_rule_deleted: "Pricing rule deleted",
   supplier_turned_on: "Supplier turned on",
   supplier_turned_off: "Supplier turned off",
   supplier_changed: "Supplier changed",
@@ -78,15 +101,19 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
 export const auditActionLabel = (action: string) => AUDIT_ACTION_LABEL[action] ?? action.replace(/_/g, " ");
 
 /** "amount_minor: 45770 → 43770"-style lines, money in rupees for *_minor keys. */
-export function describeChange(before: unknown, after: unknown): string[] {
+/** `names`: names for the ids inside the values (users, agencies, accounts, bookings). */
+export function describeChange(before: unknown, after: unknown, names: Record<string, string> = {}): string[] {
   const asRecord = (value: unknown) => (value && typeof value === "object" ? value as Record<string, unknown> : {});
   const b = asRecord(before), a = asRecord(after);
-  const show = (key: string, value: unknown) => {
+  const show = (key: string, value: unknown): string => {
     if (value === null || value === undefined) return "—";
     if (key.endsWith("_minor") && typeof value === "number") return `Rs ${(value / 100).toLocaleString("en-PK", { maximumFractionDigits: 2 })}`;
-    return String(value);
+    if (Array.isArray(value)) return value.map(item => show("", item)).join(", ") || "—";
+    if (typeof value === "boolean") return value ? "yes" : "no";
+    if (typeof value === "object") return JSON.stringify(value);
+    return names[String(value)] ?? String(value);
   };
-  const label = (key: string) => key.replace(/_minor$/, "").replace(/_/g, " ");
+  const label = (key: string) => key.replace(/_minor$|_user_id$|_id$/, "").replace(/_/g, " ");
   return [...new Set([...Object.keys(b), ...Object.keys(a)])].map(key =>
     key in b && key in a ? `${label(key)}: ${show(key, b[key])} → ${show(key, a[key])}`
       : key in a ? `${label(key)}: ${show(key, a[key])}` : `${label(key)} was ${show(key, b[key])}`);

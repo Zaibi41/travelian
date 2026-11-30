@@ -298,7 +298,8 @@ export interface paths {
         };
         /**
          * List Announcements
-         * @description What the admin top bar shows, newest first. Empty list when there are none.
+         * @description What the viewer's top bar shows, newest first: staff see those for staff or both, agency users those for agencies or
+         *     both. Empty list when there are none. Customers get 403.
          */
         get: operations["list_announcements_v1_admin_announcements_get"];
         put?: never;
@@ -341,7 +342,11 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        /**
+         * Edit Announcement
+         * @description Change the text, times or audience of one that hasn't ended.
+         */
+        put: operations["edit_announcement_v1_admin_announcements__announcement_id__put"];
         post?: never;
         /**
          * Delete Announcement
@@ -1333,7 +1338,8 @@ export interface paths {
         };
         /**
          * Audit Log
-         * @description Every finance action, newest first. Read-only. Dates are whole days in Pakistan time.
+         * @description Every recorded action (finance, users, roles, agencies, suppliers, pricing, settings, website), newest first.
+         *     kind: done by people, or automatic; who: one person. Read-only. Dates are whole days in Pakistan time.
          */
         get: operations["audit_log_v1_admin_finance_audit_log_get"];
         put?: never;
@@ -3809,6 +3815,101 @@ export interface paths {
         patch: operations["change_supplier_v1_admin_suppliers__code__patch"];
         trace?: never;
     };
+    "/v1/admin/system/errors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Errors
+         * @description Newest first, kept for 90 days. Dates are whole days in Pakistan time.
+         */
+        get: operations["list_errors_v1_admin_system_errors_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/system/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Jobs */
+        get: operations["list_jobs_v1_admin_system_jobs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/system/jobs/{job_id}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Job
+         * @description Runs the job once, now. Its result is in the answer.
+         */
+        post: operations["run_job_v1_admin_system_jobs__job_id__run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/system/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Notification Settings */
+        get: operations["get_notification_settings_v1_admin_system_notifications_get"];
+        /** Save Notification Settings */
+        put: operations["save_notification_settings_v1_admin_system_notifications_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/system/notifications/test-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Test Email
+         * @description Sends a short test to the saved addresses. Goes through the same path as a real alert.
+         */
+        post: operations["send_test_email_v1_admin_system_notifications_test_email_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/travelers/search": {
         parameters: {
             query?: never;
@@ -5838,6 +5939,8 @@ export interface components {
         AuditEntryView: {
             /** Action */
             action: string;
+            /** Actor Name */
+            actor_name?: string | null;
             /**
              * Actor Role
              * @description The actor's role, or 'system' for automatic entries.
@@ -5862,15 +5965,49 @@ export interface components {
             entity_type: string;
             /** Id */
             id: number;
+            /**
+             * Pnr
+             * @description The ticket sale's PNR.
+             */
+            pnr?: string | null;
             /** Reason */
             reason?: string | null;
+            /**
+             * Subject
+             * @description What it is about, in words: a ticket sale's number, passenger and amount, a user, an agency.
+             */
+            subject?: string | null;
+            /**
+             * Subject Supplier
+             * @description Only with the supplier names permission.
+             */
+            subject_supplier?: string | null;
         };
         /** AuditLogPage */
         AuditLogPage: {
             /** Entries */
             entries: components["schemas"]["AuditEntryView"][];
+            /**
+             * Names
+             * @description Names for the ids inside before / after.
+             */
+            names?: {
+                [key: string]: string;
+            };
+            /**
+             * People
+             * @description Everyone with an entry, for the Who filter.
+             */
+            people?: components["schemas"]["AuditPerson"][];
             /** Total */
             total: number;
+        };
+        /** AuditPerson */
+        AuditPerson: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
         };
         /**
          * BankAccountView
@@ -6936,6 +7073,12 @@ export interface components {
         /** CreateAnnouncementRequest */
         CreateAnnouncementRequest: {
             /**
+             * Audience
+             * @default staff
+             * @enum {string}
+             */
+            audience: "staff" | "agencies" | "both";
+            /**
              * Ends At
              * @description Optional; with a time zone, in the future and after starts_at.
              */
@@ -7290,6 +7433,34 @@ export interface components {
              * @description The possible duplicate the choice is about (required for add_to_existing).
              */
             person_id?: string | null;
+        };
+        /** ErrorEvent */
+        ErrorEvent: {
+            /**
+             * Area
+             * @enum {string}
+             */
+            area: "search" | "booking" | "payment" | "supplier";
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Booking Reference */
+            booking_reference?: string | null;
+            /** Detail */
+            detail?: string | null;
+            /** Id */
+            id: number;
+            /** Message */
+            message: string;
+        };
+        /** ErrorEvents */
+        ErrorEvents: {
+            /** Items */
+            items: components["schemas"]["ErrorEvent"][];
+            /** Total */
+            total: number;
         };
         /** FarePerPassenger */
         FarePerPassenger: {
@@ -9125,6 +9296,31 @@ export interface components {
             /** @description After 409 supplier_cost_changed: the airline's new cost, confirmed. */
             accepted_supplier_cost?: components["schemas"]["BookingMoney"] | null;
         };
+        /** JobList */
+        JobList: {
+            /**
+             * Failed
+             * @description How many jobs' last run failed (the red dot on the menu).
+             */
+            failed: number;
+            /** Jobs */
+            jobs: components["schemas"]["JobView"][];
+        };
+        /** JobView */
+        JobView: {
+            /** Id */
+            id: string;
+            /** Last Run At */
+            last_run_at?: string | null;
+            /** Message */
+            message?: string | null;
+            /** Name */
+            name: string;
+            /** Next Run At */
+            next_run_at?: string | null;
+            /** Ok */
+            ok?: boolean | null;
+        };
         /** JourneyView */
         JourneyView: {
             /** Destination */
@@ -9246,6 +9442,12 @@ export interface components {
         };
         /** ManagedAnnouncement */
         ManagedAnnouncement: {
+            /**
+             * Audience
+             * @description Who sees it in their top bar.
+             * @enum {string}
+             */
+            audience: "staff" | "agencies" | "both";
             /**
              * Created At
              * Format: date-time
@@ -9390,6 +9592,47 @@ export interface components {
             email_enabled: boolean;
             /** Items */
             items: components["schemas"]["NotificationView"][];
+        };
+        /** NotificationSettings */
+        NotificationSettings: {
+            /** Email Enabled */
+            email_enabled: boolean;
+            /**
+             * Email Ready
+             * @description Email is switched on on the server (Amazon SES). Off: nothing is emailed whatever is saved here.
+             */
+            email_ready: boolean;
+            /**
+             * Emails
+             * @description Where staff alerts are emailed.
+             */
+            emails: string[];
+            /** Reminder Enabled */
+            reminder_enabled: boolean;
+            /** Reminder Hours */
+            reminder_hours: number;
+            /** Reminder Placeholders */
+            reminder_placeholders: string[];
+            /**
+             * Reminder Text
+             * @description The message, or the built-in one when none was saved.
+             */
+            reminder_text: string;
+            /** Updated At */
+            updated_at?: string | null;
+        };
+        /** NotificationSettingsInput */
+        NotificationSettingsInput: {
+            /** Email Enabled */
+            email_enabled: boolean;
+            /** Emails */
+            emails: string[];
+            /** Reminder Enabled */
+            reminder_enabled: boolean;
+            /** Reminder Hours */
+            reminder_hours: number;
+            /** Reminder Text */
+            reminder_text: string;
         };
         /** NotificationView */
         NotificationView: {
@@ -11913,6 +12156,13 @@ export interface components {
             /** Tracking Since */
             tracking_since?: string | null;
         };
+        /** TestEmailResult */
+        TestEmailResult: {
+            /** Message */
+            message: string;
+            /** Sent */
+            sent: boolean;
+        };
         /** TicketNumber */
         TicketNumber: {
             /** Position */
@@ -13090,6 +13340,67 @@ export interface operations {
             };
             /** @description Caller may not do this (reading: back office only; changes: Super Admin only). */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Database not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    edit_announcement_v1_admin_announcements__announcement_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                announcement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAnnouncementRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagedAnnouncement"];
+                };
+            };
+            /** @description Caller may not do this (reading: back office only; changes: Super Admin only). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No announcement with that id. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description It has ended. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description As when posting. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -15930,6 +16241,8 @@ export interface operations {
     audit_log_v1_admin_finance_audit_log_get: {
         parameters: {
             query?: {
+                kind?: ("people" | "automatic") | null;
+                who?: string | null;
                 action?: string | null;
                 entity_type?: string | null;
                 booking_reference?: string | null;
@@ -23694,6 +24007,303 @@ export interface operations {
             };
             /** @description Unprocessable Content */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_errors_v1_admin_system_errors_get: {
+        parameters: {
+            query?: {
+                area?: ("search" | "booking" | "payment" | "supplier") | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEvents"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Super Admin only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_jobs_v1_admin_system_jobs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobList"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Super Admin only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    run_job_v1_admin_system_jobs__job_id__run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobList"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Super Admin only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_notification_settings_v1_admin_system_notifications_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationSettings"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Super Admin only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    save_notification_settings_v1_admin_system_notifications_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationSettingsInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationSettings"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Super Admin only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    send_test_email_v1_admin_system_notifications_test_email_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestEmailResult"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Super Admin only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

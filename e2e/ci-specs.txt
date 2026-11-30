@@ -71,3 +71,4 @@ e2e/site-pages-branding.spec.ts
 e2e/reset-password.spec.ts
 e2e/agencies.spec.ts
 e2e/integrations.spec.ts
+e2e/system.spec.ts
