@@ -7,7 +7,7 @@ import { GatewayError } from "@/lib/gateway/client";
 // Finance operations screens. Gateway mocked; made-up suppliers, amounts and people.
 const api = vi.hoisted(() => ({
   fetchSuppliers: vi.fn(), fetchSupplierLedger: vi.fn(), fetchSaleOptions: vi.fn(), previewTicketSale: vi.fn(), saveTicketSale: vi.fn(),
-  fetchTicketSales: vi.fn(), previewTicketSaleCorrection: vi.fn(), correctTicketSale: vi.fn(), deleteTicketSale: vi.fn(), fetchFinanceOverview: vi.fn(), fetchCustomerDues: vi.fn(), fetchSupplierRefunds: vi.fn(), applySupplierRefund: vi.fn(),
+  fetchTicketSales: vi.fn(), previewTicketSaleCorrection: vi.fn(), correctTicketSale: vi.fn(), voidTicketSale: vi.fn(), fetchFinanceOverview: vi.fn(), fetchCustomerDues: vi.fn(), fetchSupplierRefunds: vi.fn(), applySupplierRefund: vi.fn(),
 }));
 vi.mock("@/lib/finance/ops-api", async (original) => ({ ...(await original<object>()), ...api }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -116,13 +116,13 @@ describe("Ticket Sale Entry", () => {
     submitted_by_role: "super_admin",
   };
 
-  it("hides Edit and Delete unless the gateway says this user can edit", async () => {
+  it("hides Edit and Void unless the gateway says this user can edit", async () => {
     api.fetchSaleOptions.mockResolvedValue({ ...OPTIONS, is_finance: true });
     api.fetchTicketSales.mockResolvedValue({ items: [SALE], can_confirm: true, can_edit: false });
     renderPage(<TicketSaleEntryPage />);
     expect(await screen.findByText("Muhammad Azam")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Edit entry #1" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Delete entry #1" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Void entry #1" })).not.toBeInTheDocument();
   });
 
   it("Super Admin edits an entry in the same form, with a reason, and sees what the gateway will do", async () => {
@@ -153,19 +153,19 @@ describe("Ticket Sale Entry", () => {
     expect(await screen.findByRole("form", { name: "Ticket Sale Entry" })).toBeInTheDocument();
   });
 
-  it("Super Admin deletes an entry only with a reason", async () => {
+  it("Super Admin voids an entry only with a reason", async () => {
     api.fetchSaleOptions.mockResolvedValue({ ...OPTIONS, is_finance: true });
     api.fetchTicketSales.mockResolvedValue({ items: [SALE], can_confirm: true, can_edit: true });
-    api.deleteTicketSale.mockResolvedValue({ ...SALE, state: "deleted" });
+    api.voidTicketSale.mockResolvedValue({ ...SALE, state: "deleted" });
     renderPage(<TicketSaleEntryPage />);
-    fireEvent.click(await screen.findByRole("button", { name: "Delete entry #1" }));
-    const dialog = await screen.findByRole("dialog", { name: "Delete Ticket Sale Entry #1?" });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Delete entry" }));
-    expect(await within(dialog).findByText("Say why it's deleted.")).toBeInTheDocument();
-    expect(api.deleteTicketSale).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole("button", { name: "Void entry #1" }));
+    const dialog = await screen.findByRole("dialog", { name: "Void Ticket Sale Entry #1?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Void entry" }));
+    expect(await within(dialog).findByText("Say why it's voided.")).toBeInTheDocument();
+    expect(api.voidTicketSale).not.toHaveBeenCalled();
     fireEvent.change(within(dialog).getByLabelText("Reason"), { target: { value: "Entered twice" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Delete entry" }));
-    await waitFor(() => expect(api.deleteTicketSale).toHaveBeenCalledWith("s1", "Entered twice"));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Void entry" }));
+    await waitFor(() => expect(api.voidTicketSale).toHaveBeenCalledWith("s1", "Entered twice"));
   });
 });
 

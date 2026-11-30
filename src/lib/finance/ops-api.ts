@@ -70,7 +70,7 @@ export const rejectTicketSale = (saleId: string, reason: string) =>
   gatewayPost("/v1/admin/finance/ticket-sales/{sale_id}/reject", { reason },
     { pathParams: { sale_id: saleId }, unavailableMessage: "The sale couldn't be rejected right now. Nothing was changed." });
 
-// Editing (correcting) and deleting a saved entry: Super Admin only. The gateway refuses anyone else; `can_edit` on the
+// Editing (correcting) and voiding a saved entry: Super Admin only. The gateway refuses anyone else; `can_edit` on the
 // list only says whether to show the buttons.
 export const previewTicketSaleCorrection = (saleId: string, body: SaleRequest, options?: GatewayOptions) =>
   gatewayPost("/v1/admin/finance/ticket-sales/{sale_id}/correct/preview", body,
@@ -80,9 +80,9 @@ export const correctTicketSale = (saleId: string, body: PostBody<"/v1/admin/fina
   gatewayPost("/v1/admin/finance/ticket-sales/{sale_id}/correct", body,
     { pathParams: { sale_id: saleId }, unavailableMessage: "The changes couldn't be saved right now. Nothing was changed." });
 
-export const deleteTicketSale = (saleId: string, reason: string) =>
-  gatewayPost("/v1/admin/finance/ticket-sales/{sale_id}/delete", { reason },
-    { pathParams: { sale_id: saleId }, unavailableMessage: "The entry couldn't be deleted right now. Nothing was changed." });
+export const voidTicketSale = (saleId: string, reason: string) =>
+  gatewayPost("/v1/admin/finance/ticket-sales/{sale_id}/void", { reason },
+    { pathParams: { sale_id: saleId }, unavailableMessage: "The entry couldn't be voided right now. Nothing was changed." });
 
 // ------------------------------------------------------------------ Supplier Refunds, Customer Dues, accounts
 export const fetchSupplierRefunds = (query: NonNullable<GetQuery<"/v1/admin/finance/supplier-refunds">>, options?: GatewayOptions) =>

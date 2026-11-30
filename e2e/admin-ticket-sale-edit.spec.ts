@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { gatewayView, isGateway, isLocal } from "./support/gateway";
 
-// Ticket Sale Entry: Super Admin edit and delete (the gateway says can_edit). Local-only session and made-up gateway answers.
+// Ticket Sale Entry: Super Admin edit and void (the gateway says can_edit). Local-only session and made-up gateway answers.
 if (process.env.PLAYWRIGHT_CHANNEL) test.use({ channel: process.env.PLAYWRIGHT_CHANNEL });
 
 const rs = (rupees: number) => ({ amount_minor: rupees * 100, currency: "PKR" });
@@ -50,10 +50,10 @@ const shot = (width: number, name: string, fullPage = true) =>
   process.env.SHOT_DIR ? { path: `${process.env.SHOT_DIR}/ticket-sale-${width}-${name}.png`, animations: "disabled" as const, fullPage } : {};
 
 for (const width of [1440, 1024, 768, 390]) {
-  test(`Ticket Sale edit and delete fit at ${width}px`, async ({ page }) => {
+  test(`Ticket Sale edit and void fit at ${width}px`, async ({ page }) => {
     await open(page, width, false);
     await expect(page.getByRole("button", { name: /^Edit entry/ })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /^Delete entry/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Void entry/ })).toHaveCount(0);
     await page.screenshot(shot(width, "no-edit"));
 
     await open(page, width, true);
@@ -74,14 +74,14 @@ for (const width of [1440, 1024, 768, 390]) {
     await expect(page.getByRole("form", { name: "Ticket Sale Entry" })).toBeVisible();
     await expect(page.getByLabel("Cost (Rs)")).toHaveValue("");
 
-    await page.getByRole("button", { name: "Delete entry #4" }).click();
-    const dialog = page.getByRole("dialog", { name: "Delete Ticket Sale Entry #4?" });
-    await expect(dialog.getByRole("button", { name: "Delete entry" })).toBeInViewport();
+    await page.getByRole("button", { name: "Void entry #4" }).click();
+    const dialog = page.getByRole("dialog", { name: "Void Ticket Sale Entry #4?" });
+    await expect(dialog.getByRole("button", { name: "Void entry" })).toBeInViewport();
     await page.waitForTimeout(300);
     const box = (await dialog.boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
-    await page.screenshot(shot(width, "delete", false));
+    await page.screenshot(shot(width, "void", false));
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
   });

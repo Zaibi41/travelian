@@ -51,6 +51,8 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   supplier_turned_off: "Supplier turned off",
   supplier_changed: "Supplier changed",
   supplier_order_changed: "Supplier order changed",
+  ticket_sale_voided: "Ticket sale voided",
+  ticket_sale_deleted: "Ticket sale voided",
   supplier_charge_recorded: "Supplier charge recorded",
   payment_fee_recorded: "Payment fee recorded",
   refund_requested: "Refund requested",

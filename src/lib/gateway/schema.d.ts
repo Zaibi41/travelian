@@ -2286,7 +2286,8 @@ export interface paths {
         };
         /**
          * List Sales
-         * @description Finance sees every entry; other staff see only the ones they submitted. Deleted entries are never listed.
+         * @description Finance sees every entry; other staff see only the ones they submitted. Voided entries are listed only with
+         *     state=voided (stored as "deleted").
          */
         get: operations["list_sales_v1_admin_finance_ticket_sales_get"];
         put?: never;
@@ -2408,7 +2409,8 @@ export interface paths {
         put?: never;
         /**
          * Delete Sale
-         * @description Super Admin. Takes the entry off the list and out of every balance. The record and the audit log keep it.
+         * @deprecated
+         * @description Kept for older pages: the same as /void.
          */
         post: operations["delete_sale_v1_admin_finance_ticket_sales__sale_id__delete_post"];
         delete?: never;
@@ -2428,6 +2430,27 @@ export interface paths {
         put?: never;
         /** Reject Sale */
         post: operations["reject_sale_v1_admin_finance_ticket_sales__sale_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/finance/ticket-sales/{sale_id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Void Sale
+         * @description Super Admin. Voids the entry (a reason is required): it leaves every balance but is never deleted; it is listed
+         *     under state=voided and the audit log keeps it as it was (ticket_sale_voided).
+         */
+        post: operations["void_sale_v1_admin_finance_ticket_sales__sale_id__void_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -18583,7 +18606,7 @@ export interface operations {
     list_sales_v1_admin_finance_ticket_sales_get: {
         parameters: {
             query?: {
-                state?: ("confirmed" | "pending" | "rejected" | "reversed") | null;
+                state?: ("confirmed" | "pending" | "rejected" | "reversed" | "voided") | null;
             };
             header?: never;
             path?: never;
@@ -19014,6 +19037,67 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["RejectRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaleView"];
+                };
+            };
+            /** @description Not allowed for this role. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Database not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    void_sale_v1_admin_finance_ticket_sales__sale_id__void_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sale_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteRequest"];
             };
         };
         responses: {
