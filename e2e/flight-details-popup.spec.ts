@@ -79,9 +79,9 @@ for (const width of [360, 390, 768, 1440]) {
     await expect(dialog.getByText("Economy • GF530", { exact: true })).toBeVisible();
     await expect(dialog.getByText("4h 10m", { exact: true })).toBeVisible();
     await expect(dialog.getByText("1h 0m", { exact: true })).toBeVisible();
-    const stay = dialog.getByRole("region", { name: /^Stop at Manama/ });
+    const stay = dialog.getByRole("region", { name: /^Stop at Bahrain/ });
     await expect(stay.getByText("3h 20m layover", { exact: true })).toBeVisible();
-    await expect(stay).toContainText("Manama (BAH)");
+    await expect(stay).toContainText("Bahrain (BAH)");
     await expect(dialog.getByText("Lahore (LHE)", { exact: true })).toBeVisible();
     // No tabs on the public site: Flight Info only.
     for (const tab of ["Flight Info", "Fare Rules", "Baggage"]) await expect(dialog.getByRole("button", { name: tab, exact: true })).toHaveCount(0);
