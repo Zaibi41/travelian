@@ -9035,8 +9035,11 @@ export interface components {
              * @description Not used: holds carry no label (issue #79).
              */
             label?: string | null;
-            /** Pnr */
-            pnr: string;
+            /**
+             * Pnr
+             * @description The airline's PNR. Absent while the supplier gives none (Kyte, until the booking is paid).
+             */
+            pnr?: string | null;
             /** @description selling_total - supplier_cost. Only with the cost and margin permission. */
             profit?: components["schemas"]["FlightMoney"] | null;
             /**
