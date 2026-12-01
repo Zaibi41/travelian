@@ -41,7 +41,7 @@ const STYLES = {
   },
 } as const;
 
-export function PassengerFields({ idPrefix, value, onChange, errors = {}, appearance = "public", travelDate, requiredDoc }: {
+export function PassengerFields({ idPrefix, value, onChange, errors = {}, appearance = "public", travelDate, requiredDoc, needsIssueDate = false }: {
   /** Unique per passenger, e.g. "passenger-0": field ids and the data-error-key of each field ("passenger-0-firstName"). */
   idPrefix: string;
   value: PassengerDetails;
@@ -53,6 +53,8 @@ export function PassengerFields({ idPrefix, value, onChange, errors = {}, appear
   travelDate?: string;
   /** The document the airline asks for on this fare (the gateway's fare check): only that one can be chosen. */
   requiredDoc?: DocType;
+  /** This fare needs the passport's issue date too. */
+  needsIssueDate?: boolean;
 }) {
   const s = STYLES[appearance];
   const passport = usesPassport(value);
@@ -223,6 +225,16 @@ export function PassengerFields({ idPrefix, value, onChange, errors = {}, appear
             </div>
             {error("expiryDate")}
           </div>
+          {needsIssueDate && (
+            <div data-error-key={id("issueDate")} className={s.full || undefined}>
+              <label htmlFor={id("issueDate")} className={s.label}>Date of Issue *</label>
+              <div className={s.gap}>
+                <DatePickerField id={id("issueDate")} value={value.issueDate} onChange={issueDate => onChange({ issueDate })} placeholder="Select issue date"
+                  min={`${thisYear - 25}-01-01`} max={today} appearance={appearance} invalid={Boolean(errors.issueDate)} describedBy={describedBy("issueDate")} />
+              </div>
+              {error("issueDate")}
+            </div>
+          )}
         </>
       )}
     </div>

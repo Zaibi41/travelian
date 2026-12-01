@@ -108,6 +108,7 @@ export function detailsFromPerson(person: PersonSummary, current: PassengerDetai
     docNumber: document?.document_number ?? current.docNumber,
     issuanceCountry: document?.id_type === "PSPT" ? document.document_country : current.issuanceCountry,
     expiryDate: document?.id_type === "PSPT" ? document.document_expiry ?? undefined : undefined,
+    issueDate: document?.id_type === "PSPT" ? document.document_issue_date ?? undefined : undefined,
   };
 }
 
@@ -122,13 +123,13 @@ export const shownDetails = (index: number, traveler: BookingTraveler, customer:
 const FIELD_LABELS: Record<string, string> = {
   first_name: "First Name", last_name: "Last Name", full_name: "First and last name", phone: "Mobile Number", phone_code: "Mobile Number", email: "Email",
   title: "Title", gender: "Gender", date_of_birth: "Date of Birth", nationality: "Nationality", id_type: "Document",
-  document_number: "Document number", document_expiry: "Date of Expiry", document_country: "Country of Issuance", travels_with: "Travels with",
+  document_number: "Document number", document_expiry: "Date of Expiry", document_issue_date: "Date of Issue", document_country: "Country of Issuance", travels_with: "Travels with",
   selling_price_per_adult: "Selling price per adult",
 };
 
 /** Gateway field names <-> the shared passenger fields. */
 const TO_FIELD: Record<string, string> = {
-  first_name: "firstName", last_name: "lastName", date_of_birth: "dob", document_number: "docNumber", document_expiry: "expiryDate",
+  first_name: "firstName", last_name: "lastName", date_of_birth: "dob", document_number: "docNumber", document_expiry: "expiryDate", document_issue_date: "issueDate",
   document_country: "issuanceCountry", id_type: "docType", title: "title", gender: "gender", nationality: "nationality",
 };
 const TO_GATEWAY = Object.fromEntries(Object.entries(TO_FIELD).map(([gateway, field]) => [field, gateway]));
@@ -168,7 +169,8 @@ export function passengerRequest(traveler: BookingTraveler, index: number, custo
     first_name: details.firstName.trim() || null, last_name: details.lastName.trim() || null, date_of_birth: details.dob || null,
     id_type: passport ? "PSPT" : "NATI", document_number: optional(details.docNumber.replace(/[\s-]/g, "").toUpperCase()),
     document_country: passport ? countryCode(details.issuanceCountry) ?? null : "PAK", nationality: countryCode(details.nationality) ?? null,
-    document_expiry: passport ? details.expiryDate || null : null, ...infant, save_for_next_time: traveler.save,
+    document_expiry: passport ? details.expiryDate || null : null,
+    ...(passport && details.issueDate ? { document_issue_date: details.issueDate } : {}), ...infant, save_for_next_time: traveler.save,
   };
 }
 
@@ -224,7 +226,7 @@ export function passengerText({ adults, children, infants }: PassengerCounts) {
 // in the fare panel and submits this form by its id.
 const AGE_LABEL = { adult: "Adult", child: "Child", infant: "Infant" } as const;
 
-export function BookingHoldForm({ formId, counts, canSubmit, onSubmit, errors, defaultSelling, travelDate, documents }: {
+export function BookingHoldForm({ formId, counts, canSubmit, onSubmit, errors, defaultSelling, travelDate, documents, needsIssueDate = false }: {
   formId: string;
   counts: PassengerCounts;
   canSubmit: boolean;
@@ -235,6 +237,8 @@ export function BookingHoldForm({ formId, counts, canSubmit, onSubmit, errors, d
   defaultSelling?: Money | null;
   /** The last travel date (ISO): passports must be valid after it. */
   travelDate?: string;
+  /** This fare needs every traveler's passport issue date. */
+  needsIssueDate?: boolean;
   /** From the fare check: travelers whose airline needs a CNIC (or a passport) on this fare, asked for before the hold. */
   documents?: RequiredDocument[] | null;
 }) {
@@ -300,7 +304,7 @@ export function BookingHoldForm({ formId, counts, canSubmit, onSubmit, errors, d
       if (!customer[name].trim()) fields[`contact.${name}`] = [`${FIELD_LABELS[name]} is required`];
     }
     travelers.forEach((traveler, index) => {
-      for (const [field, message] of Object.entries(passengerErrors(shownDetails(index, traveler, customer), travelDate, requiredDocs[index]))) {
+      for (const [field, message] of Object.entries(passengerErrors(shownDetails(index, traveler, customer), travelDate, requiredDocs[index], needsIssueDate))) {
         fields[`passengers.${index}.${TO_GATEWAY[field] ?? field}`] = [message as string];
       }
     });
@@ -415,7 +419,7 @@ export function BookingHoldForm({ formId, counts, canSubmit, onSubmit, errors, d
                   i === index ? { ...blankTraveler(entry.type, entry.travels_with, entry.details.label), save: entry.save } : entry)))} />
               )}
               {fieldError(`passengers.${index}`) && <p role="alert" className="text-body text-status-critical-text">{fieldError(`passengers.${index}`)}</p>}
-              <PassengerFields idPrefix={`traveler-${index}`} appearance="admin" travelDate={travelDate} requiredDoc={requiredDocs[index]}
+              <PassengerFields idPrefix={`traveler-${index}`} appearance="admin" travelDate={travelDate} requiredDoc={requiredDocs[index]} needsIssueDate={needsIssueDate}
                 value={shownDetails(index, traveler, customer)} onChange={patch => changeTraveler(index, patch)} errors={travelerErrors(index)} />
               {traveler.type === "INF" && (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

@@ -7842,7 +7842,7 @@ export interface components {
              * Supplier
              * @enum {string}
              */
-            supplier: "southair" | "sooperfare" | "kyte" | "dhillu_sahi" | "skypass" | "al_haider";
+            supplier: "southair" | "sooperfare" | "kyte" | "dhillu_sahi" | "skypass" | "al_haider" | "al_ayyan";
             /**
              * Updated At
              * Format: date-time
@@ -7889,7 +7889,7 @@ export interface components {
              * Supplier
              * @enum {string}
              */
-            supplier: "southair" | "sooperfare" | "kyte" | "dhillu_sahi" | "skypass" | "al_haider";
+            supplier: "southair" | "sooperfare" | "kyte" | "dhillu_sahi" | "skypass" | "al_haider" | "al_ayyan";
         };
         /** FlightPricingRuleList */
         FlightPricingRuleList: {
@@ -7972,7 +7972,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "southair" | "sooperfare" | "kyte" | "dhillu_sahi" | "skypass" | "al_haider";
+            code: "southair" | "sooperfare" | "kyte" | "dhillu_sahi" | "skypass" | "al_haider" | "al_ayyan";
             /** Name */
             name: string;
             /**
@@ -8842,6 +8842,11 @@ export interface components {
             logo_url?: string | null;
             /** Meal */
             meal?: ("Yes" | "No") | null;
+            /**
+             * Needs Passport Issue Date
+             * @description Sent (true) when a hold on this fare needs every traveler's passport issue date.
+             */
+            needs_passport_issue_date?: boolean | null;
             /**
              * Pnr
              * @description Supplier PNR. Only with the supplier names permission.
