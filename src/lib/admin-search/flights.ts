@@ -5,6 +5,8 @@ import { todayIso } from "@/lib/admin-search/date-display";
 
 import { gatewayPost, type GatewayOptions } from "@/lib/gateway/client";
 import { baggageFilterOptions, baggageText, underBaggageLabel } from "@/lib/baggage";
+import { refundStatus } from "@/lib/fare-refund";
+import { getAirlineNameFromCarrier, normalizeAirlineName } from "@/lib/airline-normalization";
 import type { components } from "@/lib/gateway/schema";
 
 type Schemas = components["schemas"];
@@ -162,10 +164,9 @@ const inBand = (band: string, fare: FareView) => {
 };
 
 export const isRefundable = (fare: FareView) => {
-  const text = (fare.refund ?? "").toLowerCase();
-  if (!text) return null;
-  if (/non[\s-]?refundable/.test(text)) return false;
-  return /refundable/.test(text) ? true : null;
+  // The supplier's own answer when the gateway sends it, else the fare's refund text (same rule as the website).
+  const status = refundStatus(fare.refundable, fare.refund);
+  return status === null ? null : status === "refundable";
 };
 
 function hour(local?: string | null) {
@@ -221,6 +222,25 @@ export function filterFlights(flights: FlightView[], filters: ResultFilters): Fl
 }
 
 export const airlineLabel = (flight: FlightView) => flight.airline_name ?? flight.airline_code ?? "Airline";
+
+/** The airlines that fly a flight's connection, in order, each once (a codeshare counts as the airline that flies it). */
+export function flightAirlines(flight: FlightView): { name: string; code: string }[] {
+  const found: { name: string; code: string }[] = [];
+  for (const segment of flight.segments ?? []) {
+    const code = (segment.operating_code || segment.airline_code || "").toUpperCase();
+    const sold = segment.airline_name || (segment.airline_code === flight.airline_code ? flight.airline_name : null);
+    const name = (segment.operating_code ? segment.operating_name : sold) || getAirlineNameFromCarrier(code) || code;
+    if (!name || found.some(item => item.code === code || normalizeAirlineName(item.name) === normalizeAirlineName(name))) continue;
+    found.push({ name, code });
+  }
+  return found;
+}
+
+/** One name per airline: both for a connection on two airlines, else the flight's own. */
+export function airlineNames(flight: FlightView): string[] {
+  const airlines = flightAirlines(flight);
+  return airlines.length < 2 ? [airlineLabel(flight)] : airlines.map(airline => airline.name);
+}
 
 export function formatDuration(minutes?: number | null) {
   if (minutes == null) return null;

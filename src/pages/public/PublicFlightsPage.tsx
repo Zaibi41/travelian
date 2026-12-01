@@ -88,6 +88,8 @@ type DisplayFare = {
   travelerCount?: number;
   meal?: string | null;
   refund?: string | null;
+  /** The supplier's own answer for this fare, when it gives one. */
+  refundable?: boolean | null;
   change?: string | null;
   noShow?: string | null;
   cancellation?: string | null;
@@ -207,6 +209,21 @@ function flyingAirlines(flight: TravelianFlight) {
   return found;
 }
 
+/** "Etihad Airways + Oman Air" for a trip on two airlines; the flight's airline otherwise. */
+function cardAirlineTitle(flight: TravelianFlight) {
+  const airlines = flyingAirlines(flight);
+  return airlines.length < 2 ? flight.airline : airlines.map((a) => normalizeAirlineName(a.name)).join(" + ");
+}
+
+/** The card's airline name; a trip on two airlines names both, one per line, so the second is never cut off. */
+function CardAirlineNames({ flight }: { flight: TravelianFlight }) {
+  const airlines = flyingAirlines(flight);
+  if (airlines.length < 2) return <>{flight.airline}</>;
+  return <>{airlines.map((airline, index) => (
+    <span key={airline.code || airline.name} className="block overflow-hidden text-ellipsis">{index > 0 && "+ "}{normalizeAirlineName(airline.name)}</span>
+  ))}</>;
+}
+
 /** The card's logo tile: one logo, or for a trip on two airlines both logos in the same tile, overlapping. */
 function CardAirlineLogos({ flight, adminMode }: { flight: TravelianFlight; adminMode: boolean }) {
   const airlines = flyingAirlines(flight);
@@ -293,6 +310,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
   const [apiMessage, setApiMessage] = useState("");
   const [expirySeconds, setExpirySeconds] = useState(0);
   const expiryReloaded = useRef(false);
+  const adminRerun = useRef("");
   const [fareCalculatorOpen, setFareCalculatorOpen] = useState(false);
   const [addToQuotations, setAddToQuotations] = useState(false);
   const [detailsFlight, setDetailsFlight] = useState<TravelianFlight | null>(null);
@@ -565,7 +583,13 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
       expiryReloaded.current = true;
       window.location.reload();
     }
-  }, [adminMode, apiStatus, apiFlights.length, expirySeconds]);
+    // Admin: the search runs again by itself, once per search (an open tab never keeps asking the suppliers).
+    const searchKey = JSON.stringify([from, to, departDate, returnDate, tripType, travelers]);
+    if (adminMode && apiStatus === "success" && apiFlights.length > 0 && adminRerun.current !== searchKey) {
+      adminRerun.current = searchKey;
+      setSearchRefreshKey((value) => value + 1);
+    }
+  }, [adminMode, apiStatus, apiFlights.length, expirySeconds, from, to, departDate, returnDate, tripType, travelers]);
 
   const flights = apiFlights;
   const maxPrice = Math.max(700, ...flights.map(f => f.price));
@@ -723,7 +747,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
   const hasBaggage = (fare: DisplayFare, flight: TravelianFlight) => fareBaggage(fare, flight).known;
 
   /** #217: Refundable (green) / Non-refundable (red) only when the fare data says so; nothing when it doesn't. */
-  const fareRefund = (fare: DisplayFare, flight: TravelianFlight) => refundStatus(flight.refundable, fare.cancellation || fare.refund);
+  const fareRefund = (fare: DisplayFare, flight: TravelianFlight) => refundStatus(fare.refundable ?? flight.refundable, fare.cancellation || fare.refund);
   const RefundTag = ({ fare, flight }: { fare: DisplayFare; flight: TravelianFlight }) => {
     const status = fareRefund(fare, flight);
     if (!status) return null;
@@ -753,6 +777,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
         travelerCount: fare.travelerCount,
         meal: fare.meal || flight.meal,
         refund: fare.refund,
+        refundable: fare.refundable,
         change: fare.change,
         noShow: (fare as DisplayFare).noShow,
         cancellation: (fare as DisplayFare).cancellation || fare.refund,
@@ -951,7 +976,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
     return whatsappUrl(flightHelpMessage({ airline: flight.airline, journeys, cabin: travelers.cabin || flight.class, lowestPrice: price }));
   };
 
-  const bookingHref = (flight: TravelianFlight, fare?: { allTravelersTotal?: number; tier: string; price: { base?: number | null; taxes?: number | null; total: number; currency?: string }; amenities?: string[]; gatewayFareIds?: string[]; refund?: string | null; cancellation?: string | null }) => {
+  const bookingHref = (flight: TravelianFlight, fare?: { allTravelersTotal?: number; tier: string; price: { base?: number | null; taxes?: number | null; total: number; currency?: string }; amenities?: string[]; gatewayFareIds?: string[]; refund?: string | null; refundable?: boolean | null; cancellation?: string | null }) => {
     if (adminMode) {
       // Admin checkout never takes a price or supplier flight ID from the URL: the gateway
       // must reprice the fare (booking is blocked until it can). Itinerary only.
@@ -999,7 +1024,8 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
     if (Number.isFinite(Number(fare?.price.taxes))) query.set("taxes", String(fare?.price.taxes));
     if (fare?.amenities?.length) query.set("farePerks", fare.amenities.join("|"));
     // #149: checkout shows Refundable / Non-refundable only when the fare data says so (same rule as fare details).
-    const refund = refundStatus(flight.refundable, fare ? fare.cancellation || fare.refund : flight.fareOptions?.[0]?.refund);
+    const refund = fare ? refundStatus(fare.refundable ?? flight.refundable, fare.cancellation || fare.refund)
+      : refundStatus(flight.fareOptions?.[0]?.refundable ?? flight.refundable, flight.fareOptions?.[0]?.refund);
     if (refund) query.set("refund", refund);
     if (flight.layovers?.length) query.set("layovers", JSON.stringify(flight.layovers));
     if (flight.segments?.length) query.set("segments", JSON.stringify(flight.segments));
@@ -1703,7 +1729,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                       <span className={cn("text-primary-foreground text-xs whitespace-nowrap")}>{filtered.length} live {filtered.length === 1 ? "fare" : "fares"}</span>
                     </>
                   ) : null}
-                  <Badge role="timer" aria-label="Search expiry" aria-live="off" className={cn("gap-1 rounded-full border-0 whitespace-nowrap tabular-nums", searchExpired ? "bg-destructive/20 text-primary-foreground" : "bg-primary-foreground/15 text-primary-foreground")}>
+                  <Badge role="timer" aria-label="Search expiry" aria-live="off" className={cn("gap-1 rounded-full border-0 whitespace-nowrap tabular-nums", searchExpired ? "bg-status-critical-soft text-status-critical-text hover:bg-status-critical-soft" : "bg-status-action-soft text-status-action-text hover:bg-status-action-soft")}>
                     <Clock className="h-3 w-3" aria-hidden="true" />
                     {expiryContent}
                   </Badge>
@@ -2061,11 +2087,11 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5">
                               {/* Long names: one line with an ellipsis; tap to read the full name (issue #90). */}
-                              <button type="button" title={flight.airline} aria-expanded={expandedAirlines.has(flight.flightId)}
+                              <button type="button" title={cardAirlineTitle(flight)} aria-expanded={expandedAirlines.has(flight.flightId)}
                                 onClick={() => toggleAirlineName(flight.flightId)}
                                 className={cn("min-w-0 text-left text-xs sm:text-sm font-semibold text-foreground", "relative before:absolute before:-inset-x-3 before:-inset-y-3.5 before:content-[''] sm:before:hidden",
                                   expandedAirlines.has(flight.flightId) ? "whitespace-normal break-words" : "truncate")}>
-                                {flight.airline}
+                                <CardAirlineNames flight={flight} />
                               </button>
                               {isGroup && (
                                 <Users className="h-3.5 w-3.5 shrink-0 text-blue-600" aria-label="Group" />
@@ -2690,7 +2716,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                     <div className="space-y-2">
                       {fareRows(fareDetails.flight).map((fare, idx) => {
                         const isOpen = expandedFareRule === fare.tier || (expandedFareRule === null && idx === 0);
-                        const refund = refundStatus(fareDetails.flight.refundable, fare.cancellation || fare.refund);
+                        const refund = refundStatus(fare.refundable ?? fareDetails.flight.refundable, fare.cancellation || fare.refund);
                         const isNonRefundable = refund === "non_refundable";
                         const defaultCancellation = isNonRefundable
                           ? "Non-refundable as per airline policy."

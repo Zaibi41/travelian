@@ -81,6 +81,8 @@ export interface FareOption {
   bagsDetail?: string;
   change: string;
   refund: string;
+  /** Whether the supplier says this fare can be refunded; missing when it doesn't say. */
+  refundable?: boolean | null;
   meal?: string;
   amenities?: string[];
   popular?: boolean;
@@ -257,7 +259,7 @@ interface GatewayPassengerPrice { type: "ADT" | "CHD" | "INF"; count: number; se
 /** selling_price is per adult; total_price is the gateway's total for every traveler searched (#113), sent only when the
  *  supplier priced every passenger type. */
 interface GatewayFare {
-  id: string; name: string; meal?: string; baggage?: string; baggage_detail?: string; refund?: string; selling_price?: GatewayMoney;
+  id: string; name: string; meal?: string; baggage?: string; baggage_detail?: string; refund?: string; refundable?: boolean | null; selling_price?: GatewayMoney;
   total_price?: GatewayMoney; passenger_prices?: GatewayPassengerPrice[];
 }
 /** One flight of a connection; layover_minutes: time on the ground at `origin` before it (left out for the first). */
@@ -317,6 +319,7 @@ function fareOption(fare: GatewayFare, extra?: GatewayFare): FareOption {
     ...fareBags(fare, extra),
     change: "As per airline fare rules",
     refund: fare.refund || "As per airline fare rules",
+    refundable: fare.refundable,
     meal: fare.meal || undefined,
     ...(extra ? { legBags: legBags(fare, extra) } : {}),
     gatewayFareIds: [fare.id, extra?.id].filter((id): id is string => Boolean(id)),

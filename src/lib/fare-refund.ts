@@ -9,13 +9,16 @@ export const FARE_RULES_FALLBACK = "As per airline fare rules";
 
 const NON_REFUNDABLE = /non[\s-]?refundable|not refundable|no refund/i;
 const REFUNDABLE = /refundable/i;
+/** Fare rules that state what a refund costs ("Before departure refund: USD 50.00", "Cancellation … is allowed for a
+ *  fee", AirSial's "More than 48 hours before flight departure.: Rs 1,500"): the fare can be refunded, for that fee. */
+const REFUND_FEE = /\brefund:\s*[A-Z]{3}\s*\d|\bcancellation\b[^;]*\bis (?:allowed|permitted)\b|\bhours before flight departure\.?: Rs \d/i;
 
 /** "refundable" / "non_refundable" when the flag or the fare's rule text says so, otherwise null. */
 export function refundStatus(flag?: boolean | null, ...texts: Array<string | null | undefined>): RefundStatus {
   if (flag === false) return "non_refundable";
   const text = texts.filter(Boolean).join(" ");
   if (NON_REFUNDABLE.test(text)) return "non_refundable";
-  if (flag === true || REFUNDABLE.test(text)) return "refundable";
+  if (flag === true || REFUNDABLE.test(text) || REFUND_FEE.test(text)) return "refundable";
   return null;
 }
 

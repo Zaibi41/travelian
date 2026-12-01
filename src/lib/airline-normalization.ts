@@ -56,9 +56,18 @@ export const CARRIER_CODE_TO_AIRLINE: Record<string, string> = {
   "EY": "Etihad Airways",
 };
 
+/** Partner airlines that fly part of a connection (the supplier sends only their code). Names for display only: not in the
+ *  admin's airline lists, which read CARRIER_CODE_TO_AIRLINE. */
+const PARTNER_AIRLINES: Record<string, string> = {
+  AA: "American Airlines", B6: "JetBlue", BA: "British Airways", C6: "Centrum Air", CZ: "China Southern Airlines",
+  EI: "Aer Lingus", GF: "Gulf Air", HY: "Uzbekistan Airways", J2: "Azerbaijan Airlines", KQ: "Kenya Airways",
+  MH: "Malaysia Airlines", PC: "Pegasus Airlines", RJ: "Royal Jordanian", RX: "Riyadh Air", TG: "Thai Airways",
+  UL: "SriLankan Airlines", X1: "SalamAir",
+};
+
 export function getAirlineNameFromCarrier(carrier?: string | null): string {
   const code = String(carrier || "").trim().toUpperCase();
-  return CARRIER_CODE_TO_AIRLINE[code] || "";
+  return CARRIER_CODE_TO_AIRLINE[code] || PARTNER_AIRLINES[code] || "";
 }
 
 /**

@@ -43,7 +43,7 @@ async function open(page: Page, width: number) {
   await page.goto("/flights-search?from=LHE&to=AUH&depart=2026-12-05&trip=oneway&adults=1");
   await expect(page.getByRole("button", { name: "Flight Details" }).first()).toBeVisible({ timeout: 20_000 });
 }
-const card = (page: Page, airline: string) => page.locator("main .shadow-card").filter({ has: page.getByRole("button", { name: airline, exact: true }) }).first();
+const card = (page: Page, airline: string) => page.locator("main .shadow-card").filter({ has: page.getByRole("button", { name: new RegExp(`^${airline}( ?\\+|$)`) }) }).first();
 async function details(page: Page, airline: string) {
   await card(page, airline).getByRole("button", { name: "Flight Details" }).click();
   const dialog = page.getByRole("dialog");

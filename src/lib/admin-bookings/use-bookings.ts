@@ -1,9 +1,11 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { fetchBookingDetail, fetchBookings } from "./api";
+import { isOpenHold } from "./format";
+import { pollAtExpiry } from "./poll";
 import { PAGE_SIZE, type BookingsFilters } from "./query-params";
 import type { BookingListParams, BookingProduct } from "./types";
 
-const LIVE = { staleTime: 60_000, refetchInterval: 60_000, refetchOnWindowFocus: true, retry: 1 } as const;
+const LIVE = { staleTime: 60_000, refetchOnWindowFocus: true, retry: 1 } as const;
 
 export function bookingListParams(product: BookingProduct | undefined, filters: BookingsFilters): BookingListParams {
   return {
@@ -28,6 +30,7 @@ export function useBookings(product: BookingProduct | undefined, filters: Bookin
     queryFn: ({ signal }) => fetchBookings(params, { signal }),
     placeholderData: keepPreviousData,
     ...LIVE,
+    refetchInterval: query => pollAtExpiry((query.state.data?.items ?? []).map(item => (isOpenHold(item.statuses.booking) ? item.expires_at : null))),
   });
 }
 
@@ -36,6 +39,7 @@ export function useBookingDetail(bookingId: string) {
     queryKey: ["admin-bookings", "detail", bookingId],
     queryFn: ({ signal }) => fetchBookingDetail(bookingId, { signal }),
     ...LIVE,
+    refetchInterval: query => pollAtExpiry([query.state.data && isOpenHold(query.state.data.statuses.booking) ? query.state.data.deadline : null]),
     retry: (count, error) => !(error instanceof Error && "kind" in error && error.kind === "not_found") && count < 1,
   });
 }

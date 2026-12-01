@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
-import { ChevronDown, Luggage, Minus, Plus, Users, X } from "lucide-react";
+import { ChevronDown, Clock, Luggage, Minus, Plus, Users, X } from "lucide-react";
 import { AirlineLogo } from "@/components/admin/ui/AirlineLogo";
 import { Button } from "@/components/admin/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/admin/ui/dialog";
@@ -23,9 +23,10 @@ import { NotAvailableNotice } from "@/components/admin/bookings/NotAvailable";
 import { GatewayError } from "@/lib/gateway/client";
 import { formatMoney } from "@/lib/admin-bookings/format";
 import { underBaggageLabel } from "@/lib/baggage";
+import { expiryPill } from "@/components/admin/ui/expiry-pill";
 import { cn } from "@/lib/utils";
 import {
-  DEFAULT_FILTERS, airlineLabel, baggageOptions, fareBaggage, filterFlights, formatDuration, isCompleteFlightSearch, isRefundable, parseFlightSearch,
+  DEFAULT_FILTERS, airlineLabel, airlineNames, baggageOptions, fareBaggage, filterFlights, flightAirlines, formatDuration, isCompleteFlightSearch, isRefundable, parseFlightSearch,
   SORT_OPTIONS, adminFlightCalendar, priceBands, searchFlights, stopsLabel, writeFlightSearch,
   type FareView, type FlightSearch, type FlightSearchView, type FlightView, type JourneyView, type ResultFilters,
 } from "@/lib/admin-search/flights";
@@ -125,6 +126,22 @@ export function FlightsSearch({ renderFareAction, renderBelow, actionNotes }: Fl
     retry: false,
     refetchOnWindowFocus: false,
   });
+  // When the fares expire the search runs again by itself, once per search made here (an open tab never keeps asking
+  // the suppliers); after that the status line says the fares expired.
+  const searchKey = JSON.stringify(search);
+  const rerun = useRef<string | null>(null);
+  const { refetch } = results;
+  const expiresAt = results.data?.status === "complete" ? results.data.expires_at : undefined;
+  useEffect(() => {
+    if (!expiresAt || rerun.current === searchKey) return undefined;
+    const wait = new Date(expiresAt).getTime() - Date.now();
+    if (!Number.isFinite(wait)) return undefined;
+    const timer = window.setTimeout(() => {
+      rerun.current = searchKey;
+      void refetch();
+    }, Math.max(0, wait) + 500);
+    return () => window.clearTimeout(timer);
+  }, [expiresAt, searchKey, refetch]);
   // Provider names come only to roles the gateway allows (D23); nothing is shown otherwise.
   const providerNames = (results.data?.providers ?? []).map(provider => provider.name);
   const canSearch = isCompleteFlightSearch(draft);
@@ -495,7 +512,8 @@ function StatusLine({ data }: { data: FlightSearchView }) {
   const parts: React.ReactNode[] = [
     responding && <span key="providers">Providers responding {responding}</span>,
     until && data.status === "complete" && (
-      <span key="valid" role="timer" aria-live="off" className={cn(expired && "font-semibold text-status-critical-text")}>
+      <span key="valid" role="timer" aria-live="off" className={expiryPill(expired)}>
+        <Clock aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
         {expired ? "Fares expired, search again" : <>Fares valid until {until} <span className="tabular-nums">({countdown?.label} left)</span></>}
       </span>
     ),
@@ -513,6 +531,16 @@ const VISIBLE_FARES = 2;
 /** Travelian's own logo file, else the airline code badge (the gateway sends no logo for live flights, and
  *  supplier-hosted logos are never used). Same tile size as the website's flight cards. */
 function FlightAirlineLogo({ flight }: { flight: FlightView }) {
+  const [first, second] = flightAirlines(flight);
+  if (second) {  // two airlines: both logos in the same tile, as on the website's cards
+    const small = "absolute h-8 w-8 rounded-lg sm:h-[2.125rem] sm:w-[2.125rem]";
+    return (
+      <span className="relative block h-11 w-11 sm:h-12 sm:w-12" data-testid="card-airline-logos" title={airlineNames(flight).join(" + ")}>
+        <AirlineLogo airline={first.name} code={first.code} className={cn(small, "left-0 top-0")} />
+        <AirlineLogo airline={second.name} code={second.code} className={cn(small, "bottom-0 right-0")} />
+      </span>
+    );
+  }
   return (
     <AirlineLogo airline={airlineLabel(flight)} flightNumber={flight.flight_number ?? undefined} code={flight.airline_code}
       className="h-11 w-11 rounded-xl sm:h-12 sm:w-12" />
@@ -536,7 +564,7 @@ function stayTimes(arrival: string, departure: string) {
 
 function FlightDetails({ journey, flight, stays }: { journey: JourneyView; flight: FlightView; stays: Stay[] }) {
   const rows: [string, string | null][] = [
-    ["Airline", airlineLabel(flight)],
+    ["Airline", airlineNames(flight).join(" + ")],
     ["Flight", flight.flight_number ?? null],
     ["From", journey.origin],
     ["To", journey.destination],
@@ -564,7 +592,7 @@ function FlightDetails({ journey, flight, stays }: { journey: JourneyView; fligh
                 // #88: the airline's logo next to its name (Travelian's logo file, else the IATA code badge).
                 <dd className="flex min-w-0 items-center gap-2 border-b border-border py-1.5 text-foreground">
                   <AirlineLogo airline={airlineLabel(flight)} flightNumber={flight.flight_number ?? undefined} code={flight.airline_code} className="h-8 w-8 rounded-lg" />
-                  <span className="min-w-0 truncate" title={value ?? undefined}>{value}</span>
+                  <span className="min-w-0 break-words" title={value ?? undefined}>{value}</span>
                 </dd>
               ) : (
                 <dd className={cn("min-w-0 truncate border-b border-border py-2", value ? "text-foreground" : "text-muted-foreground")} title={value ?? undefined}>{value ?? "Not available"}</dd>
@@ -656,7 +684,9 @@ function FlightCard({ journey, flight, data, renderFareAction, actionNotes, trav
       <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2.5 lg:grid-cols-[auto_minmax(8rem,12rem)_minmax(0,1fr)_auto]">
         <span className="col-start-1 row-start-1"><FlightAirlineLogo flight={flight} /></span>
         <div className="col-start-2 row-start-1 min-w-0">
-          <p className="truncate font-semibold text-foreground" title={airlineLabel(flight)}>{airlineLabel(flight)}</p>
+          {airlineNames(flight).map((name, index) => (
+            <p key={name} className="truncate font-semibold text-foreground" title={name}>{index > 0 && "+ "}{name}</p>
+          ))}
           <p className="truncate text-label text-muted-foreground">{flight.flight_number ?? "—"}</p>
         </div>
         <div className="col-span-3 col-start-1 row-start-2 grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 lg:col-span-1 lg:col-start-3 lg:row-start-1">
