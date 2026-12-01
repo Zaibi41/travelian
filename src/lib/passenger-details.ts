@@ -20,6 +20,8 @@ export interface PassengerDetails {
   nationality: string;
   issuanceCountry: string;
   expiryDate?: string;
+  /** Passport issue date: only asked on the fares that need it. */
+  issueDate?: string;
 }
 
 /** Issue #11: Mr, Mrs, Ms, Mstr, Miss everywhere (Mstr is the gateway's MASTER; Ms travels as MISS). */
@@ -89,7 +91,7 @@ export function passengerDocValid(passenger: Pick<PassengerDetails, "docType" | 
 }
 
 /** Field names of one passenger's errors. */
-export type PassengerField = "gender" | "firstName" | "lastName" | "dob" | "docNumber" | "expiryDate";
+export type PassengerField = "gender" | "firstName" | "lastName" | "dob" | "docNumber" | "expiryDate" | "issueDate";
 
 const today = () => {
   const now = new Date();
@@ -151,7 +153,7 @@ export function dobFareNote(passenger: Pick<PassengerDetails, "dob" | "passenger
 
 /** What's missing or wrong, per field (empty when complete). `travelDate`: the last travel date (ISO), so the passport
  *  must still be valid then and the age on it must fit the passenger type. `requiredDoc`: the document the airline asks for on this fare (CNIC up front). */
-export function passengerErrors(passenger: PassengerDetails, travelDate?: string, requiredDoc?: DocType): Partial<Record<PassengerField, string>> {
+export function passengerErrors(passenger: PassengerDetails, travelDate?: string, requiredDoc?: DocType, needsIssueDate = false): Partial<Record<PassengerField, string>> {
   const errors: Partial<Record<PassengerField, string>> = {};
   const passport = usesPassport(passenger);
   if (requiredDoc && (passenger.docType ?? "passport") !== requiredDoc) {
@@ -176,6 +178,8 @@ export function passengerErrors(passenger: PassengerDetails, travelDate?: string
     if (!passenger.expiryDate) errors.expiryDate = "Expiry date is required";
     else if (travelDate && passenger.expiryDate <= travelDate) errors.expiryDate = `Passport must be valid after the travel date (${dayText(travelDate)})`;
     else if (passenger.expiryDate <= today()) errors.expiryDate = "This passport has expired";
+    if (needsIssueDate && !passenger.issueDate) errors.issueDate = "Issue date is required";
+    else if (needsIssueDate && passenger.issueDate! > today()) errors.issueDate = "Issue date can't be in the future";
   }
   return errors;
 }
