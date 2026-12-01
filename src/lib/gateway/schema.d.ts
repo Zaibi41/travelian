@@ -7546,6 +7546,11 @@ export interface components {
             passenger_prices?: components["schemas"]["PassengerPrice"][] | null;
             /** Refund */
             refund?: string | null;
+            /**
+             * Refundable
+             * @description Whether the supplier says this fare can be refunded (fees may apply). Omitted when it doesn't say; `refund` holds the rule's own words.
+             */
+            refundable?: boolean | null;
             /** @description Per adult. Omitted when no markup is configured or the supplier sent no total. */
             selling_price?: components["schemas"]["FlightMoney"] | null;
             /**

@@ -12,6 +12,8 @@ import { StatusBadge, Tag } from "@/components/admin/ui/StatusBadge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GatewayError } from "@/lib/gateway/client";
 import { fetchIssuance, fetchPaymentAccounts, issueTicket, recordPayment, requestIssuance, resolveIssuance, verifyIssuance } from "@/lib/admin-bookings/api";
+import { useTimeLeft } from "@/components/admin/bookings/HoldExpiry";
+import { pollAtExpiry } from "@/lib/admin-bookings/poll";
 import { formatDateTime, formatMoney, formatTimeLeft } from "@/lib/admin-bookings/format";
 import { bookingDetailPath } from "@/lib/admin-bookings/tabs";
 import {
@@ -46,7 +48,8 @@ export function PaymentsAndIssuing({ booking }: { booking: BookingDetail }) {
   const checklist = useQuery({
     queryKey: issuanceKey(booking.booking_id),
     queryFn: ({ signal }) => fetchIssuance(booking.booking_id, { signal }),
-    staleTime: 30_000, refetchInterval: 60_000, retry: 1,
+    staleTime: 30_000, retry: 1,
+    refetchInterval: query => pollAtExpiry([query.state.data?.issuance_status === "issued" ? null : query.state.data?.hold_expires_at]),
   });
   const [result, setResult] = useState<IssuanceResult | null>(null);
   const [reheld, setReheld] = useState<string | null>(null);
@@ -339,6 +342,7 @@ function IssueTicket({ booking, checklist, loading, error, onResult }: {
   });
 
   const status = checklist?.issuance_status;
+  const timeLeft = useTimeLeft(checklist?.hold_expires_at);  // ticks, so the checks below change the moment the hold ends
   const travelers = travelersOf(booking).length;
   const admin = checklist && (checklist.supplier_amount || checklist.supplier_balance || checklist.margin);
   const blockers = !checklist ? [] : holdCardShown(booking, checklist)
@@ -369,7 +373,7 @@ function IssueTicket({ booking, checklist, loading, error, onResult }: {
             <CheckRow label="Hold still valid">
               {status === "issued" ? <Tag>Not needed</Tag>
                 : holdExpired(checklist) ? <StatusBadge severity="critical">Expired</StatusBadge>
-                : <StatusBadge severity="fine">{formatTimeLeft(checklist.hold_expires_at)}</StatusBadge>}
+                : <StatusBadge severity="action">{timeLeft?.label ?? formatTimeLeft(checklist.hold_expires_at)}</StatusBadge>}
             </CheckRow>
             <CheckRow label="Total matches the held fare"><Tag>Checked when issuing</Tag></CheckRow>
             <CheckRow label="Approval to issue">

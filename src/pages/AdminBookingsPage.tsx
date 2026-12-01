@@ -11,6 +11,7 @@ import { Input } from "@/components/admin/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DashboardErrorNotice } from "@/components/admin/dashboard/DashboardStates";
 import { LabeledSelect } from "@/components/admin/ui/LabeledSelect";
+import { HoldExpiry } from "@/components/admin/bookings/HoldExpiry";
 import { NotAvailableNotice } from "@/components/admin/bookings/NotAvailable";
 import { PaidChip, SampleDataBadge, StatusChips } from "@/components/admin/bookings/BookingChips";
 import { GatewayError } from "@/lib/gateway/client";
@@ -22,7 +23,7 @@ import {
   parseBookingsFilters, serializeBookingsFilters, type BookingsFilters,
 } from "@/lib/admin-bookings/query-params";
 import {
-  BOOKING_STATUS_LABEL, ISSUANCE_STATUS_LABEL, PAYMENT_STATUS_LABEL, formatDateTime, formatMoney, formatTimeLeft, isOpenHold,
+  BOOKING_STATUS_LABEL, ISSUANCE_STATUS_LABEL, PAYMENT_STATUS_LABEL, formatDateTime, formatMoney,
 } from "@/lib/admin-bookings/format";
 import { BOOKINGS_TABS, bookingDetailPath, bookingsTabPath, type BookingsTab } from "@/lib/admin-bookings/tabs";
 import { useBookings } from "@/lib/admin-bookings/use-bookings";
@@ -383,8 +384,8 @@ function BookingsTable({ data, loading, flights, filters, onPage, onClearSearch 
                     </td>
                   )}
                   {!flights && <td className={`${TD} whitespace-nowrap tabular-nums text-foreground`}>{formatDateTime(item.created_at)}</td>}
-                  {!flights && <td className={`${TD} whitespace-nowrap tabular-nums text-foreground`}>{formatDateTime(item.expires_at)}</td>}
-                  {flights && <td className={`${TD} whitespace-nowrap tabular-nums text-foreground`}>{isOpenHold(item.statuses.booking) ? formatTimeLeft(item.expires_at) : "—"}</td>}
+                  {!flights && <td className={`${TD} whitespace-nowrap tabular-nums text-foreground`}><HoldExpiry expiresAt={item.expires_at} statuses={item.statuses} show="both" /></td>}
+                  {flights && <td className={`${TD} whitespace-nowrap tabular-nums text-foreground`}><HoldExpiry expiresAt={item.expires_at} statuses={item.statuses} show="left" /></td>}
                   <td className={TD}>
                     <Button asChild variant="outline" size="sm">
                       <Link to={bookingDetailPath(item.booking_id)} aria-label={`${flights ? "Open" : "View"} booking ${item.pnr ?? item.booking_id}`}>
@@ -438,11 +439,11 @@ function BookingCardList({ items, flights, showSource }: { items: BookingList["i
             <dl className="grid grid-cols-2 gap-x-3 gap-y-1">
               {flights ? (
                 <div className="flex min-w-0 flex-col"><dt className="text-label text-muted-foreground">Time left</dt>
-                  <dd className="tabular-nums text-foreground">{isOpenHold(item.statuses.booking) ? formatTimeLeft(item.expires_at) : "—"}</dd></div>
+                  <dd className="tabular-nums text-foreground"><HoldExpiry expiresAt={item.expires_at} statuses={item.statuses} show="left" /></dd></div>
               ) : (
                 <>
                   <div className="flex min-w-0 flex-col"><dt className="text-label text-muted-foreground">Created at</dt><dd className="tabular-nums text-foreground">{formatDateTime(item.created_at)}</dd></div>
-                  <div className="flex min-w-0 flex-col"><dt className="text-label text-muted-foreground">Expiry at</dt><dd className="tabular-nums text-foreground">{formatDateTime(item.expires_at)}</dd></div>
+                  <div className="flex min-w-0 flex-col"><dt className="text-label text-muted-foreground">Expiry at</dt><dd className="tabular-nums text-foreground"><HoldExpiry expiresAt={item.expires_at} statuses={item.statuses} show="both" /></dd></div>
                 </>
               )}
             </dl>

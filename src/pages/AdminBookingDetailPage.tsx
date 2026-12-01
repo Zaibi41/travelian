@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Input, Textarea } from "@/components/admin/ui/field";
 import { DashboardErrorNotice } from "@/components/admin/dashboard/DashboardStates";
 import { TabLinks } from "@/components/admin/ui/TabLinks";
+import { HoldExpiry } from "@/components/admin/bookings/HoldExpiry";
 import { NotAvailableTable } from "@/components/admin/bookings/NotAvailable";
 import { PaymentsAndIssuing, TicketsTab } from "@/components/admin/bookings/PaymentsAndIssuing";
 import { ItineraryTab } from "@/components/admin/bookings/ItineraryTab";
@@ -24,7 +25,7 @@ import { BookingHeading } from "@/components/admin/bookings/BookingHeading";
 import { acknowledgedBy } from "@/lib/group-fare-terms";
 import { GatewayError } from "@/lib/gateway/client";
 import {
-  BOOKING_STATUS_LABEL, ISSUANCE_STATUS_LABEL, PAYMENT_STATUS_LABEL, PRODUCT_LABEL, formatDateTime, formatMoney, formatTimeLeft, isOpenHold,
+  BOOKING_STATUS_LABEL, ISSUANCE_STATUS_LABEL, PAYMENT_STATUS_LABEL, PRODUCT_LABEL, formatDateTime, formatMoney,
 } from "@/lib/admin-bookings/format";
 import { DETAIL_TABS, bookingDetailPath, type DetailTabSlug } from "@/lib/admin-bookings/tabs";
 import { useBookingDetail } from "@/lib/admin-bookings/use-bookings";
@@ -132,11 +133,6 @@ function FieldTable({ rows, label }: { rows: [string, React.ReactNode][]; label:
   );
 }
 
-function deadline(value: string | null | undefined, open: boolean) {
-  if (!value) return "—";
-  return open ? `${formatDateTime(value)} (${formatTimeLeft(value)})` : formatDateTime(value);
-}
-
 // Owner (and Assign) and Supplier status are hidden: not recorded yet.
 function Overview({ booking }: { booking: BookingDetail }) {
   // Issue 225: Super Admin corrects the customer's name (can_correct from the gateway, which also refuses everyone else).
@@ -169,7 +165,7 @@ function Overview({ booking }: { booking: BookingDetail }) {
         ["Payment status", PAYMENT_STATUS_LABEL[booking.statuses.payment]],
         ["Issuance status", ISSUANCE_STATUS_LABEL[booking.statuses.issuance]],
         ["Amount", <span className="tabular-nums">{formatMoney(booking.amount)}</span>],
-        ["Deadline", <span className="tabular-nums">{deadline(booking.deadline, isOpenHold(booking.statuses.booking))}</span>],
+        ["Deadline", <span className="tabular-nums"><HoldExpiry expiresAt={booking.deadline} statuses={booking.statuses} show="both" /></span>],
         // Group bookings: the stored acknowledgement that the fare is non-refundable and non-changeable.
         ...(booking.fare_terms ? [["Fare terms", <span>Non-refundable · Non-changeable. {booking.fare_terms.text}{" "}
           <span className="text-muted-foreground">({acknowledgedBy(booking.fare_terms, formatDateTime(booking.fare_terms.acknowledged_at))})</span></span>] as [string, React.ReactNode]] : []),
