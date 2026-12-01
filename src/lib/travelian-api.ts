@@ -344,7 +344,7 @@ function gatewaySegments(flight: GatewayFlight, origin: string, destination: str
     const carrier = segment.airline_code || flight.airline_code || null;
     const sameAsTrip = !segment.airline_code || segment.airline_code === flight.airline_code;
     return {
-      carrier, airline: segment.airline_name || (sameAsTrip ? flight.airline_name : getAirlineNameFromCarrier(carrier)) || null,
+      carrier, airline: normalizeAirlineName(segment.airline_name) || (sameAsTrip ? flight.airline_name : getAirlineNameFromCarrier(carrier)) || null,
       operatingCarrier: segment.operating_code || null,
       operatingAirline: segment.operating_name || getAirlineNameFromCarrier(segment.operating_code) || null,
       flightNumber: segment.flight_number || null,

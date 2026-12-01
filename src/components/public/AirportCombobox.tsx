@@ -40,7 +40,7 @@ const popularAirports: Airport[] = [
   { code: "ISL", city: "Istanbul", name: "Istanbul Atatürk Airport", country: "TR" },
   { code: "DOH", city: "Doha", name: "Hamad International Airport", country: "QA" },
   { code: "AUH", city: "Abu Dhabi", name: "Zayed International Airport", country: "AE" },
-  { code: "ATH", city: "Athens", name: "Athens International Airport", country: "GR" },
+  { code: "ATH", city: "Athens", name: "Eleftherios Venizelos International Airport", country: "GR" },
   { code: "LHR", city: "London", name: "Heathrow Airport", country: "GB" },
   { code: "MAN", city: "Manchester", name: "Manchester Airport", country: "GB" },
   { code: "JFK", city: "New York", name: "John F Kennedy International Airport", country: "US" },

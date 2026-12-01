@@ -229,7 +229,7 @@ export function flightAirlines(flight: FlightView): { name: string; code: string
   for (const segment of flight.segments ?? []) {
     const code = (segment.operating_code || segment.airline_code || "").toUpperCase();
     const sold = segment.airline_name || (segment.airline_code === flight.airline_code ? flight.airline_name : null);
-    const name = (segment.operating_code ? segment.operating_name : sold) || getAirlineNameFromCarrier(code) || code;
+    const name = normalizeAirlineName(segment.operating_code ? segment.operating_name : sold) || getAirlineNameFromCarrier(code) || code;
     if (!name || found.some(item => item.code === code || normalizeAirlineName(item.name) === normalizeAirlineName(name))) continue;
     found.push({ name, code });
   }

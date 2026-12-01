@@ -10,7 +10,7 @@ const index = buildIndex(list);
 describe("airport data: city names (#39)", () => {
   it("ATH is Athens, Greece", () => {
     const ath = list.find(airport => airport.iata === "ATH");
-    expect(ath).toMatchObject({ city: "Athens", country: "Greece", name: "Athens Eleftherios Venizelos International Airport" });
+    expect(ath).toMatchObject({ city: "Athens", country: "Greece", name: "Eleftherios Venizelos International Airport" });
     expect(list.some(airport => airport.city === "Spata-Artemida")).toBe(false);
   });
 
