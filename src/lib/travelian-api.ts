@@ -108,6 +108,8 @@ export type TravelianFlight = Flight & {
   rawRef?: FlightOffer["rawRef"];
   /** The gateway search this flight came from (its fares are booked by reference to it). */
   gatewaySearchId?: string;
+  /** A group fare whose booking needs every traveler's passport issue date (the gateway says so). */
+  needsPassportIssueDate?: boolean;
 };
 
 export async function fetchFlightFares(flight: TravelianFlight, signal?: AbortSignal): Promise<FareOption[]> {

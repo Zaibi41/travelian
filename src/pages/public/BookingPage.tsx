@@ -296,6 +296,8 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
   const [reviewTouched, setReviewTouched] = useState(false);
   // A group fare from the Travelian gateway: booked and priced by the gateway, never by this page.
   const groupTicketId = params.get("groupTicketId") || "";
+  // Some group fares need every traveler's passport issue date (the results page passes the gateway's flag on).
+  const needsIssueDate = Boolean(groupTicketId) && params.get("issueDate") === "1";
   // A live flight fare from the gateway search (B19, D43): sent to the gateway as a booking request by these ids.
   const gatewaySearchId = params.get("searchId") || "";
   const gatewayFareIds = (params.get("fareIds") || "").split(",").map((id) => id.trim()).filter(Boolean);
@@ -412,13 +414,13 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
   const errors = useMemo(() => {
     const e: Record<string, string> = {};
     passengerForms.forEach((passenger, index) => {
-      for (const [field, message] of Object.entries(passengerErrors(passenger, travelDateIso, requiredDocs[index]))) e[`passenger-${index}-${field}`] = message as string;
+      for (const [field, message] of Object.entries(passengerErrors(passenger, travelDateIso, requiredDocs[index], needsIssueDate))) e[`passenger-${index}-${field}`] = message as string;
     });
     if (email.trim() && !emailValid) e.email = "Enter a valid email address";
     if (!phone.trim()) e.phone = "Mobile number is required";
     else if (!phoneValid) e.phone = "Enter a valid numeric phone (6-15 digits)";
     return e;
-  }, [passengerForms, email, emailValid, phone, phoneValid, travelDateIso, requiredDocs]);
+  }, [passengerForms, email, emailValid, phone, phoneValid, travelDateIso, requiredDocs, needsIssueDate]);
 
   const isStep1Valid = Object.keys(errors).length === 0;
 
@@ -614,9 +616,10 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
       const lead = travelers[0];
       const result = await bookGroupFare({
         ticketId: groupTicketId,
-        passengers: travelers.map((traveler) => ({
+        passengers: travelers.map((traveler, index) => ({
           title: traveler.title, firstName: traveler.firstName, lastName: traveler.lastName, gender: traveler.gender, dob: traveler.dob,
           docNumber: traveler.docNumber, nationality: traveler.nationality, issuanceCountry: traveler.issuanceCountry, expiryDate: traveler.expiryDate,
+          issueDate: needsIssueDate ? passengerForms[index]?.issueDate || undefined : undefined,
         })),
         contact: { firstName: lead?.firstName || "", lastName: lead?.lastName || "", phone: `${phoneCode}${phone}`, email: email.trim() || undefined },
         fareTermsAcknowledged: fareTermsAccepted,
@@ -936,7 +939,7 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
                 </div>
 
                 {passengerForms.map((passenger, index) => {
-                  const isComplete = passengerComplete(passenger, travelDateIso, requiredDocs[index]);
+                  const isComplete = passengerComplete(passenger, travelDateIso, requiredDocs[index], needsIssueDate);
                   return (
                   <Card key={`${passenger.passengerType}-${index}`} className="shadow-card border-0">
                     <CardContent className="p-4 sm:p-6">
@@ -957,6 +960,7 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
                         onChange={(patch) => updatePassenger(index, patch)}
                         travelDate={travelDateIso}
                         requiredDoc={requiredDocs[index]}
+                        needsIssueDate={needsIssueDate}
                         errors={touched ? Object.fromEntries(Object.entries(errors)
                           .filter(([key]) => key.startsWith(`passenger-${index}-`))
                           .map(([key, message]) => [key.slice(`passenger-${index}-`.length), message])) : {}}

@@ -60,6 +60,8 @@ interface PublicTicket {
   id: string; sector?: string; airline?: string; flight_number?: string; departure_date?: string; departure_time?: string;
   baggage?: string; hand_carry?: string; baggage_label?: string; baggage_detail?: string; meal?: string; ticket_type?: string; legs?: PublicLeg[]; selling_price?: Money;
   fare_terms?: { notice?: string; refund?: string };
+  /** Sent (true) when booking this fare needs every traveler's passport issue date. */
+  needs_passport_issue_date?: boolean;
 }
 interface PublicGroup { id: string; sector?: string; airline?: string; logo_url?: string; tickets: PublicTicket[] }
 
@@ -106,6 +108,7 @@ function toGroupTicket(group: PublicGroup, ticket: PublicTicket): GroupTicket {
     status: "available",
     terms: ticket.fare_terms?.notice,
     cancellationRules: ticket.fare_terms?.refund,
+    ...(ticket.needs_passport_issue_date ? { needsPassportIssueDate: true } : {}),
   };
 }
 
@@ -138,7 +141,7 @@ export interface PublicBooking {
 
 export interface GuestPassenger {
   title: string; firstName: string; lastName: string; gender?: string; dob?: string;
-  docNumber?: string; nationality?: string; issuanceCountry?: string; expiryDate?: string;
+  docNumber?: string; nationality?: string; issuanceCountry?: string; expiryDate?: string; issueDate?: string;
 }
 
 /** A country name or code from the public form → ISO 3166 alpha-3 ("Pakistan" / "PK" / "PAK" → "PAK"). */
@@ -162,6 +165,7 @@ export function toGatewayPassenger(passenger: GuestPassenger) {
     date_of_birth: passenger.dob, id_type: "PSPT", document_number: (passenger.docNumber || "").replace(/\s+/g, "").toUpperCase(),
     document_country: countryCode(passenger.issuanceCountry || passenger.nationality), document_expiry: passenger.expiryDate,
     nationality: countryCode(passenger.nationality),
+    ...(passenger.issueDate ? { document_issue_date: passenger.issueDate } : {}),
   };
 }
 

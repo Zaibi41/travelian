@@ -72,3 +72,4 @@ e2e/reset-password.spec.ts
 e2e/agencies.spec.ts
 e2e/integrations.spec.ts
 e2e/system.spec.ts
+e2e/group-passport-issue-date.spec.ts

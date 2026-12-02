@@ -161,6 +161,7 @@ export function groupTicketToFlight(group: GroupTicket): TravelianFlight {
       })),
     } : {}),
     refundable: false,
+    ...(group.needsPassportIssueDate ? { needsPassportIssueDate: true } : {}),
     fareOptions: [
       {
         tier: "Group Fare",

@@ -184,5 +184,5 @@ export function passengerErrors(passenger: PassengerDetails, travelDate?: string
   return errors;
 }
 
-export const passengerComplete = (passenger: PassengerDetails, travelDate?: string, requiredDoc?: DocType) =>
-  Object.keys(passengerErrors(passenger, travelDate, requiredDoc)).length === 0;
+export const passengerComplete = (passenger: PassengerDetails, travelDate?: string, requiredDoc?: DocType, needsIssueDate = false) =>
+  Object.keys(passengerErrors(passenger, travelDate, requiredDoc, needsIssueDate)).length === 0;
