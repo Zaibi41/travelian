@@ -175,6 +175,8 @@ export interface GroupTicket {
   cancellationRules?: string;
   supplierRemarks?: string;
   displayTitle?: string;
+  /** The gateway says booking this fare needs every traveler's passport issue date. */
+  needsPassportIssueDate?: boolean;
 }
 
 export function groupTicketPrimaryDate(group: GroupTicket): string | undefined {

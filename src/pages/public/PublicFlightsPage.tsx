@@ -1014,6 +1014,8 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
     if (fare?.tier) query.set("fare", fare.tier);
     // A group fare from the Travelian gateway: booked and priced by the gateway (the price here is for display only).
     if (flight.provider === GATEWAY_GROUP_PROVIDER && flight.offerId) query.set("groupTicketId", String(flight.offerId));
+    // The passport issue date is asked only on the fares that need it (the gateway checks it again when booking).
+    if (flight.provider === GATEWAY_GROUP_PROVIDER && flight.needsPassportIssueDate) query.set("issueDate", "1");
     // A live flight fare from the gateway: checkout sends a booking request by these ids; the gateway reprices it (B19).
     const fareIds = fare?.gatewayFareIds ?? flight.fareOptions?.[0]?.gatewayFareIds;
     if (flight.gatewaySearchId && fareIds?.length) {

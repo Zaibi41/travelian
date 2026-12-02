@@ -28,6 +28,19 @@ describe("public booking client", () => {
       docNumber: "ab 1234567", nationality: "Pakistan", expiryDate: "2030-01-01" });
     expect(passenger).toMatchObject({ type: "ADT", title: "MISS", first_name: "Sara", gender: "F", document_number: "AB1234567",
       nationality: "PAK", document_country: "PAK", id_type: "PSPT" });
+    expect(passenger).not.toHaveProperty("document_issue_date");
+    expect(toGatewayPassenger({ title: "mr", firstName: "Ali", lastName: "Khan", issueDate: "2021-05-04" }))
+      .toMatchObject({ document_issue_date: "2021-05-04" });
+  });
+
+  it("passes on the gateway's flag that a group fare needs the passport issue date", async () => {
+    fetchMock.mockReturnValueOnce(json({ data: [{ id: "g1", tickets: [
+      { id: "t-issue", needs_passport_issue_date: true, selling_price: { amount_minor: 100000, currency: "PKR" } },
+      { id: "t-plain", selling_price: { amount_minor: 100000, currency: "PKR" } },
+    ] }] }));
+    const [withIssue, plain] = await searchPublicGroups({});
+    expect(withIssue.needsPassportIssueDate).toBe(true);
+    expect(plain).not.toHaveProperty("needsPassportIssueDate");
   });
 
   it("maps the gateway's public group fares to the existing group ticket shape, prices from the gateway", async () => {
