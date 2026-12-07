@@ -18,30 +18,30 @@ const OUTBOUND = {
   direction: "outbound", origin: "LHE", destination: "DXB",
   flights: [
     { id: "f1", airline_code: "PA", airline_name: "Airblue", flight_number: "PA410",
-      departure_local: "2026-12-05T03:00", arrival_local: "2026-12-05T05:30", duration_minutes: 210, stops: 0, stop_cities: [],
-      segments: [{ flight_number: "PA410", origin: "LHE", destination: "DXB", departure_local: "2026-12-05T03:00", arrival_local: "2026-12-05T05:30", duration_minutes: 210 }],
+      departure_local: "2027-12-05T03:00", arrival_local: "2027-12-05T05:30", duration_minutes: 210, stops: 0, stop_cities: [],
+      segments: [{ flight_number: "PA410", origin: "LHE", destination: "DXB", departure_local: "2027-12-05T03:00", arrival_local: "2027-12-05T05:30", duration_minutes: 210 }],
       fares: [
         fare("a", "Value", 85_000, { baggage: "7+20 kg", baggage_detail: "7 kg hand carry + 20 kg checked", meal: "Meal included" }),
         fare("b", "Flex", 95_000),
         fare("c", "Extra", 105_000, { baggage: "7+40 kg" }),
       ] },
     { id: "f2", airline_code: "QR", airline_name: "Qatar Airways", flight_number: "QR629",
-      departure_local: "2026-12-05T04:10", arrival_local: "2026-12-05T11:00", duration_minutes: 470, stops: 1, stop_cities: ["DOH"],
+      departure_local: "2027-12-05T04:10", arrival_local: "2027-12-05T11:00", duration_minutes: 470, stops: 1, stop_cities: ["DOH"],
       segments: [
-        { flight_number: "QR629", origin: "LHE", destination: "DOH", departure_local: "2026-12-05T04:10", arrival_local: "2026-12-05T06:00", duration_minutes: 230 },
-        { flight_number: "QR1018", origin: "DOH", destination: "DXB", departure_local: "2026-12-05T08:45", arrival_local: "2026-12-05T11:00", duration_minutes: 75, layover_minutes: 165 },
+        { flight_number: "QR629", origin: "LHE", destination: "DOH", departure_local: "2027-12-05T04:10", arrival_local: "2027-12-05T06:00", duration_minutes: 230 },
+        { flight_number: "QR1018", origin: "DOH", destination: "DXB", departure_local: "2027-12-05T08:45", arrival_local: "2027-12-05T11:00", duration_minutes: 75, layover_minutes: 165 },
       ],
       fares: [fare("q", "Economy Classic", 132_400, { baggage: "7+30 kg", meal: "Meal included", booking_mode: "request" })] },
     { id: "f3", airline_code: "Z8", airline_name: "South Air International Regional Airways Limited", flight_number: "Z8266",
-      departure_local: "2026-12-05T06:00", arrival_local: "2026-12-05T16:40", duration_minutes: 700, stops: 2, stop_cities: ["ISB", "KHI"],
+      departure_local: "2027-12-05T06:00", arrival_local: "2027-12-05T16:40", duration_minutes: 700, stops: 2, stop_cities: ["ISB", "KHI"],
       segments: [
-        { flight_number: "Z8266", origin: "LHE", destination: "ISB", departure_local: "2026-12-05T06:00", arrival_local: "2026-12-05T07:00", duration_minutes: 60 },
-        { flight_number: "Z8150", origin: "ISB", destination: "KHI", departure_local: "2026-12-05T08:00", arrival_local: "2026-12-05T10:00", duration_minutes: 120, layover_minutes: 60 },
-        { flight_number: "Z8501", origin: "KHI", destination: "DXB", departure_local: "2026-12-05T14:00", arrival_local: "2026-12-05T16:40", duration_minutes: 220, layover_minutes: 240 },
+        { flight_number: "Z8266", origin: "LHE", destination: "ISB", departure_local: "2027-12-05T06:00", arrival_local: "2027-12-05T07:00", duration_minutes: 60 },
+        { flight_number: "Z8150", origin: "ISB", destination: "KHI", departure_local: "2027-12-05T08:00", arrival_local: "2027-12-05T10:00", duration_minutes: 120, layover_minutes: 60 },
+        { flight_number: "Z8501", origin: "KHI", destination: "DXB", departure_local: "2027-12-05T14:00", arrival_local: "2027-12-05T16:40", duration_minutes: 220, layover_minutes: 240 },
       ],
       fares: [fare("z", "EB", 71_000, { baggage: "Subject to supplier rules" })] },
     { id: "f4", airline_code: "EY", airline_name: "Etihad Airways", flight_number: "EY242",
-      departure_local: "2026-12-05T09:30", arrival_local: "2026-12-05T15:15", duration_minutes: 405, stops: 1, stop_cities: ["AUH"],
+      departure_local: "2027-12-05T09:30", arrival_local: "2027-12-05T15:15", duration_minutes: 405, stops: 1, stop_cities: ["AUH"],
       fares: [fare("e", "Economy Saver", 128_000, { baggage: "7+25 kg", booking_mode: "request" })] },
   ],
 };
@@ -49,7 +49,7 @@ const RETURN = {
   direction: "return", origin: "DXB", destination: "LHE",
   flights: [
     { id: "r1", airline_code: "EK", airline_name: "Emirates", flight_number: "EK624",
-      departure_local: "2026-12-12T22:00", arrival_local: "2026-12-13T02:30", duration_minutes: 210, stops: 0, stop_cities: [],
+      departure_local: "2027-12-12T22:00", arrival_local: "2027-12-13T02:30", duration_minutes: 210, stops: 0, stop_cities: [],
       fares: [fare("r", "Saver", 90_000, { baggage: "7+25 kg", meal: "Meal included" })] },
   ],
 };
@@ -64,8 +64,8 @@ const QUOTE = {
   price_changed: false, booking_enabled: true, booking_mode: "hold", supplier_total: rs(84_100), documents: [],
 };
 
-const ONE_WAY = "from=LHE&to=DXB&date=2026-12-05";
-const ROUND_TRIP = "trip=roundtrip&from=LHE&to=DXB&date=2026-12-05&return=2026-12-12";
+const ONE_WAY = "from=LHE&to=DXB&date=2027-12-05";
+const ROUND_TRIP = "trip=roundtrip&from=LHE&to=DXB&date=2027-12-05&return=2027-12-12";
 
 async function openFlights(page: Page, width: number, query = ONE_WAY) {
   await page.setViewportSize({ width, height: 900 });
