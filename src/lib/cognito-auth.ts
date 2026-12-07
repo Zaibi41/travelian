@@ -361,6 +361,17 @@ export async function updateAccountName(value: string) {
   if (current?.email === session.email && current?.accessToken === session.accessToken) setSession({ ...current, name });
 }
 
+/** Saves a new profile picture address (uploaded through the gateway) on the user's own sign-in account. */
+export async function updateAccountPicture(url: string) {
+  const session = requireAccountSession();
+  await cognitoRequest("UpdateUserAttributes", {
+    AccessToken: session.accessToken,
+    UserAttributes: [{ Name: "picture", Value: url }],
+  });
+  const current = getSession();
+  if (current?.email === session.email && current?.accessToken === session.accessToken) setSession({ ...current, picture: url });
+}
+
 export async function changeAccountPassword(currentPassword: string, newPassword: string) {
   const session = requireAccountSession();
   if (!currentPassword || !newPassword) throw new Error("Enter your current and new passwords.");
