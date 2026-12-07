@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
 import { Button } from "@/components/admin/ui/button";
 import { Input } from "@/components/admin/ui/field";
 import { Label } from "@/components/ui/label";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { PasswordInput } from "@/components/PasswordInput";
 import { useRole } from "@/contexts/RoleContext";
 import { getSession } from "@/lib/auth-session";
-import { changeAccountPassword, updateAccountName } from "@/lib/cognito-auth";
+import { changeAccountPassword, updateAccountName, updateAccountPicture } from "@/lib/cognito-auth";
+import { uploadImage } from "@/lib/admin-uploads";
 import { roleLabel } from "@/lib/admin-navigation";
 
 export type ProfileAction = "view" | "edit" | "password";
@@ -19,6 +21,15 @@ export function AdminProfileDialog({ action, onClose, onEdit, onRestoreFocus }: 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
+  const [picture, setPicture] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string>();
+  const pictureInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!picture) { setPreview(undefined); return; }
+    const url = URL.createObjectURL(picture);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [picture]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const submitting = useRef(false);
@@ -36,7 +47,14 @@ export function AdminProfileDialog({ action, onClose, onEdit, onRestoreFocus }: 
     submitting.current = true;
     setBusy(true);
     try {
-      if (action === "edit") await updateAccountName(name);
+      if (action === "edit") {
+        if (picture) {
+          const { publicUrl } = await uploadImage("profile_picture", picture);
+          if (!publicUrl) throw new Error("Image upload failed: the picture has no public address. Nothing was saved.");
+          await updateAccountPicture(publicUrl);
+        }
+        await updateAccountName(name);
+      }
       else await changeAccountPassword(currentPassword, newPassword);
       if (!active.current) return;
       toast.success(action === "edit" ? "Profile updated" : "Password changed", { id: "account-update" });
@@ -63,6 +81,29 @@ export function AdminProfileDialog({ action, onClose, onEdit, onRestoreFocus }: 
         <div className="min-h-0 space-y-4 overflow-y-auto p-6">
           {!canUpdate && <p role="alert" className="text-body text-destructive">Please sign in with your Travelian account to update these details.</p>}
           {action === "edit" ? <>
+            <div className="space-y-2">
+              <Label htmlFor="profile-picture">Profile picture</Label>
+              <div className="flex items-center gap-4">
+                <Avatar className="h-16 w-16 shrink-0">
+                  <AvatarImage src={preview ?? session?.picture} alt="" className="object-cover" />
+                  <AvatarFallback className="bg-primary/10 text-primary"><UserRound aria-hidden="true" className="h-7 w-7" /></AvatarFallback>
+                </Avatar>
+                <div className="min-w-0 space-y-1">
+                  <input ref={pictureInput} id="profile-picture" type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={busy || !canUpdate}
+                    onChange={event => {
+                      const file = event.target.files?.[0];
+                      event.target.value = "";
+                      if (!file) return;
+                      if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) { setError("Choose a PNG, JPEG or WebP image."); return; }
+                      if (file.size > 2 * 1024 * 1024) { setError("That picture is larger than 2 MB. Choose a smaller one."); return; }
+                      setError("");
+                      setPicture(file);
+                    }} />
+                  <Button type="button" variant="outline" className="min-h-11" disabled={busy || !canUpdate} onClick={() => pictureInput.current?.click()}>Change picture</Button>
+                  <p className="text-helper text-muted-foreground">{picture ? <span className="block truncate">{picture.name}</span> : "PNG, JPEG or WebP, up to 2 MB."}</p>
+                </div>
+              </div>
+            </div>
             <div className="space-y-2"><Label htmlFor="profile-name">Full name</Label><Input id="profile-name" name="name" autoComplete="name" required maxLength={100} value={name} onChange={event => setName(event.target.value)} disabled={busy} /></div>
             <div className="space-y-2"><Label htmlFor="profile-email">Email</Label><Input id="profile-email" value={currentUser.email} readOnly autoComplete="email" /><p className="text-helper text-muted-foreground">Your sign-in email stays the same.</p></div>
           </> : <>
