@@ -587,6 +587,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/bookings/{booking_id}/hotel-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hotel Check
+         * @description Ask the hotel supplier again about a booking it is still confirming. Returns the booking's hotel stay.
+         */
+        post: operations["hotel_check_v1_admin_bookings__booking_id__hotel_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/bookings/{booking_id}/hotel-voucher": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Hotel Voucher
+         * @description The voucher of a confirmed hotel booking, fetched from the hotel supplier when asked (not stored).
+         */
+        get: operations["hotel_voucher_v1_admin_bookings__booking_id__hotel_voucher_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/bookings/{booking_id}/issuance": {
         parameters: {
             query?: never;
@@ -2565,6 +2605,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/me/picture-upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign Profile Picture
+         * @description A one-time S3 upload for the signed-in user's own profile picture (PNG, JPEG or WebP, 2 MB at most). Any back-office
+         *     user. The picture is public (a random name under site/profile/); the browser then saves `public_url` on the user's own
+         *     sign-in account, as it does for the name.
+         */
+        post: operations["sign_profile_picture_v1_admin_me_picture_upload_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/notifications": {
         parameters: {
             query?: never;
@@ -3797,6 +3859,274 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/suppliers/sooperfare/raw/operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Operations
+         * @description All SooperFare calls the raw console can send.
+         */
+        get: operations["list_operations_v1_admin_suppliers_sooperfare_raw_operations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/suppliers/sooperfare/raw/v1/airline/airports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * SooperFare raw: Airports
+         * @description SooperFare GET /v1/airline/airports, sent and answered unchanged.
+         */
+        get: operations["sooperfare_raw_airports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/suppliers/sooperfare/raw/v1/airline/ancillary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * SooperFare raw: Ancillary (get)
+         * @description SooperFare POST /v1/airline/ancillary, sent and answered unchanged.
+         */
+        post: operations["sooperfare_raw_ancillary"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * SooperFare raw: Ancillary (select)
+         * @description SooperFare PATCH /v1/airline/ancillary, sent and answered unchanged.
+         */
+        patch: operations["sooperfare_raw_ancillary_select"];
+        trace?: never;
+    };
+    "/v1/admin/suppliers/sooperfare/raw/v1/airline/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * SooperFare raw: Availability
+         * @description SooperFare GET /v1/airline/availability, sent and answered unchanged.
+         */
+        get: operations["sooperfare_raw_availability"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/suppliers/sooperfare/raw/v1/airline/fares": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * SooperFare raw: Fares On Request
+         * @description SooperFare POST /v1/airline/fares, sent and answered unchanged.
+         */
+        post: operations["sooperfare_raw_fares"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/suppliers/sooperfare/raw/v1/airline/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * SooperFare raw: Quote
+         * @description SooperFare POST /v1/airline/quote, sent and answered unchanged.
+         */
+        post: operations["sooperfare_raw_quote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/suppliers/sooperfare/raw/v1/airline/reservation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * SooperFare raw: Reservation
+         * @description SooperFare POST /v1/airline/reservation, sent and answered unchanged. Changes a booking at SooperFare: needs SOOPERFARE_RAW_WRITE_ENABLED, never retried.
+         */
+        post: operations["sooperfare_raw_reservation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/suppliers/sooperfare/raw/v1/airline/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * SooperFare raw: Search
+         * @description SooperFare POST /v1/airline/search, sent and answered unchanged.
+         */
+        post: operations["sooperfare_raw_search"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/suppliers/sooperfare/raw/v1/booking/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * SooperFare raw: Cancel
+         * @description SooperFare POST /v1/booking/cancel, sent and answered unchanged. Changes a booking at SooperFare: needs SOOPERFARE_RAW_WRITE_ENABLED, never retried.
+         */
+        post: operations["sooperfare_raw_booking_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/suppliers/sooperfare/raw/v1/booking/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * SooperFare raw: Confirm
+         * @description SooperFare POST /v1/booking/confirm, sent and answered unchanged. Changes a booking at SooperFare: needs SOOPERFARE_RAW_WRITE_ENABLED, never retried.
+         */
+        post: operations["sooperfare_raw_booking_confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/suppliers/sooperfare/raw/v1/booking/extras": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * SooperFare raw: Get Extras
+         * @description SooperFare POST /v1/booking/extras, sent and answered unchanged.
+         */
+        post: operations["sooperfare_raw_booking_extras"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * SooperFare raw: Submit Extras
+         * @description SooperFare PATCH /v1/booking/extras, sent and answered unchanged. Changes a booking at SooperFare: needs SOOPERFARE_RAW_WRITE_ENABLED, never retried.
+         */
+        patch: operations["sooperfare_raw_booking_extras_submit"];
+        trace?: never;
+    };
+    "/v1/admin/suppliers/sooperfare/raw/v1/booking/list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * SooperFare raw: List
+         * @description SooperFare POST /v1/booking/list, sent and answered unchanged.
+         */
+        post: operations["sooperfare_raw_booking_list"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/suppliers/sooperfare/raw/v1/booking/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * SooperFare raw: Void
+         * @description SooperFare POST /v1/booking/void, sent and answered unchanged. Changes a booking at SooperFare: needs SOOPERFARE_RAW_WRITE_ENABLED, never retried.
+         */
+        post: operations["sooperfare_raw_booking_void"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/suppliers/{code}": {
         parameters: {
             query?: never;
@@ -3831,6 +4161,30 @@ export interface paths {
          */
         get: operations["list_errors_v1_admin_system_errors_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/system/hotel-exchange-rate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Hotel Exchange Rate
+         * @description The USD to PKR rate hotel prices are converted with (Rs, rounded up to a whole rupee, plus the hotel markup).
+         */
+        get: operations["get_hotel_exchange_rate_v1_admin_system_hotel_exchange_rate_get"];
+        /**
+         * Save Hotel Exchange Rate
+         * @description Set the rate. New searches use it at once; prices already checked keep the rate they were checked with. Audited.
+         */
+        put: operations["save_hotel_exchange_rate_v1_admin_system_hotel_exchange_rate_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -4635,6 +4989,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/hotels/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Book Hotel
+         * @description Book the quoted room at the hotel supplier now, on Travelian's balance (staff). The customer pays Travelian; record
+         *     it on the booking's Payments tab. status 'processing': the hotel is still confirming; the booking updates itself.
+         */
+        post: operations["book_hotel_v1_hotels_bookings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/hotels/destinations": {
         parameters: {
             query?: never;
@@ -4649,6 +5024,26 @@ export interface paths {
          * @description Cities, regions and hotels matching the text, for the Destination field.
          */
         post: operations["suggest_destinations_v1_hotels_destinations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/hotels/price-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Price Check
+         * @description The final price of one room from a search (gateway#97), before booking. The quote is valid for 30 minutes.
+         */
+        post: operations["price_check_v1_hotels_price_check_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4962,6 +5357,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/bookings/{reference}/hotel-voucher": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Hotel Voucher
+         * @description The hotel voucher of the guest's confirmed booking.
+         */
+        get: operations["hotel_voucher_v1_public_bookings__reference__hotel_voucher_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/public/bookings/{reference}/payment-slips": {
         parameters: {
             query?: never;
@@ -5242,6 +5657,108 @@ export interface paths {
          * @description Group fares with selling prices only. Leave all of origin, destination and date out for everything.
          */
         post: operations["search_groups_v1_public_group_ticketing_search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/hotels/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Book Hotel
+         * @description Book as a guest. With online payment on, the booking waits for the card payment and the stay is booked only after
+         *     it is verified; otherwise a request is saved and Travelian's team confirms the room and payment.
+         */
+        post: operations["book_hotel_v1_public_hotels_bookings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/hotels/destinations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hotel Destinations
+         * @description Cities, regions and hotels matching the text, for the website's Destination field.
+         */
+        post: operations["hotel_destinations_v1_public_hotels_destinations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/hotels/hotel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hotel Rooms
+         * @description One hotel from a website search, with its rooms (the hotel page).
+         */
+        post: operations["hotel_rooms_v1_public_hotels_hotel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/hotels/price-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hotel Price Check
+         * @description The room's final price before the guest's details (the hotel's own price check). Valid for 30 minutes.
+         */
+        post: operations["hotel_price_check_v1_public_hotels_price_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/hotels/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Search Hotels
+         * @description Hotels with their rooms in Rs, cheapest first. Never the supplier's name, cost or IDs. Room IDs stay valid for
+         *     15 minutes (search again after).
+         */
+        post: operations["search_hotels_v1_public_hotels_search_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6275,6 +6792,8 @@ export interface components {
              * @description Group bookings after full payment: Paid – awaiting final PNR, Final PNR received, Ticketed.
              */
             group_ticketing_status?: ("awaiting_final_pnr" | "final_pnr_received" | "ticketed") | null;
+            /** @description Hotel bookings: the stay, its guests and its state at the hotel supplier. */
+            hotel_stay?: components["schemas"]["HotelStayView"] | null;
             /**
              * Itinerary
              * @description The Itinerary tab: the flights as held, in travel order. Omitted when not recorded (bookings held before 14 Nov 2026).
@@ -7842,7 +8361,7 @@ export interface components {
              * Supplier
              * @enum {string}
              */
-            supplier: "southair" | "sooperfare" | "kyte" | "dhillu_sahi" | "skypass" | "al_haider" | "al_ayyan";
+            supplier: "southair" | "sooperfare" | "kyte" | "hitit" | "dhillu_sahi" | "skypass" | "al_haider" | "al_ayyan";
             /**
              * Updated At
              * Format: date-time
@@ -7889,7 +8408,7 @@ export interface components {
              * Supplier
              * @enum {string}
              */
-            supplier: "southair" | "sooperfare" | "kyte" | "dhillu_sahi" | "skypass" | "al_haider" | "al_ayyan";
+            supplier: "southair" | "sooperfare" | "kyte" | "hitit" | "dhillu_sahi" | "skypass" | "al_haider" | "al_ayyan";
         };
         /** FlightPricingRuleList */
         FlightPricingRuleList: {
@@ -7972,7 +8491,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "southair" | "sooperfare" | "kyte" | "dhillu_sahi" | "skypass" | "al_haider" | "al_ayyan";
+            code: "southair" | "sooperfare" | "kyte" | "hitit" | "dhillu_sahi" | "skypass" | "al_haider" | "al_ayyan";
             /** Name */
             name: string;
             /**
@@ -8320,6 +8839,11 @@ export interface components {
              * @description With traveler_id: which saved document (needed when the person has several).
              */
             document_id?: string | null;
+            /**
+             * Document Issue Date
+             * @description Passport issue date: only for the fares that need it (needs_passport_issue_date).
+             */
+            document_issue_date?: string | null;
             /** Document Number */
             document_number?: string | null;
             /** First Name */
@@ -8975,6 +9499,11 @@ export interface components {
              * @description With traveler_id: which saved document (needed when the person has several).
              */
             document_id?: string | null;
+            /**
+             * Document Issue Date
+             * @description Passport issue date: only for the fares that need it (needs_passport_issue_date).
+             */
+            document_issue_date?: string | null;
             /** Document Number */
             document_number?: string | null;
             /** First Name */
@@ -9066,6 +9595,81 @@ export interface components {
              */
             warnings?: string[];
         };
+        /** HotelBookRequest */
+        HotelBookRequest: {
+            /** @description The total the user saw on the price check: refused if it changed. */
+            confirmed_total: components["schemas"]["HotelMoney"];
+            contact: components["schemas"]["HotelContact"];
+            /** Quote Id */
+            quote_id: string;
+            /** Rooms */
+            rooms: components["schemas"]["HotelRoomGuests"][];
+        };
+        /** HotelBookingView */
+        HotelBookingView: {
+            /** Message */
+            message: string;
+            /** Reference */
+            reference: string;
+            /**
+             * Status
+             * @description confirmed: booked at the hotel; processing: being confirmed (check again shortly); failed: not booked, nothing charged; requested: a request staff follow up; pending_payment: pay to book.
+             */
+            status: string;
+        };
+        /** HotelContact */
+        HotelContact: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** First Name */
+            first_name: string;
+            /** Last Name */
+            last_name: string;
+            /** Phone */
+            phone: string;
+            /** Phone Code */
+            phone_code: string;
+        };
+        /** HotelExchangeRate */
+        HotelExchangeRate: {
+            /**
+             * Supplier Prices In
+             * @description The currency the hotel supplier prices in (RATEHAWK_CURRENCY).
+             */
+            supplier_prices_in: string;
+            /** Updated At */
+            updated_at?: string | null;
+            /**
+             * Usd To Pkr
+             * @description Rs for one US dollar, e.g. "280.50". None: not set, so hotel rates stay in USD and can't be booked.
+             */
+            usd_to_pkr?: string | null;
+        };
+        /** HotelExchangeRateInput */
+        HotelExchangeRateInput: {
+            /**
+             * Usd To Pkr
+             * @description Rs for one US dollar, up to 4 decimals.
+             */
+            usd_to_pkr: string;
+        };
+        /** HotelGuest */
+        HotelGuest: {
+            /** First Name */
+            first_name: string;
+            /** Last Name */
+            last_name: string;
+        };
+        /** HotelGuestName */
+        HotelGuestName: {
+            /** First Name */
+            first_name: string;
+            /** Last Name */
+            last_name: string;
+        };
         /** HotelMoney */
         HotelMoney: {
             /**
@@ -9075,6 +9679,13 @@ export interface components {
             amount_minor: number;
             /** Currency */
             currency: string;
+        };
+        /** HotelPriceCheckRequest */
+        HotelPriceCheckRequest: {
+            /** Rate Id */
+            rate_id: string;
+            /** Search Id */
+            search_id: string;
         };
         /** HotelProviderStatus */
         HotelProviderStatus: {
@@ -9086,10 +9697,76 @@ export interface components {
              */
             status: "responded" | "failed" | "not_configured";
         };
+        /** HotelQuoteView */
+        HotelQuoteView: {
+            /** Address */
+            address?: string | null;
+            /** Board */
+            board: string;
+            /**
+             * Booking Enabled
+             * @description This viewer can book it now (staff: hotel booking is switched on on this server).
+             */
+            booking_enabled: boolean;
+            /** Cancellation */
+            cancellation: string;
+            /**
+             * Check In
+             * Format: date
+             */
+            check_in: string;
+            /**
+             * Check Out
+             * Format: date
+             */
+            check_out: string;
+            /** City */
+            city?: string | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Free Cancellation Until */
+            free_cancellation_until?: string | null;
+            /** Hotel Name */
+            hotel_name: string;
+            /** Nights */
+            nights: number;
+            /**
+             * Price Changed
+             * @description The price differs from the search's.
+             */
+            price_changed: boolean;
+            /**
+             * Quote Id
+             * @description Book with this ID until expires_at.
+             */
+            quote_id: string;
+            /** Room Type */
+            room_type: string;
+            /**
+             * Rooms
+             * @description Guests per room, as searched. Book with one name per guest.
+             */
+            rooms: components["schemas"]["QuoteRoom"][];
+            /** Star Rating */
+            star_rating?: number | null;
+            /** @description Only with the cost and margin permission. */
+            supplier_cost?: components["schemas"]["HotelMoney"] | null;
+            /** @description Selling price for the whole stay, all rooms, in Rs. */
+            total: components["schemas"]["HotelMoney"];
+        };
         /** HotelRateView */
         HotelRateView: {
             /** Board */
             board: string;
+            /**
+             * Bookable
+             * @description False while the rate is in a currency other than Rs (set the USD rate in Settings).
+             * @default true
+             */
+            bookable: boolean;
             /**
              * Cancellation
              * @enum {string}
@@ -9114,6 +9791,14 @@ export interface components {
             supplier_cost?: components["schemas"]["HotelMoney"] | null;
             /** @description Selling price for the whole stay, all rooms. */
             total: components["schemas"]["HotelMoney"];
+        };
+        /** HotelRoomGuests */
+        HotelRoomGuests: {
+            /**
+             * Guests
+             * @description Adults first, then children, in the searched order.
+             */
+            guests: components["schemas"]["HotelGuest"][];
         };
         /** HotelSearchRequest */
         HotelSearchRequest: {
@@ -9171,6 +9856,83 @@ export interface components {
              * @enum {string}
              */
             status: "complete" | "unavailable";
+        };
+        /** HotelStayRoom */
+        HotelStayRoom: {
+            /** Adults */
+            adults: number;
+            /**
+             * Children Ages
+             * @default []
+             */
+            children_ages: number[];
+            /** Guests */
+            guests: components["schemas"]["HotelGuestName"][];
+        };
+        /**
+         * HotelStayView
+         * @description A hotel booking's stay (gateway#97).
+         */
+        HotelStayView: {
+            /** Address */
+            address?: string | null;
+            /** Board */
+            board: string;
+            /**
+             * Can Check Status
+             * @description Ask the hotel supplier again (while processing).
+             * @default false
+             */
+            can_check_status: boolean;
+            /**
+             * Cancellation
+             * @enum {string}
+             */
+            cancellation: "free_until" | "non_refundable" | "charges_apply";
+            /**
+             * Check In
+             * Format: date
+             */
+            check_in: string;
+            /**
+             * Check Out
+             * Format: date
+             */
+            check_out: string;
+            /** City */
+            city?: string | null;
+            /** Country Code */
+            country_code?: string | null;
+            /**
+             * Exchange Rate
+             * @description The USD to PKR rate used. Cost and margin permission only.
+             */
+            exchange_rate?: string | null;
+            /** Free Cancellation Until */
+            free_cancellation_until?: string | null;
+            /** Hotel Name */
+            hotel_name: string;
+            /** Nights */
+            nights: number;
+            /** Room Type */
+            room_type: string;
+            /** Rooms */
+            rooms: components["schemas"]["HotelStayRoom"][];
+            /** Star Rating */
+            star_rating?: number | null;
+            /**
+             * State
+             * @description confirmed: booked at the hotel (voucher ready); processing: the hotel is confirming it; failed: not booked; requested: a website request, nothing booked; pending_payment: waiting for the customer's card payment.
+             * @enum {string}
+             */
+            state: "confirmed" | "processing" | "failed" | "requested" | "pending_payment";
+            /**
+             * Supplier Amount
+             * @description e.g. "USD 96.00". Cost and margin permission only.
+             */
+            supplier_amount?: string | null;
+            /** Voucher Available */
+            voucher_available: boolean;
         };
         /** HotelView */
         HotelView: {
@@ -10002,6 +10764,14 @@ export interface components {
              */
             recorded_at: string;
         };
+        /** PictureUploadRequest */
+        PictureUploadRequest: {
+            /**
+             * Content Type
+             * @enum {string}
+             */
+            content_type: "image/png" | "image/jpeg" | "image/webp";
+        };
         /**
          * ProductResults
          * @description One product's share of the business results (same rules, same filters).
@@ -10142,6 +10912,8 @@ export interface components {
             final_pnr?: string | null;
             /** Hold Expires At */
             hold_expires_at?: string | null;
+            /** @description Hotel bookings: the stay. */
+            hotel?: components["schemas"]["PublicHotelStay"] | null;
             /**
              * Legs
              * @default []
@@ -10158,6 +10930,11 @@ export interface components {
              * @enum {string}
              */
             payment_status: "unpaid" | "part_paid" | "paid";
+            /**
+             * Product
+             * @description flight, group or hotel.
+             */
+            product?: string | null;
             /** Reference */
             reference: string;
             /** Route */
@@ -10286,6 +11063,74 @@ export interface components {
             /** Origin */
             origin?: string | null;
         };
+        /** PublicHotelGuest */
+        PublicHotelGuest: {
+            /** First Name */
+            first_name: string;
+            /** Last Name */
+            last_name: string;
+        };
+        /** PublicHotelLookup */
+        PublicHotelLookup: {
+            /** Hotel Id */
+            hotel_id: string;
+            /** Search Id */
+            search_id: string;
+        };
+        /** PublicHotelRoom */
+        PublicHotelRoom: {
+            /** Adults */
+            adults: number;
+            /**
+             * Children Ages
+             * @default []
+             */
+            children_ages: number[];
+            /**
+             * Guests
+             * @default []
+             */
+            guests: components["schemas"]["PublicHotelGuest"][];
+        };
+        /** PublicHotelStay */
+        PublicHotelStay: {
+            /** Address */
+            address?: string | null;
+            /** Board */
+            board: string;
+            /** Cancellation */
+            cancellation: string;
+            /**
+             * Check In
+             * Format: date
+             */
+            check_in: string;
+            /**
+             * Check Out
+             * Format: date
+             */
+            check_out: string;
+            /** City */
+            city?: string | null;
+            /** Free Cancellation Until */
+            free_cancellation_until?: string | null;
+            /** Hotel Name */
+            hotel_name: string;
+            /** Nights */
+            nights: number;
+            /** Room Type */
+            room_type: string;
+            /** Rooms */
+            rooms: components["schemas"]["PublicHotelRoom"][];
+            /** Star Rating */
+            star_rating?: number | null;
+            /**
+             * Voucher Available
+             * @description The voucher can be downloaded (GET /v1/public/bookings/{reference}/hotel-voucher).
+             * @default false
+             */
+            voucher_available: boolean;
+        };
         /** PublicLeg */
         PublicLeg: {
             /** Arrival Time */
@@ -10314,6 +11159,16 @@ export interface components {
             content: {
                 [key: string]: string;
             } | null;
+        };
+        /** QuoteRoom */
+        QuoteRoom: {
+            /** Adults */
+            adults: number;
+            /**
+             * Children Ages
+             * @default []
+             */
+            children_ages: number[];
         };
         /** ReceivableRow */
         ReceivableRow: {
@@ -11684,6 +12539,24 @@ export interface components {
         SoldThroughView: {
             /** Sold Through */
             sold_through?: string | null;
+        };
+        /** SooperfareOperationInfo */
+        SooperfareOperationInfo: {
+            /** Gateway Path */
+            gateway_path: string;
+            /** Key */
+            key: string;
+            /** Method */
+            method: string;
+            /** Supplier Path */
+            supplier_path: string;
+            /** Title */
+            title: string;
+            /**
+             * Writes
+             * @description Changes a booking at SooperFare; needs SOOPERFARE_RAW_WRITE_ENABLED.
+             */
+            writes: boolean;
         };
         /** StatementColumns */
         StatementColumns: {
@@ -14119,6 +14992,117 @@ export interface operations {
             };
             /** @description Not a customer email. */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Booking data is not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    hotel_check_v1_admin_bookings__booking_id__hotel_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HotelStayView"];
+                };
+            };
+            /** @description Caller is not back office, or asked for a field it may not see. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a hotel booking. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Booking data is not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    hotel_voucher_v1_admin_bookings__booking_id__hotel_voucher_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The hotel voucher from the hotel supplier. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Caller is not back office, or asked for a field it may not see. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a confirmed hotel booking. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description The supplier didn't send it. */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -19865,6 +20849,46 @@ export interface operations {
             };
         };
     };
+    sign_profile_picture_v1_admin_me_picture_upload_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PictureUploadRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignedUploadView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description S3 not set up. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_notifications_v1_admin_notifications_get: {
         parameters: {
             query?: {
@@ -24029,6 +25053,1132 @@ export interface operations {
             };
         };
     };
+    list_operations_v1_admin_suppliers_sooperfare_raw_operations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SooperfareOperationInfo"][];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Super Admin only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sooperfare_raw_airports: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-sf-client-currency"?: string | null;
+                "x-sf-client-locale"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": unknown;
+            };
+        };
+        responses: {
+            /** @description SooperFare's answer, unchanged. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Super Admin only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Calls that change bookings are turned off. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description SooperFare error or unreachable. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description SooperFare isn't configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Timeout. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sooperfare_raw_ancillary: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-sf-client-currency"?: string | null;
+                "x-sf-client-locale"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": unknown;
+            };
+        };
+        responses: {
+            /** @description SooperFare's answer, unchanged. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Super Admin only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Calls that change bookings are turned off. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description SooperFare error or unreachable. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description SooperFare isn't configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Timeout. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sooperfare_raw_ancillary_select: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-sf-client-currency"?: string | null;
+                "x-sf-client-locale"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": unknown;
+            };
+        };
+        responses: {
+            /** @description SooperFare's answer, unchanged. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Super Admin only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Calls that change bookings are turned off. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description SooperFare error or unreachable. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description SooperFare isn't configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Timeout. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sooperfare_raw_availability: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-sf-client-currency"?: string | null;
+                "x-sf-client-locale"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": unknown;
+            };
+        };
+        responses: {
+            /** @description SooperFare's answer, unchanged. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Super Admin only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Calls that change bookings are turned off. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description SooperFare error or unreachable. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description SooperFare isn't configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Timeout. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sooperfare_raw_fares: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-sf-client-currency"?: string | null;
+                "x-sf-client-locale"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": unknown;
+            };
+        };
+        responses: {
+            /** @description SooperFare's answer, unchanged. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Super Admin only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Calls that change bookings are turned off. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description SooperFare error or unreachable. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description SooperFare isn't configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Timeout. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sooperfare_raw_quote: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-sf-client-currency"?: string | null;
+                "x-sf-client-locale"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": unknown;
+            };
+        };
+        responses: {
+            /** @description SooperFare's answer, unchanged. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Super Admin only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Calls that change bookings are turned off. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description SooperFare error or unreachable. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description SooperFare isn't configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Timeout. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sooperfare_raw_reservation: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-sf-client-currency"?: string | null;
+                "x-sf-client-locale"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": unknown;
+            };
+        };
+        responses: {
+            /** @description SooperFare's answer, unchanged. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Super Admin only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Calls that change bookings are turned off. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description SooperFare error or unreachable. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description SooperFare isn't configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Timeout. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sooperfare_raw_search: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-sf-client-currency"?: string | null;
+                "x-sf-client-locale"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": unknown;
+            };
+        };
+        responses: {
+            /** @description SooperFare's answer, unchanged. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Super Admin only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Calls that change bookings are turned off. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description SooperFare error or unreachable. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description SooperFare isn't configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Timeout. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sooperfare_raw_booking_cancel: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-sf-client-currency"?: string | null;
+                "x-sf-client-locale"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": unknown;
+            };
+        };
+        responses: {
+            /** @description SooperFare's answer, unchanged. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Super Admin only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Calls that change bookings are turned off. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description SooperFare error or unreachable. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description SooperFare isn't configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Timeout. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sooperfare_raw_booking_confirm: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-sf-client-currency"?: string | null;
+                "x-sf-client-locale"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": unknown;
+            };
+        };
+        responses: {
+            /** @description SooperFare's answer, unchanged. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Super Admin only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Calls that change bookings are turned off. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description SooperFare error or unreachable. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description SooperFare isn't configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Timeout. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sooperfare_raw_booking_extras: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-sf-client-currency"?: string | null;
+                "x-sf-client-locale"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": unknown;
+            };
+        };
+        responses: {
+            /** @description SooperFare's answer, unchanged. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Super Admin only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Calls that change bookings are turned off. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description SooperFare error or unreachable. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description SooperFare isn't configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Timeout. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sooperfare_raw_booking_extras_submit: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-sf-client-currency"?: string | null;
+                "x-sf-client-locale"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": unknown;
+            };
+        };
+        responses: {
+            /** @description SooperFare's answer, unchanged. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Super Admin only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Calls that change bookings are turned off. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description SooperFare error or unreachable. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description SooperFare isn't configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Timeout. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sooperfare_raw_booking_list: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-sf-client-currency"?: string | null;
+                "x-sf-client-locale"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": unknown;
+            };
+        };
+        responses: {
+            /** @description SooperFare's answer, unchanged. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Super Admin only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Calls that change bookings are turned off. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description SooperFare error or unreachable. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description SooperFare isn't configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Timeout. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sooperfare_raw_booking_void: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-sf-client-currency"?: string | null;
+                "x-sf-client-locale"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": unknown;
+            };
+        };
+        responses: {
+            /** @description SooperFare's answer, unchanged. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Super Admin only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Calls that change bookings are turned off. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description SooperFare error or unreachable. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description SooperFare isn't configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Timeout. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     change_supplier_v1_admin_suppliers__code__patch: {
         parameters: {
             query?: never;
@@ -24136,6 +26286,99 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+            /** @description Not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_hotel_exchange_rate_v1_admin_system_hotel_exchange_rate_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HotelExchangeRate"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Super Admin only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    save_hotel_exchange_rate_v1_admin_system_hotel_exchange_rate_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HotelExchangeRateInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HotelExchangeRate"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Super Admin only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Not available. */
             503: {
@@ -25978,6 +28221,65 @@ export interface operations {
             };
         };
     };
+    book_hotel_v1_hotels_bookings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HotelBookRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HotelBookingView"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not search. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Quote expired. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Price changed, or hotel booking is off. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Guest names don't match the rooms. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     suggest_destinations_v1_hotels_destinations_post: {
         parameters: {
             query?: never;
@@ -26032,6 +28334,74 @@ export interface operations {
             };
             /** @description Hotel search isn't connected. */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    price_check_v1_hotels_price_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HotelPriceCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HotelQuoteView"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not search. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Search or rate expired. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Room gone, or no Rs price. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Supplier failed. */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -26732,6 +29102,46 @@ export interface operations {
             };
         };
     };
+    hotel_voucher_v1_public_bookings__reference__hotel_voucher_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Booking-Token": string;
+            };
+            path: {
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Not a confirmed hotel booking. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     submit_slip_v1_public_bookings__reference__payment_slips_post: {
         parameters: {
             query?: never;
@@ -27346,6 +29756,225 @@ export interface operations {
             };
             /** @description Suppliers unavailable. */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    book_hotel_v1_public_hotels_bookings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HotelBookRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicBookingCreated"];
+                };
+            };
+            /** @description Price check expired. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Price changed. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Check the details. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many bookings. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    hotel_destinations_v1_public_hotels_destinations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DestinationSuggestRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many searches. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    hotel_rooms_v1_public_hotels_hotel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicHotelLookup"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description The search expired. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hotel_price_check_v1_public_hotels_price_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HotelPriceCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Search expired. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Room gone. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_hotels_v1_public_hotels_search_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HotelSearchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many searches. */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

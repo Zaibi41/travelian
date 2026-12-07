@@ -4,9 +4,9 @@ import { Link } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Plane, Download, X, Search, Calendar, MapPin, Upload } from "lucide-react";
+import { Plane, Download, X, Search, Calendar, MapPin, Upload, Hotel, BedDouble } from "lucide-react";
 import { listBookings, cancelBooking, deleteBooking, updateBooking, type BookingRecord } from "@/lib/booking-store";
-import { confirmPayFastReturn, getPublicBooking, isPayFastReturn, type PublicBooking } from "@/lib/public-booking";
+import { confirmPayFastReturn, downloadPublicHotelVoucher, getPublicBooking, isPayFastReturn, PublicBookingError, type PublicBooking } from "@/lib/public-booking";
 import { downloadETicket } from "@/lib/eticket-pdf-lazy";
 import { toast } from "@/hooks/use-toast";
 import { SEO } from "@/components/SEO";
@@ -37,12 +37,24 @@ function fromGateway(view: PublicBooking, booking: BookingRecord): Partial<Booki
     paymentStatus: view.payment_status === "paid" ? "paid" : "unpaid",
     ticketStatus: view.status === "issued" ? "issued" : "not_issued",
     // "Issuance pending" only while the hold is valid; once it is lost the team contacts the customer.
-    issuance: paidFlight ? (view.status === "processing" ? "in_progress" : view.status === "paid_not_ticketed" ? "contact" : "pending") : undefined,
+    issuance: paidFlight ? (view.status === "processing" ? "in_progress" : view.status === "paid_not_ticketed" ? "contact" : "pending")
+      // A paid hotel booking (gateway#97) is being confirmed at the hotel, or (couldn't be booked) the team contacts the guest.
+      : booking.type === "hotel" && view.payment_status === "paid" && view.status !== "issued"
+        ? (view.status === "paid_not_ticketed" ? "contact" : "in_progress") : undefined,
     // The airline's own PNR, only once the gateway has the issued ticket (never made up on this page).
     pnr: view.status === "issued" && view.final_pnr ? view.final_pnr : booking.pnr,
     holdExpiresAt: view.hold_expires_at,
   };
 }
+
+const HOTEL_NOTE = {
+  in_progress: "Payment received. The hotel is confirming your booking: your voucher will be ready here shortly.",
+  pending: "Payment received. Travelian's team is confirming your booking with the hotel.",
+  contact: "Payment received. Our team will contact you shortly about your booking.",
+} as const;
+
+/** Hotels say "confirmed" where flights say "ticket issued". */
+const labelFor = (booking: BookingRecord) => (booking.type === "hotel" && booking.status === "ticket_issued" ? "confirmed" : statusLabel(booking.status));
 
 const ISSUANCE_NOTE = {
   in_progress: "Payment received. Issuance in progress: we'll notify you when your ticket is ready.",
@@ -149,25 +161,25 @@ export default function MyBookingsPage() {
                 <CardContent className="p-5">
                   <div className="flex items-start justify-between flex-wrap gap-3">
                     <div className="flex items-center gap-3">
-                      <div className="h-12 w-12 rounded-xl gradient-primary flex items-center justify-center">
-                        <Plane className="h-5 w-5 text-primary-foreground" />
+                      <div className="h-12 w-12 shrink-0 rounded-xl gradient-primary flex items-center justify-center">
+                        {b.type === "hotel" ? <Hotel className="h-5 w-5 text-primary-foreground" aria-hidden="true" /> : <Plane className="h-5 w-5 text-primary-foreground" />}
                       </div>
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
                           <h3 className="font-semibold text-foreground">
-                            {b.flight ? `${b.flight.from} → ${b.flight.to}` : b.type.toUpperCase()}
+                            {b.flight ? `${b.flight.from} → ${b.flight.to}` : b.hotel ? b.hotel.name : b.type.toUpperCase()}
                           </h3>
                           {/* B19: a booking saved only in this browser was never booked with an airline: it is a request,
                               whatever an older version of this page stored for it. */}
                           <Badge className={b.gateway ? statusClass(b.status) : "bg-warning/10 text-warning border-0"}>
-                            {b.gateway ? statusLabel(b.status) : "Request (not ticketed)"}
+                            {b.gateway ? labelFor(b) : "Request (not ticketed)"}
                           </Badge>
                         </div>
                         <p className="text-xs text-muted-foreground mt-0.5 font-mono">
                           {b.gateway && b.pnr ? <>PNR: {b.pnr} <CopyPnr pnr={b.pnr} className="h-5 w-5" /> · </> : null}{b.id}
                         </p>
                         {b.gateway && b.status === "payment_received" && b.issuance && (
-                          <p role="status" className="text-xs text-muted-foreground mt-1">{ISSUANCE_NOTE[b.issuance]}</p>
+                          <p role="status" className="text-xs text-muted-foreground mt-1">{(b.type === "hotel" ? HOTEL_NOTE : ISSUANCE_NOTE)[b.issuance]}</p>
                         )}
                       </div>
                     </div>
@@ -198,8 +210,38 @@ export default function MyBookingsPage() {
                     </div>
                   )}
 
+                  {b.hotel && (
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4 pt-4 border-t text-sm">
+                      <div className="min-w-0">
+                        <p className="text-xs text-muted-foreground flex items-center gap-1"><Calendar className="h-3 w-3" aria-hidden="true" /> Check-in</p>
+                        <p className="font-medium">{b.hotel.checkIn}</p>
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs text-muted-foreground flex items-center gap-1"><Calendar className="h-3 w-3" aria-hidden="true" /> Check-out</p>
+                        <p className="font-medium">{b.hotel.checkOut} ({b.hotel.nights} night{b.hotel.nights === 1 ? "" : "s"})</p>
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs text-muted-foreground flex items-center gap-1"><BedDouble className="h-3 w-3" aria-hidden="true" /> Room</p>
+                        <p className="font-medium truncate" title={`${b.hotel.room} · ${b.hotel.board}`}>{b.hotel.room} · {b.hotel.board}</p>
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs text-muted-foreground flex items-center gap-1"><MapPin className="h-3 w-3" aria-hidden="true" /> Guest</p>
+                        <p className="font-medium truncate">{b.travelers[0]?.firstName} {b.travelers[0]?.lastName}</p>
+                      </div>
+                    </div>
+                  )}
+
                   <div className="flex flex-wrap gap-2 mt-4">
-                    {b.gateway && b.status === "ticket_issued" ? (
+                    {b.gateway && b.type === "hotel" ? (b.status === "ticket_issued" ? (
+                      <Button size="sm" variant="outline" className="rounded-lg gap-1.5" onClick={() => {
+                        downloadPublicHotelVoucher(b.gateway!.reference, b.gateway!.token).catch(error => toast({
+                          title: "Voucher not downloaded", variant: "destructive",
+                          description: error instanceof PublicBookingError ? error.message : "Please try again in a few minutes.",
+                        }));
+                      }}>
+                        <Download className="h-3.5 w-3.5" /> Hotel voucher
+                      </Button>
+                    ) : null) : b.gateway && b.status === "ticket_issued" ? (
                       <Button size="sm" variant="outline" className="rounded-lg gap-1.5" onClick={() => downloadETicket({ ...b, ticketStatus: "issued" })}>
                         <Download className="h-3.5 w-3.5" /> E-Ticket
                       </Button>

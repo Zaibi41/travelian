@@ -137,3 +137,17 @@ export const fetchBookingNotes = (bookingId: string, options?: GatewayOptions) =
 export const addBookingNote = (bookingId: string, body: string, options?: GatewayOptions) =>
   gatewayPost("/v1/admin/bookings/{booking_id}/notes", { body }, { ...options, pathParams: { booking_id: bookingId },
     unavailableMessage: "The note couldn't be saved right now. Nothing was saved." });
+
+/** Hotel bookings (gateway#97): the hotel's voucher, fetched from the supplier when asked, saved as "<reference>-hotel-voucher.pdf". */
+export async function downloadHotelVoucher(bookingId: string, options?: GatewayOptions) {
+  const file = await gatewayGetFile("/v1/admin/bookings/{booking_id}/hotel-voucher", "application/pdf", {
+    ...options, pathParams: { booking_id: bookingId }, unavailableMessage: "The voucher can't be downloaded right now.",
+  });
+  saveFile(file, `${bookingId.replace(/[^A-Za-z0-9._-]/g, "_")}-hotel-voucher.pdf`);
+}
+
+/** Hotel bookings still being confirmed: ask the hotel supplier again. Returns the booking's hotel stay. */
+export const checkHotelBooking = (bookingId: string, options?: GatewayOptions) =>
+  gatewayPost("/v1/admin/bookings/{booking_id}/hotel-check", undefined as never, {
+    ...options, pathParams: { booking_id: bookingId }, unavailableMessage: "The hotel couldn't be checked. Try again in a minute.",
+  });

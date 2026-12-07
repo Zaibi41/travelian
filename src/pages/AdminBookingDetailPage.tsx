@@ -17,6 +17,7 @@ import { GroupNoCancelNotice } from "@/components/admin/bookings/GroupNoCancelNo
 import { GroupTicketsTab } from "@/components/admin/bookings/GroupTicketsTab";
 import { EmailNotSentNotice } from "@/components/admin/bookings/EmailNotSentNotice";
 import { SupplierBookingCard } from "@/components/admin/bookings/SupplierBookingCard";
+import { HotelStayCard } from "@/components/admin/bookings/HotelStayCard";
 import { SoldThroughValue, SupplierPaymentPanel } from "@/components/admin/bookings/BookingFinanceOps";
 import { StatusBadge } from "@/components/admin/ui/StatusBadge";
 import { GROUP_TICKETING_LABEL } from "@/lib/admin-search/group-holds";
@@ -92,7 +93,8 @@ export default function AdminBookingDetailPage() {
           {booking.group_ticketing_status && (
             <StatusBadge severity={booking.group_ticketing_status === "ticketed" ? "fine" : "action"}>{GROUP_TICKETING_LABEL[booking.group_ticketing_status]}</StatusBadge>
           )}
-          <DownloadItineraryButton bookingId={booking.booking_id} available={booking.itinerary_available} />
+          {/* Hotels have the supplier's voucher on the Hotel stay card instead of a flight itinerary. */}
+          {booking.product !== "hotel" && <DownloadItineraryButton bookingId={booking.booking_id} available={booking.itinerary_available} />}
         </div>
       </div>
       {booking.product === "group" && <GroupNoCancelNotice />}
@@ -100,6 +102,7 @@ export default function AdminBookingDetailPage() {
       {detail.error && <DashboardErrorNotice message={errorMessage(detail.error)} />}
       {tab === "overview" && <EmailNotSentNotice booking={booking} />}
       {tab === "overview" && <Overview booking={booking} />}
+      {tab === "overview" && booking.hotel_stay && <HotelStayCard booking={booking} />}
       {tab === "overview" && booking.supplier_booking && <SupplierBookingCard booking={booking} />}
       {/* gateway#89: staff notes (back office; the gateway refuses others). */}
       {tab === "overview" && !booking.sample && <BookingNotes bookingId={booking.booking_id} />}

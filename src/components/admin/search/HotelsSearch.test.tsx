@@ -17,7 +17,7 @@ vi.mock("@/lib/admin-search/hotels", async importOriginal => ({
 import { HotelsSearch } from "./HotelsSearch";
 
 const rate = (id: string, total: number, cancellation: "free_until" | "non_refundable" | "charges_apply", extra = {}) => ({
-  id, room_type: "Standard Double room", board: "Room only", nights: 2, cancellation,
+  id, room_type: "Standard Double room", board: "Room only", nights: 2, cancellation, bookable: true,
   total: { amount_minor: total, currency: "USD" }, per_night: { amount_minor: total / 2, currency: "USD" },
   ...(cancellation === "free_until" ? { free_cancellation_until: "2026-12-16T00:00:00" } : {}), ...extra,
 });
@@ -108,9 +108,10 @@ describe("Search > Hotels", () => {
     const results = await screen.findByRole("region", { name: "Results" });
     await within(results).findByText("Samaya Hotel");
     expect(within(results).getAllByRole("columnheader").map(cell => cell.textContent))
-      .toEqual(["Hotel", "Room type", "Board", "Rate", "Cancellation", "Rate valid until"]);
+      .toEqual(["Hotel", "Room type", "Board", "Rate", "Cancellation", "Rate valid until", "Action"]);
     expect(within(results).queryByText(/Providers connected/)).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^(Book|Hold|Quote)$/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^(Hold|Quote)$/ })).not.toBeInTheDocument();
+    expect(within(results).getByRole("button", { name: "Book Samaya Hotel, Standard Double room" })).toBeEnabled(); // gateway#97
     expect(screen.queryByText(/Available providers|Search expiry|Quotes pending/)).not.toBeInTheDocument();
     expect(within(results).getByText("USD 32.00")).toBeInTheDocument();
     expect(within(results).getByText("1 star · Dubai")).toBeInTheDocument();

@@ -12,6 +12,7 @@ import { AIRPORT_FIELD, AIRPORT_LIST_PANEL, FieldLabel, SEARCH_FIELD, SearchSubm
 import { Chip, Notice } from "@/components/admin/ui/feedback";
 import { Button } from "@/components/admin/ui/button";
 import { useCountdown } from "@/components/admin/search/FlightsSearch";
+import { HotelBookDialog } from "@/components/admin/search/HotelBookDialog";
 import { todayIso } from "@/lib/admin-search/date-display";
 import { GatewayError } from "@/lib/gateway/client";
 import { cn } from "@/lib/utils";
@@ -29,8 +30,8 @@ const clock = (iso: string) => format(new Date(iso), "HH:mm");
 
 // Search > Hotels (spec 6; mockup docs/mockups/mockup-search-hotels.png) on the gateway's RateHawk search.
 // Hidden until the gateway provides them (docs/backend-todo.md): the Available providers, Search expiry and
-// Quotes pending cards (as on Flights, providers and expiry are on the results line instead); Book, Hold and
-// Quote (no hotel booking flow yet); Hotel Inventory hotels (D25). Star rating, Price and Cancellation terms
+// Quotes pending cards (as on Flights, providers and expiry are on the results line instead); Hold and Quote;
+// Hotel Inventory hotels (D25). Book (gateway#97) checks the price with the hotel and books it at once. Star rating, Price and Cancellation terms
 // filter the returned rates without searching again. Source only when the gateway sends it (D25: admins).
 export function HotelsSearch() {
   const [params, setParams] = useSearchParams();
@@ -171,7 +172,9 @@ function StatusLine({ data }: { data: HotelSearchView }) {
 function ResultsTable({ data, search }: { data: HotelSearchView; search: HotelSearch }) {
   const rows = hotelRows(data.hotels, search);
   const showSource = data.hotels.some(hotel => hotel.source);
-  const columns = ["Hotel", "Room type", "Board", "Rate", "Cancellation", ...(showSource ? ["Source"] : []), "Rate valid until"];
+  const columns = ["Hotel", "Room type", "Board", "Rate", "Cancellation", ...(showSource ? ["Source"] : []), "Rate valid until", "Action"];
+  const [booking, setBooking] = useState<{ rateId: string; hotelName: string } | null>(null);
+  const unbookable = data.hotels.some(hotel => hotel.rates.some(rate => rate.bookable === false));
   const filtered = search.stars !== "any" || search.price !== "any" || search.cancellation !== "any";
   if (data.hotels.length === 0) {
     return <p className="py-2 text-body text-muted-foreground">No hotels found in {data.destination} for these dates. Try other dates or another destination.</p>;
@@ -179,6 +182,8 @@ function ResultsTable({ data, search }: { data: HotelSearchView; search: HotelSe
   return (
     <>
       {data.notice && <Notice tone="action">{data.notice}</Notice>}
+      {unbookable && <Notice tone="action">Rates are in {data.hotels[0]?.rates[0]?.total.currency}: set the USD to PKR rate in Settings to book in Rs.</Notice>}
+      {booking && <HotelBookDialog searchId={data.search_id} rateId={booking.rateId} hotelName={booking.hotelName} onClose={() => setBooking(null)} />}
       <p className="text-body text-muted-foreground">
         {rows.length === data.hotels.length ? `${rows.length} hotels` : `${rows.length} of ${data.hotels.length} hotels`} in {data.destination}, cheapest first.
       </p>
@@ -187,10 +192,10 @@ function ResultsTable({ data, search }: { data: HotelSearchView; search: HotelSe
       ) : (
         // From 1280px the table fits the card; narrower screens scroll it sideways inside the card.
         <div className="relative max-xl:overflow-x-auto">
-          <table className="w-full table-fixed border-collapse text-table max-xl:min-w-[60rem]">
+          <table className="w-full table-fixed border-collapse text-table max-xl:min-w-[66rem]">
             <colgroup>
-              <col className="w-[23%]" /><col className="w-[14%]" /><col className="w-[10%]" /><col className="w-[15%]" />
-              <col className="w-[16%]" />{showSource && <col className="w-[10%]" />}<col className="w-[12%]" />
+              <col className="w-[21%]" /><col className="w-[13%]" /><col className="w-[9%]" /><col className="w-[14%]" />
+              <col className="w-[15%]" />{showSource && <col className="w-[9%]" />}<col className="w-[11%]" /><col className="w-[8%]" />
             </colgroup>
             <thead>
               <tr className="bg-muted text-left">
@@ -221,6 +226,12 @@ function ResultsTable({ data, search }: { data: HotelSearchView; search: HotelSe
                     </td>
                   )}
                   <td className="px-2.5 py-2 align-top tabular-nums text-foreground">{format(new Date(data.expires_at), "d MMM yyyy, HH:mm")}</td>
+                  <td className="px-2.5 py-2 align-top">
+                    {rate.bookable !== false && (
+                      <Button type="button" size="sm" className="min-h-9" aria-label={`Book ${hotel.name}, ${rate.room_type}`}
+                        onClick={() => setBooking({ rateId: rate.id, hotelName: hotel.name })}>Book</Button>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

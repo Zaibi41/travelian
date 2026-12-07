@@ -13,6 +13,9 @@ export type HotelView = Schemas["HotelView"];
 export type HotelRateView = Schemas["HotelRateView"];
 export type HotelMoney = Schemas["HotelMoney"];
 export type DestinationView = Schemas["DestinationView"];
+export type HotelQuoteView = Schemas["HotelQuoteView"];
+export type HotelBookingView = Schemas["HotelBookingView"];
+export type HotelBookRequest = Schemas["HotelBookRequest"];
 
 export const MAX_ROOMS = 9;
 export const MAX_ADULTS_PER_ROOM = 6;
@@ -152,21 +155,36 @@ export const searchHotels = (search: HotelSearch, options?: GatewayOptions) =>
     { unavailableMessage: UNAVAILABLE, ...options },
   );
 
+/** Search > Hotels > Book (gateway#97): the room's final price from the hotel, valid 30 minutes. */
+export const checkHotelPrice = (searchId: string, rateId: string, options?: GatewayOptions) =>
+  gatewayPost("/v1/hotels/price-check", { search_id: searchId, rate_id: rateId },
+    { unavailableMessage: "The hotel's price couldn't be checked. Try again in a few minutes.", ...options });
+
+/** Book the checked room now (staff). */
+export const bookHotel = (request: HotelBookRequest, options?: GatewayOptions) =>
+  gatewayPost("/v1/hotels/bookings", request, { unavailableMessage: "The booking couldn't be sent. Check the booking list before trying again.", ...options });
+
 // ---------- filters (display only: over the rates the gateway returned) ----------
 
-const PRICE_RANGES: Record<Exclude<PriceFilter, "any">, [number, number]> = {
-  under_100: [0, 100], "100_250": [100, 250], "250_500": [250, 500], over_500: [500, Infinity],
-};
+// Bands per night in whole units of the rates' currency: Rs once the gateway converts (USD rate set in Settings).
+const PRICE_BANDS: Record<"PKR" | "other", [number, number, number]> = { PKR: [25_000, 75_000, 150_000], other: [100, 250, 500] };
+const bands = (currency?: string) => PRICE_BANDS[currency === "PKR" ? "PKR" : "other"];
+
+function priceRange(filter: Exclude<PriceFilter, "any">, currency?: string): [number, number] {
+  const [a, b, c] = bands(currency);
+  return ({ under_100: [0, a], "100_250": [a, b], "250_500": [b, c], over_500: [c, Infinity] } as const)[filter] as [number, number];
+}
 
 export function priceOptions(currency?: string) {
-  const unit = currency ?? "";
-  const money = (value: number) => `${unit} ${value}`.trim();
+  const unit = currency === "PKR" ? "Rs" : currency ?? "";
+  const money = (value: number) => `${unit} ${value.toLocaleString("en-US")}`.trim();
+  const [a, b, c] = bands(currency);
   return [
     { value: "any", label: "Any" },
-    { value: "under_100", label: `Under ${money(100)} a night` },
-    { value: "100_250", label: `${money(100)}–${money(250)} a night` },
-    { value: "250_500", label: `${money(250)}–${money(500)} a night` },
-    { value: "over_500", label: `Over ${money(500)} a night` },
+    { value: "under_100", label: `Under ${money(a)} a night` },
+    { value: "100_250", label: `${money(a)}–${money(b)} a night` },
+    { value: "250_500", label: `${money(b)}–${money(c)} a night` },
+    { value: "over_500", label: `Over ${money(c)} a night` },
   ];
 }
 
@@ -185,7 +203,7 @@ function rateMatches(rate: HotelRateView, search: HotelSearch) {
   if (search.cancellation === "free" && rate.cancellation !== "free_until") return false;
   if (search.cancellation === "non_refundable" && rate.cancellation !== "non_refundable") return false;
   if (search.price !== "any") {
-    const [low, high] = PRICE_RANGES[search.price];
+    const [low, high] = priceRange(search.price, rate.per_night.currency);
     const perNight = rate.per_night.amount_minor / 100;
     if (perNight < low || perNight >= high) return false;
   }
@@ -218,7 +236,7 @@ export function hotelMoney(money: HotelMoney) {
 }
 
 /** The supplier's free-cancellation time has no zone; RateHawk gives it in UTC. */
-export function cancellationText(rate: HotelRateView) {
+export function cancellationText(rate: Pick<HotelRateView, "cancellation" | "free_cancellation_until">) {
   if (rate.cancellation === "free_until" && rate.free_cancellation_until) {
     // Shown as the supplier's own wall time, labelled UTC (no conversion to the browser's zone).
     const when = parseISO(rate.free_cancellation_until.replace(/(Z|[+-]00:?00)$/, ""));

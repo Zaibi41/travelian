@@ -10,11 +10,11 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Star, MapPin, Wifi, UtensilsCrossed, Dumbbell, SlidersHorizontal, X, Map as MapIcon, ArrowUpDown, Waves, Coffee, Hotel } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { searchHotels, type HotelOffer } from "@/lib/travelian-api";
+import { hotelRooms, searchPublicHotels, type PublicHotelSearch } from "@/lib/public-booking";
 import { useLocale } from "@/contexts/LocaleContext";
 import { addDays } from "date-fns";
 import { formatDateOnly } from "@/lib/date-only";
-import { HotelSearchBar } from "@/components/public/HotelSearchBar";
+import { agesParam, HotelSearchBar } from "@/components/public/HotelSearchBar";
 import { SEO } from "@/components/SEO";
 
 const amenityFilters = [
@@ -24,6 +24,21 @@ const amenityFilters = [
   { id: "gym", label: "Fitness Center", icon: Dumbbell },
   { id: "restaurant", label: "Restaurant", icon: UtensilsCrossed },
 ];
+
+/** A hotel from the gateway's website search (gateway#97), as this page lists it. Prices are in Rs. */
+interface HotelOffer {
+  hotelId: string; name: string; image?: string; starRating: number; city: string; country: string;
+  refundable: boolean; amenities: string[]; pricePerNight: number; currency: string; rooms: number;
+}
+
+function toOffers(result: PublicHotelSearch): HotelOffer[] {
+  return result.hotels.map(hotel => ({
+    hotelId: hotel.id, name: hotel.name, starRating: hotel.star_rating ?? 0,
+    city: hotel.city || result.destination, country: hotel.country_code || "",
+    refundable: hotel.rates.some(rate => rate.cancellation === "free_until"), amenities: [],
+    pricePerNight: Math.min(...hotel.rates.map(rate => Math.ceil(rate.per_night.amount_minor / 100))), currency: "Rs", rooms: hotel.rates.length,
+  }));
+}
 
 const sortOptions = [
   { label: "Popular", value: "popular" },
@@ -45,10 +60,12 @@ export default function PublicHotelsPage() {
       checkIn: params.get("checkIn") || formatDateOnly(addDays(new Date(), 7)),
       checkOut: params.get("checkOut") || formatDateOnly(addDays(new Date(), 10)),
       adults, children: count("children", 0, 0), rooms: Math.min(adults, count("rooms", 1, 1)),
+      childAges: (params.get("ages") || "").split(",").filter(Boolean).map(Number).filter(age => Number.isInteger(age) && age >= 0 && age <= 17),
     };
   }, [params]);
   const hasSearch = !!params.get("location");
   const [apiHotels, setApiHotels] = useState<HotelOffer[]>([]);
+  const [searchId, setSearchId] = useState("");
   const [apiStatus, setApiStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [apiMessage, setApiMessage] = useState("");
   const [starFilter, setStarFilter] = useState<number[]>([]);
@@ -72,20 +89,30 @@ export default function PublicHotelsPage() {
     const controller = new AbortController();
     setApiStatus("loading");
     setApiMessage("");
-    searchHotels({ ...searchValues, guests: { adults: searchValues.adults, children: searchValues.children }, currency }, controller.signal)
+    if (searchValues.childAges.length < searchValues.children) {
+      setApiHotels([]);
+      setApiStatus("error");
+      setApiMessage("Choose each child's age in Guests & Rooms, then search again.");
+      return;
+    }
+    searchPublicHotels({
+      destination: searchValues.location, checkIn: searchValues.checkIn, checkOut: searchValues.checkOut,
+      rooms: hotelRooms(searchValues.adults, searchValues.rooms, searchValues.childAges.slice(0, searchValues.children)),
+    }, controller.signal)
       .then(result => {
         if (controller.signal.aborted) return;
-        setApiHotels(result.hotels);
+        setApiHotels(toOffers(result));
+        setSearchId(result.search_id);
         setApiStatus("success");
       })
-      .catch(() => {
+      .catch(error => {
         if (controller.signal.aborted) return;
         setApiHotels([]);
         setApiStatus("error");
-        setApiMessage("Hotel rates could not be loaded. Please try again shortly.");
+        setApiMessage(error instanceof Error && error.message ? error.message : "Hotel rates could not be loaded. Please try again shortly.");
       });
     return () => controller.abort();
-  }, [searchValues, hasSearch, currency, retry]);
+  }, [searchValues, hasSearch, retry]);
 
   const filtered = apiHotels.filter(h => {
     if (starFilter.length > 0 && !starFilter.includes(h.starRating)) return false;
@@ -116,7 +143,9 @@ export default function PublicHotelsPage() {
           <ProductTabs active="hotels" />
           <SearchContent>
           <HotelSearchBar initialValues={searchValues} loading={apiStatus === "loading"} onSearch={values => {
-            setParams(new URLSearchParams({ location: values.location, checkIn: values.checkIn, checkOut: values.checkOut, adults: String(values.adults), children: String(values.children), rooms: String(values.rooms), currency }));
+            const next = new URLSearchParams({ location: values.location, checkIn: values.checkIn, checkOut: values.checkOut, adults: String(values.adults), children: String(values.children), rooms: String(values.rooms), currency });
+            if (values.children > 0) next.set("ages", agesParam(values));
+            setParams(next);
             setRetry(value => value + 1);
           }} />
           </SearchContent>
@@ -179,8 +208,8 @@ export default function PublicHotelsPage() {
                   className="mb-3"
                 />
                 <div className="flex items-center justify-between text-xs text-muted-foreground">
-                  <span>{currency} {priceRange[0].toLocaleString()}</span>
-                  <span>{currency} {priceRange[1].toLocaleString()}{priceRange[1] >= 100000 ? "+" : ""}</span>
+                  <span>Rs {priceRange[0].toLocaleString()}</span>
+                  <span>Rs {priceRange[1].toLocaleString()}{priceRange[1] >= 100000 ? "+" : ""}</span>
                 </div>
               </div>
 
@@ -224,8 +253,8 @@ export default function PublicHotelsPage() {
                 </div>
               </div>
 
-              {/* Amenities */}
-              <div className="bg-card rounded-xl border border-border/70 p-5 shadow-card">
+              {/* Amenities: only when the results carry amenities (the hotel search doesn't return them yet). */}
+              {apiHotels.some(hotel => hotel.amenities.length > 0) && <div className="bg-card rounded-xl border border-border/70 p-5 shadow-card">
                 <h3 className="font-semibold text-foreground text-sm mb-3">Amenities</h3>
                 <div className="space-y-2">
                   {amenityFilters.map(a => (
@@ -240,7 +269,7 @@ export default function PublicHotelsPage() {
                     </label>
                   ))}
                 </div>
-              </div>
+              </div>}
 
               {/* Property Type */}
               <div className="bg-card rounded-xl border border-border/70 p-5 shadow-card">
@@ -299,12 +328,12 @@ export default function PublicHotelsPage() {
                 {filtered.map(hotel => (
                   <Card key={hotel.hotelId} className="overflow-hidden rounded-xl border-border/70 shadow-card transition-shadow hover:shadow-md">
                     <div className="grid md:grid-cols-[180px_minmax(0,1fr)] xl:grid-cols-[220px_minmax(0,1fr)_190px]">
-                      <Link to={`/hotel/${encodeURIComponent(hotel.hotelId)}`} aria-label={`View ${hotel.name}`} className="flex aspect-[16/9] items-center justify-center bg-muted md:aspect-auto md:min-h-48">
+                      <Link to={`/hotel/${encodeURIComponent(hotel.hotelId)}?search=${encodeURIComponent(searchId)}`} aria-label={`View ${hotel.name}`} className="flex aspect-[16/9] items-center justify-center bg-muted md:aspect-auto md:min-h-48">
                         {hotel.image && !failedImages.includes(hotel.hotelId) ? <img src={hotel.image} alt={hotel.name} className="h-full max-h-64 w-full object-cover md:max-h-none" loading="lazy" onError={() => setFailedImages(current => [...current, hotel.hotelId])} /> : <Hotel className="h-12 w-12 text-muted-foreground" />}
                       </Link>
                       <div className="min-w-0 p-4">
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                          <Link to={`/hotel/${encodeURIComponent(hotel.hotelId)}`} className="min-w-0 max-w-full"><h2 className="break-words text-base font-bold text-foreground">{hotel.name}</h2></Link>
+                          <Link to={`/hotel/${encodeURIComponent(hotel.hotelId)}?search=${encodeURIComponent(searchId)}`} className="min-w-0 max-w-full"><h2 className="break-words text-base font-bold text-foreground">{hotel.name}</h2></Link>
                           <div className="flex shrink-0 gap-0.5" aria-label={`${hotel.starRating} stars`}>{Array.from({ length: Math.max(0, Math.min(5, hotel.starRating)) }).map((_, i) => <Star key={i} className="h-3.5 w-3.5 fill-gold text-gold" />)}</div>
                         </div>
                         <p className="mt-1 flex min-w-0 items-center gap-1 text-xs text-muted-foreground"><MapPin className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{hotel.city}, {hotel.country}</span></p>
@@ -313,7 +342,7 @@ export default function PublicHotelsPage() {
                       </div>
                       <div className="flex items-end justify-between gap-3 border-t p-4 md:col-span-2 xl:col-span-1 xl:flex-col xl:justify-center xl:border-l xl:border-t-0 xl:text-right">
                         <div className="min-w-0"><p className="text-xs text-muted-foreground">Per night</p><p className="break-words text-xl font-bold text-foreground">{hotel.currency} {hotel.pricePerNight.toLocaleString()}</p><p className="mt-1 text-xs text-muted-foreground">{hotel.rooms} room option{hotel.rooms === 1 ? "" : "s"}</p></div>
-                        <Button asChild size="sm" className="shrink-0"><Link to={`/hotel/${encodeURIComponent(hotel.hotelId)}`}>Select Room</Link></Button>
+                        <Button asChild size="sm" className="shrink-0"><Link to={`/hotel/${encodeURIComponent(hotel.hotelId)}?search=${encodeURIComponent(searchId)}`}>Select Room</Link></Button>
                       </div>
                     </div>
                   </Card>

@@ -22,7 +22,7 @@ import { useLocale } from "@/contexts/LocaleContext";
 import { formatDateOnly } from "@/lib/date-only";
 import { groupResultsPath } from "@/lib/group-ticketing";
 import { GroupTicketingSearchBar } from "@/components/public/GroupTicketingSearchBar";
-import { HotelSearchBar, type HotelSearchValues } from "@/components/public/HotelSearchBar";
+import { agesParam, HotelSearchBar, type HotelSearchValues } from "@/components/public/HotelSearchBar";
 import { keepReturnDate, returnDateError, RETURN_CLEARED_MESSAGE } from "@/lib/return-date";
 import { firstLegError, legErrors, nextLeg, remainingLegErrors, updateLeg, type LegErrors } from "@/lib/multi-city";
 
@@ -264,6 +264,7 @@ export function SearchTabs({
         rooms: String(hotelValues.rooms),
         currency,
       });
+      if (hotelValues.children > 0) params.set("ages", agesParam(hotelValues));
       navigate(`/hotels-search?${params.toString()}`);
       return;
     }
@@ -490,6 +491,7 @@ export function SearchTabs({
                 rooms: String(values.rooms),
                 currency,
               });
+              if (values.children > 0) params.set("ages", agesParam(values));
               navigate(`/hotels-search?${params.toString()}`);
             }}
           />
