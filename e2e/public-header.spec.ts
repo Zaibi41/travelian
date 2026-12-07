@@ -40,14 +40,16 @@ for (const width of widths) {
       for (const [name] of products) await expect(header.getByRole("link", { name, exact: true })).toBeVisible();
       await expect(header.getByRole("link", { name: active, exact: true })).toHaveAttribute("aria-current", "page");
       await expect(header.getByRole("link", { name: "Sign In", exact: true })).toBeVisible();
-      await header.getByRole("button", { name: /Select currency/ }).click();
+      await header.getByRole("button", { name: /Select currency and language/ }).click();
       await expect(page.getByRole("menu")).toBeVisible();
       const menuBox = await page.getByRole("menu").boundingBox();
       expect(menuBox!.x).toBeGreaterThanOrEqual(0);
       expect(menuBox!.x + menuBox!.width).toBeLessThanOrEqual(width);
       await page.keyboard.press("Escape");
       await expect(page.getByRole("menu")).toHaveCount(0);
-      await page.keyboard.press("Tab");
+      // Keyboard modality for the focus ring check. Shift+Tab keeps focus in the header: currency and language are one
+      // control now, so Tab from it would leave the mobile menu for the page behind and scroll it.
+      await page.keyboard.press("Shift+Tab");
       const flight = header.getByRole("link", { name: "Flights", exact: true });
       await flight.focus();
       await expect(flight).toHaveCSS("outline-style", "solid");
