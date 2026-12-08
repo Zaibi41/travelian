@@ -435,7 +435,9 @@ describe("admin Flights search, multi-city", () => {
   const MULTI: FlightSearchView = {
     search_id: "m1", expires_at: new Date(Date.now() + 10 * 60_000).toISOString(), status: "complete", journeys: [],
     itineraries: [{ id: "i1", flights: [flight("a", "PA410", "2026-11-20"), flight("b", "PA211", "2026-11-27")],
-      fares: [tripFare("v", "Value", 104702), tripFare("f", "Flexi", 120000)] }],
+      fares: [tripFare("v", "Value", 104702),
+        { ...tripFare("vf", "Value + Flexi", 112000), fare_ids: ["v-1", "f-2"], legs: [{ name: "Value", baggage: "20 kg" }, { name: "Flexi", baggage: "30 kg" }] },
+        tripFare("f", "Flexi", 120000)] }],
   };
   const url = "/admin/bookings/new?tab=flights&trip=multicity&legs=LHE-DXB-2026-11-20,DXB-KHI-2026-11-27";
 
@@ -459,8 +461,15 @@ describe("admin Flights search, multi-city", () => {
     expect(card).toHaveTextContent("PA410");
     expect(card).toHaveTextContent("Flight 2");
     expect(card).toHaveTextContent("PA211");
-    expect(within(card).getByText("Rs 104,702")).toBeInTheDocument();
-    expect(within(card).getAllByRole("row")).toHaveLength(3);
+    // A fare per flight: tabs per flight, the cheapest combination chosen, its total from the gateway.
+    expect(within(card).getAllByRole("tab").map(tab => tab.textContent)).toEqual(["Flight 1: LHE → DXB", "Flight 2: DXB → KHI"]);
+    expect(within(card).getAllByText("Rs 104,702").length).toBeGreaterThan(0);
+    fireEvent.click(within(card).getByRole("tab", { name: /DXB → KHI/ }));
+    const flexi = within(card).getByRole("radio", { name: /Flexi/ });
+    expect(flexi).toHaveTextContent("Trip total with this fare: Rs 112,000");
+    fireEvent.click(flexi);
+    expect(flexi).toHaveAttribute("aria-checked", "true");
+    expect(within(card).getByText("Total").parentElement).toHaveTextContent("Rs 112,000");
     expect(screen.getByRole("group", { name: "Flight 1" })).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "Flight 2" })).toBeInTheDocument();
   });
@@ -473,7 +482,8 @@ describe("admin Flights search, multi-city", () => {
     const pair = within(regions[0]).getByRole("article");
     expect(pair).toHaveTextContent("Outbound");
     expect(pair).toHaveTextContent("Return");
-    expect(within(pair).getByText("Rs 104,702")).toBeInTheDocument();
+    expect(within(pair).getAllByRole("tab").map(tab => tab.textContent)).toEqual(["Outbound: KHI → MUX", "Return: MUX → KHI"]);
+    expect(within(pair).getAllByText("Rs 104,702").length).toBeGreaterThan(0);
     expect(within(regions[1]).getAllByRole("article").length).toBeGreaterThan(0);
     expect(screen.getAllByRole("paragraph", { name: "Search status" })).toHaveLength(1);
   });

@@ -10221,7 +10221,7 @@ export interface components {
             booking_mode: "hold" | "request";
             /**
              * Fare Ids
-             * @description One fare ID per flight, in order: send them all to reprice and to book.
+             * @description One fare ID per flight, in order: send them all to reprice and to book. A flight's fare has the same ID in every combination of its itinerary, so a page can offer a fare per flight and find the combination (and its price) the user chose.
              */
             fare_ids: string[];
             /**
@@ -10281,7 +10281,7 @@ export interface components {
         ItineraryView: {
             /**
              * Fares
-             * @description Cheapest first.
+             * @description Every allowed combination of one fare per flight, cheapest first.
              */
             fares: components["schemas"]["ItineraryFareView"][];
             /**

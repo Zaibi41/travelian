@@ -888,10 +888,7 @@ function ItineraryCard({ itinerary, data, legs, labels, travelers, renderItinera
   labels?: string[];
   renderItineraryAction?: FlightsSearchProps["renderItineraryAction"]; actionNotes?: string[];
 }) {
-  const [expanded, setExpanded] = useState(false);
   const airports = useAirports();
-  const fares = expanded ? itinerary.fares : itinerary.fares.slice(0, VISIBLE_FARES);
-  const showsProvider = itinerary.fares.some(fare => fare.supplier);
   const name = itinerary.flights.map(flight => `${airlineLabel(flight)} ${flight.flight_number ?? ""}`.trim()).join(", ");
   return (
     <article aria-label={name} className="min-w-0 overflow-hidden rounded-xl border border-border bg-card shadow-card">
@@ -926,59 +923,100 @@ function ItineraryCard({ itinerary, data, legs, labels, travelers, renderItinera
           </div>
         );
       })}
-      <div className="relative max-lg:overflow-x-auto">
-        <table className="w-full border-collapse text-table max-lg:min-w-[52rem]">
-          <thead>
-            <tr className="bg-muted text-left">
-              {["Fare", "Baggage", "Refund", ...(showsProvider ? ["Provider"] : [])].map(column => (
-                <th key={column} scope="col" className="h-table-header px-2.5 font-semibold text-foreground">{column}</th>
-              ))}
-              <th scope="col" className="h-table-header px-2.5 text-right font-semibold text-foreground">Price (all flights)</th>
-              {renderItineraryAction && <th scope="col" className="h-table-header px-2.5 text-right font-semibold text-foreground">Actions</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {fares.map(fare => (
-              <tr key={fare.id} className="border-t border-border align-middle">
-                <td className="max-w-[12rem] px-2.5 py-2 font-semibold text-foreground"><span className="block truncate" title={fare.name}>{fare.name}</span></td>
-                <td className="max-w-[14rem] px-2.5 py-2">
-                  <ul className="flex flex-col gap-0.5">
-                    {fare.legs.map((leg, index) => {
-                      const bags = baggageText(leg.baggage, leg.baggage_detail);
-                      return (
-                        <li key={index} className="truncate text-label" title={`${labels?.[index] ?? `Flight ${index + 1}`}: ${bags.detail}`}>
-                          <span className="text-muted-foreground">{labels?.[index] ?? `Flight ${index + 1}`}:</span> {underBaggageLabel(bags.short)}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </td>
-                <td className="max-w-[9rem] px-2.5 py-2">
-                  {fare.refundable === null || fare.refundable === undefined ? <Missing value={null} />
-                    : <StatusBadge severity={fare.refundable ? "fine" : "critical"}>{fare.refundable ? "Refundable" : "Non-refundable"}</StatusBadge>}
-                </td>
-                {showsProvider && (
-                  <td className="max-w-[10rem] px-2.5 py-2">
-                    {fare.supplier ? <span className="block truncate text-label text-muted-foreground" title={fare.supplier}>{fare.supplier}</span> : <Missing value={null} />}
-                  </td>
-                )}
-                <td className="whitespace-nowrap px-2.5 py-2 text-right tabular-nums">
-                  {fare.selling_price ? <FarePrice fare={fare} travelers={travelers} /> : <Missing value={null} />}
-                </td>
-                {renderItineraryAction && <td className="px-2.5 py-2 text-right">{renderItineraryAction({ itinerary, fare }, data)}</td>}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {renderItineraryAction && actionNotes?.length ? (
-        <p className="border-t border-border px-3 py-2 text-label text-muted-foreground">{actionNotes.join(" · ")}</p>
-      ) : null}
-      {itinerary.fares.length > VISIBLE_FARES && (
-        <button type="button" onClick={() => setExpanded(!expanded)} className="w-full border-t border-border py-2 text-body font-medium text-teal hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-          {expanded ? "Show fewer fares" : `Show ${itinerary.fares.length - VISIBLE_FARES} more fares`}
-        </button>
-      )}
+      <FarePicker itinerary={itinerary} data={data} legs={legs} labels={labels} travelers={travelers}
+        renderItineraryAction={renderItineraryAction} actionNotes={actionNotes} />
     </article>
+  );
+}
+
+/** A fare per flight, as SooperFare's own site offers it: one tab per flight (LHE → KHI, KHI → LHE), that flight's fares
+ *  as cards, and the gateway's total for the fares chosen. The gateway sends every allowed combination with its price
+ *  (each flight's fare keeps its ID in all of them); the page only finds the combination chosen, it never adds prices. */
+function FarePicker({ itinerary, data, legs, labels, travelers, renderItineraryAction, actionNotes }: {
+  itinerary: ItineraryView; data: FlightSearchView; legs: SearchLeg[]; labels?: string[]; travelers: number;
+  renderItineraryAction?: FlightsSearchProps["renderItineraryAction"]; actionNotes?: string[];
+}) {
+  const priced = itinerary.fares.filter(fare => fare.selling_price);
+  const [chosen, setChosen] = useState<string[]>(() => priced[0]?.fare_ids ?? itinerary.fares[0]?.fare_ids ?? []);
+  const [tab, setTab] = useState(0);
+  const find = (ids: string[]) => itinerary.fares.find(fare => fare.fare_ids.every((id, index) => id === ids[index]));
+  const selected = find(chosen);
+  // Each flight's fares, once each (in the gateway's order, so the cheapest first).
+  const perLeg = itinerary.flights.map((_, index) => {
+    const seen = new Map<string, ItineraryFareView["legs"][number]>();
+    for (const fare of itinerary.fares) if (!seen.has(fare.fare_ids[index])) seen.set(fare.fare_ids[index], fare.legs[index]);
+    return [...seen.entries()];
+  });
+  /** Choosing a fare on one flight: keep the others when that combination is sold, else the cheapest that has it. */
+  const choose = (index: number, id: string) => {
+    const keep = find(chosen.map((value, at) => (at === index ? id : value)));
+    const next = keep ?? itinerary.fares.find(fare => fare.fare_ids[index] === id && fare.selling_price) ?? itinerary.fares.find(fare => fare.fare_ids[index] === id);
+    if (next) setChosen(next.fare_ids);
+  };
+  const legLabel = (index: number) => labels?.[index] ?? `Flight ${index + 1}`;
+  const route = (index: number) => `${legs[index]?.from ?? ""} → ${legs[index]?.to ?? ""}`;
+  const tabId = `${itinerary.id}-fare-tab`;
+  return (
+    <div className="flex min-w-0 flex-col gap-3 border-t border-border bg-muted/40 px-3 py-3">
+      <div role="tablist" aria-label="Choose a fare for each flight" className="flex flex-wrap gap-2">
+        {itinerary.flights.map((_, index) => (
+          <button key={index} type="button" role="tab" id={`${tabId}-${index}`} aria-selected={tab === index} aria-controls={`${tabId}-panel`}
+            onClick={() => setTab(index)}
+            className={cn("inline-flex min-h-9 items-center gap-1.5 rounded-md border px-3 text-body font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              tab === index ? "border-primary bg-card text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
+            <span className="sr-only">{legLabel(index)}: </span>{route(index)}
+          </button>
+        ))}
+      </div>
+      <div role="radiogroup" id={`${tabId}-panel`} aria-labelledby={`${tabId}-${tab}`} className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        {perLeg[tab]?.map(([id, leg]) => {
+          const on = chosen[tab] === id;
+          const bags = baggageText(leg.baggage, leg.baggage_detail);
+          const withThis = find(chosen.map((value, at) => (at === tab ? id : value)));
+          return (
+            <button key={id} type="button" role="radio" aria-checked={on} onClick={() => choose(tab, id)}
+              className={cn("flex min-w-0 flex-col gap-1.5 rounded-lg border bg-card p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                on ? "border-primary ring-1 ring-primary" : "border-border hover:border-primary/50")}>
+              <span className="flex min-w-0 items-center justify-between gap-2">
+                <span className="truncate font-semibold text-foreground" title={leg.name}>{leg.name}</span>
+                {on && <span className="shrink-0 text-label font-medium text-status-fine-text">Selected</span>}
+              </span>
+              <span className="flex min-w-0 items-center gap-1.5 text-label text-foreground" title={bags.detail}>
+                <Luggage className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <span className="truncate">{underBaggageLabel(bags.short)}</span>
+              </span>
+              {leg.refundable === null || leg.refundable === undefined ? <span className="text-label text-muted-foreground">Refund: check fare rules</span>
+                : <span><StatusBadge severity={leg.refundable ? "fine" : "critical"}>{leg.refundable ? "Refundable" : "Non-refundable"}</StatusBadge></span>}
+              <span className="text-label text-muted-foreground">
+                {withThis?.selling_price
+                  ? <>Trip total with this fare: <span className="font-semibold tabular-nums text-foreground">{formatMoney(travelers > 1 && withThis.total_price ? withThis.total_price : withThis.selling_price)}</span></>
+                  : "Sold with other fares on the other flights"}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="flex flex-wrap items-end justify-between gap-3 border-t border-border pt-3">
+        <dl className="flex min-w-0 flex-col gap-0.5 text-label">
+          {itinerary.flights.map((_, index) => (
+            <div key={index} className="flex min-w-0 gap-1.5">
+              <dt className="shrink-0 text-muted-foreground">{route(index)}:</dt>
+              <dd className="truncate font-medium text-foreground">{selected?.legs[index]?.name ?? "—"}</dd>
+            </div>
+          ))}
+          {selected?.supplier && (
+            <div className="flex min-w-0 gap-1.5"><dt className="text-muted-foreground">Provider:</dt><dd className="truncate text-foreground">{selected.supplier}</dd></div>
+          )}
+        </dl>
+        <div className="flex items-center gap-3">
+          <div className="text-right tabular-nums">
+            <p className="text-label text-muted-foreground">Total</p>
+            {selected?.selling_price ? <FarePrice fare={selected} travelers={travelers} /> : <Missing value={null} />}
+          </div>
+          {renderItineraryAction && selected && renderItineraryAction({ itinerary, fare: selected }, data)}
+        </div>
+      </div>
+      {renderItineraryAction && actionNotes?.length ? <p className="text-label text-muted-foreground">{actionNotes.join(" · ")}</p> : null}
+    </div>
   );
 }
