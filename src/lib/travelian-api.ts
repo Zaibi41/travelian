@@ -424,8 +424,11 @@ export function gatewayOffers(view: GatewaySearchView, cabin: string): FlightOff
 }
 
 /** Multi-city: one offer per itinerary (flights sold together, one per searched flight); its fares are for the whole
- *  trip and carry one gateway fare id per flight. */
-export function gatewayItineraryOffers(view: GatewaySearchView, cabin: string, legs: { origin: string; destination: string }[]): FlightOffer[] {
+ *  trip and carry one gateway fare id per flight. Round trip (two legs, roundTrip): SooperFare's outbound + return of
+ *  one option at the price SooperFare gives that pair, shown like any round trip (Outbound / Return). */
+export function gatewayItineraryOffers(view: GatewaySearchView, cabin: string, legs: { origin: string; destination: string }[],
+  roundTrip = false): FlightOffer[] {
+  const label = (index: number) => (roundTrip ? (index ? "Return" : "Outbound") : `Flight ${index + 1}`);
   const offers: FlightOffer[] = [];
   for (const itinerary of view.itineraries || []) {
     const fares = itinerary.fares.filter((fare) => fare.selling_price && fare.selling_price.amount_minor > 0);
@@ -439,11 +442,11 @@ export function gatewayItineraryOffers(view: GatewaySearchView, cabin: string, l
         tier: fare.name,
         price: { currency: fare.selling_price?.currency || "PKR", total: rupees(fare.selling_price) },
         bags: same ? bags[0].short : bags.map((bag) => bag.short).join(" / "),
-        bagsDetail: same ? bags[0].detail : bags.map((bag, index) => `Flight ${index + 1}: ${bag.detail}`).join(". "),
+        bagsDetail: same ? bags[0].detail : bags.map((bag, index) => `${label(index)}: ${bag.detail}`).join(". "),
         change: "As per airline fare rules",
         refund: fare.legs.length && fare.legs.every((leg) => leg.refund === fare.legs[0].refund) ? fare.legs[0].refund || "As per airline fare rules" : "As per airline fare rules",
         refundable: fare.refundable,
-        legBags: bags.map((bag, index) => ({ label: `Flight ${index + 1}`, bags: bag.short, bagsDetail: bag.detail })),
+        legBags: bags.map((bag, index) => ({ label: label(index), bags: bag.short, bagsDetail: bag.detail })),
         gatewayFareIds: fare.fare_ids,
         ...(fare.total_price ? { allTravelersTotal: rupees(fare.total_price), travelerCount: (fare.passenger_prices || []).reduce((sum, row) => sum + row.count, 0) } : {}),
       };
@@ -454,11 +457,18 @@ export function gatewayItineraryOffers(view: GatewaySearchView, cabin: string, l
       provider: GATEWAY_FLIGHT_PROVIDER,
       offerId: `gw-${itinerary.id}`,
       airline: first.airline_name || first.airline_code || "Airline",
-      flightNumber: itinerary.flights.map((flight) => flight.flight_number).filter(Boolean).join(" / ") || "Not specified",
-      origin: legs[0].origin, destination: legs[legs.length - 1].destination,
-      departureTime: first.departure_local || "", arrivalTime: last.arrival_local || "",
+      ...(roundTrip ? {
+        // The same shape as a round trip from gatewayOffers: the outbound flight, with the return's times.
+        flightNumber: first.flight_number || "Not specified", origin: legs[0].origin, destination: legs[0].destination,
+        departureTime: first.departure_local || "", arrivalTime: first.arrival_local || "", stops: first.stops ?? 0,
+        returnDepartureTime: last.departure_local || null, returnArrivalTime: last.arrival_local || null,
+      } : {
+        flightNumber: itinerary.flights.map((flight) => flight.flight_number).filter(Boolean).join(" / ") || "Not specified",
+        origin: legs[0].origin, destination: legs[legs.length - 1].destination,
+        departureTime: first.departure_local || "", arrivalTime: last.arrival_local || "",
+        stops: itinerary.flights.reduce((total, flight) => total + (flight.stops ?? 0), 0),
+      }),
       cabin, fareBrand: lowest.tier, duration: minutesText(first.duration_minutes),
-      stops: itinerary.flights.reduce((total, flight) => total + (flight.stops ?? 0), 0),
       baggage: lowest.bags, meal: null,
       segments: segments as FlightOffer["segments"],
       layovers: gatewayLayovers(first),
@@ -525,7 +535,12 @@ export async function searchFlights(input: FlightSearchInput, signal?: AbortSign
     providerStatus: {},
     flights: (legs.length
       ? gatewayItineraryOffers(payload, input.cabin || "Economy", legs as { origin: string; destination: string }[])
-      : gatewayOffers(payload, input.cabin || "Economy")).map(mapOfferToFlight).map((flight) => ({ ...flight, gatewaySearchId: payload.search_id })),
+      : [
+        ...gatewayOffers(payload, input.cabin || "Economy"),
+        // Round trip: SooperFare's pairs come as itineraries (outbound + return priced together).
+        ...(body.return_date ? gatewayItineraryOffers(payload, input.cabin || "Economy",
+          [{ origin: body.origin, destination: body.destination }, { origin: body.destination, destination: body.origin }], true) : []),
+      ]).map(mapOfferToFlight).map((flight) => ({ ...flight, gatewaySearchId: payload.search_id })),
   };
 }
 

@@ -465,6 +465,19 @@ describe("admin Flights search, multi-city", () => {
     expect(screen.getByRole("group", { name: "Flight 2" })).toBeInTheDocument();
   });
 
+  it("round trip: SooperFare pairs as Outbound / Return cards, other suppliers' lists below them", async () => {
+    gateway.search.mockResolvedValue({ ...MULTI, journeys: STAFF.journeys.concat({ direction: "return", origin: "MUX", destination: "KHI", flights: [] }) });
+    renderAt("/admin/bookings/new?tab=flights&trip=roundtrip&from=KHI&to=MUX&date=2026-11-20&return=2026-11-27");
+    const regions = await screen.findAllByRole("region", { name: "Results" });
+    expect(regions).toHaveLength(2);
+    const pair = within(regions[0]).getByRole("article");
+    expect(pair).toHaveTextContent("Outbound");
+    expect(pair).toHaveTextContent("Return");
+    expect(within(pair).getByText("Rs 104,702")).toBeInTheDocument();
+    expect(within(regions[1]).getAllByRole("article").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("paragraph", { name: "Search status" })).toHaveLength(1);
+  });
+
   it("adds flights up to four and removes them down to two", () => {
     renderAt(url);
     const add = screen.getByRole("button", { name: "Add flight" });

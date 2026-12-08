@@ -119,6 +119,13 @@ export function writeFlightSearch(params: URLSearchParams, search: FlightSearch)
   return next;
 }
 
+/** The searched flights in order: multi-city's legs, or a round trip's outbound and return. */
+export function tripLegs(search: FlightSearch): SearchLeg[] {
+  if (search.trip === "multicity") return search.legs ?? [];
+  const out = { from: search.from, to: search.to, date: search.date };
+  return search.trip === "roundtrip" ? [out, { from: search.to, to: search.from, date: search.returnDate }] : [out];
+}
+
 /** Every multi-city flight has From, To (a different airport) and a date on or after the flight before. */
 export function legsComplete(legs: SearchLeg[] = []) {
   return legs.length >= MIN_LEGS && legs.length <= MAX_LEGS && legs.every((leg, index) =>

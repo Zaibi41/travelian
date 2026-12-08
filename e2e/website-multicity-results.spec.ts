@@ -53,3 +53,15 @@ for (const width of [390, 768, 1024, 1440]) {
     if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/web-multicity-${width}.png`, fullPage: true });
   });
 }
+
+for (const width of [390, 1440]) {
+  test(`website round trip ${width}px: a SooperFare pair is one card at the pair's price`, async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2026-12-08T09:00:00+05:00"));
+    await page.setViewportSize({ width, height: 900 });
+    await mock(page, {});
+    await page.goto("/flights-search?from=LHE&to=DXB&depart=2026-12-20&return=2026-12-27&trip=roundtrip&adults=1&children=0&infants=0&cabin=Economy");
+    await expect(page.getByText("PKR 104,702").locator("visible=true").first()).toBeVisible({ timeout: 20_000 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+    if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/web-roundtrip-${width}.png`, fullPage: true });
+  });
+}
