@@ -21,7 +21,9 @@ const SEARCH = {
   providers: [{ name: "sooperfare", status: "responded" }], journeys: [],
   itineraries: [
     { id: "i1", flights: [flight("a", "Airblue", "PA410", "2026-11-20T08:00", "2026-11-20T10:30"), flight("b", "Airblue", "PA111", "2026-11-27T12:00", "2026-11-27T15:20")],
-      fares: [tripFare("v", "Value", 104_702, ["20 kg", "30 kg"]), tripFare("f", "Flexi", 120_000, ["30 kg", "30 kg"]), tripFare("x", "Xtra", 130_000, ["40 kg", "40 kg"])] },
+      fares: [tripFare("v", "Value", 104_702, ["20 kg", "30 kg"]),
+        { ...tripFare("vf", "Value + Flexi", 112_000, ["20 kg", "30 kg"]), fare_ids: ["v-1", "f-2"], legs: [{ name: "Value", baggage: "20 kg" }, { name: "Flexi", baggage: "30 kg" }] },
+        tripFare("f", "Flexi", 120_000, ["30 kg", "30 kg"]), tripFare("x", "Xtra", 130_000, ["40 kg", "40 kg"])] },
     { id: "i2", flights: [flight("c", "Oman Air International Airline With A Very Long Name", "WY5173 / WY603", "2026-11-20T03:00", "2026-11-20T09:40", 1),
       flight("d", "Oman Air", "WY612 / WY6806", "2026-11-27T10:00", "2026-11-27T18:00", 1)],
       fares: [tripFare("e", "Economy Comfort", 156_782, ["30 kg", "30 kg"])] },
@@ -72,9 +74,15 @@ for (const width of [1440, 1024, 768, 390]) {
 test("admin multi-city: Book checks every flight's fare at once and opens the booking page", async ({ page }) => {
   const seen: { reprice?: { fare_ids?: string[] } } = {};
   await open(page, 1440, seen);
-  await page.getByRole("button", { name: "Book PA410 PA111 Value" }).click();
+  const card = page.getByRole("region", { name: "Results" }).getByRole("article").first();
+  // A fare per flight: Value out, Flexi back, at the gateway's price for that pair.
+  await card.getByRole("tab", { name: /DXB → KHI/ }).click();
+  await card.getByRole("radio", { name: /Flexi/ }).click();
+  await expect(card.getByText("Total", { exact: true }).locator("..")).toContainText("Rs 112,000");
+  if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/admin-fare-per-flight.png`, fullPage: true });
+  await card.getByRole("button", { name: "Book PA410 PA111 Value + Flexi" }).click();
   await expect(page).toHaveURL(/\/admin\/search\/flights\/hold/);
-  expect(seen.reprice?.fare_ids).toEqual(["v-1", "v-2"]);
+  expect(seen.reprice?.fare_ids).toEqual(["v-1", "f-2"]);
   await expect(page.getByText("PA410", { exact: false }).first()).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText("PA111", { exact: false }).first()).toBeVisible();
   if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/admin-multicity-hold.png`, fullPage: true });

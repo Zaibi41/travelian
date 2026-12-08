@@ -180,6 +180,8 @@ describe("flights through the gateway", () => {
       const multi = { search_id: "m1", expires_at: "2026-12-12T08:15:00Z", status: "complete", journeys: [], itineraries: [{
         id: "i1", flights: [{ ...flight("a", "PA", "PA410", "2026-12-20T08:00", []), stops: 0 }, { ...flight("b", "PA", "PA211", "2026-12-27T09:00", []), stops: 1 }],
         fares: [
+          { id: "m", fare_ids: ["v1", "x2"], name: "Value + Flexi", selling_price: { amount_minor: 11_000_000, currency: "PKR" },
+            legs: [{ name: "Value", baggage: "20 kg" }, { name: "Flexi", baggage: "20 kg" }] },
           { id: "x", fare_ids: ["x1", "x2"], name: "Flexi", selling_price: { amount_minor: 12_000_000, currency: "PKR" }, legs: [{ name: "Flexi", baggage: "20 kg" }, { name: "Flexi", baggage: "20 kg" }] },
           { id: "v", fare_ids: ["v1", "v2"], name: "Value", selling_price: { amount_minor: 10_470_200, currency: "PKR" },
             total_price: { amount_minor: 20_940_400, currency: "PKR" }, passenger_prices: [{ type: "ADT", count: 2, selling_each: { amount_minor: 10_470_200, currency: "PKR" } }],

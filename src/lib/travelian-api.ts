@@ -431,7 +431,11 @@ export function gatewayItineraryOffers(view: GatewaySearchView, cabin: string, l
   const label = (index: number) => (roundTrip ? (index ? "Return" : "Outbound") : `Flight ${index + 1}`);
   const offers: FlightOffer[] = [];
   for (const itinerary of view.itineraries || []) {
-    const fares = itinerary.fares.filter((fare) => fare.selling_price && fare.selling_price.amount_minor > 0);
+    const sellable = itinerary.fares.filter((fare) => fare.selling_price && fare.selling_price.amount_minor > 0);
+    // The gateway sends every combination of one fare per flight (the admin offers a fare per flight); the website keeps
+    // the same fare on every flight, as before, unless no combination has that.
+    const uniform = sellable.filter((fare) => fare.legs.every((leg) => leg.name === fare.legs[0]?.name));
+    const fares = uniform.length ? uniform : sellable;
     const first = itinerary.flights[0];
     const last = itinerary.flights[itinerary.flights.length - 1];
     if (!fares.length || !first || !last || itinerary.flights.length !== legs.length) continue;
