@@ -69,3 +69,9 @@ export function useSaveHotelExchangeRate() {
     onSuccess: saved => queryClient.setQueryData(HOTEL_RATE_KEY, saved),
   });
 }
+
+// PayFast payment test: a Rs 10 test booking (group or hotel) a Super Admin pays through the live website checkout.
+// The gateway fixes the amount and never sends it to a supplier.
+export type PaymentTestCreated = components["schemas"]["PaymentTestCreated"];
+export const createPaymentTest = (product: "group" | "hotel") =>
+  gatewayPost("/v1/admin/system/payment-test", { product }, { unavailableMessage: "The test booking couldn't be created right now." });

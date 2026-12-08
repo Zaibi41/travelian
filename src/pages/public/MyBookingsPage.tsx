@@ -37,7 +37,7 @@ function fromGateway(view: PublicBooking, booking: BookingRecord): Partial<Booki
     paymentStatus: view.payment_status === "paid" ? "paid" : "unpaid",
     ticketStatus: view.status === "issued" ? "issued" : "not_issued",
     // "Issuance pending" only while the hold is valid; once it is lost the team contacts the customer.
-    issuance: paidFlight ? (view.status === "processing" ? "in_progress" : view.status === "paid_not_ticketed" ? "contact" : "pending")
+    issuance: booking.paymentTest ? undefined : paidFlight ? (view.status === "processing" ? "in_progress" : view.status === "paid_not_ticketed" ? "contact" : "pending")
       // A paid hotel booking (gateway#97) is being confirmed at the hotel, or (couldn't be booked) the team contacts the guest.
       : booking.type === "hotel" && view.payment_status === "paid" && view.status !== "issued"
         ? (view.status === "paid_not_ticketed" ? "contact" : "in_progress") : undefined,
@@ -167,7 +167,7 @@ export default function MyBookingsPage() {
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
                           <h3 className="font-semibold text-foreground">
-                            {b.flight ? `${b.flight.from} → ${b.flight.to}` : b.hotel ? b.hotel.name : b.type.toUpperCase()}
+                            {b.paymentTest ? "PayFast test payment (Rs 10)" : b.flight ? `${b.flight.from} → ${b.flight.to}` : b.hotel ? b.hotel.name : b.type.toUpperCase()}
                           </h3>
                           {/* B19: a booking saved only in this browser was never booked with an airline: it is a request,
                               whatever an older version of this page stored for it. */}
