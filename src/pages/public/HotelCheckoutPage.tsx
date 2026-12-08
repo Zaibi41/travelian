@@ -162,6 +162,12 @@ function CheckoutForm({ quote, back, onDone, onRecheck }: { quote: PublicHotelQu
             <dt className="text-muted-foreground">Total</dt><dd className="text-base font-bold">{hotelRupees(quote.total)}</dd>
             {fee && <><dt className="text-muted-foreground">Card fee ({fee.percent}%)</dt><dd>{hotelRupees(fee.fee)}, you pay {hotelRupees(fee.total)}</dd></>}
           </dl>
+          {quote.rate_comments && (
+            <div className="space-y-1">
+              <h3 className="text-sm font-semibold text-foreground">Hotel remarks</h3>
+              <p className="whitespace-pre-line break-words text-sm text-muted-foreground">{quote.rate_comments}</p>
+            </div>
+          )}
           <Link to={back} className="inline-block text-sm font-medium text-primary hover:underline">Change room</Link>
         </CardContent>
       </Card>

@@ -269,7 +269,8 @@ function DestinationField({ value, onChange }: {
   const items = typed ? suggestions.data?.destinations ?? [] : [];
   const showList = open && typed;
   const choose = (item: DestinationView) => {
-    onChange({ destination: item.name, destinationKind: item.kind, destinationId: item.id });
+    // A city without an ID (Hotelbeds' list, when RateHawk is off) is searched by its name.
+    onChange({ destination: item.name, destinationKind: item.id != null ? item.kind : undefined, destinationId: item.id ?? undefined });
     setOpen(false);
   };
   const activeId = showList && items[active] ? `${listId}-${active}` : undefined;
@@ -328,7 +329,7 @@ function DestinationField({ value, onChange }: {
             {suggestions.error && <li role="option" aria-selected={false} aria-disabled className="px-3 py-3 text-body text-muted-foreground">{errorMessage(suggestions.error)}</li>}
             {suggestions.data && items.length === 0 && <li role="option" aria-selected={false} aria-disabled className="px-3 py-3 text-body text-muted-foreground">No destinations found</li>}
             {items.map((item, position) => (
-              <li key={`${item.kind}-${item.id}`} id={`${listId}-${position}`} role="option" aria-selected={position === active}
+              <li key={`${item.kind}-${item.id ?? item.name}`} id={`${listId}-${position}`} role="option" aria-selected={position === active}
                 onPointerDown={event => event.preventDefault()} onPointerEnter={() => setActive(position)} onClick={() => choose(item)}
                 className={airportOptionClass(position === active)}>
                 <span className="flex min-w-0 items-center gap-2.5">

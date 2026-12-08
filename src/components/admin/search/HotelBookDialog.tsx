@@ -115,6 +115,12 @@ function BookForm({ quote, onClose }: { quote: HotelQuoteView; onClose: () => vo
           <dt className="text-muted-foreground">Total</dt><dd className="font-semibold tabular-nums">{hotelMoney(quote.total)}</dd>
           {quote.supplier_cost && <><dt className="text-muted-foreground">Supplier cost</dt><dd className="tabular-nums">{hotelMoney(quote.supplier_cost)}</dd></>}
         </dl>
+        {quote.rate_comments && (
+          <div className="space-y-1">
+            <h3 className="text-body font-semibold">Hotel remarks</h3>
+            <p className="whitespace-pre-line break-words text-body text-muted-foreground">{quote.rate_comments}</p>
+          </div>
+        )}
         {rooms.map((guests, room) => (
           <fieldset key={room} className="space-y-2">
             <legend className="text-body font-semibold">Room {room + 1} guests</legend>
