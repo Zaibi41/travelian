@@ -28,7 +28,16 @@ export interface FlightSearch {
   adults: number;
   children: number;
   infants: number;
+  /** Cabin Class sent to the gateway; Economy when the link has none. */
+  cabin: FlightCabin;
 }
+
+export const FLIGHT_CABINS = [
+  { value: "economy", label: "Economy" }, { value: "premium_economy", label: "Premium Economy" },
+  { value: "business", label: "Business" }, { value: "first", label: "First" },
+] as const;
+export type FlightCabin = (typeof FLIGHT_CABINS)[number]["value"];
+const isCabin = (value: string | null): value is FlightCabin => FLIGHT_CABINS.some(cabin => cabin.value === value);
 
 const CODE = /^[A-Z]{3}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -59,12 +68,13 @@ export function parseFlightSearch(params: URLSearchParams): FlightSearch {
     adults: count(params.get("adults"), 1, 9, 1),
     children: count(params.get("children"), 0, 8, 0),
     infants: count(params.get("infants"), 0, 8, 0),
+    cabin: isCabin(params.get("cabin")) ? params.get("cabin") as FlightCabin : "economy",
   };
 }
 
 export function writeFlightSearch(params: URLSearchParams, search: FlightSearch): URLSearchParams {
   const next = new URLSearchParams(params);
-  for (const key of ["trip", "from", "to", "date", "return", "adults", "children", "infants"]) next.delete(key);
+  for (const key of ["trip", "from", "to", "date", "return", "adults", "children", "infants", "cabin"]) next.delete(key);
   if (search.trip === "roundtrip") next.set("trip", "roundtrip");
   if (search.from) next.set("from", search.from);
   if (search.to) next.set("to", search.to);
@@ -73,6 +83,7 @@ export function writeFlightSearch(params: URLSearchParams, search: FlightSearch)
   if (search.adults !== 1) next.set("adults", String(search.adults));
   if (search.children) next.set("children", String(search.children));
   if (search.infants) next.set("infants", String(search.infants));
+  if (search.cabin !== "economy") next.set("cabin", search.cabin);
   return next;
 }
 
@@ -90,7 +101,7 @@ export const searchFlights = (search: FlightSearch & { from: string; to: string;
       origin: search.from, destination: search.to, departure_date: search.date,
       return_date: search.trip === "roundtrip" ? search.returnDate ?? null : null,
       adults: search.adults, children: search.children, infants: search.infants,
-      cabin: "economy", currency: "PKR",
+      cabin: search.cabin, currency: "PKR",
     },
     { unavailableMessage: UNAVAILABLE, ...options },
   );
