@@ -33,7 +33,7 @@ interface HotelOffer {
 
 function toOffers(result: PublicHotelSearch): HotelOffer[] {
   return result.hotels.map(hotel => ({
-    hotelId: hotel.id, name: hotel.name, starRating: hotel.star_rating ?? 0,
+    hotelId: hotel.id, name: hotel.name, image: hotel.images?.[0], starRating: hotel.star_rating ?? 0,
     city: hotel.city || result.destination, country: hotel.country_code || "",
     refundable: hotel.rates.some(rate => rate.cancellation === "free_until"), amenities: [],
     pricePerNight: Math.min(...hotel.rates.map(rate => Math.ceil(rate.per_night.amount_minor / 100))), currency: "Rs", rooms: hotel.rates.length,

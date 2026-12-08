@@ -9947,6 +9947,11 @@ export interface components {
              * @description Opaque hotel ID, valid until the search expires.
              */
             id: string;
+            /**
+             * Images
+             * @description Photo URLs (640x400), main photo first; at most 10. Empty when the supplier has none.
+             */
+            images?: string[];
             /** Name */
             name: string;
             /**

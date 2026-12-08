@@ -13,7 +13,10 @@ const RATE = (id: string, total: number, room: string, cancellation = "free_unti
   id, room_type: room, board: "Breakfast included", nights: 3, total: rs(total), per_night: rs(total / 3), cancellation,
   free_cancellation_until: cancellation === "free_until" ? "2099-02-08T12:00:00+00:00" : undefined, bookable: true,
 });
-const HOTEL = { id: "hotel-aaaa-1111", name: LONG_HOTEL, star_rating: 5, city: "Makkah", country_code: "SA", address: "Ibrahim Al Khalil Road",
+const PHOTO = (n: number) => `https://cdn.worldota.net/t/640x400/content/aa/bb/photo-${n}.jpeg`;
+// A 1x1 PNG: the fake image server's answer (photo-9 is "broken" and is skipped by the page).
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+const HOTEL = { id: "hotel-aaaa-1111", name: LONG_HOTEL, images: [PHOTO(1), PHOTO(2), PHOTO(9), PHOTO(3)], star_rating: 5, city: "Makkah", country_code: "SA", address: "Ibrahim Al Khalil Road",
   rates: [RATE("rate-cheap-0001", 90_000, LONG_ROOM), RATE("rate-other-0002", 120_000, "Suite", "non_refundable")] };
 const SHORT = { id: "hotel-bbbb-2222", name: "Inn", star_rating: 3, city: "Makkah", rates: [RATE("rate-inn-00003", 45_000, "Standard room", "charges_apply")] };
 const QUOTE = (payOnline: boolean) => ({
@@ -30,6 +33,9 @@ async function website(page: Page, payOnline: boolean) {
     if (request.url() === PAYFAST) {
       seen.posted = request.postData();
       return route.fulfill({ contentType: "text/html", body: "<html><body><h1>PayFast checkout</h1></body></html>" });
+    }
+    if (request.url().startsWith("https://cdn.worldota.net/")) {
+      return request.url().includes("photo-9") ? route.fulfill({ status: 404, body: "" }) : route.fulfill({ contentType: "image/png", body: PNG });
     }
     const url = gatewayView(request.url());
     if (!isGateway(url)) return isLocal(request.url()) ? route.continue() : route.fulfill({ json: {} });
@@ -76,6 +82,7 @@ for (const width of [390, 768, 1024, 1440]) {
     await expect(page.getByRole("heading", { name: LONG_HOTEL })).toBeVisible();
     expect(seen.searches[0]).toEqual({ destination: "Makkah", check_in: "2099-02-10", check_out: "2099-02-13", rooms: [{ adults: 2, children_ages: [7] }] });
     await expect(page.getByText("Rs 30,000").first()).toBeVisible(); // cheapest per night, in Rs
+    await expect(page.getByRole("img", { name: LONG_HOTEL })).toHaveAttribute("src", PHOTO(1)); // main photo on the card
     await expect(page.getByText(/AIRSIAL|RATEHAWK|ratehawk/)).toHaveCount(0);
     expect(await overflow(page)).toBe(0);
 
@@ -84,6 +91,10 @@ for (const width of [390, 768, 1024, 1440]) {
     await expect(page.getByRole("heading", { level: 1, name: LONG_HOTEL })).toBeVisible();
     await expect(page.getByText("Free cancellation until 8 Feb 2099, 12:00 UTC").first()).toBeVisible();
     await expect(page.getByText("Non-refundable")).toBeVisible();
+    const photos = page.getByRole("region", { name: `Photos of ${LONG_HOTEL}` });
+    await expect(photos.getByRole("button", { name: /^Show photo/ })).toHaveCount(3); // the broken photo is skipped
+    await photos.getByRole("button", { name: "Show photo 2" }).click();
+    await expect(photos.getByRole("img", { name: `${LONG_HOTEL}, photo 2 of 3` })).toHaveAttribute("src", PHOTO(2));
     expect(await overflow(page)).toBe(0);
 
     await page.getByRole("link", { name: `Select ${LONG_ROOM}, Breakfast included` }).click();
