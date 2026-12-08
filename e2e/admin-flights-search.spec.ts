@@ -96,10 +96,13 @@ for (const width of [1920, 1440, 1366, 1280, 1024, 768, 390]) {
 test("cabin, provider and flight details open attached, above the page, and close", async ({ page }) => {
   await openFlights(page, 1440);
   await page.getByRole("combobox", { name: "Cabin Class" }).click();
-  await expect(page.getByRole("option", { name: "Economy", exact: true })).toBeEnabled();
-  for (const cabin of ["Premium Economy", "Business", "First"]) {
-    await expect(page.getByRole("option", { name: new RegExp(`^${cabin}`) })).toHaveAttribute("aria-disabled", "true");
+  for (const cabin of ["Economy", "Premium Economy", "Business", "First"]) {
+    await expect(page.getByRole("option", { name: cabin, exact: true })).toBeEnabled();
   }
+  await page.getByRole("option", { name: "Business", exact: true }).click();
+  await expect(page.getByRole("listbox")).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: "Cabin Class" })).toHaveText("Business");
+  await page.getByRole("combobox", { name: "Cabin Class" }).click();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("listbox")).toHaveCount(0);
   // Travelers opens attached under its button, above the page.
