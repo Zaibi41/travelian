@@ -75,3 +75,4 @@ e2e/system.spec.ts
 e2e/group-passport-issue-date.spec.ts
 e2e/hotel-booking.spec.ts
 e2e/admin-profile-picture.spec.ts
+e2e/payment-test.spec.ts

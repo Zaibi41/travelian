@@ -81,6 +81,8 @@ export interface BookingRecord {
   /** Booked through the Travelian gateway (public website): its reference, the private token to view and pay it,
    * and whether seats are held at the supplier (false: a request staff follow up). */
   gateway?: { reference: string; token: string; live: boolean };
+  /** A Rs 10 PayFast payment test (admin Settings): nothing behind it to issue or confirm. */
+  paymentTest?: boolean;
 }
 
 const KEY = "travelian.bookings.v1";
