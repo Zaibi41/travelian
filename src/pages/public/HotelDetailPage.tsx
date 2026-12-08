@@ -81,6 +81,8 @@ export default function HotelDetailPage() {
         </p>
       </header>
 
+      <HotelPhotos name={hotel.name} images={hotel.images ?? []} />
+
       <h2 className="mt-6 text-lg font-bold text-foreground">Choose your room</h2>
       <p className="text-sm text-muted-foreground">Prices are for the whole stay: all rooms, all guests.</p>
       <ul className="mt-4 space-y-3">
@@ -108,5 +110,35 @@ export default function HotelDetailPage() {
         ))}
       </ul>
     </div>
+  );
+}
+
+/** The hotel's photos (gateway#97, from the supplier): one large, the rest as thumbnails to pick from. Photos that fail
+ *  to load are skipped; with none left the gallery isn't shown. */
+function HotelPhotos({ name, images }: { name: string; images: string[] }) {
+  const [failed, setFailed] = useState<string[]>([]);
+  const [chosen, setChosen] = useState(0);
+  const photos = images.filter(url => !failed.includes(url));
+  if (photos.length === 0) return null;
+  const main = photos[Math.min(chosen, photos.length - 1)];
+  const skip = (url: string) => setFailed(current => [...current, url]);
+  return (
+    <section aria-label={`Photos of ${name}`} className="mt-5 grid gap-2 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="aspect-[16/10] overflow-hidden rounded-xl bg-muted md:aspect-auto md:h-80 lg:h-96">
+        <img src={main} alt={`${name}, photo ${photos.indexOf(main) + 1} of ${photos.length}`} className="h-full w-full object-cover" onError={() => skip(main)} />
+      </div>
+      {photos.length > 1 && (
+        <ul className="flex gap-2 overflow-x-auto pb-1 md:grid md:max-h-80 md:grid-cols-2 md:content-start md:overflow-y-auto md:pb-0 lg:max-h-96">
+          {photos.slice(0, 8).map((url, index) => (
+            <li key={url} className="shrink-0">
+              <button type="button" onClick={() => setChosen(index)} aria-label={`Show photo ${index + 1}`} aria-pressed={url === main}
+                className={`block h-16 w-24 overflow-hidden rounded-lg bg-muted transition-opacity duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none md:aspect-[16/10] md:h-auto md:w-full ${url === main ? "ring-2 ring-primary" : "opacity-80 hover:opacity-100"}`}>
+                <img src={url} alt="" loading="lazy" className="h-full w-full object-cover" onError={() => skip(url)} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
