@@ -2859,6 +2859,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/suppliers/hotelbeds/bookings/{reference}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel
+         * @description Hotelbeds' answer unchanged. A real cancellation that Hotelbeds confirms marks the booking cancelled.
+         */
+        post: operations["cancel_v1_admin_suppliers_hotelbeds_bookings__reference__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/suppliers/hotelbeds/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Status */
+        get: operations["status_v1_admin_suppliers_hotelbeds_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/suppliers/order": {
         parameters: {
             query?: never;
@@ -7428,6 +7465,15 @@ export interface components {
             /** Origin */
             origin: string;
         };
+        /** CancelRequest */
+        CancelRequest: {
+            /**
+             * Simulate
+             * @description True: only Hotelbeds' cancellation terms and charge, nothing changes.
+             * @default true
+             */
+            simulate: boolean;
+        };
         /** CardFeeQuery */
         CardFeeQuery: {
             /**
@@ -7901,9 +7947,9 @@ export interface components {
             country_code?: string | null;
             /**
              * Id
-             * @description Pass back as destination_id with this kind.
+             * @description Pass back as destination_id with this kind. None: a city known by name only (search with the name).
              */
-            id: number;
+            id?: number | null;
             /**
              * Kind
              * @enum {string}
@@ -9764,6 +9810,11 @@ export interface components {
              * @description Book with this ID until expires_at.
              */
             quote_id: string;
+            /**
+             * Rate Comments
+             * @description The hotel's remarks on this rate (check-in rules, fees payable at the hotel). Show them before booking.
+             */
+            rate_comments?: string | null;
             /** Room Type */
             room_type: string;
             /**
@@ -12773,6 +12824,11 @@ export interface components {
             content: string;
             /** File Name */
             file_name: string;
+        };
+        /** SupplierAnswer */
+        SupplierAnswer: {
+            /** Data */
+            data: unknown;
         };
         /** SupplierAttention */
         SupplierAttention: {
@@ -21397,6 +21453,131 @@ export interface operations {
                 content?: never;
             };
             /** @description Not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    cancel_v1_admin_suppliers_hotelbeds_bookings__reference__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierAnswer"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Super Admin only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a confirmed Hotelbeds booking. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Cancelling is switched off. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Hotelbeds refused; nothing changed. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Outcome unknown. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    status_v1_admin_suppliers_hotelbeds_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierAnswer"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Super Admin only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Hotelbeds refused. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not configured. */
             503: {
                 headers: {
                     [name: string]: unknown;

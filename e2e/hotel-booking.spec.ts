@@ -24,6 +24,7 @@ const QUOTE = (payOnline: boolean) => ({
   check_in: "2099-02-10", check_out: "2099-02-13", nights: 3, city: "Makkah", star_rating: 5,
   rooms: [{ adults: 2, children_ages: [7] }], total: rs(90_000), cancellation: "free_until",
   free_cancellation_until: "2099-02-08T12:00:00+00:00", price_changed: false, pay_online: payOnline,
+  rate_comments: "Tourism fee payable at the hotel.\nCheck-in from 14:00.",
 });
 
 async function website(page: Page, payOnline: boolean) {
@@ -83,7 +84,7 @@ for (const width of [390, 768, 1024, 1440]) {
     expect(seen.searches[0]).toEqual({ destination: "Makkah", check_in: "2099-02-10", check_out: "2099-02-13", rooms: [{ adults: 2, children_ages: [7] }] });
     await expect(page.getByText("Rs 30,000").first()).toBeVisible(); // cheapest per night, in Rs
     await expect(page.getByRole("img", { name: LONG_HOTEL })).toHaveAttribute("src", PHOTO(1)); // main photo on the card
-    await expect(page.getByText(/AIRSIAL|RATEHAWK|ratehawk/)).toHaveCount(0);
+    await expect(page.getByText(/AIRSIAL|RATEHAWK|ratehawk|HOTELBEDS|Hotelbeds/)).toHaveCount(0);
     expect(await overflow(page)).toBe(0);
 
     await page.getByRole("link", { name: "Select Room" }).first().click();
@@ -100,6 +101,8 @@ for (const width of [390, 768, 1024, 1440]) {
     await page.getByRole("link", { name: `Select ${LONG_ROOM}, Breakfast included` }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Complete your hotel booking" })).toBeVisible();
     await expect(page.getByText("Rs 2,250, you pay Rs 92,250")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Hotel remarks" })).toBeVisible();
+    await expect(page.getByText(/Tourism fee payable at the hotel\.\s+Check-in from 14:00\./)).toBeVisible();
     await page.getByRole("button", { name: "Pay Rs 92,250" }).click();
     await expect(page.getByText("Check the highlighted fields.")).toBeVisible();
     expect(seen.bookings).toHaveLength(0);
