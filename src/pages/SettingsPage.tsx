@@ -6,7 +6,7 @@ import { Button } from "@/components/admin/ui/button";
 import { Switch } from "@/components/admin/ui/choice";
 import { LoadingCards, Notice } from "@/components/admin/ui/feedback";
 import { FieldShell, Input, Textarea } from "@/components/admin/ui/field";
-import { sendTestEmail, useNotificationSettings, useSaveNotificationSettings, type NotificationSettings, type NotificationSettingsInput } from "@/lib/system";
+import { sendTestEmail, useHotelExchangeRate, useNotificationSettings, useSaveHotelExchangeRate, useSaveNotificationSettings, type HotelExchangeRate, type NotificationSettings, type NotificationSettingsInput } from "@/lib/system";
 
 // System > Settings: who gets staff alerts by email and the safe journey reminder. Stored and used by the gateway.
 export default function SettingsPage() {
@@ -20,7 +20,55 @@ export default function SettingsPage() {
       {settings.isPending && <LoadingCards count={3} label="Loading settings" itemClassName="h-32" />}
       {settings.error && <Notice tone="critical" title="The settings couldn't be loaded">{settings.error.message}</Notice>}
       {settings.data && <SettingsForm settings={settings.data} />}
+      <HotelRateCard />
     </div>
+  );
+}
+
+/** Hotel prices (gateway#97): RateHawk prices in USD until its production key prices in PKR. Hotels are sold in Rs with
+ *  this rate (rounded up to a whole rupee, plus the hotel markup); without it they can't be booked. */
+function HotelRateCard() {
+  const rate = useHotelExchangeRate();
+  return (
+    <Card>
+      <CardHeader><CardTitle className="text-section">Hotel exchange rate</CardTitle></CardHeader>
+      <CardContent className="space-y-3">
+        <p className="text-body text-muted-foreground">Hotel rates arrive in US dollars. They are shown and sold in Rs with this rate. New searches use it at once.</p>
+        {rate.isPending && <LoadingCards count={1} label="Loading the hotel exchange rate" itemClassName="h-16" />}
+        {rate.error && <Notice tone="critical">{rate.error.message}</Notice>}
+        {rate.data && <HotelRateForm saved={rate.data} />}
+      </CardContent>
+    </Card>
+  );
+}
+
+function HotelRateForm({ saved }: { saved: HotelExchangeRate }) {
+  const save = useSaveHotelExchangeRate();
+  const [value, setValue] = useState(saved.usd_to_pkr ?? "");
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => setValue(saved.usd_to_pkr ?? ""), [saved]);
+  const submit = () => {
+    const text = value.trim();
+    const number = Number(text);
+    if (!/^\d{1,4}(\.\d{1,4})?$/.test(text) || number < 50 || number > 2000) return setError("Enter Rs for one US dollar, for example 280.50 (between 50 and 2000).");
+    setError(null);
+    save.mutate(text, { onSuccess: () => toast.success("Hotel exchange rate saved."), onError: problem => setError(problem.message) });
+  };
+  return (
+    <form className="space-y-2" onSubmit={event => { event.preventDefault(); submit(); }} noValidate>
+      {saved.supplier_prices_in === "PKR"
+        ? <p className="text-helper text-muted-foreground">The hotel supplier already prices in Rs, so this rate isn't used.</p>
+        : !saved.usd_to_pkr && <Notice tone="action">Not set: hotel prices stay in USD and hotels can't be booked.</Notice>}
+      <div className="flex flex-wrap items-end gap-3">
+        <FieldShell id="hotel-usd-to-pkr" label="Rs for 1 US dollar" error={error ?? undefined} className="w-48">
+          <Input id="hotel-usd-to-pkr" inputMode="decimal" value={value} onChange={event => { setValue(event.target.value); setError(null); }} disabled={save.isPending} />
+        </FieldShell>
+        <Button type="submit" className="gap-1.5" disabled={save.isPending || value.trim() === (saved.usd_to_pkr ?? "")}>
+          <Save className="h-4 w-4" aria-hidden="true" />{save.isPending ? "Saving…" : "Save rate"}
+        </Button>
+      </div>
+      {saved.updated_at && <p className="text-helper text-muted-foreground">Last changed {new Date(saved.updated_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}.</p>}
+    </form>
   );
 }
 

@@ -17,8 +17,14 @@ export interface HotelSearchValues {
   checkOut: string;
   adults: number;
   children: number;
+  /** Each child's age (0–17) on the day of check-in; hotels price and book children by age. -1 = not chosen yet. */
+  childAges?: number[];
   rooms: number;
 }
+
+/** The URL form of the children's ages ("5,8"): kept with the other search values on the hotel results page. */
+export const agesParam = (values: Pick<HotelSearchValues, "children" | "childAges">) =>
+  (values.childAges ?? []).slice(0, values.children).join(",");
 
 function StayDate({ label, value, minimum, onChange, hint }: { label: string; value: string; minimum: Date; onChange: (value: string) => void; hint?: string }) {
   const [open, setOpen] = useState(false);
@@ -98,6 +104,8 @@ export function HotelSearchBar({ initialValues, onSearch, loading, destinationSu
   return <form className="space-y-3" onSubmit={event => {
     event.preventDefault();
     if (!values.location.trim()) { setError("Enter a city or destination."); return; }
+    const ages = values.childAges ?? [];
+    if (values.children > 0 && (ages.length < values.children || ages.slice(0, values.children).some(age => !(age >= 0 && age <= 17)))) { setError("Choose each child's age in Guests & Rooms."); setOpen(true); return; }
     if (!parseDateOnly(values.checkIn) || !parseDateOnly(values.checkOut) || values.checkIn < formatDateOnly(new Date()) || values.checkOut <= values.checkIn) { setError("Choose a check-in date from today and a later check-out date."); return; }
     onSearch({ ...values, location: values.location.trim() });
   }}>
@@ -153,10 +161,21 @@ export function HotelSearchBar({ initialValues, onSearch, loading, destinationSu
           <PopoverContent align="end" className="w-80 max-w-[calc(100vw-2rem)]">
             <h2 className="mb-3 font-semibold">Guests &amp; Rooms</h2>
             {([{ key: "adults", label: "Adults", min: 1, max: 20 }, { key: "children", label: "Children", min: 0, max: 10 }, { key: "rooms", label: "Rooms", min: 1, max: values.adults }] as const).map(row => <div key={row.key} className="flex items-center justify-between gap-3 py-2"><span className="text-sm">{row.label}</span><div className="flex items-center gap-2">
-              <Button type="button" variant="outline" size="icon" className="h-8 w-8" aria-label={`Remove ${row.label.toLowerCase()}`} disabled={values[row.key] <= row.min} onClick={() => { const count = values[row.key] - 1; update({ [row.key]: count, ...(row.key === "adults" ? { rooms: Math.min(values.rooms, count) } : {}) }); }}><Minus className="h-3.5 w-3.5" /></Button>
+              <Button type="button" variant="outline" size="icon" className="h-8 w-8" aria-label={`Remove ${row.label.toLowerCase()}`} disabled={values[row.key] <= row.min} onClick={() => { const count = values[row.key] - 1; update({ [row.key]: count, ...(row.key === "adults" ? { rooms: Math.min(values.rooms, count) } : {}), ...(row.key === "children" ? { childAges: (values.childAges ?? []).slice(0, count) } : {}) }); }}><Minus className="h-3.5 w-3.5" /></Button>
               <span className="w-5 text-center text-sm font-semibold">{values[row.key]}</span>
-              <Button type="button" variant="outline" size="icon" className="h-8 w-8" aria-label={`Add ${row.label.toLowerCase()}`} disabled={values[row.key] >= row.max} onClick={() => update({ [row.key]: values[row.key] + 1 })}><Plus className="h-3.5 w-3.5" /></Button>
+              <Button type="button" variant="outline" size="icon" className="h-8 w-8" aria-label={`Add ${row.label.toLowerCase()}`} disabled={values[row.key] >= row.max} onClick={() => update({ [row.key]: values[row.key] + 1, ...(row.key === "children" ? { childAges: [...(values.childAges ?? []).slice(0, values.children), -1] } : {}) })}><Plus className="h-3.5 w-3.5" /></Button>
             </div></div>)}
+            {values.children > 0 && <div className="mt-1 grid grid-cols-2 gap-2 border-t pt-3">
+              {Array.from({ length: values.children }, (_, index) => <label key={index} className="min-w-0 space-y-1 text-xs font-medium text-muted-foreground">
+                <span>Child {index + 1} age</span>
+                <select value={values.childAges?.[index] ?? -1} aria-label={`Child ${index + 1} age`}
+                  className="h-11 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  onChange={event => { const ages = Array.from({ length: values.children }, (_, i) => values.childAges?.[i] ?? -1); ages[index] = Number(event.target.value); update({ childAges: ages }); }}>
+                  <option value={-1}>Age</option>
+                  {Array.from({ length: 18 }, (_, age) => <option key={age} value={age}>{age === 0 ? "Under 1" : `${age} year${age === 1 ? "" : "s"}`}</option>)}
+                </select>
+              </label>)}
+            </div>}
             <Button type="button" className="mt-3 w-full" onClick={() => setOpen(false)}>Done</Button>
           </PopoverContent>
         </Popover>

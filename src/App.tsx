@@ -22,6 +22,7 @@ import { AboutPage, CareersPage, ContactPage, DealsPage, FaqPage, GroupTicketing
 const AdminLayout = lazy(() => import("@/components/AdminLayout").then(m => ({ default: m.AdminLayout })));
 const PublicHotelsPage = lazy(() => import("./pages/public/PublicHotelsPage"));
 const HotelDetailPage = lazy(() => import("./pages/public/HotelDetailPage"));
+const HotelCheckoutPage = lazy(() => import("./pages/public/HotelCheckoutPage"));
 const PublicFlightsPage = lazy(() => import("./pages/public/PublicFlightsPage"));
 const FlightDetailPage = lazy(() => import("./pages/public/FlightDetailPage"));
 const PublicPackagesPage = lazy(() => import("./pages/public/PublicPackagesPage"));
@@ -118,6 +119,7 @@ const App = () => (
             <Route path="/group-ticketing/results" element={<PublicLayout><PublicFlightsPage groupsOnly /></PublicLayout>} />
             <Route path="/group-ticketing/:category" element={<PublicLayout><GroupTicketingPage /></PublicLayout>} />
             <Route path="/booking" element={<PublicLayout><BookingPage /></PublicLayout>} />
+            <Route path="/booking/hotel" element={<PublicLayout><HotelCheckoutPage /></PublicLayout>} />
             <Route path="/request-booking" element={<PublicLayout><BookingRequestPage /></PublicLayout>} />
             <Route path="/account" element={<PublicLayout><AccountPage /></PublicLayout>} />
             <Route path="/my-bookings" element={<PublicLayout><MyBookingsPage /></PublicLayout>} />

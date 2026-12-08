@@ -415,3 +415,59 @@ export async function uploadPaymentSlip(reference: string, file: File, details: 
             asset_key: signed.asset_key, via: details.via, contact: access.contact },
   });
 }
+
+// ---------- hotels (gateway#97) ----------
+// Prices are in Rs (the gateway converts and marks them up); rooms that can't be sold in Rs are left out by the gateway.
+
+export type PublicHotel = components["schemas"]["HotelView"];
+export type PublicHotelRate = components["schemas"]["HotelRateView"];
+export type PublicHotelStay = components["schemas"]["PublicHotelStay"];
+export interface PublicHotelSearch { search_id: string; expires_at: string; status: string; destination: string; hotels: PublicHotel[]; notice?: string }
+export interface PublicHotelDetail extends PublicHotel { check_in: string; check_out: string; rooms: { adults: number; children_ages: number[] }[]; expires_at: string }
+export type PublicHotelQuote = Omit<components["schemas"]["HotelQuoteView"], "supplier_cost" | "booking_enabled"> & { pay_online: boolean };
+export type PublicHotelBookRequest = components["schemas"]["HotelBookRequest"];
+
+/** Adults spread as evenly as possible over the rooms; children stay with the first room (as in the admin search). */
+export function hotelRooms(adults: number, rooms: number, childAges: number[]) {
+  const count = Math.max(1, Math.min(rooms, adults));
+  return Array.from({ length: count }, (_, index) => ({
+    adults: Math.floor(adults / count) + (index < adults % count ? 1 : 0),
+    children_ages: index === 0 ? childAges : [],
+  }));
+}
+
+export function searchPublicHotels(input: { destination: string; checkIn: string; checkOut: string; rooms: { adults: number; children_ages: number[] }[] }, signal?: AbortSignal) {
+  return call<PublicHotelSearch>("/hotels/search", {
+    body: { destination: input.destination, check_in: input.checkIn, check_out: input.checkOut, rooms: input.rooms }, signal,
+  });
+}
+
+export function getPublicHotel(searchId: string, hotelId: string, signal?: AbortSignal) {
+  return call<PublicHotelDetail>("/hotels/hotel", { body: { search_id: searchId, hotel_id: hotelId }, signal });
+}
+
+export function checkPublicHotelPrice(searchId: string, rateId: string, signal?: AbortSignal) {
+  return call<PublicHotelQuote>("/hotels/price-check", { body: { search_id: searchId, rate_id: rateId }, signal });
+}
+
+export function bookPublicHotel(request: PublicHotelBookRequest) {
+  return call<{ reference: string; access_token: string; booking: PublicBooking & { hotel?: PublicHotelStay | null } }>("/hotels/bookings", { body: request });
+}
+
+/** The confirmed booking's hotel voucher (PDF), saved as "<reference>-hotel-voucher.pdf". */
+export async function downloadPublicHotelVoucher(reference: string, token: string) {
+  const base = baseUrl();
+  if (!base) throw new PublicBookingError("The voucher isn't available right now.", 503, "not_configured");
+  const response = await fetch(`${base}/v1/public/bookings/${encodeURIComponent(reference)}/hotel-voucher`, { headers: { "X-Booking-Token": token } })
+    .catch(() => { throw new PublicBookingError("We couldn't reach Travelian. Check your connection and try again.", 0, "network"); });
+  if (!response.ok) throw new PublicBookingError("The voucher isn't ready yet. Try again in a few minutes.", response.status);
+  const url = URL.createObjectURL(await response.blob());
+  const link = Object.assign(document.createElement("a"), { href: url, download: `${reference.replace(/[^A-Za-z0-9._-]/g, "_")}-hotel-voucher.pdf` });
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export const hotelRupees = (money: { amount_minor: number; currency: string }) =>
+  `${money.currency === "PKR" ? "Rs" : money.currency} ${Math.round(money.amount_minor / 100).toLocaleString("en-PK")}`;

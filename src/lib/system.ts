@@ -49,3 +49,23 @@ export function useRunJob() {
     onSuccess: list => queryClient.setQueryData(JOBS_KEY, list),
   });
 }
+
+// Hotel prices (gateway#97): the USD to PKR rate RateHawk's USD rates are sold in Rs with.
+export type HotelExchangeRate = components["schemas"]["HotelExchangeRate"];
+const HOTEL_RATE_KEY = ["system", "hotel-exchange-rate"] as const;
+
+export function useHotelExchangeRate() {
+  return useQuery({
+    queryKey: HOTEL_RATE_KEY,
+    queryFn: ({ signal }) => gatewayGet("/v1/admin/system/hotel-exchange-rate", undefined, { signal, unavailableMessage: "The hotel exchange rate couldn't be loaded." }),
+    retry: 1, refetchOnWindowFocus: false,
+  });
+}
+
+export function useSaveHotelExchangeRate() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (usd_to_pkr: string) => gatewayPut("/v1/admin/system/hotel-exchange-rate", { usd_to_pkr }, { unavailableMessage: "The rate couldn't be saved right now. Nothing was changed." }),
+    onSuccess: saved => queryClient.setQueryData(HOTEL_RATE_KEY, saved),
+  });
+}

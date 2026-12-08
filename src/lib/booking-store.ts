@@ -36,6 +36,17 @@ export interface BookingFlight {
   cabin?: string;
 }
 
+/** A website hotel booking's stay (gateway#97), as shown on My Bookings. */
+export interface BookingHotel {
+  name: string;
+  city?: string;
+  checkIn: string;
+  checkOut: string;
+  nights: number;
+  room: string;
+  board: string;
+}
+
 export interface BookingPricing {
   base: number;
   addons: number;
@@ -55,6 +66,7 @@ export interface BookingRecord {
   status: BookingStatus;
   createdAt: string;
   flight?: BookingFlight;
+  hotel?: BookingHotel;
   travelers: BookingTraveler[];
   contact: BookingContact;
   seat?: string;
