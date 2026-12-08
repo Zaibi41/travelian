@@ -147,6 +147,14 @@ export function PublicNavbar() {
       <Phone className="h-4 w-4 text-primary" aria-hidden="true" /> {contact.phone}
     </a>
   );
+  // Results pages (header always scrolled, service links in the middle): the number would run into Hotels on every
+  // desktop width (the container stops at 1280px), so it shows as a phone icon; the number is its name and tooltip.
+  const phoneIconLink = (
+    <a href={`tel:${contact.phoneTel}`} aria-label={`Call ${contact.phone}`} title={contact.phone}
+      className="inline-flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground transition-colors duration-200 hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:bg-muted">
+      <Phone className="h-4 w-4 text-primary" aria-hidden="true" />
+    </a>
+  );
   const signInActive = pathname === "/signin";
   const signInLink = (
     <Link to="/signin" onClick={() => setMobileOpen(false)} aria-current={signInActive ? "page" : undefined} className="ml-1 inline-flex h-11 items-center justify-center whitespace-nowrap rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground shadow-[0_1px_2px_hsl(var(--primary)/0.25)] transition-[background-color,box-shadow] duration-200 hover:bg-primary/90 hover:shadow-[0_4px_12px_hsl(var(--primary)/0.25)] active:bg-primary/80 motion-reduce:transition-none lg:h-10">
@@ -214,7 +222,7 @@ export function PublicNavbar() {
             )}
           </nav>
           <div aria-label="Account and preferences" className="absolute right-5 top-1/2 hidden h-10 -translate-y-1/2 items-center gap-1 sm:right-6 lg:right-8 lg:flex">
-            <div className={compact ? resultsPage ? "hidden xl:block" : "hidden" : "block"}>{phoneLink}</div>
+            <div className={compact ? resultsPage ? "hidden xl:block" : "hidden" : "block"}>{compact ? phoneIconLink : phoneLink}</div>
             <LocaleControls key={hidden ? "hidden" : "visible"} compact />
             {findBookingLink}
             {signInLink}
