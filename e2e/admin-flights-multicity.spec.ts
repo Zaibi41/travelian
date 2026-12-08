@@ -33,7 +33,7 @@ const QUOTE = {
 };
 const QUERY = "trip=multicity&legs=LHE-DXB-2026-11-20,DXB-KHI-2026-11-27";
 
-async function open(page: Page, width: number, seen: { search?: unknown; reprice?: unknown }) {
+async function open(page: Page, width: number, seen: { search?: unknown; reprice?: unknown }, query = QUERY) {
   await page.setViewportSize({ width, height: 900 });
   await page.route("**/*", route => {
     const url = gatewayView(route.request().url());
@@ -50,7 +50,7 @@ async function open(page: Page, width: number, seen: { search?: unknown; reprice
       accessToken: "local-test-only", idToken: "local-test-only", expiresAt: Date.now() + 3_600_000,
     }));
   });
-  await page.goto(`/admin/bookings/new?tab=flights&${QUERY}`);
+  await page.goto(`/admin/bookings/new?tab=flights&${query}`);
   await expect(page.getByRole("region", { name: "Results" })).toBeVisible();
 }
 
@@ -79,3 +79,14 @@ test("admin multi-city: Book checks every flight's fare at once and opens the bo
   await expect(page.getByText("PA111", { exact: false }).first()).toBeVisible();
   if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/admin-multicity-hold.png`, fullPage: true });
 });
+
+for (const width of [1440, 390]) {
+  test(`admin round trip: SooperFare pairs show as Outbound / Return cards at ${width}px`, async ({ page }) => {
+    await open(page, width, {}, "trip=roundtrip&from=LHE&to=DXB&date=2026-11-20&return=2026-11-27");
+    const card = page.getByRole("region", { name: "Results" }).getByRole("article").first();
+    await expect(card).toContainText("Outbound");
+    await expect(card).toContainText("Return");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+    if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/admin-roundtrip-${width}.png`, fullPage: true });
+  });
+}

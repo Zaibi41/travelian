@@ -6,7 +6,7 @@ import { Button } from "@/components/admin/ui/button";
 import { DashboardErrorNotice } from "@/components/admin/dashboard/DashboardStates";
 import { GatewayError } from "@/lib/gateway/client";
 import { formatMoney } from "@/lib/admin-bookings/format";
-import { PASSENGER_LABEL, airlineLabel, parseFlightSearch, repriceFlights, type FlightSearch, type FlightSearchView, type RepriceView } from "@/lib/admin-search/flights";
+import { PASSENGER_LABEL, airlineLabel, parseFlightSearch, repriceFlights, tripLegs, type FlightSearch, type FlightSearchView, type RepriceView } from "@/lib/admin-search/flights";
 import { HOLD_PATH, fareCheckFailure, type FareCheckState, type HoldDraft, type HoldMode, type HoldPick } from "@/lib/admin-search/hold";
 import { flightShareMessage, whatsappShareUrl } from "@/lib/admin-search/share";
 import { useAirports } from "@/hooks/use-airports";
@@ -80,8 +80,9 @@ export function FlightsBooking({ renderHold }: { renderHold?: (quote: RepriceVie
   /** Multi-city: Book on a whole-trip fare checks every flight's fare at once (one pick per flight). */
   const bookItinerary = (mode: HoldMode, search: FlightSearchView, { itinerary, fare }: ItinerarySelection) => {
     const request = parseFlightSearch(params);
+    const legs = tripLegs(request);
     const trip: HoldPick[] = itinerary.flights.map((flight, index) => ({
-      journey: { direction: "outbound", origin: request.legs?.[index]?.from ?? "", destination: request.legs?.[index]?.to ?? "", flights: [] },
+      journey: { direction: request.trip === "roundtrip" && index > 0 ? "return" : "outbound", origin: legs[index]?.from ?? "", destination: legs[index]?.to ?? "", flights: [] },
       flight,
       fare: {
         id: fare.fare_ids[index], name: fare.legs[index]?.name ?? fare.name, baggage: fare.legs[index]?.baggage, baggage_detail: fare.legs[index]?.baggage_detail,

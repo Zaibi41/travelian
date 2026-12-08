@@ -27,7 +27,7 @@ import { expiryPill } from "@/components/admin/ui/expiry-pill";
 import { cn } from "@/lib/utils";
 import {
   DEFAULT_FILTERS, airlineLabel, airlineNames, baggageOptions, fareBaggage, filterFlights, flightAirlines, formatDuration, isCompleteFlightSearch, isRefundable, parseFlightSearch,
-  FLIGHT_CABINS, MAX_LEGS, MIN_LEGS, SORT_OPTIONS, adminFlightCalendar, priceBands, searchFlights, stopsLabel, writeFlightSearch, type FlightCabin,
+  FLIGHT_CABINS, MAX_LEGS, MIN_LEGS, SORT_OPTIONS, tripLegs, adminFlightCalendar, priceBands, searchFlights, stopsLabel, writeFlightSearch, type FlightCabin,
   type FareView, type FlightSearch, type FlightSearchView, type FlightView, type ItineraryFareView, type ItineraryView, type JourneyView,
   type ResultFilters, type SearchLeg,
 } from "@/lib/admin-search/flights";
@@ -234,10 +234,14 @@ export function FlightsSearch({ renderFareAction, renderItineraryAction, renderB
           </div>
         ) : results.data ? (
           <>
-            {results.data.itineraries ? (
+            {/* Multi-city: itineraries only. Round trip: SooperFare's pairs (priced together) as itineraries, other
+                suppliers' outbound and return lists below them when they sent flights. */}
+            {search.trip === "multicity" || results.data.itineraries?.length ? (
               <ItineraryResults data={results.data} search={search} renderItineraryAction={renderItineraryAction} actionNotes={actionNotes} />
-            ) : (
-              <Results data={results.data} search={search} filters={filters} onFilters={setFilters} renderFareAction={renderFareAction} actionNotes={actionNotes} />
+            ) : null}
+            {search.trip !== "multicity" && (!results.data.itineraries?.length || results.data.journeys.some(journey => journey.flights.length > 0)) && (
+              <Results data={results.data} search={search} filters={filters} onFilters={setFilters} renderFareAction={renderFareAction} actionNotes={actionNotes}
+                statusLine={!results.data.itineraries?.length} />
             )}
             {renderBelow?.(results.data, search)}
           </>
@@ -447,9 +451,11 @@ function FilterCard({ group, value, onChange }: { group: FilterGroup; value: str
   );
 }
 
-function Results({ data, search, filters, onFilters, renderFareAction, actionNotes }: {
+function Results({ data, search, filters, onFilters, renderFareAction, actionNotes, statusLine = true }: {
   data: FlightSearchView; search: FlightSearch; filters: ResultFilters; onFilters: (next: ResultFilters) => void;
   renderFareAction?: FlightsSearchProps["renderFareAction"]; actionNotes?: string[];
+  /** Off when the itinerary results above already show it. */
+  statusLine?: boolean;
 }) {
   const allFlights = data.journeys.flatMap(journey => journey.flights);
   const airlines = useMemo(() => [...new Set(allFlights.map(airlineLabel))].sort(), [allFlights]);
@@ -500,7 +506,7 @@ function Results({ data, search, filters, onFilters, renderFareAction, actionNot
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <StatusLine data={data} />
+      {statusLine && <StatusLine data={data} />}
       <div className={cn("grid min-w-0 grid-cols-1 items-start gap-section-gap", allFlights.length > 0 && "xl:grid-cols-[13rem_minmax(0,1fr)]")}>
         {allFlights.length > 0 && (
           <aside aria-label="Filters" className="min-w-0">
@@ -845,7 +851,8 @@ function ItineraryResults({ data, search, renderItineraryAction, actionNotes }: 
   const providerFailed = Boolean(data.notice) || Boolean(data.providers?.some(provider => provider.status === "failed"));
   const [shown, setShown] = useState(VISIBLE_ITINERARIES);
   const travelers = search.adults + search.children + search.infants;
-  const route = (search.legs ?? []).map(leg => `${leg.from} → ${leg.to}`).join(" · ");
+  const legs = tripLegs(search);
+  const route = legs.map(leg => `${leg.from} → ${leg.to}`).join(" · ");
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <StatusLine data={data} />
@@ -855,12 +862,12 @@ function ItineraryResults({ data, search, renderItineraryAction, actionNotes }: 
           <p className="min-w-0 truncate text-body text-muted-foreground" title={route}>{route}</p>
           {data.notice && <p className="text-body text-status-action-text">{data.notice}</p>}
         </div>
-        {itineraries.length === 0 && (
+        {itineraries.length === 0 && search.trip === "multicity" && (
           providerFailed ? (data.notice ? null : <p className="py-2 text-body text-status-action-text">Some results may be missing.</p>)
             : <p className="py-2 text-body text-muted-foreground">No multi-city fares were found for these flights and dates. Try other dates or airports.</p>
         )}
         {itineraries.slice(0, shown).map(itinerary => (
-          <ItineraryCard key={itinerary.id} itinerary={itinerary} data={data} legs={search.legs ?? []} travelers={travelers}
+          <ItineraryCard key={itinerary.id} itinerary={itinerary} data={data} legs={legs} labels={search.trip === "roundtrip" ? ["Outbound", "Return"] : undefined} travelers={travelers}
             renderItineraryAction={renderItineraryAction} actionNotes={actionNotes} />
         ))}
         {itineraries.length > shown && (
@@ -875,8 +882,10 @@ function ItineraryResults({ data, search, renderItineraryAction, actionNotes }: 
 
 const VISIBLE_ITINERARIES = 20;
 
-function ItineraryCard({ itinerary, data, legs, travelers, renderItineraryAction, actionNotes }: {
+function ItineraryCard({ itinerary, data, legs, labels, travelers, renderItineraryAction, actionNotes }: {
   itinerary: ItineraryView; data: FlightSearchView; legs: SearchLeg[]; travelers: number;
+  /** Row labels (round trip: Outbound, Return); "Flight N" otherwise. */
+  labels?: string[];
   renderItineraryAction?: FlightsSearchProps["renderItineraryAction"]; actionNotes?: string[];
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -888,12 +897,13 @@ function ItineraryCard({ itinerary, data, legs, travelers, renderItineraryAction
     <article aria-label={name} className="min-w-0 overflow-hidden rounded-xl border border-border bg-card shadow-card">
       {itinerary.flights.map((flight, index) => {
         const journey: JourneyView = {
-          direction: "outbound", origin: legs[index]?.from ?? "", destination: legs[index]?.to ?? "", flights: [],
+          direction: labels && index > 0 ? "return" : "outbound", origin: legs[index]?.from ?? "", destination: legs[index]?.to ?? "", flights: [],
         };
+        const label = labels?.[index] ?? `Flight ${index + 1}`;
         const stays = flightStays(flight, airports);
         return (
           <div key={`${flight.id}-${index}`} className={cn("grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2.5 lg:grid-cols-[4.5rem_auto_minmax(8rem,12rem)_minmax(0,1fr)_auto]", index > 0 && "border-t border-border")}>
-            <p className="col-span-3 col-start-1 row-start-1 text-label font-semibold text-muted-foreground lg:col-span-1">Flight {index + 1}</p>
+            <p className="col-span-3 col-start-1 row-start-1 text-label font-semibold text-muted-foreground lg:col-span-1">{label}</p>
             <span className="col-start-1 row-start-2 lg:col-start-2 lg:row-start-1"><FlightAirlineLogo flight={flight} /></span>
             <div className="col-start-2 row-start-2 min-w-0 lg:col-start-3 lg:row-start-1">
               {airlineNames(flight).map((airline, at) => (
@@ -936,8 +946,8 @@ function ItineraryCard({ itinerary, data, legs, travelers, renderItineraryAction
                     {fare.legs.map((leg, index) => {
                       const bags = baggageText(leg.baggage, leg.baggage_detail);
                       return (
-                        <li key={index} className="truncate text-label" title={`Flight ${index + 1}: ${bags.detail}`}>
-                          <span className="text-muted-foreground">Flight {index + 1}:</span> {underBaggageLabel(bags.short)}
+                        <li key={index} className="truncate text-label" title={`${labels?.[index] ?? `Flight ${index + 1}`}: ${bags.detail}`}>
+                          <span className="text-muted-foreground">{labels?.[index] ?? `Flight ${index + 1}`}:</span> {underBaggageLabel(bags.short)}
                         </li>
                       );
                     })}

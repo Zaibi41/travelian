@@ -200,6 +200,20 @@ describe("flights through the gateway", () => {
       expect(offer.fareOptions?.[0].legBags?.map((leg) => leg.label)).toEqual(["Flight 1", "Flight 2"]);
     });
 
+    it("round trip: SooperFare's pairs are offers at the pair's own price, next to other suppliers' outbound + return", async () => {
+      const pair = { id: "p1", flights: [{ ...flight("qo", "QR", "QR629", "2026-12-25T04:00", []), airline_name: "Qatar Airways" },
+                                         { ...flight("qr", "QR", "QR628", "2026-12-30T20:00", []), airline_name: "Qatar Airways" }],
+        fares: [{ id: "e", fare_ids: ["e1", "e2"], name: "Economy Classic", selling_price: { amount_minor: 28_373_200, currency: "PKR" },
+                  legs: [{ name: "Economy Classic", baggage: "30 kg" }, { name: "Economy Classic", baggage: "30 kg" }] }] };
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ ...answer, itineraries: [pair] }), { status: 200 })));
+      const result = await searchFlights(input, undefined, { signedIn: true });
+      const qatar = result.flights.find((item) => item.flightNumber === "QR629");
+      expect(qatar).toMatchObject({ origin: "KHI", destination: "LHE", price: 283732, returnDepartureTime: "2026-12-30 20:00" });
+      expect(qatar?.fareOptions?.[0]).toMatchObject({ gatewayFareIds: ["e1", "e2"] });
+      expect(qatar?.fareOptions?.[0].legBags?.map((leg) => leg.label)).toEqual(["Outbound", "Return"]);
+      expect(result.flights.find((item) => item.flightNumber === "PA400")).toMatchObject({ price: 22050 + 23000 });
+    });
+
     it("multi-city with a missing flight is refused before any call", async () => {
       const fetchMock = vi.fn();
       vi.stubGlobal("fetch", fetchMock);
