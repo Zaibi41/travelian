@@ -70,7 +70,7 @@ describe("shared search form parts", () => {
     const onChange = vi.fn();
     render(<SectorAirportSelect id="t-from" label="From" placeholder="Origin" codes={["JED", "LHE", "ZZQ"]} onChange={onChange} />);
     const field = screen.getByRole("combobox", { name: "From" });
-    expect(field).toHaveTextContent("Origin");
+    expect(field).toHaveAttribute("placeholder", "Origin");
     fireEvent.keyDown(field, { key: "ArrowDown" });
     const options = screen.getAllByRole("option");
     expect(options.map(option => option.textContent)).toEqual([
@@ -79,6 +79,25 @@ describe("shared search form parts", () => {
     fireEvent.keyDown(field, { key: "ArrowDown" });
     fireEvent.keyDown(field, { key: "Enter" });
     expect(onChange).toHaveBeenCalledWith("LHE");
+  });
+
+  it("SectorAirportSelect is searchable by code, city or country, only among the given codes", () => {
+    const onChange = vi.fn();
+    render(<SectorAirportSelect id="t-from" label="From" placeholder="Origin" codes={["JED", "LHE", "ZZQ"]} onChange={onChange} />);
+    const field = screen.getByRole("combobox", { name: "From" });
+    fireEvent.change(field, { target: { value: "lah" } });
+    expect(screen.getAllByRole("option").map(option => option.textContent?.slice(0, 3))).toEqual(["LHE"]);
+    fireEvent.change(field, { target: { value: "saudi" } });
+    expect(screen.getAllByRole("option").map(option => option.textContent?.slice(0, 3))).toEqual(["JED"]);
+    fireEvent.change(field, { target: { value: "zz" } });
+    expect(screen.getAllByRole("option").map(option => option.textContent?.slice(0, 3))).toEqual(["ZZQ"]);
+    fireEvent.change(field, { target: { value: "dxb" } });
+    expect(screen.getByRole("option")).toHaveTextContent("No matching airports");
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.change(field, { target: { value: "jed" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(onChange).toHaveBeenCalledWith("JED");
   });
 
   it("SectorAirportSelect shows the chosen airport on one line with an x", () => {
