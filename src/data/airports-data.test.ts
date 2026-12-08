@@ -18,4 +18,10 @@ describe("airport data: city names (#39)", () => {
     expect(searchAirports(index, "ATH")[0]).toMatchObject({ iata: "ATH", city: "Athens" });
     expect(searchAirports(index, "athens").map(airport => airport.iata)).toContain("ATH");
   });
+
+  it("DMM is Dammam, not Ad Dammam", () => {
+    expect(list.find(airport => airport.iata === "DMM")).toMatchObject({ city: "Dammam", country: "Saudi Arabia" });
+    expect(list.some(airport => airport.city === "Ad Dammam")).toBe(false);
+    expect(searchAirports(index, "dammam")[0]).toMatchObject({ iata: "DMM", city: "Dammam" });
+  });
 });
