@@ -163,7 +163,10 @@ describe("admin Flights search, live Southair shape", () => {
 describe("flight search helpers", () => {
   it("keeps the search in the URL and validates it", () => {
     const search = parseFlightSearch(new URLSearchParams("trip=roundtrip&from=khi&to=MUX&date=2026-11-27&return=2026-11-30&adults=2&infants=1"));
-    expect(search).toEqual({ trip: "roundtrip", from: "KHI", to: "MUX", date: "2026-11-27", returnDate: "2026-11-30", adults: 2, children: 0, infants: 1 });
+    expect(search).toEqual({ trip: "roundtrip", from: "KHI", to: "MUX", date: "2026-11-27", returnDate: "2026-11-30", adults: 2, children: 0, infants: 1, cabin: "economy" });
+    expect(parseFlightSearch(new URLSearchParams("cabin=business")).cabin).toBe("business");
+    expect(parseFlightSearch(new URLSearchParams("cabin=luxury")).cabin).toBe("economy");
+    expect(writeFlightSearch(new URLSearchParams(), { ...search, cabin: "first" }).get("cabin")).toBe("first");
     expect(writeFlightSearch(new URLSearchParams("tab=flights"), search).toString()).toBe("tab=flights&trip=roundtrip&from=KHI&to=MUX&date=2026-11-27&return=2026-11-30&adults=2&infants=1");
     expect(isCompleteFlightSearch(search)).toBe(true);
     expect(isCompleteFlightSearch({ ...search, returnDate: "2026-11-01" })).toBe(false);

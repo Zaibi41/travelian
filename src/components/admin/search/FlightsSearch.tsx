@@ -27,7 +27,7 @@ import { expiryPill } from "@/components/admin/ui/expiry-pill";
 import { cn } from "@/lib/utils";
 import {
   DEFAULT_FILTERS, airlineLabel, airlineNames, baggageOptions, fareBaggage, filterFlights, flightAirlines, formatDuration, isCompleteFlightSearch, isRefundable, parseFlightSearch,
-  SORT_OPTIONS, adminFlightCalendar, priceBands, searchFlights, stopsLabel, writeFlightSearch,
+  FLIGHT_CABINS, SORT_OPTIONS, adminFlightCalendar, priceBands, searchFlights, stopsLabel, writeFlightSearch, type FlightCabin,
   type FareView, type FlightSearch, type FlightSearchView, type FlightView, type JourneyView, type ResultFilters,
 } from "@/lib/admin-search/flights";
 import { flightStays, stayPlace, stopsBelowLine, type Stay } from "@/lib/admin-search/stays";
@@ -60,7 +60,6 @@ export function useCountdown(expiresAt?: string) {
 /** Honest reasons for controls that are shown (mockup) but can't be used yet. */
 export const REASONS = {
   multiCity: "Multi-city isn't available from the current flight provider.",
-  cabin: "Only Economy is searched for now.",
   returnDate: "Choose Round-trip to add a return date.",
   refund: "Not provided by suppliers yet",
   fareRules: "Not available yet",
@@ -102,7 +101,7 @@ interface FlightsSearchProps {
 }
 
 // Search > Flights (spec 6, D26, mockup search-flights) on the gateway's live search (Southair).
-// Shown but disabled, with the reason (REASONS): Multi-city, cabins other than Economy, Refundable
+// Shown but disabled, with the reason (REASONS): Multi-city, Refundable
 // filter without refund data, Fare rules, Book, Hold, Quote. Hidden until there is data
 // (docs/backend-todo.md, Search): Quotes pending card, "Staff fare" tag, gateway-served logos (airlines without our logo file show their code).
 export function FlightsSearch({ renderFareAction, renderBelow, actionNotes }: FlightsSearchProps) {
@@ -165,7 +164,7 @@ export function FlightsSearch({ renderFareAction, renderBelow, actionNotes }: Fl
           <div className="flex flex-wrap items-center gap-2">
             <TripTypeControl value={draft.trip} onChange={trip => setDraft({ ...draft, trip, returnDate: trip === "oneway" ? undefined : draft.returnDate })} />
             <TravelersPicker value={draft} onChange={next => setDraft({ ...draft, ...next })} />
-            <CabinPicker />
+            <CabinPicker value={draft.cabin} onChange={cabin => setDraft({ ...draft, cabin })} />
           </div>
           {/* Line 2, like the public site: From, swap, To, dates, provider (admin only) and Search flights. Fields
               keep compact widths and From / To take the rest; narrower forms wrap (theme.css, .admin-search-row). */}
@@ -180,7 +179,7 @@ export function FlightsSearch({ renderFareAction, renderBelow, actionNotes }: Fl
               />
             </div>
             <div data-size="date"><DateInput id="flight-date" label="Departure date" value={draft.date} min={todayIso()} onChange={date => setDraft({ ...draft, date })} openSignal={dateSignal}
-              fareRoute={draft.from && draft.to ? { from: draft.from, to: draft.to, adults: draft.adults, cabin: "economy" } : undefined} /></div>
+              fareRoute={draft.from && draft.to ? { from: draft.from, to: draft.to, adults: draft.adults, cabin: draft.cabin } : undefined} /></div>
             {draft.trip === "roundtrip" && (
               <div data-size="date"><DateInput id="flight-return" label="Return date" value={draft.returnDate} min={draft.date} onChange={returnDate => setDraft({ ...draft, returnDate })} /></div>
             )}
@@ -250,22 +249,17 @@ function TripTypeControl({ value, onChange }: { value: FlightSearch["trip"]; onC
   );
 }
 
-const CABINS = ["Economy", "Premium Economy", "Business", "First"] as const;
-
-/** Cabin Class: Economy only; the other cabins are listed but disabled (the provider search has no cabin). */
-function CabinPicker() {
+/** Cabin Class: Economy, Premium Economy, Business or First, sent with the search (selected one in Travelian blue). */
+function CabinPicker({ value, onChange }: { value: FlightCabin; onChange: (cabin: FlightCabin) => void }) {
   return (
-    <Select value="Economy">
+    <Select value={value} onValueChange={next => onChange(next as FlightCabin)}>
       <SelectTrigger aria-label="Cabin Class" className="h-8 w-auto min-w-[7.5rem] gap-2 rounded-sm border-border bg-card px-3 text-body shadow-none">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        {CABINS.map(cabin => (
-          <SelectItem key={cabin} value={cabin} disabled={cabin !== "Economy"} className="text-body data-[state=checked]:text-primary">
-            {cabin}{cabin !== "Economy" && <span className="sr-only"> ({REASONS.cabin})</span>}
-          </SelectItem>
+        {FLIGHT_CABINS.map(cabin => (
+          <SelectItem key={cabin.value} value={cabin.value} className="text-body data-[state=checked]:text-primary">{cabin.label}</SelectItem>
         ))}
-        <p className="px-2 py-1.5 text-label text-muted-foreground">{REASONS.cabin}</p>
       </SelectContent>
     </Select>
   );
