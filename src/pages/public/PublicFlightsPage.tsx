@@ -162,7 +162,9 @@ function consolidateFlights(list: TravelianFlight[]): TravelianFlight[] {
     const depart = String(f.departureTime || "").trim().toLowerCase();
     const orig = String(f.origin || "").trim().toLowerCase();
     const dest = String(f.destination || "").trim().toLowerCase();
-    const key = `${flightNo}-${orig}-${dest}-${depart}`;
+    // The return too: a fare is only another fare of the same trip (a group fare never joins a round trip with another return).
+    const back = String(f.returnDepartureTime || "").trim().toLowerCase();
+    const key = `${flightNo}-${orig}-${dest}-${depart}-${back}`;
 
     const existing = byKey.get(key);
     if (!existing) {
@@ -528,7 +530,12 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
           !f.flightId.startsWith("group-")
         );
         if (isAdultsOnly && groupsOutcome.status === "fulfilled") {
-          flightsList.push(...groupsOutcome.value.map(groupTicketToFlight));
+          // A group fare is shown only where it is the trip searched: a round trip needs a group fare with a return on
+          // the return date searched (a one-way group fare is not half of a round trip); multi-city has none.
+          const wantedReturn = tripType === "roundtrip" && returnDate ? formatDateOnly(returnDate) : "";
+          flightsList.push(...groupsOutcome.value.map(groupTicketToFlight).filter((group) =>
+            groupsOnly || tripType === "oneway"
+            || (tripType === "roundtrip" && Boolean(wantedReturn) && String(group.returnDepartureTime || "").startsWith(wantedReturn))));
         }
 
         if (flightsOutcome.status === "rejected" && flightsList.length === 0) {
