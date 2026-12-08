@@ -7,11 +7,11 @@ import { DashboardErrorNotice } from "@/components/admin/dashboard/DashboardStat
 import { GatewayError } from "@/lib/gateway/client";
 import { formatMoney } from "@/lib/admin-bookings/format";
 import { PASSENGER_LABEL, airlineLabel, parseFlightSearch, repriceFlights, type FlightSearch, type FlightSearchView, type RepriceView } from "@/lib/admin-search/flights";
-import { HOLD_PATH, fareCheckFailure, type FareCheckState, type HoldDraft, type HoldMode } from "@/lib/admin-search/hold";
+import { HOLD_PATH, fareCheckFailure, type FareCheckState, type HoldDraft, type HoldMode, type HoldPick } from "@/lib/admin-search/hold";
 import { flightShareMessage, whatsappShareUrl } from "@/lib/admin-search/share";
 import { useAirports } from "@/hooks/use-airports";
 import { FareCheckDialog } from "./FareCheckDialog";
-import { FlightsSearch, type FareSelection } from "./FlightsSearch";
+import { FlightsSearch, type FareSelection, type ItinerarySelection } from "./FlightsSearch";
 
 type Selections = Partial<Record<"outbound" | "return", FareSelection>>;
 
@@ -40,39 +40,56 @@ export function FlightsBooking({ renderHold }: { renderHold?: (quote: RepriceVie
   const [params] = useSearchParams();
   const request = parseFlightSearch(params);
   const airports = useAirports();
-  const [check, setCheck] = useState<{ state: FareCheckState; mode: HoldMode; search: FlightSearchView; picks: Selections } | null>(null);
+  const [check, setCheck] = useState<{ state: FareCheckState; mode: HoldMode; search: FlightSearchView; picks: Selections; trip?: HoldPick[] } | null>(null);
   const checking = useRef<AbortController | null>(null);
   useEffect(() => () => checking.current?.abort(), []);
 
   const picksFor = (search: FlightSearchView) => (selected.searchId === search.search_id ? selected.picks : {});
   const directionsOf = (search: FlightSearchView) => search.journeys.map(journey => journey.direction);
 
-  const openHold = (mode: HoldMode, search: FlightSearchView, picks: Selections, quote: RepriceView, acceptPriceChange: boolean) => {
+  const openHold = (mode: HoldMode, search: FlightSearchView, picks: Selections, quote: RepriceView, acceptPriceChange: boolean, trip?: HoldPick[]) => {
     const draft: HoldDraft = {
       mode, searchId: search.search_id, request: parseFlightSearch(params), quote, acceptPriceChange,
-      picks: directionsOf(search).map(direction => picks[direction]!), confirmedAt: new Date().toISOString(),
+      picks: trip ?? directionsOf(search).map(direction => picks[direction]!), confirmedAt: new Date().toISOString(),
     };
     navigate(`${HOLD_PATH}?mode=${mode}`, { state: draft });
   };
 
   /** Fare check (mockup flights-fare-check): reprice; unchanged opens the booking page, anything else shows a dialog. */
-  const startCheck = async (mode: HoldMode, search: FlightSearchView, picks: Selections) => {
+  // trip: a multi-city itinerary's flights, one pick per flight (its fare ids in order) instead of outbound/return.
+  const startCheck = async (mode: HoldMode, search: FlightSearchView, picks: Selections, trip?: HoldPick[]) => {
     checking.current?.abort();
     const controller = new AbortController();
     checking.current = controller;
-    setCheck({ state: { kind: "checking" }, mode, search, picks });
+    setCheck({ state: { kind: "checking" }, mode, search, picks, trip });
     try {
-      const quote = await repriceFlights(search.search_id, directionsOf(search).map(direction => picks[direction]!.fare.id), { signal: controller.signal });
+      const fareIds = trip ? trip.map(pick => pick.fare.id) : directionsOf(search).map(direction => picks[direction]!.fare.id);
+      const quote = await repriceFlights(search.search_id, fareIds, { signal: controller.signal });
       if (controller.signal.aborted) return;
-      if (quote.price_changed) setCheck({ state: { kind: "changed", quote }, mode, search, picks });
+      if (quote.price_changed) setCheck({ state: { kind: "changed", quote }, mode, search, picks, trip });
       else {
         setCheck(null);
-        openHold(mode, search, picks, quote, false);
+        openHold(mode, search, picks, quote, false, trip);
       }
     } catch (error) {
       if (controller.signal.aborted) return;
-      setCheck({ state: fareCheckFailure(error), mode, search, picks });
+      setCheck({ state: fareCheckFailure(error), mode, search, picks, trip });
     }
+  };
+
+  /** Multi-city: Book on a whole-trip fare checks every flight's fare at once (one pick per flight). */
+  const bookItinerary = (mode: HoldMode, search: FlightSearchView, { itinerary, fare }: ItinerarySelection) => {
+    const request = parseFlightSearch(params);
+    const trip: HoldPick[] = itinerary.flights.map((flight, index) => ({
+      journey: { direction: "outbound", origin: request.legs?.[index]?.from ?? "", destination: request.legs?.[index]?.to ?? "", flights: [] },
+      flight,
+      fare: {
+        id: fare.fare_ids[index], name: fare.legs[index]?.name ?? fare.name, baggage: fare.legs[index]?.baggage, baggage_detail: fare.legs[index]?.baggage_detail,
+        refund: fare.legs[index]?.refund, refundable: fare.legs[index]?.refundable, supplier: fare.supplier, booking_mode: fare.booking_mode,
+      },
+    }));
+    setSelected({ searchId: "", picks: {} });
+    void startCheck(mode, search, {}, trip);
   };
 
   /** Book (or Request to book) on a fare row: select it; once every direction has a fare, check the fare. */
@@ -94,11 +111,11 @@ export function FlightsBooking({ renderHold }: { renderHold?: (quote: RepriceVie
       onBack={closeCheck}
       onContinue={() => {
         if (check?.state.kind !== "changed") return;
-        const { mode, search, picks, state } = check;
+        const { mode, search, picks, state, trip } = check;
         setCheck(null);
-        openHold(mode, search, picks, state.quote, true);
+        openHold(mode, search, picks, state.quote, true, trip);
       }}
-      onTryAgain={() => check && void startCheck(check.mode, check.search, check.picks)}
+      onTryAgain={() => check && void startCheck(check.mode, check.search, check.picks, check.trip)}
       onSearchAgain={() => {
         closeCheck();
         setSelected({ searchId: "", picks: {} });
@@ -137,6 +154,25 @@ export function FlightsBooking({ renderHold }: { renderHold?: (quote: RepriceVie
                 <Share2 className="h-3.5 w-3.5" aria-hidden="true" />Share
               </a>
             </Button>
+          </div>
+        );
+      }}
+      renderItineraryAction={({ itinerary, fare }, search) => {
+        const label = `${itinerary.flights.map(flight => flight.flight_number ?? "").join(" ")} ${fare.name}`.trim();
+        const priced = Boolean(fare.selling_price);
+        return (
+          <div className="flex flex-wrap justify-end gap-1.5">
+            {fare.booking_mode === "request" ? (
+              <Button type="button" size="sm" variant="primary" disabled={!priced} title="This airline is booked by Travelian's team: send a request"
+                aria-label={`Request to book ${label}`} onClick={() => bookItinerary("request", search, { itinerary, fare })}>
+                Request to book
+              </Button>
+            ) : (
+              <Button type="button" size="sm" variant="primary" disabled={!priced} title={priced ? undefined : "Price not available"}
+                aria-label={`Book ${label}`} onClick={() => bookItinerary("book", search, { itinerary, fare })}>
+                Book
+              </Button>
+            )}
           </div>
         );
       }}

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
-import { ChevronDown, Clock, Luggage, Minus, Plus, Users, X } from "lucide-react";
+import { ChevronDown, Clock, Luggage, Minus, Plus, Trash2, Users, X } from "lucide-react";
 import { AirlineLogo } from "@/components/admin/ui/AirlineLogo";
 import { Button } from "@/components/admin/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/admin/ui/dialog";
@@ -22,13 +22,14 @@ import { formatDay, todayIso } from "@/lib/admin-search/date-display";
 import { NotAvailableNotice } from "@/components/admin/bookings/NotAvailable";
 import { GatewayError } from "@/lib/gateway/client";
 import { formatMoney } from "@/lib/admin-bookings/format";
-import { underBaggageLabel } from "@/lib/baggage";
+import { baggageText, underBaggageLabel } from "@/lib/baggage";
 import { expiryPill } from "@/components/admin/ui/expiry-pill";
 import { cn } from "@/lib/utils";
 import {
   DEFAULT_FILTERS, airlineLabel, airlineNames, baggageOptions, fareBaggage, filterFlights, flightAirlines, formatDuration, isCompleteFlightSearch, isRefundable, parseFlightSearch,
-  FLIGHT_CABINS, SORT_OPTIONS, adminFlightCalendar, priceBands, searchFlights, stopsLabel, writeFlightSearch, type FlightCabin,
-  type FareView, type FlightSearch, type FlightSearchView, type FlightView, type JourneyView, type ResultFilters,
+  FLIGHT_CABINS, MAX_LEGS, MIN_LEGS, SORT_OPTIONS, adminFlightCalendar, priceBands, searchFlights, stopsLabel, writeFlightSearch, type FlightCabin,
+  type FareView, type FlightSearch, type FlightSearchView, type FlightView, type ItineraryFareView, type ItineraryView, type JourneyView,
+  type ResultFilters, type SearchLeg,
 } from "@/lib/admin-search/flights";
 import { flightStays, stayPlace, stopsBelowLine, type Stay } from "@/lib/admin-search/stays";
 
@@ -59,7 +60,6 @@ export function useCountdown(expiresAt?: string) {
 
 /** Honest reasons for controls that are shown (mockup) but can't be used yet. */
 export const REASONS = {
-  multiCity: "Multi-city isn't available from the current flight provider.",
   returnDate: "Choose Round-trip to add a return date.",
   refund: "Not provided by suppliers yet",
   fareRules: "Not available yet",
@@ -91,9 +91,17 @@ export interface FareSelection {
   fare: FareView;
 }
 
+/** Multi-city: a whole-trip fare of one itinerary (one fare per flight, booked together). */
+export interface ItinerarySelection {
+  itinerary: ItineraryView;
+  fare: ItineraryFareView;
+}
+
 interface FlightsSearchProps {
   /** Renders the action cell for a fare row (step: select for reprice). */
   renderFareAction?: (selection: FareSelection, search: FlightSearchView) => React.ReactNode;
+  /** Multi-city: the action cell for a whole-trip fare row. */
+  renderItineraryAction?: (selection: ItinerarySelection, search: FlightSearchView) => React.ReactNode;
   /** Content below the results (selection and reprice panel). */
   renderBelow?: (search: FlightSearchView, request: FlightSearch) => React.ReactNode;
   /** Visible reasons for disabled fare actions, shown once under each card's fare table. */
@@ -101,10 +109,10 @@ interface FlightsSearchProps {
 }
 
 // Search > Flights (spec 6, D26, mockup search-flights) on the gateway's live search (Southair).
-// Shown but disabled, with the reason (REASONS): Multi-city, Refundable
+// Shown but disabled, with the reason (REASONS): Refundable
 // filter without refund data, Fare rules, Book, Hold, Quote. Hidden until there is data
 // (docs/backend-todo.md, Search): Quotes pending card, "Staff fare" tag, gateway-served logos (airlines without our logo file show their code).
-export function FlightsSearch({ renderFareAction, renderBelow, actionNotes }: FlightsSearchProps) {
+export function FlightsSearch({ renderFareAction, renderItineraryAction, renderBelow, actionNotes }: FlightsSearchProps) {
   const [params, setParams] = useSearchParams();
   const search = parseFlightSearch(params);
   const [draft, setDraft] = useState<FlightSearch>(search);
@@ -162,12 +170,32 @@ export function FlightsSearch({ renderFareAction, renderBelow, actionNotes }: Fl
         >
           {/* Line 1: trip type, Travelers and Cabin, left-aligned. */}
           <div className="flex flex-wrap items-center gap-2">
-            <TripTypeControl value={draft.trip} onChange={trip => setDraft({ ...draft, trip, returnDate: trip === "oneway" ? undefined : draft.returnDate })} />
+            <TripTypeControl value={draft.trip} onChange={trip => setDraft({
+              ...draft, trip, returnDate: trip === "oneway" ? undefined : draft.returnDate,
+              // Multi-city starts from the route already entered: flight 1 is it, flight 2 leaves from its destination.
+              legs: trip === "multicity" ? draft.legs ?? [{ from: draft.from, to: draft.to, date: draft.date }, { from: draft.to }] : undefined,
+            })} />
             <TravelersPicker value={draft} onChange={next => setDraft({ ...draft, ...next })} />
             <CabinPicker value={draft.cabin} onChange={cabin => setDraft({ ...draft, cabin })} />
           </div>
           {/* Line 2, like the public site: From, swap, To, dates, provider (admin only) and Search flights. Fields
               keep compact widths and From / To take the rest; narrower forms wrap (theme.css, .admin-search-row). */}
+          {draft.trip === "multicity" ? (
+            <MultiCityLegs legs={draft.legs ?? []} draft={draft}
+              onChange={legs => setDraft({ ...draft, legs, from: legs[0]?.from, to: legs[0]?.to, date: legs[0]?.date })}
+              end={(
+                <>
+                  {providerNames.length > 0 && (
+                    <div data-size="provider">
+                      <LabeledSelect id="flight-provider" label="Provider" value={filters.provider} triggerClassName={SEARCH_FIELD}
+                        options={[{ value: "any", label: "All providers" }, ...providerNames.map(name => ({ value: name, label: name }))]}
+                        onChange={provider => setFilters({ ...filters, provider })} />
+                    </div>
+                  )}
+                  <div data-size="submit"><SearchSubmitButton label="Search flights" disabled={!canSearch} /></div>
+                </>
+              )} />
+          ) : (
           <div className="admin-search-row">
             <div data-size="route" className="min-w-0">
               <RouteRow
@@ -192,6 +220,7 @@ export function FlightsSearch({ renderFareAction, renderBelow, actionNotes }: Fl
             )}
             <div data-size="submit"><SearchSubmitButton label="Search flights" disabled={!canSearch} /></div>
           </div>
+          )}
         </form>
         {sameAirport && <p role="alert" className="text-body text-status-critical-text">Origin and destination are the same airport. Choose a different destination.</p>}
       </section>
@@ -205,7 +234,11 @@ export function FlightsSearch({ renderFareAction, renderBelow, actionNotes }: Fl
           </div>
         ) : results.data ? (
           <>
-            <Results data={results.data} search={search} filters={filters} onFilters={setFilters} renderFareAction={renderFareAction} actionNotes={actionNotes} />
+            {results.data.itineraries ? (
+              <ItineraryResults data={results.data} search={search} renderItineraryAction={renderItineraryAction} actionNotes={actionNotes} />
+            ) : (
+              <Results data={results.data} search={search} filters={filters} onFilters={setFilters} renderFareAction={renderFareAction} actionNotes={actionNotes} />
+            )}
             {renderBelow?.(results.data, search)}
           </>
         ) : null
@@ -227,24 +260,77 @@ function DateInput({ id, label, value, min, onChange, fareRoute, openSignal }: {
   );
 }
 
-/** Trip type above the fields (as before): One-way | Round-trip | Multi-city, a segmented control; Multi-city
- *  is shown but off, with the reason. */
+const TRIP_LABELS = { oneway: "One-way", roundtrip: "Round-trip", multicity: "Multi-city" } as const;
+
+/** Trip type above the fields (as before): One-way | Round-trip | Multi-city, a segmented control. */
 function TripTypeControl({ value, onChange }: { value: FlightSearch["trip"]; onChange: (trip: FlightSearch["trip"]) => void }) {
   return (
     <div role="radiogroup" aria-label="Trip type" className="inline-flex rounded-sm border border-border bg-muted p-0.5">
-      {(["oneway", "roundtrip"] as const).map(trip => (
+      {(["oneway", "roundtrip", "multicity"] as const).map(trip => (
         <button key={trip} type="button" role="radio" aria-checked={value === trip} onClick={() => onChange(trip)}
           className={cn("h-8 rounded-sm px-3 text-body font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
             value === trip ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
-          {trip === "oneway" ? "One-way" : "Round-trip"}
+          {TRIP_LABELS[trip]}
         </button>
       ))}
-      <WithReason reason={REASONS.multiCity}>
-        {describedBy => (
-          <button type="button" role="radio" aria-checked={false} disabled aria-describedby={describedBy}
-            className="h-8 cursor-not-allowed rounded-sm px-3 text-body font-medium text-muted-foreground opacity-60">Multi-city</button>
-        )}
-      </WithReason>
+    </div>
+  );
+}
+
+/** Multi-city (line 2 and below): one row per flight (From, swap, To, Departure date, remove), then Add flight,
+ *  Provider and Search flights. 2 to 4 flights; each date on or after the flight before. */
+function MultiCityLegs({ legs, draft, onChange, end }: {
+  legs: SearchLeg[]; draft: FlightSearch; onChange: (legs: SearchLeg[]) => void; end: React.ReactNode;
+}) {
+  const set = (index: number, next: Partial<SearchLeg>) => onChange(legs.map((leg, at) => (at === index ? { ...leg, ...next } : leg)));
+  return (
+    <div className="flex min-w-0 flex-col gap-3">
+      {legs.map((leg, index) => {
+        const n = index + 1;
+        const before = index > 0 ? legs[index - 1].date : undefined;
+        return (
+          <div key={index} role="group" aria-label={`Flight ${n}`} className="flex min-w-0 flex-col gap-1">
+            <p className="text-label font-semibold text-foreground">Flight {n}</p>
+            <div className="admin-search-row">
+              <div data-size="route" className="min-w-0">
+                <RouteRow
+                  from={<AirportCombobox id={`flight-${n}-from`} label="From" placeholder="Origin" icon="departure" value={leg.from} onChange={from => set(index, { from })} />}
+                  to={<AirportCombobox id={`flight-${n}-to`} label="To" placeholder="Destination" icon="arrival" value={leg.to}
+                    onChange={to => onChange(legs.map((item, at) => (at === index ? { ...item, to } : at === index + 1 && !item.from ? { ...item, from: to } : item)))} />}
+                  onSwap={() => set(index, { from: leg.to, to: leg.from })}
+                />
+              </div>
+              <div data-size="date">
+                <DateInput id={`flight-${n}-date`} label="Departure date" value={leg.date} min={before ?? todayIso()} onChange={date => set(index, { date })}
+                  fareRoute={index === 0 && leg.from && leg.to ? { from: leg.from, to: leg.to, adults: draft.adults, cabin: draft.cabin } : undefined} />
+              </div>
+              {legs.length > MIN_LEGS && (
+                <div className="flex items-end">
+                  <Button type="button" variant="ghost" size="icon" className="h-control w-control" aria-label={`Remove flight ${n}`} title={`Remove flight ${n}`}
+                    onClick={() => onChange(legs.filter((_, at) => at !== index))}>
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                </div>
+              )}
+            </div>
+            {leg.from && leg.from === leg.to && (
+              <p role="alert" className="text-body text-status-critical-text">Origin and destination are the same airport. Choose a different destination.</p>
+            )}
+            {leg.date && before && leg.date < before && (
+              <p role="alert" className="text-body text-status-critical-text">This flight is before flight {index}. Choose a date on or after it.</p>
+            )}
+          </div>
+        );
+      })}
+      <div className="admin-search-row">
+        <div className="flex items-end">
+          <Button type="button" variant="outline" disabled={legs.length >= MAX_LEGS} title={legs.length >= MAX_LEGS ? `Up to ${MAX_LEGS} flights` : undefined}
+            onClick={() => onChange([...legs, { from: legs[legs.length - 1]?.to }])}>
+            <Plus className="h-4 w-4" aria-hidden="true" />Add flight
+          </Button>
+        </div>
+        {end}
+      </div>
     </div>
   );
 }
@@ -648,7 +734,7 @@ function RouteLine({ total, below, stops }: { total: string | null; below: strin
 
 /** Issue 113: several travelers: the gateway's total for all of them. No "per adult" wording on the admin (issue 80);
  *  without a gateway total (a passenger type the supplier didn't price), the selling price as before. */
-function FarePrice({ fare, travelers }: { fare: FareView; travelers: number }) {
+function FarePrice({ fare, travelers }: { fare: Pick<FareView, "selling_price" | "total_price" | "passenger_prices">; travelers: number }) {
   if (travelers > 1 && fare.total_price) {
     const count = fare.passenger_prices?.reduce((sum, row) => sum + row.count, 0) || travelers;
     return (
@@ -744,6 +830,143 @@ function FlightCard({ journey, flight, data, renderFareAction, actionNotes, trav
       {flight.fares.length > VISIBLE_FARES && (
         <button type="button" onClick={() => setExpanded(!expanded)} className="w-full border-t border-border py-2 text-body font-medium text-teal hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           {expanded ? "Show fewer fares" : `Show ${flight.fares.length - VISIBLE_FARES} more fares`}
+        </button>
+      )}
+    </article>
+  );
+}
+
+/** Multi-city results: one card per itinerary (the flights sold together, one per searched flight) with its
+ *  whole-trip fares, cheapest itinerary first (the gateway's order). */
+function ItineraryResults({ data, search, renderItineraryAction, actionNotes }: {
+  data: FlightSearchView; search: FlightSearch; renderItineraryAction?: FlightsSearchProps["renderItineraryAction"]; actionNotes?: string[];
+}) {
+  const itineraries = data.itineraries ?? [];
+  const providerFailed = Boolean(data.notice) || Boolean(data.providers?.some(provider => provider.status === "failed"));
+  const [shown, setShown] = useState(VISIBLE_ITINERARIES);
+  const travelers = search.adults + search.children + search.infants;
+  const route = (search.legs ?? []).map(leg => `${leg.from} → ${leg.to}`).join(" · ");
+  return (
+    <div className="flex min-w-0 flex-col gap-3">
+      <StatusLine data={data} />
+      <section aria-label="Results" className="flex min-w-0 flex-col gap-3">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h2 className="text-section font-semibold text-foreground">Results</h2>
+          <p className="min-w-0 truncate text-body text-muted-foreground" title={route}>{route}</p>
+          {data.notice && <p className="text-body text-status-action-text">{data.notice}</p>}
+        </div>
+        {itineraries.length === 0 && (
+          providerFailed ? (data.notice ? null : <p className="py-2 text-body text-status-action-text">Some results may be missing.</p>)
+            : <p className="py-2 text-body text-muted-foreground">No multi-city fares were found for these flights and dates. Try other dates or airports.</p>
+        )}
+        {itineraries.slice(0, shown).map(itinerary => (
+          <ItineraryCard key={itinerary.id} itinerary={itinerary} data={data} legs={search.legs ?? []} travelers={travelers}
+            renderItineraryAction={renderItineraryAction} actionNotes={actionNotes} />
+        ))}
+        {itineraries.length > shown && (
+          <Button type="button" variant="outline" onClick={() => setShown(shown + VISIBLE_ITINERARIES)}>
+            Show more ({itineraries.length - shown} left)
+          </Button>
+        )}
+      </section>
+    </div>
+  );
+}
+
+const VISIBLE_ITINERARIES = 20;
+
+function ItineraryCard({ itinerary, data, legs, travelers, renderItineraryAction, actionNotes }: {
+  itinerary: ItineraryView; data: FlightSearchView; legs: SearchLeg[]; travelers: number;
+  renderItineraryAction?: FlightsSearchProps["renderItineraryAction"]; actionNotes?: string[];
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const airports = useAirports();
+  const fares = expanded ? itinerary.fares : itinerary.fares.slice(0, VISIBLE_FARES);
+  const showsProvider = itinerary.fares.some(fare => fare.supplier);
+  const name = itinerary.flights.map(flight => `${airlineLabel(flight)} ${flight.flight_number ?? ""}`.trim()).join(", ");
+  return (
+    <article aria-label={name} className="min-w-0 overflow-hidden rounded-xl border border-border bg-card shadow-card">
+      {itinerary.flights.map((flight, index) => {
+        const journey: JourneyView = {
+          direction: "outbound", origin: legs[index]?.from ?? "", destination: legs[index]?.to ?? "", flights: [],
+        };
+        const stays = flightStays(flight, airports);
+        return (
+          <div key={`${flight.id}-${index}`} className={cn("grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2.5 lg:grid-cols-[4.5rem_auto_minmax(8rem,12rem)_minmax(0,1fr)_auto]", index > 0 && "border-t border-border")}>
+            <p className="col-span-3 col-start-1 row-start-1 text-label font-semibold text-muted-foreground lg:col-span-1">Flight {index + 1}</p>
+            <span className="col-start-1 row-start-2 lg:col-start-2 lg:row-start-1"><FlightAirlineLogo flight={flight} /></span>
+            <div className="col-start-2 row-start-2 min-w-0 lg:col-start-3 lg:row-start-1">
+              {airlineNames(flight).map((airline, at) => (
+                <p key={airline} className="truncate font-semibold text-foreground" title={airline}>{at > 0 && "+ "}{airline}</p>
+              ))}
+              <p className="truncate text-label text-muted-foreground">{flight.flight_number ?? "—"}</p>
+            </div>
+            <div className="col-span-3 col-start-1 row-start-3 grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 lg:col-span-1 lg:col-start-4 lg:row-start-1">
+              <div className="min-w-0">
+                <p className="text-section font-semibold tabular-nums text-foreground">{time(flight.departure_local)}</p>
+                <p className="truncate text-label text-muted-foreground">{day(flight.departure_local)} · {journey.origin}</p>
+              </div>
+              <RouteLine total={formatDuration(flight.duration_minutes)} below={stopsBelowLine(flight, stays)} stops={Math.max(stays.length, flight.stops ?? 0)} />
+              <div className="min-w-0 text-right">
+                <p className="text-section font-semibold tabular-nums text-foreground">{time(flight.arrival_local)}</p>
+                <p className="truncate text-label text-muted-foreground">{day(flight.arrival_local)} · {journey.destination}</p>
+              </div>
+            </div>
+            <div className="col-start-3 row-start-2 lg:col-start-5 lg:row-start-1"><FlightDetails journey={journey} flight={flight} stays={stays} /></div>
+          </div>
+        );
+      })}
+      <div className="relative max-lg:overflow-x-auto">
+        <table className="w-full border-collapse text-table max-lg:min-w-[52rem]">
+          <thead>
+            <tr className="bg-muted text-left">
+              {["Fare", "Baggage", "Refund", ...(showsProvider ? ["Provider"] : [])].map(column => (
+                <th key={column} scope="col" className="h-table-header px-2.5 font-semibold text-foreground">{column}</th>
+              ))}
+              <th scope="col" className="h-table-header px-2.5 text-right font-semibold text-foreground">Price (all flights)</th>
+              {renderItineraryAction && <th scope="col" className="h-table-header px-2.5 text-right font-semibold text-foreground">Actions</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {fares.map(fare => (
+              <tr key={fare.id} className="border-t border-border align-middle">
+                <td className="max-w-[12rem] px-2.5 py-2 font-semibold text-foreground"><span className="block truncate" title={fare.name}>{fare.name}</span></td>
+                <td className="max-w-[14rem] px-2.5 py-2">
+                  <ul className="flex flex-col gap-0.5">
+                    {fare.legs.map((leg, index) => {
+                      const bags = baggageText(leg.baggage, leg.baggage_detail);
+                      return (
+                        <li key={index} className="truncate text-label" title={`Flight ${index + 1}: ${bags.detail}`}>
+                          <span className="text-muted-foreground">Flight {index + 1}:</span> {underBaggageLabel(bags.short)}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </td>
+                <td className="max-w-[9rem] px-2.5 py-2">
+                  {fare.refundable === null || fare.refundable === undefined ? <Missing value={null} />
+                    : <StatusBadge severity={fare.refundable ? "fine" : "critical"}>{fare.refundable ? "Refundable" : "Non-refundable"}</StatusBadge>}
+                </td>
+                {showsProvider && (
+                  <td className="max-w-[10rem] px-2.5 py-2">
+                    {fare.supplier ? <span className="block truncate text-label text-muted-foreground" title={fare.supplier}>{fare.supplier}</span> : <Missing value={null} />}
+                  </td>
+                )}
+                <td className="whitespace-nowrap px-2.5 py-2 text-right tabular-nums">
+                  {fare.selling_price ? <FarePrice fare={fare} travelers={travelers} /> : <Missing value={null} />}
+                </td>
+                {renderItineraryAction && <td className="px-2.5 py-2 text-right">{renderItineraryAction({ itinerary, fare }, data)}</td>}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {renderItineraryAction && actionNotes?.length ? (
+        <p className="border-t border-border px-3 py-2 text-label text-muted-foreground">{actionNotes.join(" · ")}</p>
+      ) : null}
+      {itinerary.fares.length > VISIBLE_FARES && (
+        <button type="button" onClick={() => setExpanded(!expanded)} className="w-full border-t border-border py-2 text-body font-medium text-teal hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          {expanded ? "Show fewer fares" : `Show ${itinerary.fares.length - VISIBLE_FARES} more fares`}
         </button>
       )}
     </article>

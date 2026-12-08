@@ -147,13 +147,14 @@ test("phone 390px: the bar on a round-trip search", async ({ page }) => {
   await expect(cards(page)).toHaveCount(1);
 });
 
-test("phone 390px: multi-city (searched by Travelian, not online) shows its message and no bar", async ({ page }) => {
+test("phone 390px: multi-city is searched online (no 'not available' message) and the page fits", async ({ page }) => {
   const legs = encodeURIComponent(JSON.stringify([{ from: "LHE", to: "DXB", date: "2026-12-08" }, { from: "DXB", to: "IST", date: "2026-12-12" }]));
   await open(page, 390, `from=LHE&to=DXB&depart=2026-12-08&trip=multicity&adults=1&segments=${legs}`);
-  await expect(page.getByText("Multi-city search isn't available online yet. Please contact Travelian.")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/IST/).first()).toBeVisible({ timeout: 20_000 });
   await shot(page, "results-top-multi-city-390");
   if (BEFORE) return;
-  await expect(bar(page)).toHaveCount(0);
+  await expect(page.getByText("Multi-city search isn't available online yet. Please contact Travelian.")).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 });
 
 for (const width of [768, 1440]) {
