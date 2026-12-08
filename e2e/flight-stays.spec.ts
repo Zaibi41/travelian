@@ -202,13 +202,15 @@ for (const width of [1440, 390]) {
   });
 }
 
-test("multi-city: the page explains it is not online yet and nothing breaks", async ({ page }) => {
+test("multi-city: searched online (no 'not available' message) and nothing breaks", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 860 });
   await mock(page, ONE_WAY);
   await page.goto("/flights-search?trip=multicity&segments=" + encodeURIComponent(JSON.stringify([
     { from: "LHE", to: "DXB", date: "2026-12-10" }, { from: "DXB", to: "LHR", date: "2026-12-14" }])) + "&adults=1");
   await shot(page, "multicity-390");
   if (BEFORE) return;
-  await expect(page.getByText(/Multi-city search isn't available online yet/).first()).toBeVisible({ timeout: 20_000 });
+  // The mocked answer has no multi-city itineraries: the page searches and shows no flights, without the old message.
+  await expect(page.getByText(/LHE/).first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/Multi-city search isn't available online yet/)).toHaveCount(0);
   expect(await noSideScroll(page)).toBe(0);
 });
