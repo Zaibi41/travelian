@@ -275,7 +275,15 @@ interface GatewayFlight {
   duration_minutes?: number; stops?: number; stop_cities?: string[]; segments?: GatewaySegment[]; fares: GatewayFare[];
 }
 interface GatewayJourney { direction: "outbound" | "return"; origin: string; destination: string; flights: GatewayFlight[] }
-interface GatewaySearchView { search_id: string; status: "complete" | "unavailable"; notice?: string; journeys: GatewayJourney[] }
+/** Multi-city: one fare per flight, booked together; prices are for the whole trip. */
+interface GatewayItineraryFare {
+  id: string; fare_ids: string[]; name: string; refundable?: boolean | null; selling_price?: GatewayMoney; total_price?: GatewayMoney;
+  passenger_prices?: GatewayPassengerPrice[]; legs: { name: string; baggage?: string; baggage_detail?: string; refund?: string; refundable?: boolean | null }[];
+}
+interface GatewayItinerary { id: string; flights: GatewayFlight[]; fares: GatewayItineraryFare[] }
+interface GatewaySearchView {
+  search_id: string; status: "complete" | "unavailable"; notice?: string; journeys: GatewayJourney[]; itineraries?: GatewayItinerary[];
+}
 
 function gatewayBaseUrl() {
   return (import.meta.env.VITE_TRAVELIAN_GATEWAY_BASE_URL?.trim() || "").replace(/\/+$/, "");
@@ -415,6 +423,51 @@ export function gatewayOffers(view: GatewaySearchView, cabin: string): FlightOff
   return offers;
 }
 
+/** Multi-city: one offer per itinerary (flights sold together, one per searched flight); its fares are for the whole
+ *  trip and carry one gateway fare id per flight. */
+export function gatewayItineraryOffers(view: GatewaySearchView, cabin: string, legs: { origin: string; destination: string }[]): FlightOffer[] {
+  const offers: FlightOffer[] = [];
+  for (const itinerary of view.itineraries || []) {
+    const fares = itinerary.fares.filter((fare) => fare.selling_price && fare.selling_price.amount_minor > 0);
+    const first = itinerary.flights[0];
+    const last = itinerary.flights[itinerary.flights.length - 1];
+    if (!fares.length || !first || !last || itinerary.flights.length !== legs.length) continue;
+    const options = fares.map((fare): FareOption => {
+      const bags = fare.legs.map((leg) => baggageText(leg.baggage, leg.baggage_detail));
+      const same = bags.every((bag) => bag.short === bags[0].short);
+      return {
+        tier: fare.name,
+        price: { currency: fare.selling_price?.currency || "PKR", total: rupees(fare.selling_price) },
+        bags: same ? bags[0].short : bags.map((bag) => bag.short).join(" / "),
+        bagsDetail: same ? bags[0].detail : bags.map((bag, index) => `Flight ${index + 1}: ${bag.detail}`).join(". "),
+        change: "As per airline fare rules",
+        refund: fare.legs.length && fare.legs.every((leg) => leg.refund === fare.legs[0].refund) ? fare.legs[0].refund || "As per airline fare rules" : "As per airline fare rules",
+        refundable: fare.refundable,
+        legBags: bags.map((bag, index) => ({ label: `Flight ${index + 1}`, bags: bag.short, bagsDetail: bag.detail })),
+        gatewayFareIds: fare.fare_ids,
+        ...(fare.total_price ? { allTravelersTotal: rupees(fare.total_price), travelerCount: (fare.passenger_prices || []).reduce((sum, row) => sum + row.count, 0) } : {}),
+      };
+    }).sort((a, b) => a.price.total - b.price.total);
+    const lowest = options[0];
+    const segments = itinerary.flights.flatMap((flight, index) => gatewaySegments(flight, legs[index].origin, legs[index].destination));
+    offers.push({
+      provider: GATEWAY_FLIGHT_PROVIDER,
+      offerId: `gw-${itinerary.id}`,
+      airline: first.airline_name || first.airline_code || "Airline",
+      flightNumber: itinerary.flights.map((flight) => flight.flight_number).filter(Boolean).join(" / ") || "Not specified",
+      origin: legs[0].origin, destination: legs[legs.length - 1].destination,
+      departureTime: first.departure_local || "", arrivalTime: last.arrival_local || "",
+      cabin, fareBrand: lowest.tier, duration: minutesText(first.duration_minutes),
+      stops: itinerary.flights.reduce((total, flight) => total + (flight.stops ?? 0), 0),
+      baggage: lowest.bags, meal: null,
+      segments: segments as FlightOffer["segments"],
+      layovers: gatewayLayovers(first),
+      price: lowest.price, fareOptions: options,
+    });
+  }
+  return offers;
+}
+
 export interface FlightSearchOptions {
   /** Admin screens (agency and back office): the signed-in route /v1/live-ticketing/flights/search, with the user's
    *  token, so the gateway leaves out what the role may not receive (supplier names, cost, margin; #130).
@@ -430,16 +483,21 @@ export async function searchFlights(input: FlightSearchInput, signal?: AbortSign
   if (!origin || !destination) {
     throw new Error("Please use 3-letter airport codes, for example SKT to LHR.");
   }
-  if (input.tripType === "multicity") {
-    throw new Error("Multi-city search isn't available online yet. Please contact Travelian.");
+  const legs = input.tripType === "multicity"
+    ? (input.segments || []).map((leg) => ({ origin: extractAirportCode(leg.from), destination: extractAirportCode(leg.to), departure_date: leg.date }))
+    : [];
+  if (input.tripType === "multicity" && (legs.length < 2 || legs.some((leg) => !leg.origin || !leg.destination || !leg.departure_date))) {
+    throw new Error("Add at least two flights, each with an origin, a destination and a date.");
   }
   const cabin = String(input.cabin || "economy").toLowerCase().replace(/\s+/g, "_");
   const body = {
-    origin, destination, departure_date: input.departureDate,
+    // Multi-city: the trip is the first flight's (the gateway checks they match its legs).
+    origin: legs[0]?.origin || origin, destination: legs[0]?.destination || destination, departure_date: legs[0]?.departure_date || input.departureDate,
     return_date: input.tripType === "roundtrip" ? input.returnDate || null : null,
     adults: input.passengers.adults, children: input.passengers.children, infants: input.passengers.infants,
     cabin: (["economy", "premium_economy", "business", "first"].includes(cabin) ? cabin : "economy") as "economy" | "premium_economy" | "business" | "first",
     currency: input.currency || "PKR",
+    ...(legs.length ? { legs } : {}),
   };
   let payload: GatewaySearchView;
   if (options.signedIn) {
@@ -465,7 +523,9 @@ export async function searchFlights(input: FlightSearchInput, signal?: AbortSign
   return {
     searchId: payload.search_id,
     providerStatus: {},
-    flights: gatewayOffers(payload, input.cabin || "Economy").map(mapOfferToFlight).map((flight) => ({ ...flight, gatewaySearchId: payload.search_id })),
+    flights: (legs.length
+      ? gatewayItineraryOffers(payload, input.cabin || "Economy", legs as { origin: string; destination: string }[])
+      : gatewayOffers(payload, input.cabin || "Economy")).map(mapOfferToFlight).map((flight) => ({ ...flight, gatewaySearchId: payload.search_id })),
   };
 }
 

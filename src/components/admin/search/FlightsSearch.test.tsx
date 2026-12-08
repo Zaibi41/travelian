@@ -194,9 +194,7 @@ describe("mockup elements (Search > Flights)", () => {
     expect(within(line1).getByRole("button", { name: "Travelers: 1 adult" })).toBeInTheDocument();
     expect(within(line1).getByRole("combobox", { name: "Cabin Class" })).toHaveTextContent("Economy");
     expect(screen.queryByRole("combobox", { name: "Trip" })).not.toBeInTheDocument();
-    const multi = screen.getByRole("radio", { name: "Multi-city" });
-    expect(multi).toBeDisabled();
-    expect(multi).toHaveAccessibleDescription("Multi-city isn't available from the current flight provider.");
+    expect(screen.getByRole("radio", { name: "Multi-city" })).toBeEnabled();
     expect(screen.queryByLabelText("Return date")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("radio", { name: "Round-trip" }));
     expect(screen.getByLabelText("Return date")).toBeEnabled();
@@ -422,5 +420,60 @@ describe("Search > Flights small fixes (item 3)", () => {
     const expired = await screen.findByRole("timer");
     expect(expired).toHaveTextContent("Fares expired, search again");
     expect(expired.className).toMatch(/text-status-critical-text/);
+  });
+});
+
+describe("admin Flights search, multi-city", () => {
+  const flight = (id: string, number: string, at: string) => ({
+    id, airline_code: "PA", airline_name: "Airblue", flight_number: number, departure_local: `${at}T08:00`, arrival_local: `${at}T10:00`,
+    duration_minutes: 120, stops: 0, stop_cities: [], segments: [], fares: [],
+  });
+  const tripFare = (id: string, name: string, price: number) => ({
+    id, fare_ids: [`${id}-1`, `${id}-2`], name, booking_mode: "hold" as const, selling_price: rs(price), refundable: false,
+    legs: [{ name, baggage: "20 kg" }, { name, baggage: "30 kg" }],
+  });
+  const MULTI: FlightSearchView = {
+    search_id: "m1", expires_at: new Date(Date.now() + 10 * 60_000).toISOString(), status: "complete", journeys: [],
+    itineraries: [{ id: "i1", flights: [flight("a", "PA410", "2026-11-20"), flight("b", "PA211", "2026-11-27")],
+      fares: [tripFare("v", "Value", 104702), tripFare("f", "Flexi", 120000)] }],
+  };
+  const url = "/admin/bookings/new?tab=flights&trip=multicity&legs=LHE-DXB-2026-11-20,DXB-KHI-2026-11-27";
+
+  it("keeps the flights in the URL and needs each one complete, in date order", () => {
+    const search = parseFlightSearch(new URLSearchParams(url.split("?")[1]));
+    expect(search).toMatchObject({ trip: "multicity", from: "LHE", to: "DXB", date: "2026-11-20",
+      legs: [{ from: "LHE", to: "DXB", date: "2026-11-20" }, { from: "DXB", to: "KHI", date: "2026-11-27" }] });
+    expect(isCompleteFlightSearch(search)).toBe(true);
+    expect(writeFlightSearch(new URLSearchParams(), search).toString()).toBe("trip=multicity&legs=LHE-DXB-2026-11-20%2CDXB-KHI-2026-11-27");
+    expect(isCompleteFlightSearch({ ...search, legs: [search.legs![1], search.legs![0]] })).toBe(false);
+    expect(isCompleteFlightSearch({ ...search, legs: [search.legs![0], { from: "DXB" }] })).toBe(false);
+  });
+
+  it("searches every flight and shows each itinerary with its whole-trip fares", async () => {
+    gateway.search.mockResolvedValue(MULTI);
+    renderAt(url);
+    const results = await screen.findByRole("region", { name: "Results" });
+    expect(gateway.search).toHaveBeenCalledWith(expect.objectContaining({ trip: "multicity", legs: expect.any(Array) }), expect.anything());
+    const card = within(results).getByRole("article");
+    expect(card).toHaveTextContent("Flight 1");
+    expect(card).toHaveTextContent("PA410");
+    expect(card).toHaveTextContent("Flight 2");
+    expect(card).toHaveTextContent("PA211");
+    expect(within(card).getByText("Rs 104,702")).toBeInTheDocument();
+    expect(within(card).getAllByRole("row")).toHaveLength(3);
+    expect(screen.getByRole("group", { name: "Flight 1" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Flight 2" })).toBeInTheDocument();
+  });
+
+  it("adds flights up to four and removes them down to two", () => {
+    renderAt(url);
+    const add = screen.getByRole("button", { name: "Add flight" });
+    expect(screen.queryByRole("button", { name: "Remove flight 1" })).not.toBeInTheDocument();
+    fireEvent.click(add);
+    fireEvent.click(add);
+    expect(screen.getByRole("group", { name: "Flight 4" })).toBeInTheDocument();
+    expect(add).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Remove flight 4" }));
+    expect(screen.queryByRole("group", { name: "Flight 4" })).not.toBeInTheDocument();
   });
 });

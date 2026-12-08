@@ -176,10 +176,35 @@ describe("flights through the gateway", () => {
       expect(fetchMock).not.toHaveBeenCalled();
     });
 
-    it("multi-city is refused before any call", async () => {
+    it("multi-city: sends every flight, and each itinerary is one offer with whole-trip fares and one fare id per flight", async () => {
+      const multi = { search_id: "m1", expires_at: "2026-12-12T08:15:00Z", status: "complete", journeys: [], itineraries: [{
+        id: "i1", flights: [{ ...flight("a", "PA", "PA410", "2026-12-20T08:00", []), stops: 0 }, { ...flight("b", "PA", "PA211", "2026-12-27T09:00", []), stops: 1 }],
+        fares: [
+          { id: "x", fare_ids: ["x1", "x2"], name: "Flexi", selling_price: { amount_minor: 12_000_000, currency: "PKR" }, legs: [{ name: "Flexi", baggage: "20 kg" }, { name: "Flexi", baggage: "20 kg" }] },
+          { id: "v", fare_ids: ["v1", "v2"], name: "Value", selling_price: { amount_minor: 10_470_200, currency: "PKR" },
+            total_price: { amount_minor: 20_940_400, currency: "PKR" }, passenger_prices: [{ type: "ADT", count: 2, selling_each: { amount_minor: 10_470_200, currency: "PKR" } }],
+            legs: [{ name: "Value", baggage: "20 kg" }, { name: "Value", baggage: "30 kg" }] },
+        ] }] };
+      const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(multi), { status: 200 }));
+      vi.stubGlobal("fetch", fetchMock);
+      const result = await searchFlights({ ...input, tripType: "multicity", segments: [
+        { from: "Lahore (LHE)", to: "DXB", date: "2026-12-20" }, { from: "DXB", to: "Karachi (KHI)", date: "2026-12-27" }] }, undefined, { signedIn: true });
+      expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ origin: "LHE", destination: "DXB", departure_date: "2026-12-20", return_date: null,
+        legs: [{ origin: "LHE", destination: "DXB", departure_date: "2026-12-20" }, { origin: "DXB", destination: "KHI", departure_date: "2026-12-27" }] });
+      expect(result.flights).toHaveLength(1);
+      const [offer] = result.flights;
+      expect(offer).toMatchObject({ origin: "LHE", destination: "KHI", flightNumber: "PA410 / PA211", stops: 1, price: 104702, gatewaySearchId: "m1" });
+      expect(offer.segments?.map((segment) => [segment.origin, segment.destination])).toEqual([["LHE", "DXB"], ["DXB", "KHI"]]);
+      expect(offer.fareOptions?.map((option) => [option.tier, option.gatewayFareIds])).toEqual([["Value", ["v1", "v2"]], ["Flexi", ["x1", "x2"]]]);
+      expect(offer.fareOptions?.[0]).toMatchObject({ bags: "20 kg checked / 30 kg checked", allTravelersTotal: 209404, travelerCount: 2 });
+      expect(offer.fareOptions?.[0].legBags?.map((leg) => leg.label)).toEqual(["Flight 1", "Flight 2"]);
+    });
+
+    it("multi-city with a missing flight is refused before any call", async () => {
       const fetchMock = vi.fn();
       vi.stubGlobal("fetch", fetchMock);
-      await expect(searchFlights({ ...input, tripType: "multicity" }, undefined, { signedIn: true })).rejects.toThrow(/Multi-city/);
+      await expect(searchFlights({ ...input, tripType: "multicity", segments: [{ from: "LHE", to: "DXB", date: "2026-12-20" }] }, undefined, { signedIn: true }))
+        .rejects.toThrow(/at least two flights/);
       expect(fetchMock).not.toHaveBeenCalled();
     });
   });

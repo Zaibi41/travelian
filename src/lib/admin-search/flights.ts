@@ -15,11 +15,25 @@ export type JourneyView = Schemas["JourneyView"];
 export type FlightView = Schemas["FlightView"];
 export type FareView = Schemas["FareView"];
 export type FlightMoney = Schemas["FlightMoney"];
+export type ItineraryView = Schemas["ItineraryView"];
+export type ItineraryFareView = Schemas["ItineraryFareView"];
 
 const UNAVAILABLE = "Flight search can't run right now. The flight supplier isn't responding; try again in a few minutes.";
 
+/** One flight of a multi-city search. */
+export interface SearchLeg {
+  from?: string;
+  to?: string;
+  /** yyyy-mm-dd */
+  date?: string;
+}
+export const MIN_LEGS = 2;
+export const MAX_LEGS = 4;
+
 export interface FlightSearch {
-  trip: "oneway" | "roundtrip";
+  trip: "oneway" | "roundtrip" | "multicity";
+  /** Multi-city only: the flights in order (from/to/date above are the first one's). */
+  legs?: SearchLeg[];
   from?: string;
   to?: string;
   /** yyyy-mm-dd */
@@ -58,12 +72,16 @@ export function parseFlightSearch(params: URLSearchParams): FlightSearch {
     return DATE.test(value) && value >= today ? value : undefined;
   };
   const returnAfter = (value: string | undefined, departure: string) => (value && value >= departure ? value : undefined);
-  const trip = params.get("trip") === "roundtrip" ? "roundtrip" : "oneway";
+  const tripParam = params.get("trip");
+  const trip = tripParam === "roundtrip" || tripParam === "multicity" ? tripParam : "oneway";
+  // Multi-city: legs=LHE-DXB-2026-12-20,DXB-KHI-2026-12-27 (2 to 4 flights; a missing part stays empty for the form).
+  const legs = trip === "multicity" ? parseLegs(params.get("legs"), today) : undefined;
   return {
     trip,
-    from: code("from"),
-    to: code("to"),
-    date: date("date"),
+    legs,
+    from: legs ? legs[0].from : code("from"),
+    to: legs ? legs[0].to : code("to"),
+    date: legs ? legs[0].date : date("date"),
     returnDate: trip === "roundtrip" ? returnAfter(date("return"), date("date") ?? today) : undefined,
     adults: count(params.get("adults"), 1, 9, 1),
     children: count(params.get("children"), 0, 8, 0),
@@ -72,13 +90,27 @@ export function parseFlightSearch(params: URLSearchParams): FlightSearch {
   };
 }
 
+function parseLegs(value: string | null, today: string): SearchLeg[] {
+  const legs = (value ?? "").split(",").slice(0, MAX_LEGS).map((part): SearchLeg => {
+    const [from = "", to = "", ...day] = part.trim().toUpperCase().split("-");
+    const when = day.join("-");
+    return { from: CODE.test(from) ? from : undefined, to: CODE.test(to) ? to : undefined, date: DATE.test(when) && when >= today ? when : undefined };
+  });
+  while (legs.length < MIN_LEGS) legs.push({});
+  return legs;
+}
+
 export function writeFlightSearch(params: URLSearchParams, search: FlightSearch): URLSearchParams {
   const next = new URLSearchParams(params);
-  for (const key of ["trip", "from", "to", "date", "return", "adults", "children", "infants", "cabin"]) next.delete(key);
-  if (search.trip === "roundtrip") next.set("trip", "roundtrip");
-  if (search.from) next.set("from", search.from);
-  if (search.to) next.set("to", search.to);
-  if (search.date) next.set("date", search.date);
+  for (const key of ["trip", "from", "to", "date", "return", "legs", "adults", "children", "infants", "cabin"]) next.delete(key);
+  if (search.trip !== "oneway") next.set("trip", search.trip);
+  if (search.trip === "multicity") {
+    next.set("legs", (search.legs ?? []).map(leg => `${leg.from ?? ""}-${leg.to ?? ""}-${leg.date ?? ""}`).join(","));
+  } else {
+    if (search.from) next.set("from", search.from);
+    if (search.to) next.set("to", search.to);
+    if (search.date) next.set("date", search.date);
+  }
   if (search.trip === "roundtrip" && search.returnDate) next.set("return", search.returnDate);
   if (search.adults !== 1) next.set("adults", String(search.adults));
   if (search.children) next.set("children", String(search.children));
@@ -87,7 +119,14 @@ export function writeFlightSearch(params: URLSearchParams, search: FlightSearch)
   return next;
 }
 
+/** Every multi-city flight has From, To (a different airport) and a date on or after the flight before. */
+export function legsComplete(legs: SearchLeg[] = []) {
+  return legs.length >= MIN_LEGS && legs.length <= MAX_LEGS && legs.every((leg, index) =>
+    Boolean(leg.from && leg.to && leg.date && leg.from !== leg.to && (index === 0 || leg.date >= (legs[index - 1].date ?? ""))));
+}
+
 export function isCompleteFlightSearch(search: FlightSearch): search is FlightSearch & { from: string; to: string; date: string } {
+  if (search.trip === "multicity") return legsComplete(search.legs) && search.infants <= search.adults;
   if (!search.from || !search.to || !search.date || search.from === search.to) return false;
   if (search.infants > search.adults) return false;
   if (search.trip === "roundtrip") return Boolean(search.returnDate && search.returnDate >= search.date);
@@ -102,6 +141,9 @@ export const searchFlights = (search: FlightSearch & { from: string; to: string;
       return_date: search.trip === "roundtrip" ? search.returnDate ?? null : null,
       adults: search.adults, children: search.children, infants: search.infants,
       cabin: search.cabin, currency: "PKR",
+      ...(search.trip === "multicity" && search.legs
+        ? { legs: search.legs.map(leg => ({ origin: leg.from!, destination: leg.to!, departure_date: leg.date! })) }
+        : {}),
     },
     { unavailableMessage: UNAVAILABLE, ...options },
   );

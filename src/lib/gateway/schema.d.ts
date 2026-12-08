@@ -7347,6 +7347,11 @@ export interface components {
             fare_name?: string | null;
             /** Flight Number */
             flight_number?: string | null;
+            /**
+             * Leg
+             * @description Multi-city: which flight of the trip (1, 2, ...). Omitted for one-way and round trip.
+             */
+            leg?: number | null;
             /** Meal */
             meal?: string | null;
             /** Origin */
@@ -8517,6 +8522,11 @@ export interface components {
              * @default 0
              */
             infants: number;
+            /**
+             * Legs
+             * @description Multi-city: every flight in order (2 to 4), each on or after the one before. origin, destination and departure_date may then be left out (they are the first flight's); return_date must be left out.
+             */
+            legs?: components["schemas"]["SearchLeg"][] | null;
             /** Origin */
             origin: string;
             /** Return Date */
@@ -8529,7 +8539,15 @@ export interface components {
              * Format: date-time
              */
             expires_at: string;
-            /** Journeys */
+            /**
+             * Itineraries
+             * @description Multi-city only: every bookable combination, cheapest first.
+             */
+            itineraries?: components["schemas"]["ItineraryView"][] | null;
+            /**
+             * Journeys
+             * @description One-way and round trip. Empty for a multi-city search.
+             */
             journeys: components["schemas"]["JourneyView"][];
             /**
              * Notice
@@ -10190,6 +10208,93 @@ export interface components {
             /** @description After 409 supplier_cost_changed: the airline's new cost, confirmed. */
             accepted_supplier_cost?: components["schemas"]["BookingMoney"] | null;
         };
+        /**
+         * ItineraryFareView
+         * @description One price for the whole multi-city trip: a fare on every flight, booked together.
+         */
+        ItineraryFareView: {
+            /**
+             * Booking Mode
+             * @default hold
+             * @enum {string}
+             */
+            booking_mode: "hold" | "request";
+            /**
+             * Fare Ids
+             * @description One fare ID per flight, in order: send them all to reprice and to book.
+             */
+            fare_ids: string[];
+            /**
+             * Id
+             * @description Opaque.
+             */
+            id: string;
+            /**
+             * Legs
+             * @description Each flight's fare, in order (baggage and refund rules per flight).
+             */
+            legs: components["schemas"]["ItineraryLegFare"][];
+            /**
+             * Name
+             * @description The fare name, e.g. 'Value'; 'Value + Flexi' when the flights' fares differ.
+             */
+            name: string;
+            /** Passenger Prices */
+            passenger_prices?: components["schemas"]["PassengerPrice"][] | null;
+            /**
+             * Refundable
+             * @description True only when every flight's fare can be refunded; omitted when a fare doesn't say.
+             */
+            refundable?: boolean | null;
+            /** @description Per adult, all flights. */
+            selling_price?: components["schemas"]["FlightMoney"] | null;
+            /**
+             * Supplier
+             * @description Only with the supplier names permission.
+             */
+            supplier?: string | null;
+            /** @description Per adult, all flights. Only with the cost and margin permission. */
+            supplier_cost?: components["schemas"]["FlightMoney"] | null;
+            /** @description Selling total for every traveler searched, all flights. */
+            total_price?: components["schemas"]["FlightMoney"] | null;
+        };
+        /**
+         * ItineraryLegFare
+         * @description The fare on one flight of an itinerary.
+         */
+        ItineraryLegFare: {
+            /** Baggage */
+            baggage?: string | null;
+            /** Baggage Detail */
+            baggage_detail?: string | null;
+            /** Name */
+            name: string;
+            /** Refund */
+            refund?: string | null;
+            /** Refundable */
+            refundable?: boolean | null;
+        };
+        /**
+         * ItineraryView
+         * @description Multi-city: flights the supplier sells together (one per searched flight, in order) and their prices.
+         */
+        ItineraryView: {
+            /**
+             * Fares
+             * @description Cheapest first.
+             */
+            fares: components["schemas"]["ItineraryFareView"][];
+            /**
+             * Flights
+             * @description One per searched flight, in order. Their own `fares` are empty: prices are in `fares` here.
+             */
+            flights: components["schemas"]["FlightView"][];
+            /**
+             * Id
+             * @description Opaque.
+             */
+            id: string;
+        };
         /** JobList */
         JobList: {
             /**
@@ -11104,7 +11209,7 @@ export interface components {
             contact: components["schemas"]["HoldContact"];
             /**
              * Fare Ids
-             * @description The chosen fare, and its return fare for a round trip.
+             * @description The chosen fare, and its return fare for a round trip; multi-city: the itinerary fare's fare_ids, in order.
              */
             fare_ids: string[];
             /** Passengers */
@@ -11633,7 +11738,7 @@ export interface components {
         RepriceRequest: {
             /**
              * Fare Ids
-             * @description Outbound fare, then the return fare for a round trip.
+             * @description Outbound fare, then the return fare for a round trip; multi-city: the itinerary fare's fare_ids, in order.
              */
             fare_ids: string[];
             /** Search Id */
@@ -12297,6 +12402,21 @@ export interface components {
             phone_code?: string | null;
             /** Title */
             title?: ("MR" | "MRS" | "MISS" | "MASTER") | null;
+        };
+        /**
+         * SearchLeg
+         * @description One flight of a multi-city trip.
+         */
+        SearchLeg: {
+            /**
+             * Departure Date
+             * Format: date
+             */
+            departure_date: string;
+            /** Destination */
+            destination: string;
+            /** Origin */
+            origin: string;
         };
         /**
          * SegmentView

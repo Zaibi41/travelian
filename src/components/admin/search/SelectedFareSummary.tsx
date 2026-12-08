@@ -15,8 +15,8 @@ export function FlightFareDetails({ draft }: { draft: HoldDraft }) {
   const { quote } = draft;
   return (
     <>
-      {draft.picks.map(({ journey, flight }) => (
-        <div key={journey.direction} className="flex min-w-0 flex-col gap-1">
+      {draft.picks.map(({ journey, flight }, index) => (
+        <div key={`${journey.direction}-${index}`} className="flex min-w-0 flex-col gap-1">
           <div className="flex min-w-0 items-center gap-2">
             {/* #88: the airline's logo (Travelian's logo file, else the IATA code badge), as on the search results. */}
             <AirlineLogo airline={airlineLabel(flight)} flightNumber={flight.flight_number ?? undefined} code={flight.airline_code} className="h-9 w-9 rounded-xl" />
