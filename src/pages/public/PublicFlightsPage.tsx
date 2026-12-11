@@ -520,7 +520,8 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
           infants: travelers.infants,
         },
       }, controller.signal, { signedIn: adminMode }),
-      (isAdultsOnly
+      // Group fares are listed on the Group Ticketing results only, never among the Flights results.
+      (groupsOnly && isAdultsOnly
         ? searchPublicGroups({ origin: originAirport, destination: destAirport, departureDate: anyDate ? undefined : departDateStr, adults: adultsCount }, controller.signal)
         : Promise.resolve([])),
     ])
@@ -537,14 +538,10 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
           f.fareBrand !== "Group Ticket" &&
           !f.flightId.startsWith("group-")
         );
-        if (isAdultsOnly && groupsOutcome.status === "fulfilled") {
-          // A group fare is shown only where it is the trip searched: a round trip needs a group fare with a return on
-          // the return date searched (a one-way group fare is not half of a round trip); multi-city has none.
-          const wantedReturn = tripType === "roundtrip" && returnDate ? formatDateOnly(returnDate) : "";
+        if (groupsOnly && isAdultsOnly && groupsOutcome.status === "fulfilled") {
+          // Group Ticketing results: every group fare on the route, or the picked sector's only.
           const groupFares = groupRoute ? groupsOutcome.value.filter((group) => groupTicketRoute(group).join("-") === groupRoute) : groupsOutcome.value;
-          flightsList.push(...groupFares.map(groupTicketToFlight).filter((group) =>
-            groupsOnly || tripType === "oneway"
-            || (tripType === "roundtrip" && Boolean(wantedReturn) && String(group.returnDepartureTime || "").startsWith(wantedReturn))));
+          flightsList.push(...groupFares.map(groupTicketToFlight));
         }
 
         if (flightsOutcome.status === "rejected" && flightsList.length === 0) {

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { gatewayView, isGateway, isLocal } from "./support/gateway";
 
-// #175: on the Flights results, a group-ticket return fare (legs with direction outbound / return) is an Outbound and a
+// #175: on the Group Ticketing results (the Flights results page with group fares only), a group-ticket return fare (legs with direction outbound / return) is an Outbound and a
 // Return journey on the card and in Flight Details, each with its own route, times and stops; never one flight whose
 // "stop" is the destination. The price stays the gateway's one total. Direct return, connecting return, a one-way
 // connection; 390/1440. Intercepted gateway answers only. GR_SHOTS_DIR saves screenshots; GR_SHOTS=before only shots.
@@ -45,7 +45,7 @@ async function open(page: Page, width: number) {
     }
     return isLocal(url) ? route.continue() : route.fulfill({ json: {} });
   });
-  await page.goto("/flights-search?from=LHE&to=JED&depart=2026-12-08&trip=oneway&adults=2");
+  await page.goto("/group-ticketing/results?from=LHE&to=JED&depart=2026-12-08&adults=2");
   await expect(page.getByRole("button", { name: "Flight Details" }).first()).toBeVisible({ timeout: 20_000 });
 }
 const shot = async (page: Page, name: string) => {
