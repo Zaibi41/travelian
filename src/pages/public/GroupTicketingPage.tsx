@@ -179,7 +179,6 @@ export default function GroupTicketingPage() {
           groupInitialValues={searchFilters}
 
           onGroupSearch={handleSearch}
-          groupShowSectorCounts={false}
 
         />
 
