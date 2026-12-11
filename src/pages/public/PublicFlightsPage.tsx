@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 import { FARE_RULES_FALLBACK, REFUND_LABEL, refundStatus } from "@/lib/fare-refund";
 import { SEO } from "@/components/SEO";
 import { TravelersClassPicker, formatTravelerCount, formatTravelers, type TravelersValue } from "@/components/public/TravelersClassPicker";
-import { fetchFlightFares, hydrateSooperFareOptions, searchFlights, type FareOption, type TravelianFlight } from "@/lib/travelian-api";
+import { fetchFlightFares, hydrateSooperFareOptions, searchFlights, type FareOption, type LegFare, type TravelianFlight } from "@/lib/travelian-api";
 import { AirportCombobox } from "@/components/public/AirportCombobox";
 import { FlightSearchLoader } from "@/components/public/FlightSearchLoader";
 import { CURRENCIES, useLocale, type CurrencyCode } from "@/contexts/LocaleContext";
@@ -83,6 +83,8 @@ type DisplayFare = {
   bagsDetail?: string | null;
   /** A round trip's baggage per flight (#123). */
   legBags?: { label: string; bags: string; bagsDetail: string }[];
+  /** A round-trip fare pair: each direction's own fare (outbound, then return). */
+  legFares?: LegFare[];
   /** #113: the gateway's total for every traveler searched, and how many travelers it is for. */
   allTravelersTotal?: number;
   travelerCount?: number;
@@ -295,6 +297,9 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
   const [selectedFlight, setSelectedFlight] = useState<string | null>(null);
   // Public cards: the fare picked on each flight (flight id → fare key); the card's single Book follows it.
   const [pickedFares, setPickedFares] = useState<Record<string, string>>({});
+  /** Round trips on the website: the fare pair picked on each card (its gateway fare ids), and the direction tab shown. */
+  const [pickedPairs, setPickedPairs] = useState<Record<string, string[]>>({});
+  const [pairTabs, setPairTabs] = useState<Record<string, number>>({});
   // Cards whose long airline name is shown in full (tapped open), issue #90.
   const [expandedAirlines, setExpandedAirlines] = useState<ReadonlySet<string>>(() => new Set());
   const toggleAirlineName = (flightId: string) => setExpandedAirlines(current => {
@@ -881,6 +886,156 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
         <div className={cn("flex items-center justify-between gap-3 px-4 py-3 sm:px-5", several ? "border-t bg-muted/30" : "")}>
           <div className="min-w-0" aria-live="polite">
             {several && <p className="line-clamp-2 break-words text-xs text-muted-foreground" title={picked.tier}>{picked.tier}</p>}
+            <p className="break-words text-lg font-black leading-tight text-primary sm:text-xl" title={[pickedPrice.main, pickedPrice.note].filter(Boolean).join(" ")}>{pickedPrice.main}</p>
+            {(pickedPrice.note || pickedPrice.secondary) && (
+              <p className="break-words text-xs text-muted-foreground">{[pickedPrice.note, pickedPrice.secondary && `(${pickedPrice.secondary})`].filter(Boolean).join(" ")}</p>
+            )}
+          </div>
+          <div className="w-36 shrink-0 sm:w-40">
+            {searchExpired ? (
+              <Button className="h-11 w-full rounded-xl px-4 font-semibold" onClick={revalidateSearch}>Revalidate</Button>
+            ) : (
+              <Link to={bookingHref(flight, picked)} className="block min-w-0">
+                <Button className="h-11 w-full rounded-xl px-4 font-semibold">Book</Button>
+              </Link>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  /** A round trip's fare pairs (outbound fare + return fare), as the gateway priced each pair, cheapest first. */
+  const pairRows = (flight: TravelianFlight): DisplayFare[] => (flight.fareCombos || []).map((fare) => ({
+    tier: cleanFareTier(fare.tier, flight.fareBrand || "Fare option", flight),
+    price: fare.price,
+    bags: fare.bags,
+    bagsDetail: fare.bagsDetail,
+    legBags: fare.legBags,
+    legFares: fare.legFares,
+    allTravelersTotal: fare.allTravelersTotal,
+    travelerCount: fare.travelerCount,
+    meal: fare.meal || flight.meal,
+    refund: fare.refund,
+    refundable: fare.refundable,
+    change: fare.change,
+    cancellation: fare.refund,
+    amenities: fare.amenities,
+    gatewayFareIds: fare.gatewayFareIds,
+  })).sort((a, b) => a.price.total - b.price.total);
+  const sameFareIds = (a?: string[], b?: string[]) => Boolean(a && b && a.length === b.length && a.every((id, index) => id === b[index]));
+  /** The pair picked on a card, else the cheapest that matches the Baggage filter, else the cheapest. */
+  const pickedPair = (flight: TravelianFlight, pairs: DisplayFare[]) =>
+    pairs.find((fare) => sameFareIds(fare.gatewayFareIds, pickedPairs[flight.flightId]))
+    || (selectedBaggage.length ? pairs.find((fare) => selectedBaggage.includes(fareBaggage(fare, flight).short)) : undefined)
+    || pairs[0];
+
+  /** Round trip (public cards): a tab per direction (LHE → DXB, DXB → LHE) with that direction's fares, so each can have
+   *  its own fare (e.g. 7 kg out, 20 kg back). Every tile shows the trip total with that fare; the gateway priced every
+   *  pair, the page only finds the one chosen (never adds prices) and books its fare ids. */
+  const renderPairChooser = (flight: TravelianFlight, pairs: DisplayFare[], picked: DisplayFare) => {
+    const legCount = picked.legFares?.length || 0;
+    const routes = [`${flight.origin} → ${flight.destination}`, `${flight.destination} → ${flight.origin}`];
+    const tab = Math.min(pairTabs[flight.flightId] ?? 0, Math.max(0, legCount - 1));
+    // Each direction's fares, once each, cheapest first (the pairs are sorted by price).
+    const perLeg = Array.from({ length: legCount }, (_, index) => {
+      const seen = new Map<string, LegFare>();
+      for (const pair of pairs) {
+        const id = pair.gatewayFareIds?.[index];
+        const leg = pair.legFares?.[index];
+        if (id && leg && !seen.has(id)) seen.set(id, leg);
+      }
+      return [...seen.entries()];
+    });
+    /** Choosing a fare in one direction keeps the other direction's fare when that pair is sold, else the cheapest pair with it. */
+    const pairWith = (index: number, id: string) =>
+      pairs.find((pair) => sameFareIds(pair.gatewayFareIds, (picked.gatewayFareIds || []).map((value, at) => (at === index ? id : value))))
+      || pairs.find((pair) => pair.gatewayFareIds?.[index] === id);
+    const pickedPrice = farePrice(picked, flight);
+    const tabId = `${flight.flightId}-fare-tab`;
+    return (
+      <div className="-mx-4 -mb-4 border-t sm:-mx-5 sm:-mb-5">
+        <div className="pt-3">
+          <div className="flex items-baseline justify-between gap-3 px-4 sm:px-5">
+            <p className="text-sm font-bold text-foreground">Choose your fare</p>
+            <p className="text-xs text-muted-foreground">{perLeg[tab]?.length || 0} options<span className="sm:hidden"> · swipe</span></p>
+          </div>
+          <div role="tablist" aria-label={`Fare for each direction, ${flight.airline} ${flight.flightNumber}`} className="mt-2 flex flex-wrap gap-2 px-4 sm:px-5">
+            {routes.slice(0, legCount).map((route, index) => (
+              <button
+                key={route}
+                type="button"
+                role="tab"
+                id={`${tabId}-${index}`}
+                aria-selected={tab === index}
+                aria-controls={`${tabId}-panel`}
+                onClick={() => setPairTabs((current) => ({ ...current, [flight.flightId]: index }))}
+                className={cn(
+                  "inline-flex h-11 items-center rounded-lg border px-3 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none sm:h-9",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                  tab === index ? "border-primary bg-primary/5 text-primary" : "border-transparent text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <span className="sr-only">{index ? "Return" : "Outbound"}: </span>{route}
+              </button>
+            ))}
+          </div>
+          <div
+            role="tabpanel"
+            id={`${tabId}-panel`}
+            aria-labelledby={`${tabId}-${tab}`}
+            className="mt-2 flex snap-x snap-mandatory gap-2 overflow-x-auto scroll-px-4 px-4 pb-3 pt-0.5 [scrollbar-width:none] sm:scroll-px-5 sm:px-5 lg:grid lg:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] lg:overflow-visible [&::-webkit-scrollbar]:hidden"
+          >
+            {(perLeg[tab] || []).map(([id, leg]) => {
+              const on = picked.gatewayFareIds?.[tab] === id;
+              const target = pairWith(tab, id);
+              const tile: DisplayFare = {
+                tier: cleanFareTier(leg.tier, "Fare option", flight), price: target?.price || picked.price,
+                bags: leg.bags, bagsDetail: leg.bagsDetail, refund: leg.refund, cancellation: leg.refund, refundable: leg.refundable, meal: leg.meal,
+              };
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => target?.gatewayFareIds && setPickedPairs((current) => ({ ...current, [flight.flightId]: target.gatewayFareIds as string[] }))}
+                  className={cn(
+                    "flex w-[9rem] shrink-0 snap-start flex-col justify-between gap-2 rounded-xl border bg-card p-3 text-left transition-colors duration-150 motion-reduce:transition-none lg:w-auto",
+                    "hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:bg-primary/5",
+                    on ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-border",
+                  )}
+                >
+                  <span className="flex min-w-0 items-start justify-between gap-1.5">
+                    <span className="line-clamp-2 break-words text-sm font-bold leading-snug text-foreground" title={tile.tier}>{tile.tier}</span>
+                    <span aria-hidden="true" className={cn("mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-[1.5px]", on ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/60 bg-card")}>
+                      {on && <Check className="h-2.5 w-2.5" strokeWidth={4} />}
+                    </span>
+                  </span>
+                  <span className="flex min-w-0 flex-col items-start gap-1 text-xs text-muted-foreground">
+                    <span className="flex min-w-0 items-start gap-1.5" title={baggageWords(tile, flight)}>
+                      <Luggage aria-hidden="true" className={cn("h-3.5 w-3.5 shrink-0", hasBaggage(tile, flight) ? "text-emerald-600" : "text-muted-foreground opacity-50")} />
+                      <span className="line-clamp-2 break-words" aria-hidden="true">{baggageLabel(tile, flight)}</span>
+                      <span className="sr-only">{baggageWords(tile, flight)}</span>
+                    </span>
+                    <RefundTag fare={tile} flight={flight} />
+                    <MealIncludedTag fare={tile} flight={flight} />
+                  </span>
+                  <span className="flex flex-col">
+                    <span className="break-words text-sm font-black text-foreground">{target ? farePrice(target, flight).main : ""}</span>
+                    <span className="text-xs text-muted-foreground">Trip total</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <div className="flex items-center justify-between gap-3 border-t bg-muted/30 px-4 py-3 sm:px-5">
+          <div className="min-w-0" aria-live="polite">
+            {(picked.legFares || []).map((leg, index) => (
+              <p key={routes[index]} className="truncate text-xs text-muted-foreground" title={`${routes[index]}: ${leg.tier}`}>
+                {routes[index]}: <span className="font-semibold text-foreground">{cleanFareTier(leg.tier, "Fare option", flight)}</span>
+              </p>
+            ))}
             <p className="break-words text-lg font-black leading-tight text-primary sm:text-xl" title={[pickedPrice.main, pickedPrice.note].filter(Boolean).join(" ")}>{pickedPrice.main}</p>
             {(pickedPrice.note || pickedPrice.secondary) && (
               <p className="break-words text-xs text-muted-foreground">{[pickedPrice.note, pickedPrice.secondary && `(${pickedPrice.secondary})`].filter(Boolean).join(" ")}</p>
@@ -2062,6 +2217,9 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
               const primaryFare = displayFares[0];
               // Public cards: the picked fare, else the cheapest (also when a filter hides the picked one).
               const pickedFare = displayFares.find((fare) => fareKey(fare) === pickedFares[flight.flightId]) || primaryFare;
+              // Round trip on the website: a fare per direction when the gateway sells more than one pair.
+              const pairs = !adminMode && tripType === "roundtrip" ? pairRows(flight) : [];
+              const pair = pairs.length > 1 && pairs.every((item) => item.legFares?.length === 2) ? pickedPair(flight, pairs) : undefined;
               const visibleFares = fareOptionsOpen ? displayFares : displayFares.slice(0, 1);
               const hiddenFareCount = Math.max(0, displayFares.length - 1);
               // Public cards: the stops under the stop count, as on the admin booking: "1 Stop" / "via Jeddah (6h 35m)".
@@ -2200,7 +2358,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                             onClick={(event) => {
                               event.preventDefault();
                               event.stopPropagation();
-                              void openFlightDetails(flight, adminMode ? primaryFare : pickedFare);
+                              void openFlightDetails(flight, adminMode ? primaryFare : pair || pickedFare);
                             }}
                           >
                             Flight Details
@@ -2208,7 +2366,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                           </div>
                         )}
                       </div>
-                      {!adminMode && renderFareChooser(flight, displayFares, pickedFare)}
+                      {!adminMode && (pair ? renderPairChooser(flight, pairs, pair) : renderFareChooser(flight, displayFares, pickedFare))}
                       {adminMode && (
                       <div className="overflow-hidden rounded-2xl border">
                         <table className="hidden w-full table-fixed border-collapse lg:table">

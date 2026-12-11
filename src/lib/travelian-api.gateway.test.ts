@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { GATEWAY_FLIGHT_PROVIDER, gatewayOffers, searchFlights } from "./travelian-api";
+import { GATEWAY_FLIGHT_PROVIDER, gatewayItineraryOffers, gatewayOffers, searchFlights } from "./travelian-api";
 import { isGroupTicketingProvider } from "./provider-systems";
 import { clearSession, setSession } from "./auth-session";
 
@@ -122,6 +122,46 @@ describe("flights through the gateway", () => {
     const [oneWay] = gatewayOffers({ search_id: "s", status: "complete", journeys: [{ direction: "outbound", origin: "KHI", destination: "LHE",
       flights: [flight("o1", "PA", "PA400", "2026-12-12T08:00", [fare("a", "Value", 22050)])] }] }, "Economy");
     expect(oneWay.fareOptions?.[0].legBags).toBeUndefined(); // one flight: the fare's own baggage is all there is
+  });
+
+  it("round trip: every outbound + return fare pair, so the website can offer a fare per direction", () => {
+    const bag = (id: string, name: string, rupees: number, baggage: string, refundable?: boolean) =>
+      ({ id, name, baggage, refundable, selling_price: { amount_minor: rupees * 100, currency: "PKR" } });
+    const [offer] = gatewayOffers({ search_id: "s", status: "complete", journeys: [
+      { direction: "outbound", origin: "LHE", destination: "DXB", flights: [flight("o1", "PA", "PA410", "2026-12-23T02:10", [
+        bag("ov", "Value", 68698, "7 kg", true), bag("of", "Flexi", 70446, "7+20 kg", true)])] },
+      { direction: "return", origin: "DXB", destination: "LHE", flights: [flight("r1", "PA", "PA411", "2026-12-31T15:45", [
+        bag("rv", "Value", 44840, "7 kg", false), bag("rf", "Flexi", 46588, "7+20 kg", true)])] },
+    ] }, "Economy");
+    // The fares offered so far (each outbound fare with the cheapest return) are unchanged.
+    expect(offer.fareOptions?.map((o) => o.gatewayFareIds)).toEqual([["ov", "rv"], ["of", "rv"]]);
+    expect(offer.fareCombos?.map((o) => [o.tier, o.gatewayFareIds, o.price.total, o.refundable])).toEqual([
+      ["Value", ["ov", "rv"], 68698 + 44840, false],
+      ["Value + Flexi", ["ov", "rf"], 68698 + 46588, true],
+      ["Flexi + Value", ["of", "rv"], 70446 + 44840, false],
+      ["Flexi", ["of", "rf"], 70446 + 46588, true],
+    ]);
+    expect(offer.fareCombos?.[1].legFares).toMatchObject([{ tier: "Value", bags: "7 kg checked" }, { tier: "Flexi", bags: "7+20 kg" }]);
+    const [oneWay] = gatewayOffers({ search_id: "s", status: "complete", journeys: [{ direction: "outbound", origin: "LHE", destination: "DXB",
+      flights: [flight("o1", "PA", "PA410", "2026-12-23T02:10", [fare("a", "Value", 68698)])] }] }, "Economy");
+    expect(oneWay.fareCombos).toBeUndefined();
+  });
+
+  it("round trip (SooperFare pairs): every pair the gateway sells, mixed fares included; multi-city keeps one fare on every flight", () => {
+    const leg = (name: string, baggage: string) => ({ name, baggage });
+    const sell = (id: string, ids: string[], name: string, rupees: number, legs: ReturnType<typeof leg>[]) =>
+      ({ id, fare_ids: ids, name, selling_price: { amount_minor: rupees * 100, currency: "PKR" }, legs });
+    const view = { search_id: "s", status: "complete" as const, journeys: [], itineraries: [{ id: "i1",
+      flights: [flight("o", "PA", "PA410", "2026-12-23T02:10", []), flight("r", "PA", "PA411", "2026-12-31T15:45", [])],
+      fares: [sell("a", ["v1", "v2"], "Value", 113538, [leg("Value", "7 kg"), leg("Value", "7 kg")]),
+              sell("b", ["v1", "f2"], "Value + Flexi", 115286, [leg("Value", "7 kg"), leg("Flexi", "7+20 kg")])] }] };
+    const legs = [{ origin: "LHE", destination: "DXB" }, { origin: "DXB", destination: "LHE" }];
+    const [roundTrip] = gatewayItineraryOffers(view, "Economy", legs, true);
+    expect(roundTrip.fareOptions?.map((o) => o.tier)).toEqual(["Value"]);
+    expect(roundTrip.fareCombos?.map((o) => [o.gatewayFareIds, o.price.total, o.legFares?.map((item) => item.tier)])).toEqual([
+      [["v1", "v2"], 113538, ["Value", "Value"]], [["v1", "f2"], 115286, ["Value", "Flexi"]]]);
+    const [multiCity] = gatewayItineraryOffers(view, "Economy", legs);
+    expect(multiCity.fareCombos).toBeUndefined();
   });
 
   describe("signed in (admin and agency screens, #130)", () => {
