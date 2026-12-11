@@ -32,6 +32,6 @@ describe("group ticketing route shortcuts", () => {
     expect(screen.queryByText("Suggested routes:")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "LHE → JED" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /DXB → LHE/ }));
-    expect(onSearch).toHaveBeenCalledWith({ from: "DXB", to: "LHE", dateFrom: undefined });
+    expect(onSearch).toHaveBeenCalledWith({ from: "DXB", to: "LHE", route: "DXB-LHE", dateFrom: undefined }); // the picked sector's route
   });
 });

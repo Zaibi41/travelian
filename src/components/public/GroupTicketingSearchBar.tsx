@@ -60,6 +60,9 @@ export interface GroupTicketingSearchValues {
 
   dateFrom?: string;
 
+  /** The sector picked from the list, as flown (e.g. "ISB-MCT-RUH"): the results show that route's fares only. */
+  route?: string;
+
 }
 
 
@@ -218,6 +221,9 @@ export function GroupTicketingSearchBar({
   const [dateSignal, setDateSignal] = useState(0);
 
   const [sectors, setSectors] = useState<AvailableSector[]>(initialSectors || []);
+  // The sector picked from the list (its route as flown); it applies while From and To are still its own.
+  const [picked, setPicked] = useState<{ sector: string; from: string; to: string } | null>(() =>
+    initialValues?.route && initialValues.from && initialValues.to ? { sector: initialValues.route, from: initialValues.from, to: initialValues.to } : null);
 
 
 
@@ -269,9 +275,13 @@ export function GroupTicketingSearchBar({
 
 
 
+  const pickedRoute = picked && picked.from === fromValue && picked.to === toValue ? picked.sector : undefined;
+
   const handleSearch = () => {
 
     onSearch({
+
+      ...(pickedRoute ? { route: pickedRoute } : {}),
 
       from: /^[A-Z]{3}$/.test(fromValue) ? fromValue : undefined,
 
@@ -295,6 +305,8 @@ export function GroupTicketingSearchBar({
       setFromValue("");
 
       setToValue("");
+
+      setPicked(null);
 
       if (!hasAvailableSectors) return;
 
@@ -320,6 +332,9 @@ export function GroupTicketingSearchBar({
 
       setToValue(found.to);
 
+      // Only a live sector narrows the results to its route; a suggested route is just From and To.
+      setPicked(hasAvailableSectors ? { sector: found.sector, from: found.from, to: found.to } : null);
+
       if (!hasAvailableSectors) return;
 
       onSearch({
@@ -327,6 +342,8 @@ export function GroupTicketingSearchBar({
         from: found.from,
 
         to: found.to,
+
+        route: found.sector,
 
         dateFrom: dateFrom ? formatDateOnly(dateFrom) : undefined,
 
@@ -338,7 +355,7 @@ export function GroupTicketingSearchBar({
 
 
 
-  const currentSectorKey = fromValue && toValue ? `${fromValue}-${toValue}` : "";
+  const currentSectorKey = pickedRoute || (fromValue && toValue ? `${fromValue}-${toValue}` : "");
 
 
 
@@ -378,7 +395,7 @@ export function GroupTicketingSearchBar({
                   sideways, and no list, so the same sector isn't offered twice. */}
               {displayedSectors.map((sec, index) => {
 
-                const isSelected = fromValue === sec.from && toValue === sec.to;
+                const isSelected = sec.sector === currentSectorKey;
 
                 return (
 

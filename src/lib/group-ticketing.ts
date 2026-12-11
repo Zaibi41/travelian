@@ -351,11 +351,31 @@ export function getSupplierGCode(group: GroupTicket): string {
 }
 
 export interface AvailableSector {
+  /** The route as flown, e.g. "ISB-RUH", "ISB-MCT-RUH" (via Muscat) or "LHE-JED-LHE" (with its return). */
   sector: string;
   from: string;
   to: string;
   label: string;
   count: number;
+}
+
+/** Every airport a group fare flies through, in order, from its own flights: ["ISB", "MCT", "RUH"] (a stop in Muscat),
+ *  ["LHE", "JED", "LHE"] (a return). Only the origin and destination when a flight's airport isn't a known code. */
+export function groupTicketRoute(group: GroupTicket): string[] {
+  const from = groupTicketOriginCode(group);
+  const to = groupTicketDestinationCode(group);
+  const fallback = from && to ? [from, to] : [];
+  const legs = group.itinerary || [];
+  if (!legs.length) return fallback;
+  const codes: string[] = [];
+  for (const leg of legs) {
+    const origin = airportCodeFromText(leg.origin);
+    const destination = airportCodeFromText(leg.destination);
+    if (!origin || !destination) return fallback;
+    if (codes[codes.length - 1] !== origin) codes.push(origin);
+    codes.push(destination);
+  }
+  return codes.length >= 2 && codes[0] === from ? codes : fallback;
 }
 
 export function extractAvailableSectors(groups: GroupTicket[]): AvailableSector[] {
@@ -364,7 +384,9 @@ export function extractAvailableSectors(groups: GroupTicket[]): AvailableSector[
     const from = groupTicketOriginCode(group);
     const to = groupTicketDestinationCode(group);
     if (from && to && from !== to) {
-      const key = `${from}-${to}`;
+      // One sector per route as flown: ISB-RUH, ISB-MCT-RUH and ISB-RUH-ISB are listed apart.
+      const route = groupTicketRoute(group);
+      const key = route.join("-");
       const existing = map.get(key);
       if (existing) {
         existing.count += 1;
@@ -373,7 +395,7 @@ export function extractAvailableSectors(groups: GroupTicket[]): AvailableSector[
           sector: key,
           from,
           to,
-          label: `${from} → ${to}`,
+          label: route.join(" → "),
           count: 1,
         });
       }
@@ -433,6 +455,8 @@ export interface GroupTicketSearchParams {
   dateFrom?: string;
   from?: string;
   to?: string;
+  /** A sector picked from the list whose route is more than its origin and destination, e.g. "ISB-MCT-RUH". */
+  route?: string;
 }
 
 export function parseGroupTicketSearchParams(searchParams: URLSearchParams): GroupTicketSearchParams {
@@ -440,6 +464,7 @@ export function parseGroupTicketSearchParams(searchParams: URLSearchParams): Gro
     dateFrom: searchParams.get("dateFrom") || searchParams.get("date") || undefined,
     from: searchParams.get("from") || undefined,
     to: searchParams.get("to") || undefined,
+    route: searchParams.get("route") || undefined,
   };
 }
 
@@ -453,10 +478,12 @@ export function buildGroupTicketSearchParams(values: GroupTicketSearchParams): U
 
 
 /** The group results: the Flights results page in group-fares mode (date optional: every upcoming fare on the route). */
-export function groupResultsPath(values: { from?: string; to?: string; dateFrom?: string }) {
+export function groupResultsPath(values: { from?: string; to?: string; dateFrom?: string; route?: string }) {
   const query = new URLSearchParams();
   if (values.from) query.set("from", values.from.toUpperCase());
   if (values.to) query.set("to", values.to.toUpperCase());
+  // A sector picked from the list (e.g. ISB-MCT-RUH): the results show that route's fares only.
+  if (values.route && values.from && values.to) query.set("route", values.route.toUpperCase());
   if (values.dateFrom) query.set("depart", values.dateFrom);
   query.set("adults", "1");
   return `/group-ticketing/results?${query.toString()}`;

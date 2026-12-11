@@ -143,13 +143,13 @@ export default function GroupTicketingPage() {
   const availableSectors = useMemo(() => extractAvailableSectors(groups), [groups]);
 
   // The results are the Flights results page with group fares only: the same list, cards, filters and Book.
-  const handleSearch = (values: { from?: string; to?: string; dateFrom?: string }) => {
+  const handleSearch = (values: { from?: string; to?: string; dateFrom?: string; route?: string }) => {
     navigate(groupResultsPath(values));
   };
 
   const handleQuickSector = (sec: AvailableSector) => {
 
-    handleSearch({ from: sec.from, to: sec.to });
+    handleSearch({ from: sec.from, to: sec.to, route: sec.sector });
 
   };
 
@@ -241,7 +241,7 @@ export default function GroupTicketingPage() {
 
                 const toCity = airportCity(sec.to);
 
-                const isSelected = searchFilters.from === sec.from && searchFilters.to === sec.to;
+                const isSelected = searchFilters.route === sec.sector;
 
                 return (
 
@@ -265,13 +265,15 @@ export default function GroupTicketingPage() {
 
                       <div className="min-w-0">
 
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
 
-                          <span className="text-lg font-black text-foreground">{sec.from}</span>
-
-                          <ArrowRight className="h-4 w-4 text-primary" />
-
-                          <span className="text-lg font-black text-foreground">{sec.to}</span>
+                          {/* The route as flown: ISB → RUH, ISB → MCT → RUH (a stop), LHE → JED → LHE (a return). */}
+                          {sec.sector.split("-").map((code, index) => (
+                            <span key={`${code}-${index}`} className="flex items-center gap-2">
+                              {index > 0 && <ArrowRight className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />}
+                              <span className="text-lg font-black text-foreground">{code}</span>
+                            </span>
+                          ))}
 
                         </div>
 
