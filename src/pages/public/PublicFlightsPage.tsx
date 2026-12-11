@@ -938,6 +938,11 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
    *  its own fare (e.g. 7 kg out, 20 kg back). Every tile shows the trip total with that fare; the gateway priced every
    *  pair, the page only finds the one chosen (never adds prices) and books its fare ids. */
   const renderPairChooser = (flight: TravelianFlight, pairs: DisplayFare[], picked: DisplayFare) => {
+    /** One direction's own price as the gateway priced it (per adult, or for every traveler when there are several). */
+    const sectorPrice = (leg: LegFare | undefined, pair: DisplayFare | undefined) => (leg?.price ? farePrice({
+      tier: leg.tier, price: { currency: pair?.price.currency, total: leg.price },
+      allTravelersTotal: leg.allTravelersTotal, travelerCount: pair?.travelerCount,
+    }, flight).main : undefined);
     const legCount = picked.legFares?.length || 0;
     const routes = [`${flight.origin} → ${flight.destination}`, `${flight.destination} → ${flight.origin}`];
     const tab = Math.min(pairTabs[flight.flightId] ?? 0, Math.max(0, legCount - 1));
@@ -1024,10 +1029,15 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                     <RefundTag fare={tile} flight={flight} />
                     <MealIncludedTag fare={tile} flight={flight} />
                   </span>
-                  <span className="flex flex-col">
-                    <span className="break-words text-sm font-black text-foreground">{target ? farePrice(target, flight).main : ""}</span>
-                    <span className="text-xs text-muted-foreground">Trip total</span>
-                  </span>
+                  {/* This direction's own fare (e.g. LHE → KHI alone); the trip total when the gateway sent no split. */}
+                  {sectorPrice(target?.legFares?.[tab], target) ? (
+                    <span className="break-words text-sm font-black text-foreground">{sectorPrice(target?.legFares?.[tab], target)}</span>
+                  ) : (
+                    <span className="flex flex-col">
+                      <span className="break-words text-sm font-black text-foreground">{target ? farePrice(target, flight).main : ""}</span>
+                      <span className="text-xs text-muted-foreground">Trip total</span>
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -1038,6 +1048,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
             {(picked.legFares || []).map((leg, index) => (
               <p key={routes[index]} className="truncate text-xs text-muted-foreground" title={`${routes[index]}: ${leg.tier}`}>
                 {routes[index]}: <span className="font-semibold text-foreground">{cleanFareTier(leg.tier, "Fare option", flight)}</span>
+                {sectorPrice(leg, picked) && <> · {sectorPrice(leg, picked)}</>}
               </p>
             ))}
             <p className="break-words text-lg font-black leading-tight text-primary sm:text-xl" title={[pickedPrice.main, pickedPrice.note].filter(Boolean).join(" ")}>{pickedPrice.main}</p>

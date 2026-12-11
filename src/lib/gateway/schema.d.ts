@@ -10273,6 +10273,10 @@ export interface components {
             refund?: string | null;
             /** Refundable */
             refundable?: boolean | null;
+            /** @description This flight's part of the fare's selling_price, per adult: a later flight is its own supplier price with the percentage markup; the first flight carries the rest (fixed markup, pricing rule, platform fee), so the parts add up to selling_price exactly. Omitted when the fare has no price. */
+            selling_price?: components["schemas"]["FlightMoney"] | null;
+            /** @description This flight's part of total_price (every traveler searched), split the same way. Omitted when the fare has no total_price. */
+            total_price?: components["schemas"]["FlightMoney"] | null;
         };
         /**
          * ItineraryView

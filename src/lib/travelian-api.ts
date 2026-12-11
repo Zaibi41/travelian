@@ -109,6 +109,11 @@ export interface LegFare {
   refund?: string;
   refundable?: boolean | null;
   meal?: string;
+  /** This direction's own price per adult, in rupees, as the gateway priced it (the directions add up to the pair's
+   *  price). Missing when the gateway sent none: show the pair's price. */
+  price?: number;
+  /** This direction's own price for every traveler searched, in rupees (split the same way). */
+  allTravelersTotal?: number;
 }
 
 export type TravelianFlight = Flight & {
@@ -295,7 +300,8 @@ interface GatewayJourney { direction: "outbound" | "return"; origin: string; des
 /** Multi-city: one fare per flight, booked together; prices are for the whole trip. */
 interface GatewayItineraryFare {
   id: string; fare_ids: string[]; name: string; refundable?: boolean | null; selling_price?: GatewayMoney; total_price?: GatewayMoney;
-  passenger_prices?: GatewayPassengerPrice[]; legs: { name: string; baggage?: string; baggage_detail?: string; refund?: string; refundable?: boolean | null }[];
+  passenger_prices?: GatewayPassengerPrice[];
+  legs: { name: string; baggage?: string; baggage_detail?: string; refund?: string; refundable?: boolean | null; selling_price?: GatewayMoney; total_price?: GatewayMoney }[];
 }
 interface GatewayItinerary { id: string; flights: GatewayFlight[]; fares: GatewayItineraryFare[] }
 interface GatewaySearchView {
@@ -354,9 +360,15 @@ function fareOption(fare: GatewayFare, extra?: GatewayFare): FareOption {
   };
 }
 
-const legFare = (leg: { name: string; baggage?: string; baggage_detail?: string; refund?: string; refundable?: boolean | null; meal?: string }): LegFare => {
+const legFare = (leg: { name: string; baggage?: string; baggage_detail?: string; refund?: string; refundable?: boolean | null; meal?: string;
+  selling_price?: GatewayMoney; total_price?: GatewayMoney }): LegFare => {
   const text = baggageText(leg.baggage, leg.baggage_detail);
-  return { tier: leg.name, bags: text.short, bagsDetail: text.detail, refund: leg.refund || undefined, refundable: leg.refundable, meal: leg.meal || undefined };
+  return {
+    tier: leg.name, bags: text.short, bagsDetail: text.detail, refund: leg.refund || undefined, refundable: leg.refundable, meal: leg.meal || undefined,
+    // The gateway's own price for this direction (a one-way fare's price, or its part of a SooperFare pair).
+    ...(leg.selling_price && leg.selling_price.amount_minor > 0 ? { price: rupees(leg.selling_price) } : {}),
+    ...(leg.total_price && leg.total_price.amount_minor > 0 ? { allTravelersTotal: rupees(leg.total_price) } : {}),
+  };
 };
 
 /** Refundable only when every direction's fare is; not refundable when any says no; unknown otherwise. */
