@@ -12,13 +12,13 @@ import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import {
-  AIRLINE_OPTIONS, airlineName, ruleAmountText, useFlightPricingActions, useFlightPricingRules, useFlightSuppliers,
+  AIRLINE_OPTIONS, airlineName, ruleIsNegative, ruleValueText, useFlightPricingActions, useFlightPricingRules, useFlightSuppliers,
   type FlightPricingRule, type FlightPricingRuleInput, type FlightSupplier,
 } from "@/lib/flight-pricing";
 import { cn } from "@/lib/utils";
 
-// Pricing & Revenue > Flight Pricing & Rules (Super Admin): every flight supplier, and Rs-per-passenger rules on a
-// supplier's fares (optionally one SooperFare source and/or one airline). The gateway stores the rules, applies them
+// Pricing & Revenue > Flight Pricing & Rules (Super Admin): every flight supplier, and rules on a supplier's fares
+// (a flat Rs amount or a percentage of the base or total fare, plus or minus, per passenger) (optionally one SooperFare source and/or one airline). The gateway stores the rules, applies them
 // to live searches and booking prices (a negative rule takes its full amount off, even below cost); this page only shows and sends.
 
 const ANY = "any";
@@ -30,6 +30,10 @@ const STATUS: Record<FlightSupplier["status"], { label: string; tone: "teal" | "
 
 type Product = FlightPricingRule["product"];
 type Channel = FlightPricingRule["channel"];
+type Kind = NonNullable<FlightPricingRule["kind"]>;
+type Basis = NonNullable<FlightPricingRule["basis"]>;
+const KIND_LABEL: Record<Kind, string> = { fixed: "Flat amount (Rs)", percent: "Percentage (%)" };
+const BASIS_LABEL: Record<Basis, string> = { total: "Total fare", base: "Base fare" };
 const PRODUCT_LABEL: Record<NonNullable<Product>, string> = { flights: "Flights", groups: "Groups" };
 const CHANNEL_LABEL: Record<NonNullable<Channel>, string> = { b2c: "B2C", b2b: "B2B", both: "Both" };
 /** What a supplier's status means for its rules, when they don't reach customers. */
@@ -38,8 +42,13 @@ const RULES_NOTE: Partial<Record<FlightSupplier["status"], string>> = {
   not_configured: "Rules apply once it is set up.",
 };
 
-interface Draft { product: NonNullable<Product>; channel: NonNullable<Channel>; supplier: string; source: string; airline: string; amount: string; active: boolean }
-const EMPTY: Draft = { product: "flights", channel: "both", supplier: "southair", source: ANY, airline: ANY, amount: "", active: true };
+interface Draft {
+  product: NonNullable<Product>; channel: NonNullable<Channel>; supplier: string; source: string; airline: string;
+  kind: Kind; basis: Basis; amount: string; active: boolean;
+}
+const EMPTY: Draft = { product: "flights", channel: "both", supplier: "southair", source: ANY, airline: ANY, kind: "fixed", basis: "total", amount: "", active: true };
+/** A percentage with at most two decimals, e.g. "-5" or "2.5". */
+const PERCENT = /^-?\d{1,2}(\.\d{1,2})?$/;
 
 function AirlineSelect({ id, value, onChange }: { id: string; value: string; onChange: (code: string) => void }) {
   const [open, setOpen] = useState(false);
@@ -88,6 +97,8 @@ export default function FlightPricingPage() {
   const productSuppliers = suppliers.filter(supplier => supplier.product === draft.product);
   const negative = Number(draft.amount) < 0;
   const chosen = supplierByCode.get(draft.supplier as FlightSupplier["code"]);
+  const percent = draft.kind === "percent";
+  const onBase = percent && draft.product === "flights" && draft.basis === "base";
   const sourceName = (rule: { supplier: string; source?: string | null }) =>
     rule.source ? supplierByCode.get(rule.supplier as FlightSupplier["code"])?.sources?.find(s => s.code === rule.source)?.name ?? rule.source : "Any source";
   const supplierName = (code: string) => supplierByCode.get(code as FlightSupplier["code"])?.name ?? code;
@@ -102,23 +113,36 @@ export default function FlightPricingPage() {
   };
   const startEdit = (rule: FlightPricingRule) => {
     setEditingId(rule.id);
-    setDraft({ product: rule.product ?? "flights", channel: rule.channel ?? "both", supplier: rule.supplier, source: rule.source ?? ANY, airline: rule.airline_code ?? ANY, amount: String(rule.amount_minor / 100), active: rule.active ?? true });
+    const isPercent = rule.kind === "percent";
+    setDraft({
+      product: rule.product ?? "flights", channel: rule.channel ?? "both", supplier: rule.supplier, source: rule.source ?? ANY,
+      airline: rule.airline_code ?? ANY, kind: isPercent ? "percent" : "fixed", basis: rule.basis ?? "total",
+      amount: isPercent ? String((rule.percent_bp ?? 0) / 100) : String((rule.amount_minor ?? 0) / 100), active: rule.active ?? true,
+    });
     setFormError(null);
     document.getElementById("flight-rule-form")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
   const cancel = () => { setEditingId(null); setDraft(EMPTY); setFormError(null); };
 
   const save = () => {
-    const rupees = Number(draft.amount.trim());
+    const value = Number(draft.amount.trim());
     if (!draft.supplier) return setFormError("Choose a supplier.");
-    if (!draft.amount.trim() || !Number.isInteger(rupees) || rupees === 0) return setFormError("Enter the amount in whole rupees, for example -100 or 500.");
+    if (percent) {
+      if (!PERCENT.test(draft.amount.trim()) || value === 0) return setFormError("Enter the percentage, for example -5 or 2.5 (up to two decimals).");
+      if (Math.abs(value) > 50) return setFormError("The percentage can be at most 50% either way.");
+    } else if (!draft.amount.trim() || !Number.isInteger(value) || value === 0) {
+      return setFormError("Enter the amount in whole rupees, for example -100 or 500.");
+    }
     const body: FlightPricingRuleInput = {
       product: draft.product,
       channel: draft.channel,
       supplier: draft.supplier as FlightPricingRuleInput["supplier"],
       source: draft.supplier === "sooperfare" && draft.source !== ANY ? draft.source : null,
       airline_code: draft.airline !== ANY ? draft.airline : null,
-      amount_minor: rupees * 100,
+      kind: draft.kind,
+      amount_minor: percent ? 0 : value * 100,
+      percent_bp: percent ? Math.round(value * 100) : null,
+      basis: onBase ? "base" : "total",
       active: draft.active,
     };
     const done = (message: string) => { toast.success(message); cancel(); };
@@ -145,7 +169,7 @@ export default function FlightPricingPage() {
       <div>
         <PageHeading className="flex items-center gap-2 font-display text-page-title font-bold text-foreground"><Plane aria-hidden="true" className="h-6 w-6 shrink-0 text-primary" /> Flight Pricing & Rules</PageHeading>
         <p className="mt-1 text-body text-muted-foreground">
-          Add or take off an amount per passenger on a supplier's fares, for one airline or all. Taking an amount off can sell below the supplier's price.
+          Add or take off a flat amount or a percentage per passenger on a supplier's fares, for one airline or all. Taking an amount off can sell below the supplier's price.
         </p>
       </div>
 
@@ -199,12 +223,27 @@ export default function FlightPricingPage() {
           <FieldShell id="flight-rule-airline" label="Airline">
             <AirlineSelect id="flight-rule-airline" value={draft.airline} onChange={airline => change({ airline })} />
           </FieldShell>
-          <FieldShell id="flight-rule-amount" label="Rs per passenger" hint="-100 takes Rs 100 off; 500 adds Rs 500." error={formError ?? undefined}>
-            <Input id="flight-rule-amount" inputMode="numeric" value={draft.amount} placeholder="-100"
+          <LabeledSelect id="flight-rule-kind" label="Type" value={draft.kind}
+            options={(Object.keys(KIND_LABEL) as Kind[]).map(value => ({ value, label: KIND_LABEL[value] }))}
+            onChange={value => change({ kind: value as Kind, amount: "" })} />
+          {percent && draft.product === "flights" && (
+            <LabeledSelect id="flight-rule-basis" label="Apply on" value={draft.basis}
+              options={(["total", "base"] as const).map(value => ({ value, label: BASIS_LABEL[value] }))}
+              onChange={value => change({ basis: value as Basis })} />
+          )}
+          <FieldShell id="flight-rule-amount" label={percent ? "% per passenger" : "Rs per passenger"}
+            hint={percent
+              ? `-5 takes 5% of the ${onBase ? "base" : "total"} fare off; 2.5 adds 2.5%.`
+              : "-100 takes Rs 100 off; 500 adds Rs 500."}
+            error={formError ?? undefined}>
+            <Input id="flight-rule-amount" inputMode={percent ? "decimal" : "numeric"} value={draft.amount} placeholder={percent ? "-5" : "-100"}
               aria-describedby={formError ? "flight-rule-amount-error" : "flight-rule-amount-hint"} aria-invalid={formError ? true : undefined}
-              onChange={event => change({ amount: event.target.value.replace(/[^\d-]/g, "") })} />
+              onChange={event => change({ amount: event.target.value.replace(percent ? /[^\d.-]/g : /[^\d-]/g, "") })} />
           </FieldShell>
         </div>
+        {onBase && chosen && !chosen.base_fare && (
+          <Notice tone="info">{chosen.name} doesn't send a base fare, so this percentage is taken from the total fare.</Notice>
+        )}
         {negative && <Notice tone="action">This sells below supplier price.</Notice>}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <label htmlFor="flight-rule-active" className="flex items-center gap-2 text-body text-foreground">
@@ -231,8 +270,8 @@ export default function FlightPricingPage() {
             <div className="flex min-w-0 flex-col gap-1">
               <p className="truncate text-body font-semibold text-foreground" title={scopeText(rule)}>{scopeText(rule)}</p>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-helper text-muted-foreground">
-                <span className={cn("text-body font-semibold", rule.amount_minor < 0 ? "text-status-fine-text" : "text-foreground")}>
-                  {ruleAmountText(rule.amount_minor)} per passenger
+                <span className={cn("text-body font-semibold", ruleIsNegative(rule) ? "text-status-fine-text" : "text-foreground")}>
+                  {ruleValueText(rule)}
                 </span>
                 <Tag tone={rule.active ? "teal" : "neutral"}>{rule.active ? "Active" : "Off"}</Tag>
                 <span>Updated {new Date(rule.updated_at).toLocaleString()}</span>
@@ -252,7 +291,7 @@ export default function FlightPricingPage() {
           <DialogHeader>
             <DialogTitle>Delete this rule?</DialogTitle>
             <DialogDescription className="break-words">
-              {confirmDelete && `${scopeText(confirmDelete)}: ${ruleAmountText(confirmDelete.amount_minor)} per passenger`}
+              {confirmDelete && `${scopeText(confirmDelete)}: ${ruleValueText(confirmDelete)}`}
             </DialogDescription>
           </DialogHeader>
           <p className="text-body text-muted-foreground">New searches go back to the standard markup for these fares.</p>
