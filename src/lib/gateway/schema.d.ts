@@ -8405,9 +8405,17 @@ export interface components {
             airline_code?: string | null;
             /**
              * Amount Minor
-             * @description Rs per passenger, in paisa (whole rupees): negative takes it off the selling price (even below the supplier's cost), positive adds it.
+             * @description kind fixed: Rs per passenger, in paisa (whole rupees): negative takes it off the selling price (even below the supplier's cost), positive adds it. 0 for a percentage.
+             * @default 0
              */
             amount_minor: number;
+            /**
+             * Basis
+             * @description What a percentage is taken from: total (the supplier's total fare) or base (its base fare, flights only; the total when the supplier sends no base fare). Always total for a fixed amount.
+             * @default total
+             * @enum {string}
+             */
+            basis: "base" | "total";
             /**
              * Channel
              * @description b2c: the website and Travelian staff; b2b: agency users; both.
@@ -8417,6 +8425,18 @@ export interface components {
             channel: "b2c" | "b2b" | "both";
             /** Id */
             id: string;
+            /**
+             * Kind
+             * @description fixed: amount_minor Rs per passenger. percent: percent_bp of the basis.
+             * @default fixed
+             * @enum {string}
+             */
+            kind: "fixed" | "percent";
+            /**
+             * Percent Bp
+             * @description kind percent: hundredths of a percent per passenger (250 = 2.5%), at most 5000 either way; negative takes it off.
+             */
+            percent_bp?: number | null;
             /**
              * Product
              * @description Flights, or group fares.
@@ -8454,9 +8474,17 @@ export interface components {
             airline_code?: string | null;
             /**
              * Amount Minor
-             * @description Rs per passenger, in paisa (whole rupees): negative takes it off the selling price (even below the supplier's cost), positive adds it.
+             * @description kind fixed: Rs per passenger, in paisa (whole rupees): negative takes it off the selling price (even below the supplier's cost), positive adds it. 0 for a percentage.
+             * @default 0
              */
             amount_minor: number;
+            /**
+             * Basis
+             * @description What a percentage is taken from: total (the supplier's total fare) or base (its base fare, flights only; the total when the supplier sends no base fare). Always total for a fixed amount.
+             * @default total
+             * @enum {string}
+             */
+            basis: "base" | "total";
             /**
              * Channel
              * @description b2c: the website and Travelian staff; b2b: agency users; both.
@@ -8464,6 +8492,18 @@ export interface components {
              * @enum {string}
              */
             channel: "b2c" | "b2b" | "both";
+            /**
+             * Kind
+             * @description fixed: amount_minor Rs per passenger. percent: percent_bp of the basis.
+             * @default fixed
+             * @enum {string}
+             */
+            kind: "fixed" | "percent";
+            /**
+             * Percent Bp
+             * @description kind percent: hundredths of a percent per passenger (250 = 2.5%), at most 5000 either way; negative takes it off.
+             */
+            percent_bp?: number | null;
             /**
              * Product
              * @description Flights, or group fares.
@@ -8572,6 +8612,12 @@ export interface components {
         };
         /** FlightSupplier */
         FlightSupplier: {
+            /**
+             * Base Fare
+             * @description Whether its fares come with a base fare. A percentage rule on the base fare uses the total fare for a supplier that sends none.
+             * @default false
+             */
+            base_fare: boolean;
             /**
              * Code
              * @enum {string}

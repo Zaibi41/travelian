@@ -1,4 +1,5 @@
-// Pricing & Revenue > Flight Pricing & Rules: the flight suppliers and the Rs-per-passenger rules on their fares.
+// Pricing & Revenue > Flight Pricing & Rules: the flight suppliers and the rules on their fares (a flat Rs amount or a
+// percentage of the base or total fare, per passenger).
 // Stored and applied by the gateway (Super Admin only; it refuses everyone else); this file only fetches and sends.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { gatewayDelete, gatewayGet, gatewayPost, gatewayPut } from "@/lib/gateway/client";
@@ -53,6 +54,24 @@ export function useFlightPricingActions() {
 export function ruleAmountText(amountMinor: number) {
   const rupees = Math.abs(amountMinor) / 100;
   return `${amountMinor < 0 ? "-" : "+"}Rs ${rupees.toLocaleString("en-PK")}`;
+}
+
+/** "-5%" / "+2.5%" from hundredths of a percent. */
+export function rulePercentText(percentBp: number) {
+  return `${percentBp < 0 ? "-" : "+"}${(Math.abs(percentBp) / 100).toLocaleString("en-PK", { maximumFractionDigits: 2 })}%`;
+}
+
+/** What a rule does, per passenger: "-Rs 500 per passenger" or "-5% of the base fare per passenger". */
+export function ruleValueText(rule: Pick<FlightPricingRule, "kind" | "amount_minor" | "percent_bp" | "basis">) {
+  if (rule.kind === "percent" && rule.percent_bp) {
+    return `${rulePercentText(rule.percent_bp)} of the ${rule.basis === "base" ? "base" : "total"} fare per passenger`;
+  }
+  return `${ruleAmountText(rule.amount_minor ?? 0)} per passenger`;
+}
+
+/** Whether a rule takes something off (it can then sell below the supplier's price). */
+export function ruleIsNegative(rule: Pick<FlightPricingRule, "kind" | "amount_minor" | "percent_bp">) {
+  return (rule.kind === "percent" ? rule.percent_bp ?? 0 : rule.amount_minor ?? 0) < 0;
 }
 
 const titleCase = (text: string) => text.replace(/\b[a-z]/g, letter => letter.toUpperCase());

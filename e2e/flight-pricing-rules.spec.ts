@@ -2,7 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { gatewayView, isGateway, isLocal } from "./support/gateway";
 
 // Pricing & Revenue > Flight Pricing & Rules at /admin/pricing/flights (the old /admin/flights redirects): every flight
-// supplier with its status and rule count, and Rs-per-passenger rules (supplier, SooperFare source, airline). Gateway
+// supplier with its status and rule count, and rules (supplier, SooperFare source, airline): a flat Rs amount or a
+// percentage of the base or total fare, per passenger. Gateway
 // answers are made up here; nothing reaches a real gateway. 390/768/1024/1440. PRICING_SHOTS_DIR saves screenshots.
 
 if (process.env.PLAYWRIGHT_CHANNEL) test.use({ channel: process.env.PLAYWRIGHT_CHANNEL });
@@ -10,14 +11,16 @@ const SHOTS = process.env.PRICING_SHOTS_DIR;
 
 const SUPPLIERS = { suppliers: [
   { code: "southair", name: "Southair", product: "flights", status: "live", sources: [] },
-  { code: "sooperfare", name: "SooperFare", product: "flights", status: "live", sources: [
+  { code: "sooperfare", name: "SooperFare", product: "flights", status: "live", base_fare: true, sources: [
     { code: "PK", name: "PIA" }, { code: "PA", name: "Airblue" }, { code: "PF", name: "AirSial" },
     { code: "ONEAPI", name: "OneAPI (Fly Jinnah)" }, { code: "Z8", name: "South Air" }, { code: "SABRE", name: "Sabre (GDS)" }] },
   { code: "kyte", name: "Kyte", product: "flights", status: "not_public", sources: [] },
   { code: "skypass", name: "Skypass", product: "groups", status: "live", sources: [] },
 ] };
 
-type Rule = { id: string; supplier: string; source: string | null; airline_code: string | null; amount_minor: number; active: boolean; updated_at: string };
+type Rule = { id: string; supplier: string; source: string | null; airline_code: string | null; amount_minor: number; active: boolean; updated_at: string;
+  kind?: "fixed" | "percent"; percent_bp?: number | null; basis?: "base" | "total" };
+const FIXED = { kind: "fixed", percent_bp: null, basis: "total" } as const;
 
 async function open(page: Page, width: number, path = "/admin/pricing?tab=rules", start: Rule[] = []) {
   const rules = [...start];
@@ -108,7 +111,7 @@ for (const width of [390, 768, 1024, 1440]) {
     await page.getByLabel("Rs per passenger").fill("-100");
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/form-${width}.png`, fullPage: true });
     await page.getByRole("button", { name: "Save rule" }).click();
-    expect(sent[0]).toEqual({ method: "POST", body: { product: "flights", channel: "both", supplier: "sooperfare", source: "PK", airline_code: "PK", amount_minor: -10_000, active: true } });
+    expect(sent[0]).toEqual({ method: "POST", body: { product: "flights", channel: "both", supplier: "sooperfare", source: "PK", airline_code: "PK", ...FIXED, amount_minor: -10_000, active: true } });
     const rule = page.getByTestId("flight-rule");
     await expect(rule).toHaveCount(1);
     await expect(rule).toContainText("Flights · SooperFare · Source: PIA · Airline: PIA (PK) · Channel: Both");
@@ -124,7 +127,7 @@ for (const width of [390, 768, 1024, 1440]) {
     await page.getByLabel("Rs per passenger").fill("-200");
     await page.getByRole("switch").click();
     await page.getByRole("button", { name: "Update rule" }).click();
-    expect(sent[1]).toEqual({ method: "PUT", body: { product: "flights", channel: "both", supplier: "sooperfare", source: "PK", airline_code: "PK", amount_minor: -20_000, active: false } });
+    expect(sent[1]).toEqual({ method: "PUT", body: { product: "flights", channel: "both", supplier: "sooperfare", source: "PK", airline_code: "PK", ...FIXED, amount_minor: -20_000, active: false } });
     await expect(rule).toContainText("-Rs 200 per passenger");
     await expect(rule).toContainText("Off");
 
@@ -161,5 +164,82 @@ test("a group rule for agencies: product and channel are sent; a negative amount
   await expect(page.getByText("This sells below supplier price.")).toBeVisible();
   await page.getByRole("button", { name: "Save rule" }).click();
   await expect(page.getByTestId("flight-rule")).toContainText("Groups · Skypass · Airline: Any · Channel: B2B");
-  expect(sent.at(-1)?.body).toEqual({ product: "groups", channel: "b2b", supplier: "skypass", source: null, airline_code: null, amount_minor: -50_000, active: true });
+  expect(sent.at(-1)?.body).toEqual({ product: "groups", channel: "b2b", supplier: "skypass", source: null, airline_code: null, ...FIXED, amount_minor: -50_000, active: true });
+});
+
+for (const width of [390, 768, 1024, 1440]) {
+  test(`${width}px: a percentage rule on the base fare or the total fare, plus or minus`, async ({ page }) => {
+    const { sent } = await open(page, width);
+    // A flat amount has no "Apply on": it is the same on the base or the total.
+    await page.getByRole("button", { name: "Add rule for SooperFare" }).click();
+    await scrollSettled(page);
+    await expect(page.getByRole("combobox", { name: "Apply on" })).toHaveCount(0);
+    await page.getByRole("combobox", { name: "Type" }).click();
+    await page.getByRole("option", { name: "Percentage (%)" }).click();
+    await expect(page.getByRole("combobox", { name: "Apply on" })).toHaveText("Total fare");
+    await page.getByRole("combobox", { name: "Apply on" }).click();
+    await page.getByRole("option", { name: "Base fare" }).click();
+    await page.getByLabel("% per passenger").fill("-5");
+    await expect(page.getByText("-5 takes 5% of the base fare off; 2.5 adds 2.5%.")).toBeVisible();
+    await expect(page.getByText("This sells below supplier price.")).toBeVisible();
+    await expect(page.getByText(/doesn't send a base fare/)).toHaveCount(0); // SooperFare sends one
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/percent-form-${width}.png`, fullPage: true });
+    await page.getByRole("button", { name: "Save rule" }).click();
+    expect(sent[0]?.body).toEqual({ product: "flights", channel: "both", supplier: "sooperfare", source: null, airline_code: null,
+      kind: "percent", amount_minor: 0, percent_bp: -500, basis: "base", active: true });
+    const rule = page.getByTestId("flight-rule");
+    await expect(rule).toContainText("-5% of the base fare per passenger");
+    expect(await noSideScroll(page)).toBeLessThanOrEqual(0);
+
+    // Edit: the form opens with the percentage; +2.5% of the total.
+    await rule.getByRole("button", { name: /^Edit rule/ }).click();
+    await expect(page.getByLabel("% per passenger")).toHaveValue("-5");
+    await expect(page.getByRole("combobox", { name: "Apply on" })).toHaveText("Base fare");
+    await page.getByRole("combobox", { name: "Apply on" }).click();
+    await page.getByRole("option", { name: "Total fare" }).click();
+    await page.getByLabel("% per passenger").fill("2.5");
+    await expect(page.getByText("This sells below supplier price.")).toHaveCount(0);
+    await page.getByRole("button", { name: "Update rule" }).click();
+    expect(sent[1]?.body).toMatchObject({ kind: "percent", amount_minor: 0, percent_bp: 250, basis: "total" });
+    await expect(rule).toContainText("+2.5% of the total fare per passenger");
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/percent-saved-${width}.png`, fullPage: true });
+  });
+}
+
+test("a base-fare percentage for a supplier with no base fare says the total is used", async ({ page }) => {
+  const { sent } = await open(page, 1440);
+  await page.getByRole("button", { name: "Add rule for Southair" }).click();
+  await page.getByRole("combobox", { name: "Type" }).click();
+  await page.getByRole("option", { name: "Percentage (%)" }).click();
+  await page.getByRole("combobox", { name: "Apply on" }).click();
+  await page.getByRole("option", { name: "Base fare" }).click();
+  await expect(page.getByText("Southair doesn't send a base fare, so this percentage is taken from the total fare.")).toBeVisible();
+  await page.getByLabel("% per passenger").fill("5");
+  await page.getByRole("button", { name: "Save rule" }).click();
+  expect(sent[0]?.body).toMatchObject({ supplier: "southair", kind: "percent", percent_bp: 500, basis: "base" });
+});
+
+test("a group percentage is of the total fare, with no Apply on choice", async ({ page }) => {
+  const { sent } = await open(page, 1440);
+  await page.getByRole("button", { name: "Add rule for Skypass" }).click();
+  await page.getByRole("combobox", { name: "Type" }).click();
+  await page.getByRole("option", { name: "Percentage (%)" }).click();
+  await expect(page.getByRole("combobox", { name: "Apply on" })).toHaveCount(0);
+  await page.getByLabel("% per passenger").fill("-3");
+  await page.getByRole("button", { name: "Save rule" }).click();
+  expect(sent[0]?.body).toMatchObject({ product: "groups", supplier: "skypass", kind: "percent", percent_bp: -300, basis: "total", amount_minor: 0 });
+  await expect(page.getByTestId("flight-rule")).toContainText("-3% of the total fare per passenger");
+});
+
+test("a percentage of 0, over 50 or with three decimals is refused before sending", async ({ page }) => {
+  const { sent } = await open(page, 1440);
+  await page.getByRole("button", { name: "Add rule for Southair" }).click();
+  await page.getByRole("combobox", { name: "Type" }).click();
+  await page.getByRole("option", { name: "Percentage (%)" }).click();
+  for (const [value, message] of [["0", "Enter the percentage"], ["51", "at most 50%"], ["2.555", "up to two decimals"]] as const) {
+    await page.getByLabel("% per passenger").fill(value);
+    await page.getByRole("button", { name: "Save rule" }).click();
+    await expect(page.getByRole("alert")).toContainText(message);
+  }
+  expect(sent).toHaveLength(0);
 });
