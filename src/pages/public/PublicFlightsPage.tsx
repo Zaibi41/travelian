@@ -34,6 +34,7 @@ import { whatsappUrl } from "@/lib/site-config";
 import { useSiteContact } from "@/lib/site-switches";
 import { airportByCode, loadPublicAirports } from "@/data/airports";
 import { isGroupTicketingProvider, groupTicketToFlight } from "@/lib/provider-systems";
+import { groupTicketRoute } from "@/lib/group-ticketing";
 import { publicGroupCalendar, searchPublicGroups, GATEWAY_GROUP_PROVIDER } from "@/lib/public-booking";
 import { normalizeAirlineName, isSameAirline, extractAllAirlines, getAirlineNameFromCarrier } from "@/lib/airline-normalization";
 import { journeyMinutes, minutesText, stayAt, stayBetween, stopLine, stopSummary, viaText, type Stay } from "@/lib/flight-stays";
@@ -262,6 +263,8 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
   const initDate = clampToToday(parseDateOnly(initDateStr));
   // Group Ticketing searches can leave the date out: every upcoming group fare on the route.
   const anyDate = groupsOnly && !(params.get("depart") || params.get("date"));
+  // Group Ticketing: a sector picked from the list (e.g. "ISB-MCT-RUH") shows that route's fares only.
+  const groupRoute = groupsOnly ? (params.get("route") || "").trim().toUpperCase() : "";
   const initReturnDate = parseDateOnly(initReturnDateStr);
   const initSegments = segmentsFromParam(params.get("segments"));
   // #150: filters and sort come from the URL, so a reload or a shared link keeps them.
@@ -538,7 +541,8 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
           // A group fare is shown only where it is the trip searched: a round trip needs a group fare with a return on
           // the return date searched (a one-way group fare is not half of a round trip); multi-city has none.
           const wantedReturn = tripType === "roundtrip" && returnDate ? formatDateOnly(returnDate) : "";
-          flightsList.push(...groupsOutcome.value.map(groupTicketToFlight).filter((group) =>
+          const groupFares = groupRoute ? groupsOutcome.value.filter((group) => groupTicketRoute(group).join("-") === groupRoute) : groupsOutcome.value;
+          flightsList.push(...groupFares.map(groupTicketToFlight).filter((group) =>
             groupsOnly || tripType === "oneway"
             || (tripType === "roundtrip" && Boolean(wantedReturn) && String(group.returnDepartureTime || "").startsWith(wantedReturn))));
         }
@@ -577,7 +581,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
       });
 
     return () => controller.abort();
-  }, [from, to, departDate, returnDate, tripType, segments, travelers, currency, searchRefreshKey, anyDate, groupsOnly]);
+  }, [from, to, departDate, returnDate, tripType, segments, travelers, currency, searchRefreshKey, anyDate, groupsOnly, groupRoute]);
 
   useEffect(() => {
     if (expirySeconds <= 0 || apiStatus !== "success") return;
@@ -1324,6 +1328,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
     const next = new URLSearchParams(params);
     next.set("from", newFrom);
     next.set("to", newTo);
+    next.delete("route"); // a picked group sector is one direction's route
     setParams(next, { replace: true });
   };
   const routeLabel = (code: string, airportName?: string | null) => {

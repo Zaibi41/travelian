@@ -4,6 +4,10 @@ import {
 
   extractAvailableSectors,
 
+  groupResultsPath,
+
+  groupTicketRoute,
+
   filterGroupTickets,
 
   filterGroupTicketsByDateRange,
@@ -256,6 +260,34 @@ describe("extractAvailableSectors", () => {
 
     expect(sectors[0].label).toBe("LHE → JED");
 
+  });
+
+  it("lists a route with a stop or a return as its own sector, as the supplier flies it", () => {
+    const leg = (origin: string, destination: string, direction: "outbound" | "return" = "outbound") => ({ origin, destination, direction });
+    const sample: GroupTicket[] = [
+      { id: "1", sector: "ISB - RUH", itinerary: [leg("ISB", "RUH")] },
+      { id: "2", sector: "ISB - MCT - RUH", itinerary: [leg("ISB", "MCT"), leg("MCT", "RUH")] },
+      { id: "3", sector: "ISB - RUH", itinerary: [leg("ISB", "MCT"), leg("MCT", "RUH")] },
+      { id: "4", sector: "SKT - DMM", itinerary: [leg("SKT", "DXB"), leg("DXB", "DMM")] },
+      { id: "5", sector: "LAHORE - JEDDAH - LAHORE", tripType: "round-trip", itinerary: [leg("LHE", "JED"), leg("JED", "LHE", "return")] },
+      { id: "6", sector: "LHE - JED", itinerary: [leg("LHE", "JED")] },
+    ];
+    const sectors = extractAvailableSectors(sample);
+    expect(sectors.map((item) => [item.sector, item.from, item.to, item.label, item.count])).toEqual([
+      ["ISB-MCT-RUH", "ISB", "RUH", "ISB → MCT → RUH", 2],
+      ["ISB-RUH", "ISB", "RUH", "ISB → RUH", 1],
+      ["LHE-JED", "LHE", "JED", "LHE → JED", 1],
+      ["LHE-JED-LHE", "LHE", "JED", "LHE → JED → LHE", 1],
+      ["SKT-DXB-DMM", "SKT", "DMM", "SKT → DXB → DMM", 1],
+    ]);
+    expect(groupTicketRoute(sample[4])).toEqual(["LHE", "JED", "LHE"]);
+    // A flight whose airport isn't a code: the sector is its origin and destination.
+    expect(groupTicketRoute({ id: "7", sector: "ISB - ELQ", itinerary: [leg("ISB", "ELQ (ELQ TO RUH BY BUS )")] })).toEqual(["ISB", "ELQ"]);
+  });
+
+  it("a picked sector's route goes into the results link", () => {
+    expect(groupResultsPath({ from: "ISB", to: "RUH", route: "ISB-MCT-RUH" })).toBe("/group-ticketing/results?from=ISB&to=RUH&route=ISB-MCT-RUH&adults=1");
+    expect(groupResultsPath({ from: "ISB", to: "RUH" })).toBe("/group-ticketing/results?from=ISB&to=RUH&adults=1");
   });
 
 });
