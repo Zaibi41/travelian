@@ -107,8 +107,9 @@ for (const width of [390, 768, 1024, 1440]) {
     // Outbound: Extra Fly; the return keeps its fare.
     const extra = tiles.filter({ hasText: "Extra Fly" });
     await extra.scrollIntoViewIfNeeded();
-    await expect(extra).toContainText("PKR 612,300");
-    await expect(extra).toContainText("Trip total");
+    // Each tile shows its own direction's fare (LHE → DXB alone), not the trip total.
+    await expect(extra).toContainText("PKR 512,300");
+    await expect(extra).not.toContainText("Trip total");
     await extra.click();
     await expect(extra).toHaveAttribute("aria-pressed", "true");
     expect(new URL(await bookHref(tk), "http://x").searchParams.get("fareIds")).toBe("o1-1,r1-0");
@@ -127,7 +128,9 @@ for (const width of [390, 768, 1024, 1440]) {
     expect(query.get("fare")).toBe("Extra Fly");
     expect(query.get("price")).toBe(String(512_300 + 110_000));
     await expect(tk.getByText("PKR 622,300").last()).toBeVisible();
-    await expect(tk.getByText("DXB → LHE:")).toContainText("Extra Fly");
+    await expect(tk.getByText("DXB → LHE:")).toContainText("Extra Fly · PKR 110,000");
+    await expect(tk.getByText("LHE → DXB:")).toContainText("Extra Fly · PKR 512,300");
+    await expect(back).toContainText("PKR 110,000");
 
     // Back to the outbound: its pick is kept.
     await tabs.first().click();

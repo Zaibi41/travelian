@@ -141,7 +141,8 @@ describe("flights through the gateway", () => {
       ["Flexi + Value", ["of", "rv"], 70446 + 44840, false],
       ["Flexi", ["of", "rf"], 70446 + 46588, true],
     ]);
-    expect(offer.fareCombos?.[1].legFares).toMatchObject([{ tier: "Value", bags: "7 kg checked" }, { tier: "Flexi", bags: "7+20 kg" }]);
+    // Each direction keeps its own price, so the website can show a fare per sector.
+    expect(offer.fareCombos?.[1].legFares).toMatchObject([{ tier: "Value", bags: "7 kg checked", price: 68698 }, { tier: "Flexi", bags: "7+20 kg", price: 46588 }]);
     const [oneWay] = gatewayOffers({ search_id: "s", status: "complete", journeys: [{ direction: "outbound", origin: "LHE", destination: "DXB",
       flights: [flight("o1", "PA", "PA410", "2026-12-23T02:10", [fare("a", "Value", 68698)])] }] }, "Economy");
     expect(oneWay.fareCombos).toBeUndefined();
@@ -162,6 +163,14 @@ describe("flights through the gateway", () => {
       [["v1", "v2"], 113538, ["Value", "Value"]], [["v1", "f2"], 115286, ["Value", "Flexi"]]]);
     const [multiCity] = gatewayItineraryOffers(view, "Economy", legs);
     expect(multiCity.fareCombos).toBeUndefined();
+
+    // The gateway's part of the pair's price for each direction (LHE-DXB alone) is kept for the fare tiles.
+    const priced = { ...view, itineraries: [{ ...view.itineraries[0], fares: [{ ...view.itineraries[0].fares[0], legs: [
+      { name: "Value", baggage: "7 kg", selling_price: { amount_minor: 6_869_800, currency: "PKR" }, total_price: { amount_minor: 13_739_600, currency: "PKR" } },
+      { name: "Value", baggage: "7 kg", selling_price: { amount_minor: 4_484_000, currency: "PKR" } }] }] }] };
+    const [pair] = gatewayItineraryOffers(priced, "Economy", legs, true);
+    expect(pair.fareCombos?.[0].legFares).toMatchObject([{ price: 68698, allTravelersTotal: 137396 }, { price: 44840 }]);
+    expect(pair.fareCombos?.[0].legFares?.[1].allTravelersTotal).toBeUndefined();
   });
 
   describe("signed in (admin and agency screens, #130)", () => {
