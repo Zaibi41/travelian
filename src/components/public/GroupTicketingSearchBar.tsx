@@ -194,6 +194,7 @@ export function GroupTicketingSearchBar({
   availableSectors: initialSectors,
 
   premium = false,
+  showSectorCounts = true,
 
 }: {
 
@@ -208,6 +209,8 @@ export function GroupTicketingSearchBar({
   /** Public website look (matches the Flights tab): two-line sector chips on phones, From and To stacked with the swap
    *  button beside them, "All sectors" chip. Off (the admin): the earlier look. */
   premium?: boolean;
+  /** Off: the sector chips and list show the route only, without "27 available" (the Group Ticketing page). */
+  showSectorCounts?: boolean;
 
 }) {
 
@@ -439,10 +442,10 @@ export function GroupTicketingSearchBar({
                     {premium ? (
                       <>
                         <span className="text-sm font-bold">{sec.label}</span>
-                        {hasAvailableSectors && <span className={cn("text-xs", isSelected ? "text-primary" : "text-muted-foreground")}><span className="hidden sm:inline">· </span>{sec.count} available</span>}
+                        {hasAvailableSectors && showSectorCounts && <span className={cn("text-xs", isSelected ? "text-primary" : "text-muted-foreground")}><span className="hidden sm:inline">· </span>{sec.count} available</span>}
                       </>
                     ) : (
-                      <>{sec.label} {hasAvailableSectors && <span className="text-xs opacity-70 font-normal">({sec.count})</span>}</>
+                      <>{sec.label} {hasAvailableSectors && showSectorCounts && <span className="text-xs opacity-70 font-normal">({sec.count})</span>}</>
                     )}
 
                   </button>
@@ -483,7 +486,7 @@ export function GroupTicketingSearchBar({
 
                   <SelectItem key={sec.sector} value={sec.sector} className="text-xs">
 
-                    {sec.label}{hasAvailableSectors ? ` (${sec.count} available)` : ""}
+                    {sec.label}{hasAvailableSectors && showSectorCounts ? ` (${sec.count} available)` : ""}
 
                   </SelectItem>
 

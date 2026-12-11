@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 
 import { Card, CardContent } from "@/components/ui/card";
 
-import { Badge } from "@/components/ui/badge";
 
 import { SearchPageHero } from "@/components/public/SearchPageShell";
 import { SEO } from "@/components/SEO";
@@ -180,6 +179,7 @@ export default function GroupTicketingPage() {
           groupInitialValues={searchFilters}
 
           onGroupSearch={handleSearch}
+          groupShowSectorCounts={false}
 
         />
 
@@ -282,12 +282,6 @@ export default function GroupTicketingPage() {
                           {fromCity} to {toCity}
 
                         </p>
-
-                        <Badge variant="secondary" className="mt-2 text-xs font-bold text-primary bg-primary/10">
-
-                          {sec.count} group departure{sec.count === 1 ? "" : "s"}
-
-                        </Badge>
 
                       </div>
 

@@ -72,7 +72,26 @@ for (const width of [390, 1440]) {
 
 test("the sector cards on Group Ticketing show the whole route", async ({ page }) => {
   await open(page, 1440);
-  const cards = page.locator("main").getByText("group departure", { exact: false });
-  await expect(cards.first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("heading", { name: "Popular Group Sectors" })).toBeVisible({ timeout: 20_000 });
   await expect(page.locator("main")).toContainText(/ISB\s*MCT\s*RUH/);
 });
+
+for (const width of [390, 768, 1440]) {
+  test(`${width}px: no fare counts on Group Ticketing: chips, sector list and sector cards show the route only`, async ({ page }) => {
+    await open(page, width);
+    const chips = page.locator(".unified-search-content").getByRole("button", { name: /→/ });
+    await expect(chips.first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole("heading", { name: "Popular Group Sectors" })).toBeVisible();
+    const main = page.locator("main");
+    await expect(main.getByText(/\d+\s+available/)).toHaveCount(0);
+    await expect(main.getByText(/\d+\s+group departures?/)).toHaveCount(0);
+    if (width >= 640) {
+      await page.getByRole("combobox", { name: /Select available sector/ }).click();
+      const options = await page.getByRole("option").allInnerTexts();
+      expect(options.some(option => option.includes("ISB → MCT → RUH"))).toBe(true);
+      expect(options.join(" | ")).not.toMatch(/\d+ available/);
+      await page.keyboard.press("Escape");
+    }
+    if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/group-no-counts-${width}.png`, fullPage: true });
+  });
+}
