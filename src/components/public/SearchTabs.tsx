@@ -127,6 +127,8 @@ type SearchTabsProps = {
   flightResultsPath?: string;
   groupInitialValues?: Parameters<typeof GroupTicketingSearchBar>[0]["initialValues"];
   onGroupSearch?: Parameters<typeof GroupTicketingSearchBar>[0]["onSearch"];
+  /** Group Ticketing tab: show "27 available" on the sectors (default) or the routes only. */
+  groupShowSectorCounts?: boolean;
 };
 
 
@@ -137,6 +139,7 @@ export function SearchTabs({
   flightResultsPath = "/flights-search",
   groupInitialValues,
   onGroupSearch,
+  groupShowSectorCounts = true,
 }: SearchTabsProps = {}) {
   const fieldId = useId();
   const { currency } = useLocale();
@@ -508,6 +511,7 @@ export function SearchTabs({
             showLabels
             // The public website's look (as the Flights tab); the admin search (no product navigation) keeps its own.
             premium={showProductNavigation}
+            showSectorCounts={groupShowSectorCounts}
             onSearch={(values) => {
               if (onGroupSearch) {
                 onGroupSearch(values);
