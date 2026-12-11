@@ -28,7 +28,7 @@ const SEARCH = { data: [
   group("r1", "LAHORE - JEDDAH - LAHORE", "PA", [leg("PA470", "LHE", "JED", day(25)), leg("PA471", "JED", "LHE", day(40), "return")]),
 ] };
 
-async function open(page: Page, width: number) {
+async function open(page: Page, width: number, path = "/group-ticketing") {
   await page.setViewportSize({ width, height: 900 });
   await page.route("**/*", route => {
     const url = gatewayView(route.request().url());
@@ -38,7 +38,15 @@ async function open(page: Page, width: number) {
     }
     return isLocal(url) ? route.continue() : route.fulfill({ json: {} });
   });
-  await page.goto("/group-ticketing");
+  await page.goto(path);
+}
+
+/** An agency user: the admin search with the sector chips (Travelian staff have the gateway New Booking search, no chips). */
+async function agencySession(page: Page) {
+  await page.addInitScript(() => localStorage.setItem("travelian.session.v1", JSON.stringify({
+    email: "agency-test@travelian.com", groups: ["agency_owner"], name: "Agency Test", createdAt: new Date().toISOString(),
+    accessToken: "local-test-only", idToken: "local-test-only", expiresAt: Date.now() + 3_600_000,
+  })));
 }
 
 for (const width of [390, 1440]) {
@@ -93,5 +101,28 @@ for (const width of [390, 768, 1440]) {
       await page.keyboard.press("Escape");
     }
     if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/group-no-counts-${width}.png`, fullPage: true });
+  });
+}
+
+for (const width of [390, 1440]) {
+  test(`${width}px: no fare counts on the homepage Group Ticketing tab or an agency's admin group search`, async ({ page }) => {
+    await open(page, width, "/");
+    await page.getByRole("tab", { name: "Group Ticketing" }).or(page.getByRole("button", { name: "Group Ticketing", exact: true })).first().click();
+    let chips = page.locator(".unified-search-content").getByRole("button", { name: /→/ });
+    await expect(chips.first()).toBeVisible({ timeout: 20_000 });
+    expect((await chips.allInnerTexts()).join(" | ")).not.toMatch(/\d+\s+available|\(\d+\)/);
+    if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/home-group-${width}.png` });
+
+    await agencySession(page);
+    await page.goto("/admin/bookings/new?tab=group-ticketing");
+    chips = page.getByRole("button", { name: /→/ });
+    await expect(chips.first()).toBeVisible({ timeout: 20_000 });
+    expect((await chips.allInnerTexts()).join(" | ")).not.toMatch(/\d+\s+available|\(\d+\)/);
+    if (width >= 640) {
+      await page.getByRole("combobox", { name: /Select available sector/ }).click();
+      expect((await page.getByRole("option").allInnerTexts()).join(" | ")).not.toMatch(/\d+ available/);
+      await page.keyboard.press("Escape");
+    }
+    if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/admin-group-${width}.png` });
   });
 }
