@@ -92,8 +92,12 @@ for (const width of [1440, 390]) {
     await openResults(page, width, "from=LHE&to=KHI&depart=2026-12-10&return=2026-12-15&trip=roundtrip&adults=1", ROUND_TRIP);
     await shot(page, `baggage-card-roundtrip-${width}`);
     if (BEFORE) return;
-    const pa = tiles(page, "Airblue");
+    // Round trip: a fare per direction (a tab each); the outbound's two fares, then the return's own baggage.
+    const pa = card(page, "Airblue").getByRole("tabpanel").getByRole("button");
     await expect(pa).toHaveCount(2);
     await expect(pa.first()).not.toContainText(/undefined|null/);
+    await card(page, "Airblue").getByRole("tab", { name: "Return: KHI → LHE" }).click();
+    await expect(pa).toHaveCount(1);
+    await expect(pa.first()).toContainText("7+30 kg");
   });
 }

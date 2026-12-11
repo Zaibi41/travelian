@@ -57,6 +57,7 @@ interface FlightOffer {
     total: number;
   };
   fareOptions?: FareOption[];
+  fareCombos?: FareOption[];
   rawRef?: { faresPayload?: { ref_id: string; legs: { ref_id: string }[] }; flightRefIds?: string[] };
 }
 
@@ -88,6 +89,9 @@ export interface FareOption {
   popular?: boolean;
   /** A round trip's baggage per flight ("Outbound", "Return"), for the Baggage tab (#123). */
   legBags?: { label: string; bags: string; bagsDetail: string }[];
+  /** A fare pair of a round trip (fareCombos only): each direction's own fare, in order (outbound, then return); its
+   *  gateway fare id is gatewayFareIds at the same index. */
+  legFares?: LegFare[];
   /** Gateway fare ids (outbound, then return): checkout sends these, never a price, to the gateway (B19). */
   gatewayFareIds?: string[];
   /** #113: the gateway's total for every traveler searched (a round trip: its outbound and return totals), in rupees.
@@ -97,6 +101,16 @@ export interface FareOption {
   travelerCount?: number;
 }
 
+/** One direction's fare inside a round-trip fare pair. */
+export interface LegFare {
+  tier: string;
+  bags: string;
+  bagsDetail: string;
+  refund?: string;
+  refundable?: boolean | null;
+  meal?: string;
+}
+
 export type TravelianFlight = Flight & {
   provider?: string;
   offerId?: string;
@@ -104,6 +118,9 @@ export type TravelianFlight = Flight & {
   airlineCode?: string;
   fareBrand?: string;
   fareOptions?: FareOption[];
+  /** Round trip: every outbound + return fare pair the gateway sells for these flights, cheapest first, so the website
+   *  can offer a fare per direction (e.g. 7 kg out, 20 kg back). The gateway prices each pair; the page never adds. */
+  fareCombos?: FareOption[];
   refundable?: boolean;
   rawRef?: FlightOffer["rawRef"];
   /** The gateway search this flight came from (its fares are booked by reference to it). */
@@ -337,6 +354,27 @@ function fareOption(fare: GatewayFare, extra?: GatewayFare): FareOption {
   };
 }
 
+const legFare = (leg: { name: string; baggage?: string; baggage_detail?: string; refund?: string; refundable?: boolean | null; meal?: string }): LegFare => {
+  const text = baggageText(leg.baggage, leg.baggage_detail);
+  return { tier: leg.name, bags: text.short, bagsDetail: text.detail, refund: leg.refund || undefined, refundable: leg.refundable, meal: leg.meal || undefined };
+};
+
+/** Refundable only when every direction's fare is; not refundable when any says no; unknown otherwise. */
+const pairRefundable = (legs: { refundable?: boolean | null }[]) =>
+  legs.some((leg) => leg.refundable === false) ? false : legs.every((leg) => leg.refundable === true) ? true : undefined;
+
+/** A round trip's outbound fare with one of the return flight's fares (Southair, Kyte, Hitit: each direction is priced
+ *  on its own and the gateway books any pair of the same airline). Named like the gateway's pairs: "Value + Flexi". */
+function farePair(fare: GatewayFare, back: GatewayFare): FareOption {
+  return {
+    ...fareOption(fare, back),
+    tier: fare.name === back.name ? fare.name : `${fare.name} + ${back.name}`,
+    refundable: pairRefundable([fare, back]),
+    refund: fare.refund && fare.refund === back.refund ? fare.refund : "As per airline fare rules",
+    legFares: [legFare(fare), legFare(back)],
+  };
+}
+
 function gatewaySegment(flight: GatewayFlight, origin: string, destination: string) {
   return {
     carrier: flight.airline_code || null, airline: flight.airline_name || null, flightNumber: flight.flight_number || null,
@@ -402,6 +440,9 @@ export function gatewayOffers(view: GatewaySearchView, cabin: string): FlightOff
     }
     const options = fares.map((fare) => fareOption(fare, returnFare)).sort((a, b) => a.price.total - b.price.total);
     const lowest = options[0];
+    const combos = returnFlight
+      ? fares.flatMap((fare) => priced(returnFlight as GatewayFlight).map((item) => farePair(fare, item))).sort((a, b) => a.price.total - b.price.total)
+      : undefined;
     const segments = gatewaySegments(flight, outbound.origin, outbound.destination);
     if (returnFlight && back) segments.push(...gatewaySegments(returnFlight, back.origin, back.destination));
     offers.push({
@@ -417,7 +458,7 @@ export function gatewayOffers(view: GatewaySearchView, cabin: string): FlightOff
       // Outbound stays only: layovers[i] is the stay after segments[i] (the booking page reads them that way).
       layovers: gatewayLayovers(flight),
       returnDepartureTime: returnFlight?.departure_local || null, returnArrivalTime: returnFlight?.arrival_local || null,
-      price: lowest.price, fareOptions: options,
+      price: lowest.price, fareOptions: options, ...(combos?.length ? { fareCombos: combos } : {}),
     });
   }
   return offers;
@@ -439,7 +480,7 @@ export function gatewayItineraryOffers(view: GatewaySearchView, cabin: string, l
     const first = itinerary.flights[0];
     const last = itinerary.flights[itinerary.flights.length - 1];
     if (!fares.length || !first || !last || itinerary.flights.length !== legs.length) continue;
-    const options = fares.map((fare): FareOption => {
+    const toOption = (fare: GatewayItineraryFare): FareOption => {
       const bags = fare.legs.map((leg) => baggageText(leg.baggage, leg.baggage_detail));
       const same = bags.every((bag) => bag.short === bags[0].short);
       return {
@@ -454,7 +495,12 @@ export function gatewayItineraryOffers(view: GatewaySearchView, cabin: string, l
         gatewayFareIds: fare.fare_ids,
         ...(fare.total_price ? { allTravelersTotal: rupees(fare.total_price), travelerCount: (fare.passenger_prices || []).reduce((sum, row) => sum + row.count, 0) } : {}),
       };
-    }).sort((a, b) => a.price.total - b.price.total);
+    };
+    const options = fares.map(toOption).sort((a, b) => a.price.total - b.price.total);
+    // Round trip on the website: every pair SooperFare sells, so each direction can have its own fare.
+    const combos = roundTrip
+      ? sellable.map((fare) => ({ ...toOption(fare), legFares: fare.legs.map(legFare) })).sort((a, b) => a.price.total - b.price.total)
+      : undefined;
     const lowest = options[0];
     const segments = itinerary.flights.flatMap((flight, index) => gatewaySegments(flight, legs[index].origin, legs[index].destination));
     offers.push({
@@ -476,7 +522,7 @@ export function gatewayItineraryOffers(view: GatewaySearchView, cabin: string, l
       baggage: lowest.bags, meal: null,
       segments: segments as FlightOffer["segments"],
       layovers: gatewayLayovers(first),
-      price: lowest.price, fareOptions: options,
+      price: lowest.price, fareOptions: options, ...(combos?.length ? { fareCombos: combos } : {}),
     });
   }
   return offers;
@@ -617,6 +663,7 @@ function mapOfferToFlight(offer: FlightOffer): TravelianFlight {
     class: normalizeCabin(cabin),
     fareBrand: safeText(offer.fareBrand),
     fareOptions: offer.fareOptions || [],
+    ...(offer.fareCombos?.length ? { fareCombos: offer.fareCombos } : {}),
     rawRef: offer.rawRef,
     duration: offer.duration || undefined,
     stops: offer.stops ?? undefined,

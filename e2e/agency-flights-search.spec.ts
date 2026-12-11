@@ -79,7 +79,15 @@ for (const width of [1440, 1024, 768, 390]) {
   });
 }
 
+// Dates ahead of today: the page moves a past departure date to today.
+const daysAhead = (days: number) => {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+};
+
 test("agency round trip request goes to the signed-in route with the return date", async ({ page }) => {
+  const [depart, back] = [daysAhead(30), daysAhead(35)];
   const requests: { path: string; body: unknown }[] = [];
   page.on("request", request => {
     const url = gatewayView(request.url());
@@ -96,8 +104,8 @@ test("agency round trip request goes to the signed-in route with the return date
       accessToken: "local-test-only", idToken: "local-test-only", expiresAt: Date.now() + 3_600_000,
     }));
   });
-  await page.goto("/admin/flights-search?from=KHI&to=LHE&depart=2026-12-10&return=2026-12-15&trip=roundtrip&adults=2");
+  await page.goto(`/admin/flights-search?from=KHI&to=LHE&depart=${depart}&return=${back}&trip=roundtrip&adults=2`);
   await expect.poll(() => requests.length, { timeout: 15_000 }).toBeGreaterThan(0);
   expect(requests[0]).toMatchObject({ path: "/v1/live-ticketing/flights/search",
-    body: { origin: "KHI", destination: "LHE", departure_date: "2026-12-10", return_date: "2026-12-15", adults: 2 } });
+    body: { origin: "KHI", destination: "LHE", departure_date: depart, return_date: back, adults: 2 } });
 });

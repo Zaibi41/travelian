@@ -22,7 +22,10 @@ const TK = flight("o1", "TK", "Turkish Airlines", "TK715", "LHE", "DXB", "2026-1
   fare("o1-3", "Business Flexible Premium Fare With A Very Long Name", 889_400, { baggage: "2 x 32 kg", meal: "Meal" }),
 ]);
 const QR = flight("o2", "QR", "Qatar Airways", "QR629", "LHE", "DXB", "2026-12-08", [fare("o2-0", "Economy Classic", 332_400, { baggage: "7+30 kg" })]);
-const BACK = flight("r1", "TK", "Turkish Airlines", "TK716", "DXB", "LHE", "2026-12-15", [fare("r1-0", "Eco Fly", 100_000, { baggage: "7+20 kg" })]);
+const BACK = flight("r1", "TK", "Turkish Airlines", "TK716", "DXB", "LHE", "2026-12-15", [
+  fare("r1-0", "Eco Fly", 100_000, { baggage: "7 kg", baggage_detail: "7 kg hand carry only, no checked bag" }),
+  fare("r1-1", "Extra Fly", 110_000, { baggage: "7+30 kg" }),
+]);
 
 const TRIPS = {
   oneway: { query: "from=LHE&to=DXB&depart=2026-12-08&trip=oneway&adults=1", journeys: [{ direction: "outbound", origin: "LHE", destination: "DXB", flights: [TK, QR] }] },
@@ -83,25 +86,54 @@ for (const width of [390, 768, 1024, 1440]) {
   });
 }
 
-for (const trip of ["roundtrip"] as const) {
-  for (const width of [390, 1440]) {
-    test(`${trip} ${width}px: the picked fare is the one booked`, async ({ page }) => {
-      await open(page, width, trip);
-      const tk = card(page, "Turkish Airlines");
-      const tiles = tk.getByRole("group", { name: /^Fares for / }).getByRole("button");
-      await expect(tiles).toHaveCount(4);
-      await expect(tk.getByRole("button", { name: "Book", exact: true })).toHaveCount(1);
-      const before = await bookHref(tk);
-      const extra = tiles.filter({ hasText: "Extra Fly" });
-      await extra.scrollIntoViewIfNeeded();
-      await extra.click();
-      await expect(extra).toHaveAttribute("aria-pressed", "true");
-      const after = await bookHref(tk);
-      expect(after).not.toBe(before);
-      const query = new URL(after, "http://x").searchParams;
-      expect(query.get("fare")).toBe("Extra Fly");
-      expect(query.get("fareIds")?.split(",")[0]).toBe("o1-1"); // the picked fare's gateway id is the one booked
-      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
-    });
-  }
+// Round trip: a tab per direction (LHE → DXB, DXB → LHE), each with that direction's fares, so the outbound and the
+// return can have different fares (e.g. 7 kg out, 30 kg back). Every tile shows the trip total with that fare; Book
+// sends the picked outbound and return fare ids.
+for (const width of [390, 768, 1024, 1440]) {
+  test(`roundtrip ${width}px: a fare per direction, the picked pair is the one booked`, async ({ page }) => {
+    await open(page, width, "roundtrip");
+    const tk = card(page, "Turkish Airlines");
+    const tabs = tk.getByRole("tab");
+    await expect(tabs).toHaveText(["Outbound: LHE → DXB", "Return: DXB → LHE"]);
+    await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
+    await expect(tk.getByRole("button", { name: "Book", exact: true })).toHaveCount(1);
+    const tiles = tk.getByRole("tabpanel").getByRole("button");
+    await expect(tiles).toHaveCount(4);
+    await expect(tiles.first()).toHaveAttribute("aria-pressed", "true"); // the cheapest pair first, picked
+    let query = new URL(await bookHref(tk), "http://x").searchParams;
+    expect(query.get("fareIds")).toBe("o1-0,r1-0");
+    expect(query.get("price")).toBe(String(496_150 + 100_000));
+
+    // Outbound: Extra Fly; the return keeps its fare.
+    const extra = tiles.filter({ hasText: "Extra Fly" });
+    await extra.scrollIntoViewIfNeeded();
+    await expect(extra).toContainText("PKR 612,300");
+    await expect(extra).toContainText("Trip total");
+    await extra.click();
+    await expect(extra).toHaveAttribute("aria-pressed", "true");
+    expect(new URL(await bookHref(tk), "http://x").searchParams.get("fareIds")).toBe("o1-1,r1-0");
+
+    // Return: Extra Fly (30 kg back).
+    await tabs.nth(1).click();
+    await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
+    await expect(tiles).toHaveCount(2);
+    await expect(tiles.first()).toHaveAttribute("aria-pressed", "true");
+    const back = tiles.filter({ hasText: "Extra Fly" });
+    await expect(back).toContainText("7+30 kg");
+    await back.click();
+    await expect(back).toHaveAttribute("aria-pressed", "true");
+    query = new URL(await bookHref(tk), "http://x").searchParams;
+    expect(query.get("fareIds")).toBe("o1-1,r1-1");
+    expect(query.get("fare")).toBe("Extra Fly");
+    expect(query.get("price")).toBe(String(512_300 + 110_000));
+    await expect(tk.getByText("PKR 622,300").last()).toBeVisible();
+    await expect(tk.getByText("DXB → LHE:")).toContainText("Extra Fly");
+
+    // Back to the outbound: its pick is kept.
+    await tabs.first().click();
+    await expect(tiles.filter({ hasText: "Extra Fly" })).toHaveAttribute("aria-pressed", "true");
+
+    if (width < 640) expect((await tabs.first().boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  });
 }
