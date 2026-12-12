@@ -376,5 +376,27 @@ describe("Fare rule and hold time from the results (gateway#227)", () => {
     renderAt(url());
     expect(screen.queryByText(/Refund rule:/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Hold time:/)).not.toBeInTheDocument();
+describe("Group fare with children or infants (gateway#105, owner 12 Dec 2026)", () => {
+  it("is booked as a request: the note on Review, and no payment method even when card payment is on", async () => {
+    booking.getPaymentMethods.mockResolvedValue({ card: true, bank_transfer: true, jazzcash: false, flights: true });
+    const params = new URLSearchParams(url({ groupTicketId: "g-1", adults: "1", children: "1", price: "100000" }).split("?")[1]);
+    params.delete("searchId"); params.delete("fareIds");
+    const form = (passengerType: string, label: string, title: string, firstName: string, dob: string) => ({
+      passengerType, label, title, firstName, lastName: "Khan", gender: "male", dob, docNumber: "AB123456", expiryDate: "2032-01-01",
+      nationality: "Pakistan", issuanceCountry: "Pakistan" });
+    localStorage.setItem(`travelian.bookingDraft.${params.toString()}`, JSON.stringify({
+      passengerForms: [form("adult", "Adult 1", "mr", "Ali", "1990-01-01"), form("child", "Child 1", "master", "Omar", "2019-03-03")],
+      email: "traveller@example.invalid", phoneCode: "+92", phone: "3001234567" }));
+    renderAt(`/booking?${params.toString()}`);
+    await waitFor(() => expect(screen.getByDisplayValue("3001234567")).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: "Continue to review" }));
+    await screen.findByRole("heading", { name: "Review your booking" });
+    expect(screen.getByText(/Group seats for children and infants are booked as a request/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox", { name: /match the passport/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /non-refundable/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Continue to payment/ }));
+    await screen.findByRole("heading", { name: "Payment Method" });
+    expect(screen.queryByRole("radio", { name: /card/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Reserve \/ Request Booking/ })).toBeInTheDocument();
   });
 });

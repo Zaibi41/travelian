@@ -177,6 +177,11 @@ export interface GroupTicket {
   displayTitle?: string;
   /** The gateway says booking this fare needs every traveler's passport issue date. */
   needsPassportIssueDate?: boolean;
+  /** gateway#105: the total for the travelers searched (adults, children, infants), in rupees; missing when a searched
+   *  type has no supplier price. */
+  partyTotal?: number;
+  /** Children or infants were searched and the supplier prices this fare for adults only. */
+  onlyAdultFares?: boolean;
 }
 
 export function groupTicketPrimaryDate(group: GroupTicket): string | undefined {

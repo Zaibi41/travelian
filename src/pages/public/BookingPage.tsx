@@ -340,7 +340,10 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
   const flightPayable = gatewayFlight && Boolean(flightOptions?.held);
   // #149: Refundable / Non-refundable only when the fare data says so. Group fares are always non-refundable.
   const ctxRefund: RefundStatus = isFlight ? (groupTicketId ? "non_refundable" : productCtx.extra?.refund ?? null) : null;
-  const paymentOptions = groupTicketId ? {
+  // gateway#105 (owner, 12 Dec 2026): a group fare with children or infants is a request: no payment here; staff confirm
+  // the seats and fares with the supplier.
+  const groupWithKids = Boolean(groupTicketId) && (childCount > 0 || infantCount > 0);
+  const paymentOptions = groupWithKids ? { card: false, alfalah: false, bank: false, wallet: false } : groupTicketId ? {
     card: Boolean(methods?.card), alfalah: Boolean(methods?.alfalah), bank: Boolean(methods?.bank_transfer), wallet: Boolean(methods?.jazzcash),
   } : flightPayable ? {
     card: Boolean(flightOptions?.card), alfalah: Boolean(flightOptions?.alfalah), bank: Boolean(flightOptions?.bank_transfer), wallet: Boolean(flightOptions?.jazzcash),
@@ -405,7 +408,8 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
 
   const seatFee = 0;
   const addonsTotal = addons.filter(a => selectedAddons.includes(a.id)).reduce((sum, a) => sum + a.price, 0) + seatFee;
-  const baseTotal = isFlight ? (ctxAllTravelersTotal ?? productCtx.base * passengerTotal) : productCtx.base;
+  // A group fare priced for adults only (gateway#105): the adults' total; children and infants are confirmed by staff.
+  const baseTotal = isFlight ? (ctxAllTravelersTotal ?? productCtx.base * (groupWithKids ? adultCount : passengerTotal)) : productCtx.base;
   const taxes = 0;
   const grandTotal = baseTotal + addonsTotal + taxes;
   const displayAmount = (amount: number) => convertCurrencyAmount(amount, sourceCurrency, displayCurrency);
@@ -637,6 +641,7 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
       const result = await bookGroupFare({
         ticketId: groupTicketId,
         passengers: travelers.map((traveler, index) => ({
+          type: ({ adult: "ADT", child: "CHD", infant: "INF" } as const)[passengerForms[index]?.passengerType ?? "adult"],
           title: traveler.title, firstName: traveler.firstName, lastName: traveler.lastName, gender: traveler.gender, dob: traveler.dob,
           docNumber: traveler.docNumber, nationality: traveler.nationality, issuanceCountry: traveler.issuanceCountry, expiryDate: traveler.expiryDate,
           issueDate: needsIssueDate ? passengerForms[index]?.issueDate || undefined : undefined,
@@ -1114,6 +1119,12 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
                         <span>I have checked the name, date of birth and {documentWord} number, and they match the {documentWord}.</span>
                       </label>
                       {reviewTouched && !nameAcknowledged && <p id="review-names-error" className="-mt-2 text-xs text-destructive">Tick the box to confirm the details before you continue.</p>}
+                      {groupWithKids && (
+                        <p className="flex items-start gap-2 rounded-xl border border-primary/10 bg-accent/50 p-3 text-xs text-muted-foreground">
+                          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                          Group seats for children and infants are booked as a request: our team confirms their seats and fares with the airline, then contacts you. Nothing is charged now.
+                        </p>
+                      )}
                       {groupTicketId && (
                         <>
                           <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 text-sm leading-5 ${reviewTouched && !fareTermsAccepted ? "border-destructive" : ""}`}>

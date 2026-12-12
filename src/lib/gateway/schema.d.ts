@@ -2420,7 +2420,8 @@ export interface paths {
         put?: never;
         /**
          * Ticket Pdf Upload
-         * @description A one-time signed POST (10 minutes) for the browser to upload a ticket PDF (at most 10 MB) to private storage.
+         * @description A one-time signed POST (10 minutes) for the browser to upload a ticket PDF (at most 10 MB) to private storage. Only this
+         *     user can then attach it, to one entry, within a day.
          */
         post: operations["ticket_pdf_upload_v1_admin_finance_ticket_sales_ticket_pdf_upload_post"];
         delete?: never;
@@ -9242,9 +9243,15 @@ export interface components {
         GroupHoldRequest: {
             /**
              * Adults
-             * @description Adults only; must equal the number of passengers.
+             * @description Adults; must equal the number of ADT passengers.
              */
             adults: number;
+            /**
+             * Children
+             * @description gateway#105: children (2-11), CHD passengers. Only a website request takes them (owner, 12 Dec 2026); a hold is adults only.
+             * @default 0
+             */
+            children: number;
             contact: components["schemas"]["CustomerCard"];
             /**
              * Fare Terms Acknowledged
@@ -9253,8 +9260,14 @@ export interface components {
              */
             fare_terms_acknowledged: boolean;
             /**
+             * Infants
+             * @description gateway#105: infants (under 2), INF passengers, at most one per adult. Only a website request takes them.
+             * @default 0
+             */
+            infants: number;
+            /**
              * Passengers
-             * @description One adult (ADT) per seat.
+             * @description One per traveler: adults (ADT), then any children (CHD) and infants (INF).
              */
             passengers: components["schemas"]["GroupHoldPassenger"][];
             /** @description What the customer pays per adult, in whole rupees, not below the supplier cost. Default: supplier price + the group markup (0 when unset). Changing it needs the record payments permission. */
@@ -9590,10 +9603,20 @@ export interface components {
              * @default 1
              */
             adults: number;
+            /**
+             * Children
+             * @default 0
+             */
+            children: number;
             /** Departure Date */
             departure_date?: string | null;
             /** Destination */
             destination?: string | null;
+            /**
+             * Infants
+             * @default 0
+             */
+            infants: number;
             /** Origin */
             origin?: string | null;
         };
@@ -9662,6 +9685,10 @@ export interface components {
              * @description The category set for this group supplier (Integrations), e.g. Umrah.
              */
             category?: string | null;
+            /** @description Per child (2-11), same markup; only when the supplier sends a child price. */
+            child_selling_price?: components["schemas"]["GroupMoney"] | null;
+            /** @description Only with the cost and margin permission. */
+            child_supplier_cost?: components["schemas"]["GroupMoney"] | null;
             /** Departure Date */
             departure_date?: string | null;
             /**
@@ -9689,6 +9716,10 @@ export interface components {
             hold_unavailable_reason?: string | null;
             /** Id */
             id: string;
+            /** @description Per infant (under 2), same markup; only when the supplier sends an infant price. */
+            infant_selling_price?: components["schemas"]["GroupMoney"] | null;
+            /** @description Only with the cost and margin permission. */
+            infant_supplier_cost?: components["schemas"]["GroupMoney"] | null;
             /**
              * Legs
              * @description Every flight, outbound then return.
@@ -9706,6 +9737,13 @@ export interface components {
              * @description Sent (true) when a hold on this fare needs every traveler's passport issue date.
              */
             needs_passport_issue_date?: boolean | null;
+            /**
+             * Only Adult Fares
+             * @description True when children or infants were searched but the supplier prices this fare for adults only (no child or infant price).
+             */
+            only_adult_fares?: boolean | null;
+            /** @description Selling total for the travelers searched (adults, children, infants), each at its own price. Omitted when a searched passenger type has no price. */
+            party_total?: components["schemas"]["GroupMoney"] | null;
             /**
              * Pnr
              * @description Supplier PNR. Only with the supplier names permission.
@@ -11532,12 +11570,24 @@ export interface components {
         PublicGroupBookingRequest: {
             /** Adults */
             adults: number;
+            /**
+             * Children
+             * @description gateway#105: children (2-11). With children or infants the booking is a request (nothing held, no payment); staff confirm the seats (owner, 12 Dec 2026).
+             * @default 0
+             */
+            children: number;
             contact: components["schemas"]["CustomerCard"];
             /**
              * Fare Terms Acknowledged
              * @description The guest agreed that this group fare is non-refundable and non-changeable.
              */
             fare_terms_acknowledged: boolean;
+            /**
+             * Infants
+             * @description gateway#105: infants (under 2), at most one per adult. See children.
+             * @default 0
+             */
+            infants: number;
             /** Passengers */
             passengers: components["schemas"]["GroupHoldPassenger"][];
             /**
@@ -11560,10 +11610,20 @@ export interface components {
              * @default 1
              */
             adults: number;
+            /**
+             * Children
+             * @default 0
+             */
+            children: number;
             /** Departure Date */
             departure_date?: string | null;
             /** Destination */
             destination?: string | null;
+            /**
+             * Infants
+             * @default 0
+             */
+            infants: number;
             /** Origin */
             origin?: string | null;
         };
