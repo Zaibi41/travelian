@@ -356,3 +356,25 @@ describe("Checkout redesign (owner's mockups, 12 Dec 2026)", () => {
     expect(await screen.findByRole("button", { name: "Hold booking, pay later" })).toBeInTheDocument();
   });
 });
+
+describe("Fare rule and hold time from the results (gateway#227)", () => {
+  it("shows the fare's own refund rule in Your fare, and the hold time under Hold for staff", async () => {
+    role.current = "agency_owner";
+    fillDraft();
+    const target = url({ refund: "refundable", refundRule: "<0 hours before departure: Rs 8,000", holdTime: "1 hours for domestic" });
+    const params = new URLSearchParams(url().split("?")[1]);
+    localStorage.setItem(`travelian.bookingDraft.${new URLSearchParams(target.split("?")[1]).toString()}`, localStorage.getItem(`travelian.bookingDraft.${params.toString()}`)!);
+    renderAt(target);
+    await waitFor(() => expect(screen.getByDisplayValue("3001234567")).toBeInTheDocument());
+    expect(screen.getByText("<0 hours before departure: Rs 8,000")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Continue to review" }));
+    await screen.findByRole("heading", { name: "Review your booking" });
+    expect(screen.getByText("Hold time: 1 hours for domestic (the airline's limit)")).toBeInTheDocument();
+  });
+
+  it("shows neither without them", () => {
+    renderAt(url());
+    expect(screen.queryByText(/Refund rule:/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Hold time:/)).not.toBeInTheDocument();
+  });
+});

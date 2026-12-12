@@ -84,6 +84,8 @@ export interface FareOption {
   refund: string;
   /** Whether the supplier says this fare can be refunded; missing when it doesn't say. */
   refundable?: boolean | null;
+  /** gateway#227: how long the supplier holds this fare, in its own words; missing when it doesn't say. */
+  holdTime?: string;
   meal?: string;
   amenities?: string[];
   popular?: boolean;
@@ -288,6 +290,8 @@ interface GatewayPassengerPrice { type: "ADT" | "CHD" | "INF"; count: number; se
  *  supplier priced every passenger type. */
 interface GatewayFare {
   id: string; name: string; meal?: string; baggage?: string; baggage_detail?: string; refund?: string; refundable?: boolean | null; selling_price?: GatewayMoney;
+  /** The supplier's hold time, in its own words ("1 hours for domestic"), when it sends one (gateway#227). */
+  time_limit?: string;
   total_price?: GatewayMoney; passenger_prices?: GatewayPassengerPrice[]; base_total?: GatewayMoney; taxes_total?: GatewayMoney;
 }
 /** One flight of a connection; layover_minutes: time on the ground at `origin` before it (left out for the first). */
@@ -367,6 +371,7 @@ function fareOption(fare: GatewayFare, extra?: GatewayFare): FareOption {
     change: "As per airline fare rules",
     refund: fare.refund || "As per airline fare rules",
     refundable: fare.refundable,
+    ...(fare.time_limit && !extra ? { holdTime: fare.time_limit } : {}),
     meal: fare.meal || undefined,
     ...(extra ? { legBags: legBags(fare, extra) } : {}),
     gatewayFareIds: [fare.id, extra?.id].filter((id): id is string => Boolean(id)),
