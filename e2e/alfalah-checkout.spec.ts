@@ -14,7 +14,7 @@ const FLIGHT = {
 const query = new URLSearchParams(FLIGHT).toString();
 const SANDBOX_PAGE = "https://sandbox.bankalfalah.com/SSO/SSO/SSO";
 
-async function mock(page: Page, alfalah: boolean) {
+async function mock(page: Page, alfalah: boolean, fee = false) {
   const seen: { holds: unknown[]; starts: number; posted: string | null } = { holds: [], starts: 0, posted: null };
   await page.route("**/*", async route => {
     const request = route.request();
@@ -27,7 +27,9 @@ async function mock(page: Page, alfalah: boolean) {
     if (url.pathname.endsWith("/payment-methods")) return route.fulfill({ json: { card: false, alfalah, bank_transfer: false, jazzcash: false, flights: true } });
     if (url.pathname.endsWith("/flights/payment-options")) return route.fulfill({ json: { held: true, card: false, alfalah, bank_transfer: false, jazzcash: false } });
     if (url.pathname.endsWith("/flights/documents")) return route.fulfill({ json: { documents: [] } });
-    if (url.pathname.endsWith("/card-fee")) return route.fulfill({ status: 204, body: "" });
+    if (url.pathname.endsWith("/card-fee")) return fee
+      ? route.fulfill({ json: { percent: "2.5%", fee: { amount_minor: 112_500, currency: "PKR" }, total: { amount_minor: 4_612_500, currency: "PKR" } } })
+      : route.fulfill({ status: 204, body: "" });
     if (url.pathname.endsWith("/flights/requests")) {
       seen.holds.push(request.postDataJSON());
       return route.fulfill({ status: 201, json: { reference: "TRV-F-ALFA1", access_token: "guest-token-alfa",
@@ -63,7 +65,9 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
     const option = page.getByRole("radio", { name: /Bank Alfalah/ });
     await expect(option).toBeVisible();
     await expect(option).toHaveAttribute("aria-checked", "true"); // the only online method here
-    await expect(page.getByText("You will be redirected to Bank Alfalah to enter card details securely.")).toBeVisible();
+    await expect(option).toContainText("Pay by card, Alfa Wallet or Alfalah account on Bank Alfalah's secure checkout");
+    await expect(page.getByText("You will be redirected to Bank Alfalah to pay securely by card, Alfa Wallet or Alfalah account.")).toBeVisible();
+    if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/alfalah-option-${width}.png`, fullPage: true });
     await page.getByRole("button", { name: /Pay & Book/ }).filter({ visible: true }).first().click();
     const dialog = page.getByRole("dialog", { name: "Confirm payment" });
     await expect(dialog).toContainText("Online payments are made on Bank Alfalah");
@@ -77,6 +81,17 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
     expect(posted.get("TransactionReferenceNumber")).toBe("TRVFALFA1AB12CD34");
   });
 }
+
+test("Bank Alfalah: the fee is a payment fee, as it applies to card, Alfa Wallet and Alfalah account alike", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mock(page, true, true);
+  await toPayment(page);
+  await page.getByRole("button", { name: /Pay & Book/ }).filter({ visible: true }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Confirm payment" });
+  await expect(dialog).toContainText("Payment fee (2.5%): Rs 1,125 · Total Rs 46,125");
+  await expect(dialog).not.toContainText("Card fee");
+  if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/alfalah-fee-390.png` });
+});
 
 test("Bank Alfalah is not offered when the gateway can't take it", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

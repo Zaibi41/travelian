@@ -1142,7 +1142,7 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
                     {([
                       { id: "card", label: "Credit/Debit Card", icon: CreditCard, desc: "Pay online through secure PayFast checkout", badges: ["Visa", "Mastercard"] as string[] },
                       { id: "1link", label: "1Link", icon: Wallet, desc: "Pay through PayFast 1Link checkout", badges: ["1Link"] as string[] },
-                      { id: "alfalah", label: "Bank Alfalah", icon: CreditCard, desc: "Pay by card on Bank Alfalah's secure checkout", badges: ["Visa", "Mastercard"] as string[] },
+                      { id: "alfalah", label: "Bank Alfalah", icon: CreditCard, desc: "Pay by card, Alfa Wallet or Alfalah account on Bank Alfalah's secure checkout", badges: ["Visa", "Mastercard"] as string[] },
                       { id: "wallet", label: "Digital Wallet", icon: Wallet, desc: "Pay from your mobile wallet", badges: ["JazzCash", "Easypaisa"] as string[] },
                       { id: "bank", label: "Bank Transfer", icon: Building2, desc: "Direct bank transfer", badges: [] as string[] },
                     ]).filter(method => (method.id === "bank" ? paymentOptions.bank : method.id === "wallet" ? paymentOptions.wallet
@@ -1211,7 +1211,7 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
 
                   {canPayHere && paymentMethod === "alfalah" && (
                     <div className="rounded-xl border border-primary/10 bg-accent/30 p-4 text-sm text-muted-foreground">
-                      You will be redirected to Bank Alfalah to enter card details securely. Travelian does not collect or store card numbers.
+                      You will be redirected to Bank Alfalah to pay securely by card, Alfa Wallet or Alfalah account. Travelian does not collect or store card or account details.
                     </div>
                   )}
 
@@ -1453,7 +1453,8 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
             <div className="flex justify-between"><span className="text-muted-foreground">{cardFee ? "Fare" : "Payable"}</span><span className="font-bold text-foreground">{formatMoney(grandTotal)}</span></div>
             {cardFee && (
               <p className="rounded-lg bg-accent/40 px-3 py-2 font-semibold text-foreground">
-                Card fee ({cardFee.percent}): {rs(cardFee.fee.amount_minor)} · Total {rs(cardFee.total.amount_minor)}
+                {/* Bank Alfalah: the same fee whichever method the customer picks on its page. */}
+                {paymentMethod === "alfalah" ? "Payment fee" : "Card fee"} ({cardFee.percent}): {rs(cardFee.fee.amount_minor)} · Total {rs(cardFee.total.amount_minor)}
               </p>
             )}
           </div>

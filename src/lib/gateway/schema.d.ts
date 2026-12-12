@@ -8365,7 +8365,7 @@ export interface components {
         FlightPaymentOptions: {
             /**
              * Alfalah
-             * @description Card through Bank Alfalah (Alfa Payment Gateway).
+             * @description Card, Alfa Wallet or Alfalah account through Bank Alfalah (Alfa Payment Gateway).
              * @default false
              */
             alfalah: boolean;
@@ -10921,7 +10921,7 @@ export interface components {
         PaymentMethodsView: {
             /**
              * Alfalah
-             * @description Card on Bank Alfalah's page (Alfa Payment Gateway): on production APG, or the sandbox with ALFALAH_ALLOW_SANDBOX (test money).
+             * @description Card, Alfa Wallet or Alfalah account on Bank Alfalah's page (Alfa Payment Gateway): on production APG, or the sandbox with ALFALAH_ALLOW_SANDBOX (test money).
              * @default false
              */
             alfalah: boolean;
