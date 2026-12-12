@@ -362,7 +362,10 @@
     "xq": "XQ",
     "sunexpress": "XQ",
     "zh": "ZH",
-    "shenzhen airlines": "ZH"
+    "shenzhen airlines": "ZH",
+    "rx": "RX",
+    "riyadh air": "RX",
+    "riyadhair": "RX"
   },
   "logos": {
     "1g": "/airline-logos/travelport.svg",
@@ -738,6 +741,9 @@
     "xq": "/airline-logos/sunexpress.png",
     "sunexpress": "/airline-logos/sunexpress.png",
     "zh": "/airline-logos/shenzhen-airlines.png",
-    "shenzhen airlines": "/airline-logos/shenzhen-airlines.png"
+    "shenzhen airlines": "/airline-logos/shenzhen-airlines.png",
+    "rx": "/airline-logos/riyadh-air.png",
+    "riyadh air": "/airline-logos/riyadh-air.png",
+    "riyadhair": "/airline-logos/riyadh-air.png"
   }
 }
