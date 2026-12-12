@@ -32,6 +32,9 @@ export interface GroupSearch {
   /** yyyy-mm-dd */
   date?: string;
   adults: number;
+  /** gateway issue 105: priced where the supplier prices them; holds stay adults only. */
+  children?: number;
+  infants?: number;
   airline?: string;
 }
 
@@ -39,7 +42,8 @@ export interface GroupSearch {
 export const searchGroupFares = (search: GroupSearch, options?: GatewayOptions) =>
   gatewayPost(
     "/v1/group-ticketing/search",
-    { origin: search.from ?? null, destination: search.to ?? null, departure_date: search.date ?? null, adults: search.adults },
+    { origin: search.from ?? null, destination: search.to ?? null, departure_date: search.date ?? null, adults: search.adults,
+      children: search.children ?? 0, infants: search.infants ?? 0 },
     { unavailableMessage: UNAVAILABLE, ...options },
   );
 
@@ -89,23 +93,29 @@ export function parseGroupSearch(params: URLSearchParams): GroupSearch {
   };
   const date = params.get("date") ?? "";
   const adults = Number(params.get("adults"));
+  const count = (key: string, max: number) => { const n = Number(params.get(key)); return Number.isInteger(n) && n > 0 && n <= max ? n : undefined; };
+  const adultsSafe = Number.isInteger(adults) && adults >= 1 && adults <= 9 ? adults : 1;
   return {
     from: code("from"),
     to: code("to"),
     // A date that has passed (old or shared link) is dropped, so the form asks for a new one.
     date: DATE.test(date) && date >= todayIso() ? date : undefined,
-    adults: Number.isInteger(adults) && adults >= 1 && adults <= 9 ? adults : 1,
+    adults: adultsSafe,
+    children: count("children", 8),
+    infants: Math.min(count("infants", 9) ?? 0, adultsSafe) || undefined,
     airline: params.get("airline")?.trim() || undefined,
   };
 }
 
 export function writeGroupSearch(params: URLSearchParams, search: GroupSearch): URLSearchParams {
   const next = new URLSearchParams(params);
-  for (const key of ["from", "to", "date", "adults", "airline"]) next.delete(key);
+  for (const key of ["from", "to", "date", "adults", "children", "infants", "airline"]) next.delete(key);
   if (search.from) next.set("from", search.from);
   if (search.to) next.set("to", search.to);
   if (search.date) next.set("date", search.date);
   if (search.adults !== 1) next.set("adults", String(search.adults));
+  if (search.children) next.set("children", String(search.children));
+  if (search.infants) next.set("infants", String(search.infants));
   if (search.airline) next.set("airline", search.airline);
   return next;
 }
@@ -139,6 +149,11 @@ export interface GroupResultRow {
   logoUrl?: string | null;
   /** Per adult, selling price from the gateway (the listing price plus markup). */
   price?: GroupMoney | null;
+  /** gateway issue 105: per child / infant, only when the supplier prices them; the searched travelers' total. */
+  childPrice?: GroupMoney | null;
+  infantPrice?: GroupMoney | null;
+  partyTotal?: GroupMoney | null;
+  onlyAdultFares?: boolean;
   sector?: string | null;
   airline?: string | null;
   flightNumber?: string | null;
@@ -176,6 +191,10 @@ export function resultRows(groups: GroupInventory[], airline?: string): GroupRes
         departureTime: ticket.departure_time,
         logoUrl: ticket.logo_url ?? group.logo_url,
         price: ticket.selling_price ?? null,
+        childPrice: ticket.child_selling_price ?? null,
+        infantPrice: ticket.infant_selling_price ?? null,
+        partyTotal: ticket.party_total ?? null,
+        onlyAdultFares: Boolean(ticket.only_adult_fares),
         sector: ticket.sector ?? group.sector,
         airline: (ticket.airline ?? group.airline)?.trim() || null,
         // #152: a connecting fare shows every flight number ("OV522 / OV287").

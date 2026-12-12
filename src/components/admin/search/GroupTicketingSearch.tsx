@@ -32,6 +32,8 @@ import {
 const ANY = "any";
 /** Shown under a disabled Hold seats when the gateway gave no reason of its own. */
 const HOLD_OFF_REASON = "Holding isn't available for this provider";
+/** gateway issue 105 (owner, 12 Dec 2026): holds stay adults only; children and infants are confirmed with the supplier. */
+const KIDS_HOLD_REASON = "Holds are for adults only. Confirm children and infants with the supplier.";
 const errorMessage = (error: unknown) =>
   error instanceof GatewayError ? error.message : "Group fares couldn't be loaded. Try again in a few minutes.";
 
@@ -62,7 +64,7 @@ function departure(value?: string | null) {
 // Search > Group Ticketing (spec 6; mockup PDF docs/2026-11-14 page 9), on the gateway's real
 // group inventory (Skypass and Dhillu & Sahi). Hidden until the gateway provides them
 // (docs/backend-todo.md): the Available providers, Search expiry and Quotes pending cards;
-// Children and Infants (group fares are adults only); Hold rule; Book and Quote. The price is the
+// Hold rule; Book and Quote. Children and Infants are priced per type (gateway issue 105); holds stay adults only. The price is the
 // listing's per-adult price with Travelian's markup. Hold seats opens the traveler details page
 // with the fare and this search in the URL; it is off, with the reason, where the provider can't hold. The results scroll area is
 // `relative` so the sr-only "Action" header stays inside it (an absolutely positioned element would
@@ -83,7 +85,7 @@ export function GroupTicketingSearch() {
     retry: 1,
   });
   const results = useQuery({
-    queryKey: ["admin-search", "group-search", search.from, search.to, search.date, search.adults],
+    queryKey: ["admin-search", "group-search", search.from, search.to, search.date, search.adults, search.children, search.infants],
     queryFn: ({ signal }) => (isCompleteSearch(search) ? searchGroupFares(search, { signal }) : Promise.reject(new Error("incomplete"))),
     enabled: isCompleteSearch(search),
     staleTime: 60_000,
@@ -112,6 +114,7 @@ export function GroupTicketingSearch() {
   const suggested = options.sectors.slice(0, 4);
   const commit = (next: GroupSearch) => setParams(writeGroupSearch(params, next), { replace: true });
   const rows = results.data ? resultRows(results.data.data, search.airline) : [];
+  const withKids = Boolean(search.children || search.infants);
   const canSearch = isCompleteSearch(draft);
 
   return (
@@ -178,7 +181,23 @@ export function GroupTicketingSearch() {
           <div className="flex w-full min-w-0 flex-col gap-1 sm:w-24">
             <FieldLabel htmlFor="group-adults">Adults</FieldLabel>
             <Input id="group-adults" form="group-search-form" type="number" min={1} max={9} value={draft.adults}
-              onChange={event => setDraft({ ...draft, adults: Math.min(9, Math.max(1, Number(event.target.value) || 1)) })}
+              onChange={event => {
+                const adults = Math.min(9, Math.max(1, Number(event.target.value) || 1));
+                setDraft({ ...draft, adults, infants: draft.infants ? Math.min(draft.infants, adults) || undefined : undefined });
+              }}
+              className="bg-card" />
+          </div>
+          {/* gateway issue 105: children (2-11) and infants (under 2) are priced where the supplier prices them. */}
+          <div className="flex w-full min-w-0 flex-col gap-1 sm:w-24">
+            <FieldLabel htmlFor="group-children">Children</FieldLabel>
+            <Input id="group-children" form="group-search-form" type="number" min={0} max={8} value={draft.children ?? 0}
+              onChange={event => setDraft({ ...draft, children: Math.min(8, Math.max(0, Number(event.target.value) || 0)) || undefined })}
+              className="bg-card" />
+          </div>
+          <div className="flex w-full min-w-0 flex-col gap-1 sm:w-24">
+            <FieldLabel htmlFor="group-infants">Infants</FieldLabel>
+            <Input id="group-infants" form="group-search-form" type="number" min={0} max={draft.adults} value={draft.infants ?? 0}
+              onChange={event => setDraft({ ...draft, infants: Math.min(draft.adults, Math.max(0, Number(event.target.value) || 0)) || undefined })}
               className="bg-card" />
           </div>
         </div>
@@ -288,17 +307,27 @@ export function GroupTicketingSearch() {
                         </td>
                         <td className="whitespace-nowrap px-2.5 py-2 align-top text-foreground">{GROUP_FARE_REFUND}</td>
                         <td className="whitespace-nowrap px-2.5 py-2 align-top tabular-nums">
-                          {row.price ? <span className="font-semibold text-foreground">{formatMoney(row.price)}</span> : <span className="text-muted-foreground">Price not available</span>}
+                          {row.price ? <span className="font-semibold text-foreground">{withKids ? "Adult " : ""}{formatMoney(row.price)}</span> : <span className="text-muted-foreground">Price not available</span>}
+                          {/* gateway issue 105: each searched type at its own price; never an adult price for a child or infant. */}
+                          {withKids && row.price && (
+                            <>
+                              {search.children ? <span className="block text-label text-foreground">Child {row.childPrice ? formatMoney(row.childPrice) : "no price"}</span> : null}
+                              {search.infants ? <span className="block text-label text-foreground">Infant {row.infantPrice ? formatMoney(row.infantPrice) : "no price"}</span> : null}
+                              {row.partyTotal
+                                ? <span className="block text-label font-semibold text-foreground">Total {formatMoney(row.partyTotal)}</span>
+                                : <span className="block max-w-[11rem] whitespace-normal text-label text-status-action-text">Only adult fares are available for this flight</span>}
+                            </>
+                          )}
                         </td>
                         <td className="px-2.5 py-2 text-right align-top">
-                          <Button type="button" variant="primary" size="control-sm" disabled={!row.canHold}
-                            title={row.canHold ? undefined : row.holdUnavailableReason ?? HOLD_OFF_REASON}
+                          <Button type="button" variant="primary" size="control-sm" disabled={!row.canHold || withKids}
+                            title={withKids ? KIDS_HOLD_REASON : row.canHold ? undefined : row.holdUnavailableReason ?? HOLD_OFF_REASON}
                             aria-label={`Hold seats, ${row.airline ?? "group fare"} ${departure(row.departureDate)}`}
-                            aria-describedby={row.canHold ? undefined : `hold-off-${row.id}`}
+                            aria-describedby={row.canHold && !withKids ? undefined : `hold-off-${row.id}`}
                             onClick={() => navigate(groupHoldFormPath(row.id, search))}>
                             Hold seats
                           </Button>
-                          {!row.canHold && <span id={`hold-off-${row.id}`} className="mt-1 block max-w-[10rem] text-left text-table text-muted-foreground sm:ml-auto">{row.holdUnavailableReason ?? HOLD_OFF_REASON}</span>}
+                          {(!row.canHold || withKids) && <span id={`hold-off-${row.id}`} className="mt-1 block max-w-[10rem] text-left text-table text-muted-foreground sm:ml-auto">{withKids ? KIDS_HOLD_REASON : row.holdUnavailableReason ?? HOLD_OFF_REASON}</span>}
                         </td>
                       </tr>
                       {/* Supplier access only: the gateway leaves group_source out for everyone else. */}

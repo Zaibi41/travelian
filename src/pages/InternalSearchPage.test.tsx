@@ -95,7 +95,7 @@ describe("Search (internal roles)", () => {
     expect(within(second).getByRole("button", { name: /^Hold seats/ })).toBeDisabled();
     expect(within(second).getByRole("button", { name: /^Hold seats/ })).toHaveAccessibleDescription("Holding isn't available for this provider");
     expect(gateway.search).toHaveBeenCalledWith(expect.objectContaining({ from: "LHE", to: "DMM", date: "2026-11-13", adults: 2 }), expect.anything());
-    expect(document.body.textContent).not.toMatch(/Quote|Owned|Supplier|Children|Infants|dhillu|skypass/i);
+    expect(document.body.textContent).not.toMatch(/Quote|Owned|Supplier|dhillu|skypass/i);
     expect(screen.queryByRole("button", { name: /^(Book|Quote)/ })).not.toBeInTheDocument();   // (the fare notice says "after booking")
     expect(await screen.findByRole("button", { name: /LHE → DMM \(2\)/ })).toBeInTheDocument();
   });

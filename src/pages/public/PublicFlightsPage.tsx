@@ -89,6 +89,8 @@ type DisplayFare = {
   /** #113: the gateway's total for every traveler searched, and how many travelers it is for. */
   allTravelersTotal?: number;
   travelerCount?: number;
+  /** gateway#105: a group fare priced for adults only while children or infants were searched. */
+  onlyAdultFares?: boolean;
   /** #300: the gateway's base fare / taxes split of allTravelersTotal; missing when the supplier sent no base fare. */
   allTravelersBase?: number;
   allTravelersTaxes?: number;
@@ -500,9 +502,6 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
     const adultsCount = Number(travelers.adults ?? 1);
     const childrenCount = Number(travelers.children ?? 0);
     const infantsCount = Number(travelers.infants ?? 0);
-    // Group fares are adults only (any number of adults).
-    const isAdultsOnly = childrenCount === 0 && infantsCount === 0;
-
     Promise.allSettled([
       groupsOnly ? Promise.resolve({ flights: [] as TravelianFlight[] }) : searchFlights({
         from,
@@ -524,8 +523,10 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
         },
       }, controller.signal, { signedIn: adminMode }),
       // Group fares are listed on the Group Ticketing results only, never among the Flights results.
-      (groupsOnly && isAdultsOnly
-        ? searchPublicGroups({ origin: originAirport, destination: destAirport, departureDate: anyDate ? undefined : departDateStr, adults: adultsCount }, controller.signal)
+      // gateway#105 (owner, 12 Dec 2026): children and infants too; such a booking is sent as a request.
+      (groupsOnly
+        ? searchPublicGroups({ origin: originAirport, destination: destAirport, departureDate: anyDate ? undefined : departDateStr, adults: adultsCount,
+          children: childrenCount, infants: infantsCount }, controller.signal)
         : Promise.resolve([])),
     ])
       .then(async ([flightsOutcome, groupsOutcome]) => {
@@ -541,7 +542,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
           f.fareBrand !== "Group Ticket" &&
           !f.flightId.startsWith("group-")
         );
-        if (groupsOnly && isAdultsOnly && groupsOutcome.status === "fulfilled") {
+        if (groupsOnly && groupsOutcome.status === "fulfilled") {
           // Group Ticketing results: every group fare on the route, or the picked sector's only.
           const groupFares = groupRoute ? groupsOutcome.value.filter((group) => groupTicketRoute(group).join("-") === groupRoute) : groupsOutcome.value;
           flightsList.push(...groupFares.map(groupTicketToFlight));
@@ -611,14 +612,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
   const maxPrice = Math.max(700, ...flights.map(f => f.price));
   const priceRange = priceRangeState ?? [0, Math.max(700, Math.ceil(maxPrice / 1000) * 1000)];
 
-  // Group fares are adults only (any number of adults).
-  const isAdultsOnly = Number(travelers.children ?? 0) === 0 && Number(travelers.infants ?? 0) === 0;
-
   const filtered = flights.filter(f => {
-    if (!isAdultsOnly) {
-      const isGroup = isGroupTicketingProvider(f.provider) || f.fareBrand === "Group Ticket" || f.flightId.startsWith("group-");
-      if (isGroup) return false;
-    }
     if (search) {
       const q = search.toLowerCase().trim();
       const qCompact = q.replace(/[^a-z0-9]/g, "");
@@ -704,6 +698,8 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
     const currency = fare.price.currency || flight.currency;
     const perAdult = formatFare(fare.price.total, currency);
     if (searchedTravelers <= 1) return { main: perAdult, note: "", secondary: "" };
+    // gateway#105: no child or infant price from the supplier: never an adult price for them.
+    if (fare.onlyAdultFares) return { main: perAdult, note: "per adult", secondary: "Only adult fares are available for this flight" };
     if (fare.allTravelersTotal && fare.allTravelersTotal > 0) {
       const count = fare.travelerCount || searchedTravelers;
       return { main: formatFare(fare.allTravelersTotal, currency), note: `total for ${count} travelers`, secondary: `${perAdult} per adult` };
@@ -791,6 +787,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
         legBags: fare.legBags,
         allTravelersTotal: fare.allTravelersTotal,
         travelerCount: fare.travelerCount,
+        onlyAdultFares: fare.onlyAdultFares,
         allTravelersBase: fare.allTravelersBase,
         allTravelersTaxes: fare.allTravelersTaxes,
         meal: fare.meal || flight.meal,
