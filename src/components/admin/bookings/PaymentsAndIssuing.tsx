@@ -2,13 +2,14 @@ import { PaymentDifference } from "@/components/admin/bookings/BookingFinanceOps
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@/components/admin/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
-import { FieldLabel, Input, Textarea } from "@/components/admin/ui/field";
-import { LabeledSelect } from "@/components/admin/ui/LabeledSelect";
-import { Notice } from "@/components/admin/ui/feedback";
-import { TABLE } from "@/components/admin/ui/classes";
-import { StatusBadge, Tag } from "@/components/admin/ui/StatusBadge";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
+import { FieldLabel, Input, Textarea } from "@/components/ui/field";
+import { LabeledSelect } from "@/components/ui/labeled-select";
+import { Notice } from "@/components/ui/feedback";
+import { TABLE } from "@/components/ui/classes";
+import { StatusBadge, Tag } from "@/components/ui/status-badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GatewayError } from "@/lib/gateway/client";
 import { fetchIssuance, fetchPaymentAccounts, issueTicket, recordPayment, requestIssuance, resolveIssuance, verifyIssuance } from "@/lib/admin-bookings/api";
@@ -100,7 +101,7 @@ function CustomerSlips({ booking }: { booking: BookingDetail }) {
               </span>
               <span className="flex items-center gap-2">
                 <StatusBadge severity={SLIP_STATUS[slip.status][1]}>{SLIP_STATUS[slip.status][0]}</StatusBadge>
-                <Button variant="outline" size="sm" onClick={() => setViewing(slip.id)}>View slip</Button>
+                <Button variant="outline" size="control-sm" onClick={() => setViewing(slip.id)}>View slip</Button>
               </span>
             </li>
           ))}
@@ -251,7 +252,7 @@ function RecordPayment({ booking }: { booking: BookingDetail }) {
           {problem && <p role="alert" className="rounded-md border border-status-critical/40 bg-status-critical-soft px-3 py-2 text-body text-status-critical-text">{problem}</p>}
           {saved && <p role="status" className="text-body text-status-fine-text">{saved}</p>}
           <div>
-            <Button type="submit" variant="primary" disabled={save.isPending}>{save.isPending ? "Recording…" : "Record payment"}</Button>
+            <Button size="control" type="submit" variant="primary" disabled={save.isPending}>{save.isPending ? "Recording…" : "Record payment"}</Button>
           </div>
         </form>
       )}
@@ -422,11 +423,11 @@ function IssueTicket({ booking, checklist, loading, error, onResult }: {
             <div className="flex flex-col gap-2">
               <div className="flex flex-wrap gap-2">
                 {booking.can_issue_tickets ? (
-                  <Button type="button" variant="primary" disabled={!checklist.can_issue || issue.isPending} onClick={() => { setProblem(null); setConfirming(true); }}>
+                  <Button size="control" type="button" variant="primary" disabled={!checklist.can_issue || issue.isPending} onClick={() => { setProblem(null); setConfirming(true); }}>
                     Issue ticket
                   </Button>
                 ) : (
-                  <Button type="button" variant="outline" disabled={!checklist.can_request || request.isPending} onClick={() => request.mutate()}>
+                  <Button size="control" type="button" variant="outline" disabled={!checklist.can_request || request.isPending} onClick={() => request.mutate()}>
                     {request.isPending ? "Requesting…" : "Request issuance"}
                   </Button>
                 )}
@@ -459,8 +460,8 @@ function IssueTicket({ booking, checklist, loading, error, onResult }: {
             </DialogHeader>
           )}
           <DialogFooter className="gap-2 sm:gap-0">
-            <Button type="button" variant="outline" disabled={issue.isPending} onClick={() => setConfirming(false)}>Cancel</Button>
-            <Button type="button" variant="primary" disabled={issue.isPending} onClick={() => issue.mutate(undefined)}>Issue now</Button>
+            <Button size="control" type="button" variant="outline" disabled={issue.isPending} onClick={() => setConfirming(false)}>Cancel</Button>
+            <Button size="control" type="button" variant="primary" disabled={issue.isPending} onClick={() => issue.mutate(undefined)}>Issue now</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -483,8 +484,8 @@ function IssueTicket({ booking, checklist, loading, error, onResult }: {
             </dl>
           )}
           <DialogFooter className="gap-2 sm:gap-0">
-            <Button type="button" variant="outline" disabled={issue.isPending} onClick={() => setCostChange(null)}>Cancel</Button>
-            <Button type="button" variant="primary" disabled={issue.isPending} onClick={() => costChange && issue.mutate(costChange.accepted)}>
+            <Button size="control" type="button" variant="outline" disabled={issue.isPending} onClick={() => setCostChange(null)}>Cancel</Button>
+            <Button size="control" type="button" variant="primary" disabled={issue.isPending} onClick={() => costChange && issue.mutate(costChange.accepted)}>
               {issue.isPending ? "Issuing…" : "Confirm and issue"}
             </Button>
           </DialogFooter>
@@ -551,7 +552,7 @@ function IssuanceOutcome({ booking, checklist, result, onResult, onReheld }: {
       <ResultCard tone="fine" tag="Issued" title="Tickets issued">
         <p className="text-body text-muted-foreground">PNR {pnr} <CopyPnr pnr={pnr} />. Ticket numbers are saved on the Tickets tab.</p>
         <TicketTable booking={booking} tickets={result?.tickets ?? []} />
-        <div><Button asChild variant="primary"><Link to={bookingDetailPath(booking.booking_id, "tickets")}>View tickets</Link></Button></div>
+        <div><Button size="control" asChild variant="primary"><Link to={bookingDetailPath(booking.booking_id, "tickets")}>View tickets</Link></Button></div>
       </ResultCard>
     );
   }
@@ -586,7 +587,7 @@ function IssuanceOutcome({ booking, checklist, result, onResult, onReheld }: {
           </p>
           <div className="flex flex-wrap gap-2">
             <ReholdAtSupplier booking={booking} onHeld={onReheld} />
-            <Button asChild variant="outline" className="h-11 sm:h-10"><Link to="/admin/bookings/new?tab=flights">Search again</Link></Button>
+            <Button size="control" asChild variant="outline" className="h-11 sm:h-10"><Link to="/admin/bookings/new?tab=flights">Search again</Link></Button>
           </div>
         </ResultCard>
       );
@@ -594,7 +595,7 @@ function IssuanceOutcome({ booking, checklist, result, onResult, onReheld }: {
     return (
       <ResultCard tone="critical" tag="Hold expired" title="The hold ran out before issuing">
         <p className="text-body text-muted-foreground">The seats were released. The payment stays recorded on the booking. Search again and choose a fare for the customer.</p>
-        <div><Button asChild variant="primary"><Link to="/admin/bookings/new?tab=flights">Search again</Link></Button></div>
+        <div><Button size="control" asChild variant="primary"><Link to="/admin/bookings/new?tab=flights">Search again</Link></Button></div>
       </ResultCard>
     );
   }
@@ -634,7 +635,7 @@ function LastAttempt({ booking, checklist, onResult }: { booking: BookingDetail;
         <AttemptReason attempt={attempt} />
         {checklist.can_check && (
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="outline" size="sm" disabled={check.isPending} onClick={() => check.mutate()}>
+            <Button type="button" variant="outline" size="control-sm" disabled={check.isPending} onClick={() => check.mutate()}>
               {check.isPending ? "Checking…" : "Check with supplier"}
             </Button>
             <span className="text-label text-muted-foreground">Read-only: looks up the PNR and ticket. Never issues.</span>
@@ -666,9 +667,9 @@ function UnknownIssuance({ booking, checklist, message, onResult }: {
       )}
       {booking.can_issue_tickets ? (
         <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="primary" disabled={verify.isPending} onClick={() => verify.mutate()}>{verify.isPending ? "Checking…" : "Check with supplier"}</Button>
-          <Button type="button" variant="outline" onClick={() => setResolving("issued")}>Mark as issued</Button>
-          <Button type="button" variant="outline" onClick={() => setResolving("not_issued")}>Mark as not issued</Button>
+          <Button size="control" type="button" variant="primary" disabled={verify.isPending} onClick={() => verify.mutate()}>{verify.isPending ? "Checking…" : "Check with supplier"}</Button>
+          <Button size="control" type="button" variant="outline" onClick={() => setResolving("issued")}>Mark as issued</Button>
+          <Button size="control" type="button" variant="outline" onClick={() => setResolving("not_issued")}>Mark as not issued</Button>
         </div>
       ) : (
         <p className="text-label text-muted-foreground">Resolving needs the issue tickets permission.</p>
@@ -729,8 +730,8 @@ function ResolveDialog({ booking, outcome, onClose, onResult }: {
           </div>
           {problem && <p role="alert" className="text-body text-status-critical-text">{problem}</p>}
           <DialogFooter className="gap-2 sm:gap-0">
-            <Button type="button" variant="outline" disabled={resolve.isPending} onClick={onClose}>Cancel</Button>
-            <Button type="submit" variant="primary" disabled={resolve.isPending}>{resolve.isPending ? "Saving…" : "Save"}</Button>
+            <Button size="control" type="button" variant="outline" disabled={resolve.isPending} onClick={onClose}>Cancel</Button>
+            <Button size="control" type="submit" variant="primary" disabled={resolve.isPending}>{resolve.isPending ? "Saving…" : "Save"}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

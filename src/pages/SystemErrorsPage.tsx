@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { PageHeading } from "@/components/admin/TabbedAdminPage";
-import { Button } from "@/components/admin/ui/button";
-import { Card, CardContent } from "@/components/admin/ui/card";
-import { EmptyState, LoadingCards, Notice } from "@/components/admin/ui/feedback";
-import { FilterSelect } from "@/components/admin/ui/FilterSelect";
-import { Pagination } from "@/components/admin/ui/pagination";
-import { Tag } from "@/components/admin/ui/StatusBadge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState, LoadingCards, Notice } from "@/components/ui/feedback";
+import { FilterSelect } from "@/components/ui/filter-select";
+import { SimplePagination as Pagination } from "@/components/ui/simple-pagination";
+import { Tag } from "@/components/ui/status-badge";
 import { formatDateTime } from "@/lib/admin-bookings/format";
 import { DATE_FILTERS, dateFilterFromParam, dateRange } from "@/lib/finance/date-range";
 import { useSystemErrors, type ErrorEvent } from "@/lib/system";
@@ -35,7 +35,7 @@ export default function SystemErrorsPage() {
         <PageHeading className="text-page-title font-bold font-display">Errors</PageHeading>
         <p className="text-body text-muted-foreground">Search, booking, payment and supplier errors, kept for 90 days.</p>
       </div>
-      <Card className="shadow-card">
+      <Card className="rounded-xl shadow-card">
         <CardContent className="flex flex-col gap-4 p-5">
           <div className="flex flex-wrap items-center gap-2">
             <FilterSelect id="errors-date" label="Date" value={date} options={[...DATE_FILTERS]} onChange={value => update("date", value)} />
@@ -72,7 +72,7 @@ function ErrorRow({ item }: { item: ErrorEvent }) {
         <Tag>{AREA_LABEL[item.area]}</Tag>
         <span className="min-w-0 flex-1 basis-60 break-words text-foreground">{item.message}</span>
         {item.booking_reference && <Link to={`/admin/bookings/${encodeURIComponent(item.booking_reference)}`} className="font-medium text-primary underline-offset-2 hover:underline">{item.booking_reference}</Link>}
-        {item.detail && <Button variant="outline" size="sm" aria-expanded={open} onClick={() => setOpen(value => !value)}>{open ? "Hide details" : "View details"}</Button>}
+        {item.detail && <Button variant="outline" size="control-sm" aria-expanded={open} onClick={() => setOpen(value => !value)}>{open ? "Hide details" : "View details"}</Button>}
       </div>
       {open && <pre className="whitespace-pre-wrap break-words rounded-md bg-muted p-3 font-mono text-helper text-foreground">{item.detail}</pre>}
     </li>

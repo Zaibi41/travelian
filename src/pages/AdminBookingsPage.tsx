@@ -2,15 +2,15 @@ import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { SEARCH_FIELD } from "@/components/admin/ui/search-form";
 import { ProductTabLinks } from "@/components/admin/ui/ProductTabLinks";
-import { Pagination } from "@/components/admin/ui/pagination";
-import { AirlineLogo } from "@/components/admin/ui/AirlineLogo";
+import { SimplePagination as Pagination } from "@/components/ui/simple-pagination";
+import { AirlineLogo } from "@/components/ui/airline-logo";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { FileText, Hotel, LayoutList, MessageSquare, Plane, Search, Users, type LucideIcon } from "lucide-react";
-import { Button } from "@/components/admin/ui/button";
-import { Input } from "@/components/admin/ui/field";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DashboardErrorNotice } from "@/components/admin/dashboard/DashboardStates";
-import { LabeledSelect } from "@/components/admin/ui/LabeledSelect";
+import { LabeledSelect } from "@/components/ui/labeled-select";
 import { HoldExpiry } from "@/components/admin/bookings/HoldExpiry";
 import { NotAvailableNotice } from "@/components/admin/bookings/NotAvailable";
 import { PaidChip, SampleDataBadge, StatusChips } from "@/components/admin/bookings/BookingChips";
@@ -315,7 +315,7 @@ function BookingsTable({ data, loading, flights, filters, onPage, onClearSearch 
         filters.q ? (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2">
             <p className="min-w-0 break-words text-body text-muted-foreground">No bookings match <span className="font-semibold text-foreground">{filters.q}</span>.</p>
-            <Button variant="outline" size="sm" onClick={onClearSearch}>Clear search</Button>
+            <Button variant="outline" size="control-sm" onClick={onClearSearch}>Clear search</Button>
           </div>
         ) : (
           <p className="py-2 text-body text-muted-foreground">No bookings match these filters.</p>
@@ -387,7 +387,7 @@ function BookingsTable({ data, loading, flights, filters, onPage, onClearSearch 
                   {!flights && <td className={`${TD} whitespace-nowrap tabular-nums text-foreground`}><HoldExpiry expiresAt={item.expires_at} statuses={item.statuses} show="both" /></td>}
                   {flights && <td className={`${TD} whitespace-nowrap tabular-nums text-foreground`}><HoldExpiry expiresAt={item.expires_at} statuses={item.statuses} show="left" /></td>}
                   <td className={TD}>
-                    <Button asChild variant="outline" size="sm">
+                    <Button asChild variant="outline" size="control-sm">
                       <Link to={bookingDetailPath(item.booking_id)} aria-label={`${flights ? "Open" : "View"} booking ${item.pnr ?? item.booking_id}`}>
                         {flights ? "Open" : "View"}
                       </Link>
@@ -454,7 +454,7 @@ function BookingCardList({ items, flights, showSource }: { items: BookingList["i
                   <PaidChip status={item.statuses.payment} />
                 </span>
               ) : <span />}
-              <Button asChild variant="outline" size="sm">
+              <Button asChild variant="outline" size="control-sm">
                 <Link to={bookingDetailPath(item.booking_id)} aria-label={`${flights ? "Open" : "View"} booking ${item.pnr ?? item.booking_id}`}>
                   {flights ? "Open" : "View"}
                 </Link>

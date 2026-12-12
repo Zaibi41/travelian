@@ -1,11 +1,12 @@
 import { useId, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Button } from "@/components/admin/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
-import { FieldShell, Input, Textarea } from "@/components/admin/ui/field";
-import { LabeledSelect } from "@/components/admin/ui/LabeledSelect";
-import { Notice } from "@/components/admin/ui/feedback";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
+import { FieldShell, Input, Textarea } from "@/components/ui/field";
+import { LabeledSelect } from "@/components/ui/labeled-select";
+import { Notice } from "@/components/ui/feedback";
 import { correctCustomerName, correctTraveler, type TravelerCorrection } from "@/lib/admin-bookings/api";
 import type { BookingDetail, BookingPassenger } from "@/lib/admin-bookings/types";
 
@@ -63,8 +64,8 @@ function Shell({ title, description, formId, pending, error, problem, onClose, c
           {(problem || error) && <Notice tone="critical">{problem ?? error?.message}</Notice>}
         </div>
         <DialogFooter className="shrink-0 gap-2 border-t border-border pt-3 sm:gap-2">
-          <Button variant="outline" type="button" onClick={onClose}>Cancel</Button>
-          <Button variant="primary" type="submit" form={formId} disabled={pending}>{pending ? "Saving…" : "Save correction"}</Button>
+          <Button size="control" variant="outline" type="button" onClick={onClose}>Cancel</Button>
+          <Button size="control" variant="primary" type="submit" form={formId} disabled={pending}>{pending ? "Saving…" : "Save correction"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

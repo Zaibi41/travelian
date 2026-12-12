@@ -1,8 +1,8 @@
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { StatusBadge } from "@/components/admin/ui/StatusBadge";
-import { TABLE } from "@/components/admin/ui/classes";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { TABLE } from "@/components/ui/classes";
 import { Skeleton } from "@/components/ui/skeleton";
 import { bookingDetailPath } from "@/lib/admin-bookings/tabs";
 import { GatewayError } from "@/lib/gateway/client";

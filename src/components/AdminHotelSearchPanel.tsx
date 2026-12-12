@@ -4,7 +4,7 @@ import { addDays } from "date-fns";
 import { Building2, Hotel } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/admin/ui/button";
+import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/EmptyState";
 import { HotelSearchBar, type HotelSearchValues } from "@/components/public/HotelSearchBar";
 import { useLocale } from "@/contexts/LocaleContext";
@@ -61,7 +61,7 @@ export function AdminHotelSearchPanel({ hotels }: { hotels: HotelModel[] }) {
                   <p className="mt-2 text-body text-muted-foreground">{hotel.amenities?.slice(0, 4).join(" / ") || "Amenities available on request"}</p>
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                     <p className="font-black text-primary">From {formatPrice(hotel.pricePerNight || 0)} / night</p>
-                    <Button asChild size="sm" className="rounded-xl"><Link to={`/hotel/${hotel.hotelId}`}>View / Request</Link></Button>
+                    <Button asChild size="control-sm" className="rounded-xl"><Link to={`/hotel/${hotel.hotelId}`}>View / Request</Link></Button>
                   </div>
                 </div>
               </CardContent>

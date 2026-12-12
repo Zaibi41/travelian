@@ -1,11 +1,11 @@
 import { useEffect, useId, useState } from "react";
 import { Mail, Plus, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/admin/ui/card";
-import { Button } from "@/components/admin/ui/button";
-import { Switch } from "@/components/admin/ui/choice";
-import { LoadingCards, Notice } from "@/components/admin/ui/feedback";
-import { FieldShell, Input, Textarea } from "@/components/admin/ui/field";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { LoadingCards, Notice } from "@/components/ui/feedback";
+import { FieldShell, Input, Textarea } from "@/components/ui/field";
 import { sendTestEmail, useHotelExchangeRate, useNotificationSettings, useSaveHotelExchangeRate, useSaveNotificationSettings, type HotelExchangeRate, type NotificationSettings, type NotificationSettingsInput } from "@/lib/system";
 
 // System > Settings: who gets staff alerts by email and the safe journey reminder. Stored and used by the gateway.
@@ -30,8 +30,8 @@ export default function SettingsPage() {
 function HotelRateCard() {
   const rate = useHotelExchangeRate();
   return (
-    <Card>
-      <CardHeader><CardTitle className="text-section">Hotel exchange rate</CardTitle></CardHeader>
+    <Card className="rounded-xl">
+      <CardHeader><CardTitle className="font-display text-section text-section">Hotel exchange rate</CardTitle></CardHeader>
       <CardContent className="space-y-3">
         <p className="text-body text-muted-foreground">Hotel rates arrive in US dollars. They are shown and sold in Rs with this rate. New searches use it at once.</p>
         {rate.isPending && <LoadingCards count={1} label="Loading the hotel exchange rate" itemClassName="h-16" />}
@@ -63,7 +63,7 @@ function HotelRateForm({ saved }: { saved: HotelExchangeRate }) {
         <FieldShell id="hotel-usd-to-pkr" label="Rs for 1 US dollar" error={error ?? undefined} className="w-48">
           <Input id="hotel-usd-to-pkr" inputMode="decimal" value={value} onChange={event => { setValue(event.target.value); setError(null); }} disabled={save.isPending} />
         </FieldShell>
-        <Button type="submit" className="gap-1.5" disabled={save.isPending || value.trim() === (saved.usd_to_pkr ?? "")}>
+        <Button size="control" type="submit" className="gap-1.5" disabled={save.isPending || value.trim() === (saved.usd_to_pkr ?? "")}>
           <Save className="h-4 w-4" aria-hidden="true" />{save.isPending ? "Saving…" : "Save rate"}
         </Button>
       </div>
@@ -114,8 +114,8 @@ function SettingsForm({ settings }: { settings: NotificationSettings }) {
 
   return (
     <form className="space-y-6" noValidate onSubmit={event => { event.preventDefault(); submit(); }}>
-      <Card className="shadow-card">
-        <CardHeader><CardTitle className="text-body font-display">Travelian notification recipients</CardTitle></CardHeader>
+      <Card className="rounded-xl shadow-card">
+        <CardHeader><CardTitle className="font-display text-section text-body font-display">Travelian notification recipients</CardTitle></CardHeader>
         <CardContent className="space-y-3">
           {draft.emails.map((email, index) => (
             <div key={index} className="flex items-end gap-2">
@@ -125,33 +125,33 @@ function SettingsForm({ settings }: { settings: NotificationSettings }) {
                 </FieldShell>
               </div>
               {draft.emails.length > 1 && (
-                <Button type="button" variant="ghost" size="icon" className="h-11 w-11 shrink-0" aria-label={`Remove email ${index + 1}`}
+                <Button type="button" variant="ghost" size="control-icon" className="h-11 w-11 shrink-0" aria-label={`Remove email ${index + 1}`}
                   onClick={() => change({ emails: draft.emails.filter((_, i) => i !== index) })}><Trash2 aria-hidden="true" /></Button>
               )}
             </div>
           ))}
           {draft.emails.length < 10 && (
-            <Button type="button" variant="outline" onClick={() => change({ emails: [...draft.emails, ""] })}><Plus aria-hidden="true" /> Add email</Button>
+            <Button size="control" type="button" variant="outline" onClick={() => change({ emails: [...draft.emails, ""] })}><Plus aria-hidden="true" /> Add email</Button>
           )}
         </CardContent>
       </Card>
 
-      <Card className="shadow-card">
-        <CardHeader><CardTitle className="text-body font-display">Delivery channels</CardTitle></CardHeader>
+      <Card className="rounded-xl shadow-card">
+        <CardHeader><CardTitle className="font-display text-section text-body font-display">Delivery channels</CardTitle></CardHeader>
         <CardContent className="space-y-4">
           {!settings.email_ready && <Notice tone="action" title="Email isn't switched on on the server">Nothing is emailed until it is (NOTIFY_EMAIL_ENABLED).</Notice>}
           <Toggle id={`${id}-email-on`} label="Email notifications" description="Email booking alerts to the addresses above. Sent with Amazon SES."
             checked={draft.emailOn} onCheckedChange={emailOn => change({ emailOn })} />
           <div className="flex flex-wrap items-center gap-3">
-            <Button type="button" variant="outline" disabled={testing || dirty} onClick={() => void test()}><Mail aria-hidden="true" /> {testing ? "Sending…" : "Send test"}</Button>
+            <Button size="control" type="button" variant="outline" disabled={testing || dirty} onClick={() => void test()}><Mail aria-hidden="true" /> {testing ? "Sending…" : "Send test"}</Button>
             {dirty && <span className="text-helper text-muted-foreground">Save first, then send a test.</span>}
             {testResult && <p role="status" className={testResult.sent ? "text-body text-status-fine-text" : "text-body text-destructive"}>{testResult.message}</p>}
           </div>
         </CardContent>
       </Card>
 
-      <Card className="shadow-card">
-        <CardHeader><CardTitle className="text-body font-display">Safe journey reminders</CardTitle></CardHeader>
+      <Card className="rounded-xl shadow-card">
+        <CardHeader><CardTitle className="font-display text-section text-body font-display">Safe journey reminders</CardTitle></CardHeader>
         <CardContent className="space-y-4">
           <Toggle id={`${id}-reminder-on`} label="Enable reminders"
             description={`Email the customer one safe journey message ${Number.isInteger(hours) && hours > 0 ? hours : "X"} ${hours === 1 ? "hour" : "hours"} before the flight.`}
@@ -167,7 +167,7 @@ function SettingsForm({ settings }: { settings: NotificationSettings }) {
 
       <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center justify-end gap-3 border-t border-border bg-background px-1 py-3">
         {error && <p role="alert" className="mr-auto text-body text-destructive">{error}</p>}
-        <Button type="submit" variant="primary" disabled={save.isPending || !dirty}><Save aria-hidden="true" /> {save.isPending ? "Saving…" : "Save Settings"}</Button>
+        <Button size="control" type="submit" variant="primary" disabled={save.isPending || !dirty}><Save aria-hidden="true" /> {save.isPending ? "Saving…" : "Save Settings"}</Button>
       </div>
     </form>
   );

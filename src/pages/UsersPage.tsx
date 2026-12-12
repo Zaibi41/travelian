@@ -3,12 +3,13 @@ import { useSearchParams } from "react-router-dom";
 import { Plus, Search } from "lucide-react";
 import { toast } from "sonner";
 import { InviteUserDialog } from "@/components/admin/InviteUserDialog";
-import { Button } from "@/components/admin/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
-import { Chip, EmptyState, LoadingCards, Notice, Panel } from "@/components/admin/ui/feedback";
-import { FieldShell, Input, Textarea } from "@/components/admin/ui/field";
-import { LabeledSelect } from "@/components/admin/ui/LabeledSelect";
-import { Tag } from "@/components/admin/ui/StatusBadge";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
+import { Chip, EmptyState, LoadingCards, Notice, Panel } from "@/components/ui/feedback";
+import { FieldShell, Input, Textarea } from "@/components/ui/field";
+import { LabeledSelect } from "@/components/ui/labeled-select";
+import { Tag } from "@/components/ui/status-badge";
 import { useRole } from "@/contexts/RoleContext";
 import { isInternalRole } from "@/lib/admin-navigation";
 import {
@@ -71,7 +72,7 @@ function StaffUsers() {
     <div className="flex min-w-0 flex-col gap-section-gap">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-body text-muted-foreground">Add a person with Add user, or change someone's role with Edit. Each person has one role.</p>
-        <Button variant="primary" onClick={() => setInviting(true)}><Plus className="mr-2 h-4 w-4" aria-hidden="true" />Add user</Button>
+        <Button size="control" variant="primary" onClick={() => setInviting(true)}><Plus className="mr-2 h-4 w-4" aria-hidden="true" />Add user</Button>
       </div>
 
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
@@ -137,11 +138,11 @@ function StaffUsers() {
                     <td className="md:px-4 md:py-3"><Tag tone={user.active ? "teal" : "neutral"}>{user.active ? "Active" : "Disabled"}</Tag></td>
                     <td className="md:px-4 md:py-3">
                       <div className="flex flex-wrap gap-2 md:justify-end xl:flex-nowrap">
-                        <Button variant="outline" disabled={!manage} onClick={() => setAction({ kind: "role", user })}
+                        <Button size="control" variant="outline" disabled={!manage} onClick={() => setAction({ kind: "role", user })}
                           aria-label={`Edit ${label}`} title={manage ? undefined : "Only a Super Admin can change this account"}>Edit</Button>
-                        <Button variant="outline" disabled={!manage || !user.active} onClick={() => setAction({ kind: "reset", user })}
+                        <Button size="control" variant="outline" disabled={!manage || !user.active} onClick={() => setAction({ kind: "reset", user })}
                           aria-label={`Reset password for ${label}`}>Reset password</Button>
-                        <Button variant="ghost" disabled={!manage} onClick={() => setAction({ kind: "status", user })}
+                        <Button size="control" variant="ghost" disabled={!manage} onClick={() => setAction({ kind: "status", user })}
                           aria-label={`${user.active ? "Disable" : "Enable"} ${label}`}
                           className={user.active ? "text-destructive" : undefined}>{user.active ? "Disable" : "Enable"}</Button>
                       </div>
@@ -233,8 +234,8 @@ function ActionDialog({ action, isSuperAdmin, onClose }: { action: Action | null
           </FieldShell>
         </div>
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={onClose} disabled={pending}>Cancel</Button>
-          <Button variant={action.kind === "status" && user.active ? "destructive" : "primary"} onClick={() => void submit()} disabled={pending}>
+          <Button size="control" variant="outline" onClick={onClose} disabled={pending}>Cancel</Button>
+          <Button size="control" variant={action.kind === "status" && user.active ? "destructive" : "primary"} onClick={() => void submit()} disabled={pending}>
             {pending ? "Saving…" : confirm}
           </Button>
         </DialogFooter>

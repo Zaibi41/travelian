@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Button } from "@/components/admin/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
 
 /** Asks before doing something; a failure is shown in the dialog, which stays open. */
 export function ConfirmDialog({ title, description, confirm, onConfirm, onClose }: {
@@ -25,8 +26,8 @@ export function ConfirmDialog({ title, description, confirm, onConfirm, onClose 
         <DialogHeader><DialogTitle>{title}</DialogTitle><DialogDescription className="break-words">{description}</DialogDescription></DialogHeader>
         {error && <p role="alert" className="text-body text-destructive">{error}</p>}
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={onClose} disabled={pending}>Cancel</Button>
-          <Button variant="primary" onClick={() => void run()} disabled={pending}>{pending ? "Saving…" : confirm}</Button>
+          <Button size="control" variant="outline" onClick={onClose} disabled={pending}>Cancel</Button>
+          <Button size="control" variant="primary" onClick={() => void run()} disabled={pending}>{pending ? "Saving…" : confirm}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

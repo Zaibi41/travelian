@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { Archive, Edit, ImageIcon, Package, Plus, Search, Trash2, Upload } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/admin/ui/card";
-import { Button } from "@/components/admin/ui/button";
-import { Input } from "@/components/admin/ui/field";
-import { Label } from "@/components/admin/ui/field";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/field";
+import { Label } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/admin/ui/field";
+import { Textarea } from "@/components/ui/field";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
+import { Dialog, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { EmptyState } from "@/components/EmptyState";
 import { useAdmin } from "@/contexts/AdminStore";
@@ -227,16 +228,16 @@ export default function PackagesPage() {
           <h1 className="text-page-title font-bold font-display">Umrah Package Management</h1>
           <p className="text-body text-muted-foreground">Manage Umrah packages with edit, archive and soft delete controls.</p>
         </div>
-        <Button onClick={openNew} className="gradient-primary text-primary-foreground gap-2"><Plus className="h-4 w-4" /> Add New Umrah Package</Button>
+        <Button size="control" onClick={openNew} className="gradient-primary text-primary-foreground gap-2"><Plus className="h-4 w-4" /> Add New Umrah Package</Button>
       </div>
 
       {visiblePackages.length === 0 ? (
         <EmptyState icon={Package} title="No Umrah packages configured" description="Add a real package. Draft records stay in admin; only active records show on the public frontend." actionLabel="Add New Package" onAction={openNew} />
       ) : (
-        <Card className="shadow-card">
+        <Card className="rounded-xl shadow-card">
           <CardHeader className="gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <CardTitle className="text-body font-display">Umrah packages</CardTitle>
+              <CardTitle className="font-display text-section text-body font-display">Umrah packages</CardTitle>
               <p className="mt-1 text-helper text-muted-foreground">Search by package name, hotel, city or package ID from the WhatsApp URL.</p>
             </div>
             <div className="relative w-full lg:max-w-md">
@@ -271,9 +272,9 @@ export default function PackagesPage() {
                   <p className="mt-1 font-bold text-primary">Rs {item.basePrice.toLocaleString()}</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Button variant="outline" size="sm" className="h-9 px-3" onClick={() => openEdit(item)}><Edit className="mr-2 h-4 w-4" /> Edit</Button>
-                  <Button variant="outline" size="sm" className="h-9 px-3" onClick={() => updatePackage(item.packageId, { archivedAt: item.archivedAt ? undefined : new Date().toISOString(), status: "inactive" })}><Archive className="mr-2 h-4 w-4" /> {item.archivedAt ? "Unarchive" : "Archive"}</Button>
-                  <Button variant="destructive" size="sm" className="h-9 px-3" onClick={() => setDeletingPackage(item)}><Trash2 className="mr-2 h-4 w-4" /> Delete</Button>
+                  <Button variant="outline" size="control-sm" className="h-9 px-3" onClick={() => openEdit(item)}><Edit className="mr-2 h-4 w-4" /> Edit</Button>
+                  <Button variant="outline" size="control-sm" className="h-9 px-3" onClick={() => updatePackage(item.packageId, { archivedAt: item.archivedAt ? undefined : new Date().toISOString(), status: "inactive" })}><Archive className="mr-2 h-4 w-4" /> {item.archivedAt ? "Unarchive" : "Archive"}</Button>
+                  <Button variant="destructive" size="control-sm" className="h-9 px-3" onClick={() => setDeletingPackage(item)}><Trash2 className="mr-2 h-4 w-4" /> Delete</Button>
                 </div>
               </div>
             ))}
@@ -307,7 +308,7 @@ export default function PackagesPage() {
               <Label>Image or banner</Label>
               <div className="grid gap-3 lg:grid-cols-[1fr_auto]">
                 <Input value={form.image} onChange={(event) => setField("image", event.target.value)} placeholder="Image URL, uploaded path, or leave blank for random Umrah image" />
-                <Button type="button" variant="outline" className="gap-2" onClick={handleImageUpload} disabled={!selectedImageFile || imageUploading}>
+                <Button size="control" type="button" variant="outline" className="gap-2" onClick={handleImageUpload} disabled={!selectedImageFile || imageUploading}>
                   <Upload className="h-4 w-4" /> {imageUploading ? "Uploading..." : "Upload"}
                 </Button>
               </div>
@@ -337,8 +338,8 @@ export default function PackagesPage() {
             <div className="space-y-2 md:col-span-2"><Label>Terms and conditions</Label><Textarea rows={4} value={form.terms} onChange={(event) => setField("terms", event.target.value)} /></div>
           </div>
           <div className="flex justify-end gap-2 pt-2">
-            <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button onClick={handleSave} disabled={saving || imageUploading} className="gradient-primary text-primary-foreground">{saving ? "Saving..." : "Save Package"}</Button>
+            <Button size="control" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+            <Button size="control" onClick={handleSave} disabled={saving || imageUploading} className="gradient-primary text-primary-foreground">{saving ? "Saving..." : "Save Package"}</Button>
           </div>
         </DialogContent>
       </Dialog>

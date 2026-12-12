@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Skeleton } from "@/components/ui/skeleton";
-import { StatusBadge } from "@/components/admin/ui/StatusBadge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDue } from "@/lib/admin-dashboard/format";
 import { ATTENTION_QUEUE_PLACEHOLDER, attentionRowHref } from "@/lib/admin-dashboard/links";
 import type { AttentionItem, AttentionQueue } from "@/lib/admin-dashboard/types";

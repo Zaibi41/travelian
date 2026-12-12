@@ -3,13 +3,13 @@ import { useId, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
-import { Card, CardContent } from "@/components/admin/ui/card";
-import { EmptyState, LoadingCards, Notice } from "@/components/admin/ui/feedback";
-import { FilterSelect } from "@/components/admin/ui/FilterSelect";
-import { Input } from "@/components/admin/ui/field";
-import { Pagination } from "@/components/admin/ui/pagination";
-import { Tag } from "@/components/admin/ui/StatusBadge";
-import { TABLE } from "@/components/admin/ui/classes";
+import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState, LoadingCards, Notice } from "@/components/ui/feedback";
+import { FilterSelect } from "@/components/ui/filter-select";
+import { Input } from "@/components/ui/field";
+import { SimplePagination as Pagination } from "@/components/ui/simple-pagination";
+import { Tag } from "@/components/ui/status-badge";
+import { TABLE } from "@/components/ui/classes";
 import { NotAvailableNotice } from "@/components/admin/bookings/NotAvailable";
 import { formatDateTime } from "@/lib/admin-bookings/format";
 import { DATE_FILTERS, dateFilterFromParam, dateRange } from "@/lib/finance/date-range";
@@ -64,7 +64,7 @@ export default function AuditLogPage() {
           The audit log needs the Finance permission. A super admin can grant it.
         </NotAvailableNotice>
       ) : (
-        <Card className="shadow-card">
+        <Card className="rounded-xl shadow-card">
           <CardContent className="flex flex-col gap-4 p-5">
             <div className="flex flex-wrap items-center gap-2">
               <FilterSelect id="audit-date" label="Date" value={date} options={[...DATE_FILTERS]} onChange={value => update({ date: value })} />

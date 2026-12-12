@@ -21,7 +21,7 @@ import { AirportLines, RouteRow, SearchProductTabs, SearchSubmitButton, SwapButt
 import { SectorAirportSelect } from "./SectorAirportSelect";
 import { AirportCombobox } from "./AirportCombobox";
 import { useState } from "react";
-import { DayFirstDateField } from "@/components/admin/ui/DayFirstDateField";
+import { DayFirstDateField } from "@/components/ui/day-first-date-field";
 
 describe("shared search form parts", () => {
   it("AirportLines: IATA - City, then name and country; a code not in the list shows alone", () => {

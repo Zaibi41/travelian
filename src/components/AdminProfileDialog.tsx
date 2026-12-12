@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Loader2, UserRound } from "lucide-react";
 import { toast } from "sonner";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
-import { Button } from "@/components/admin/ui/button";
-import { Input } from "@/components/admin/ui/field";
+import { Dialog, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/field";
 import { Label } from "@/components/ui/label";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { PasswordInput } from "@/components/PasswordInput";
@@ -76,7 +77,7 @@ export function AdminProfileDialog({ action, onClose, onEdit, onRestoreFocus }: 
         <dl className="min-h-0 space-y-4 overflow-y-auto p-6 text-body">
           {[['Full name', currentUser.name], ['Email', currentUser.email], ['Account role', roleLabel(currentRole)]].map(([label, value]) => <div key={label}><dt className="text-muted-foreground">{label}</dt><dd className="mt-1 break-words font-medium">{value}</dd></div>)}
         </dl>
-        <div className="flex shrink-0 justify-end gap-2 border-t px-6 py-4"><Button variant="outline" onClick={onClose}>Close</Button><Button onClick={onEdit}>Edit profile</Button></div>
+        <div className="flex shrink-0 justify-end gap-2 border-t px-6 py-4"><Button size="control" variant="outline" onClick={onClose}>Close</Button><Button size="control" onClick={onEdit}>Edit profile</Button></div>
       </> : <form onSubmit={submit} className="flex min-h-0 flex-col">
         <div className="min-h-0 space-y-4 overflow-y-auto p-6">
           {!canUpdate && <p role="alert" className="text-body text-destructive">Please sign in with your Travelian account to update these details.</p>}
@@ -99,7 +100,7 @@ export function AdminProfileDialog({ action, onClose, onEdit, onRestoreFocus }: 
                       setError("");
                       setPicture(file);
                     }} />
-                  <Button type="button" variant="outline" className="min-h-11" disabled={busy || !canUpdate} onClick={() => pictureInput.current?.click()}>Change picture</Button>
+                  <Button size="control" type="button" variant="outline" className="min-h-11" disabled={busy || !canUpdate} onClick={() => pictureInput.current?.click()}>Change picture</Button>
                   <p className="text-helper text-muted-foreground">{picture ? <span className="block truncate">{picture.name}</span> : "PNG, JPEG or WebP, up to 2 MB."}</p>
                 </div>
               </div>
@@ -113,7 +114,7 @@ export function AdminProfileDialog({ action, onClose, onEdit, onRestoreFocus }: 
           </>}
           {error && <p role="alert" className="text-body text-destructive">{error}</p>}
         </div>
-        <div className="flex shrink-0 justify-end gap-2 border-t px-6 py-4"><Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy || !canUpdate}>{busy && <Loader2 aria-hidden="true" className="mr-2 h-4 w-4 animate-spin" />}{action === "edit" ? "Save changes" : "Change password"}</Button></div>
+        <div className="flex shrink-0 justify-end gap-2 border-t px-6 py-4"><Button size="control" type="button" variant="outline" onClick={onClose}>Cancel</Button><Button size="control" type="submit" disabled={busy || !canUpdate}>{busy && <Loader2 aria-hidden="true" className="mr-2 h-4 w-4 animate-spin" />}{action === "edit" ? "Save changes" : "Change password"}</Button></div>
       </form>}
     </DialogContent>
   </Dialog>;

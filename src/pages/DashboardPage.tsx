@@ -1,5 +1,5 @@
 import { useSearchParams } from "react-router-dom";
-import { Tag } from "@/components/admin/ui/StatusBadge";
+import { Tag } from "@/components/ui/status-badge";
 import { useRole } from "@/contexts/RoleContext";
 import { GatewayError } from "@/lib/gateway/client";
 import { parseDashboardQuery, serializeDashboardQuery } from "@/lib/admin-dashboard/query-params";

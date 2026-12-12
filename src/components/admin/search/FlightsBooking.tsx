@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Share2 } from "lucide-react";
-import { Button } from "@/components/admin/ui/button";
+import { Button } from "@/components/ui/button";
 import { DashboardErrorNotice } from "@/components/admin/dashboard/DashboardStates";
 import { GatewayError } from "@/lib/gateway/client";
 import { formatMoney } from "@/lib/admin-bookings/format";
@@ -140,17 +140,17 @@ export function FlightsBooking({ renderHold }: { renderHold?: (quote: RepriceVie
           // refuses a supplier hold for them, so a Book button there could not book.
           <div className="flex flex-wrap justify-end gap-1.5">
             {pick.fare.booking_mode === "request" ? (
-              <Button type="button" size="sm" variant="primary" disabled={!priced} title="This airline is booked by Travelian's team: send a request"
+              <Button type="button" size="control-sm" variant="primary" disabled={!priced} title="This airline is booked by Travelian's team: send a request"
                 aria-label={`Request to book ${label}`} onClick={() => bookOrHold("request", search, pick)}>
                 Request to book
               </Button>
             ) : (
-              <Button type="button" size="sm" variant="primary" disabled={!priced} title={priced ? undefined : "Price not available"}
+              <Button type="button" size="control-sm" variant="primary" disabled={!priced} title={priced ? undefined : "Price not available"}
                 aria-label={`Book ${label}`} onClick={() => bookOrHold("book", search, pick)}>
                 Book
               </Button>
             )}
-            <Button asChild size="sm" variant="outline">
+            <Button asChild size="control-sm" variant="outline">
               <a href={share} target="_blank" rel="noopener noreferrer" aria-label={`Share ${label} on WhatsApp`} title="Send the flight details and price on WhatsApp">
                 <Share2 className="h-3.5 w-3.5" aria-hidden="true" />Share
               </a>
@@ -164,12 +164,12 @@ export function FlightsBooking({ renderHold }: { renderHold?: (quote: RepriceVie
         return (
           <div className="flex flex-wrap justify-end gap-1.5">
             {fare.booking_mode === "request" ? (
-              <Button type="button" size="sm" variant="primary" disabled={!priced} title="This airline is booked by Travelian's team: send a request"
+              <Button type="button" size="control-sm" variant="primary" disabled={!priced} title="This airline is booked by Travelian's team: send a request"
                 aria-label={`Request to book ${label}`} onClick={() => bookItinerary("request", search, { itinerary, fare })}>
                 Request to book
               </Button>
             ) : (
-              <Button type="button" size="sm" variant="primary" disabled={!priced} title={priced ? undefined : "Price not available"}
+              <Button type="button" size="control-sm" variant="primary" disabled={!priced} title={priced ? undefined : "Price not available"}
                 aria-label={`Book ${label}`} onClick={() => bookItinerary("book", search, { itinerary, fare })}>
                 Book
               </Button>
@@ -243,7 +243,7 @@ function SelectionPanel({ picks, directions, ready, pending, error, quote, onRep
             {expired ? "This revalidated fare has expired. Revalidate again." : `Revalidated fare valid for ${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, "0")}.`}
           </p>
           {expired ? (
-            <div><Button type="button" variant="outline" onClick={onReprice}>Revalidate again</Button></div>
+            <div><Button size="control" type="button" variant="outline" onClick={onReprice}>Revalidate again</Button></div>
           ) : hold}
         </div>
       )}

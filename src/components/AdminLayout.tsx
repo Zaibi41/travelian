@@ -1,7 +1,7 @@
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AdminSidebar } from "@/components/AdminSidebar";
 import { Bell, ChevronDown, Globe, KeyRound, LogOut, Pencil, UserRound } from "lucide-react";
-import { Button } from "@/components/admin/ui/button";
+import { Button } from "@/components/ui/button";
 import { Link, useNavigate } from "react-router-dom";
 import { useEffect, useLayoutEffect, useRef, useState, Suspense } from "react";
 
@@ -139,8 +139,8 @@ function AdminShell({ children }: { children: React.ReactNode }) {
               You can't use the Travelian admin right now. Ask a Super Admin or Admin to enable your account.
             </p>
             <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
-              <Button variant="primary" onClick={handleLogout}>Sign out</Button>
-              <Button variant="outline" asChild><Link to="/">Public site</Link></Button>
+              <Button size="control" variant="primary" onClick={handleLogout}>Sign out</Button>
+              <Button size="control" variant="outline" asChild><Link to="/">Public site</Link></Button>
             </div>
           </div>
         </main>
@@ -172,7 +172,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
             <div className="ml-auto flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
-                <Button ref={accountTriggerRef} variant="ghost" aria-label={`${currentUser.name} — Open account menu`} className="h-11 gap-2 rounded-xl px-2">
+                <Button size="control" ref={accountTriggerRef} variant="ghost" aria-label={`${currentUser.name} — Open account menu`} className="h-11 gap-2 rounded-xl px-2">
                   <span className="relative shrink-0">
                     <Avatar className="h-8 w-8">
                       <AvatarImage src={session?.picture} alt="" className="object-cover" />

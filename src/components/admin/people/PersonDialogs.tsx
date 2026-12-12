@@ -2,11 +2,12 @@ import { useEffect, useState } from "react";
 import { formatDay } from "@/lib/admin-search/date-display";
 import { useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
-import { Button } from "@/components/admin/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
-import { Input } from "@/components/admin/ui/field";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
+import { Input } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/admin/ui/field";
+import { Textarea } from "@/components/ui/field";
 import { CountrySelect } from "@/components/admin/search/CountrySelect";
 import { DEFAULT_COUNTRY_CODE } from "@/data/countries";
 import { cn } from "@/lib/utils";
@@ -114,9 +115,9 @@ export function DuplicateNotice({ state, busy, onChoose, onBack }: {
         <SavedDocuments documents={person.documents ?? []} />
       </div>
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Button type="button" variant="ghost" disabled={busy} onClick={onBack}>Back</Button>
-        <Button type="button" variant="outline" disabled={busy} onClick={() => onChoose("keep_separate")}>Keep separate</Button>
-        <Button type="button" disabled={busy} onClick={() => onChoose("add_to_existing")}>Add to this person</Button>
+        <Button size="control" type="button" variant="ghost" disabled={busy} onClick={onBack}>Back</Button>
+        <Button size="control" type="button" variant="outline" disabled={busy} onClick={() => onChoose("keep_separate")}>Keep separate</Button>
+        <Button size="control" type="button" disabled={busy} onClick={() => onChoose("add_to_existing")}>Add to this person</Button>
       </div>
     </section>
   );
@@ -284,8 +285,8 @@ export function PersonFormDialog({ open, onOpenChange, person, onSaved }: {
               <ErrorText message={state?.kind === "error" ? state.message : null} />
             </div>
             <DialogFooter className="gap-2">
-              <Button type="button" variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>Cancel</Button>
-              <Button type="submit" disabled={busy || missing}>{busy ? "Saving…" : "Save"}</Button>
+              <Button size="control" type="button" variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>Cancel</Button>
+              <Button size="control" type="submit" disabled={busy || missing}>{busy ? "Saving…" : "Save"}</Button>
             </DialogFooter>
           </form>
         )}
@@ -345,8 +346,8 @@ export function DocumentDialog({ open, onOpenChange, person, onSaved, document }
             <ErrorText message={error} />
           </div>
           <DialogFooter className="gap-2">
-            <Button type="button" variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" disabled={busy || !draft.document_number.trim()}>{busy ? "Saving…" : "Save document"}</Button>
+            <Button size="control" type="button" variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>Cancel</Button>
+            <Button size="control" type="submit" disabled={busy || !draft.document_number.trim()}>{busy ? "Saving…" : "Save document"}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -431,7 +432,7 @@ export function MergeDialog({ open, onOpenChange, source, onMerged }: {
                 <Input id="merge-search" value={query} maxLength={64} onChange={event => setQuery(event.target.value)}
                   placeholder="CNIC, passport, phone, email or name" className="h-control pl-8 text-body" />
               </div>
-              <Button type="submit" variant="outline" disabled={query.trim().length < MIN_SEARCH_LENGTH}>Search</Button>
+              <Button size="control" type="submit" variant="outline" disabled={query.trim().length < MIN_SEARCH_LENGTH}>Search</Button>
             </div>
           </form>
           {results.isFetching && <p className="text-body text-muted-foreground">Searching…</p>}
@@ -461,8 +462,8 @@ export function MergeDialog({ open, onOpenChange, source, onMerged }: {
           <ErrorText message={error} />
         </div>
         <DialogFooter className="gap-2">
-          <Button type="button" variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button type="button" disabled={busy || Boolean(mergeProblem(source.id, target, reason))} onClick={() => void merge()}>
+          <Button size="control" type="button" variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button size="control" type="button" disabled={busy || Boolean(mergeProblem(source.id, target, reason))} onClick={() => void merge()}>
             {busy ? "Merging…" : "Merge"}
           </Button>
         </DialogFooter>

@@ -3,11 +3,12 @@
 import { useId, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Button } from "@/components/admin/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
-import { Notice } from "@/components/admin/ui/feedback";
-import { FieldShell, Input } from "@/components/admin/ui/field";
-import { Checkbox } from "@/components/admin/ui/choice";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
+import { Notice } from "@/components/ui/feedback";
+import { FieldShell, Input } from "@/components/ui/field";
+import { Checkbox } from "@/components/ui/checkbox";
 import { bpsLabel, percentToBps, updatePaymentSettings, type PaymentSettings } from "@/lib/finance/api";
 
 export function PaymentSettingsDialog({ settings, onClose }: { settings: PaymentSettings; onClose: () => void }) {
@@ -46,8 +47,8 @@ export function PaymentSettingsDialog({ settings, onClose }: { settings: Payment
           {save.error && <Notice tone="critical">{save.error.message}</Notice>}
         </form>
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
-          <Button type="submit" form={id} variant="primary" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save"}</Button>
+          <Button size="control" variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
+          <Button size="control" type="submit" form={id} variant="primary" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

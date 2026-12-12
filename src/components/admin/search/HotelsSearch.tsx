@@ -6,11 +6,11 @@ import { BedDouble, ChevronDown, MapPin, Minus, Plus } from "lucide-react";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DashboardErrorNotice } from "@/components/admin/dashboard/DashboardStates";
-import { LabeledSelect } from "@/components/admin/ui/LabeledSelect";
-import { DayFirstDateField } from "@/components/admin/ui/DayFirstDateField";
+import { LabeledSelect } from "@/components/ui/labeled-select";
+import { DayFirstDateField } from "@/components/ui/day-first-date-field";
 import { AIRPORT_FIELD, AIRPORT_LIST_PANEL, FieldLabel, SEARCH_FIELD, SearchSubmitButton, airportOptionClass } from "@/components/admin/ui/search-form";
-import { Chip, Notice } from "@/components/admin/ui/feedback";
-import { Button } from "@/components/admin/ui/button";
+import { Chip, Notice } from "@/components/ui/feedback";
+import { Button } from "@/components/ui/button";
 import { useCountdown } from "@/components/admin/search/FlightsSearch";
 import { HotelBookDialog } from "@/components/admin/search/HotelBookDialog";
 import { todayIso } from "@/lib/admin-search/date-display";
@@ -228,7 +228,7 @@ function ResultsTable({ data, search }: { data: HotelSearchView; search: HotelSe
                   <td className="px-2.5 py-2 align-top tabular-nums text-foreground">{format(new Date(data.expires_at), "d MMM yyyy, HH:mm")}</td>
                   <td className="px-2.5 py-2 align-top">
                     {rate.bookable !== false && (
-                      <Button type="button" size="sm" className="min-h-9" aria-label={`Book ${hotel.name}, ${rate.room_type}`}
+                      <Button type="button" size="control-sm" className="min-h-9" aria-label={`Book ${hotel.name}, ${rate.room_type}`}
                         onClick={() => setBooking({ rateId: rate.id, hotelName: hotel.name })}>Book</Button>
                     )}
                   </td>
@@ -378,12 +378,12 @@ function GuestsPicker({ value, onChange }: { value: HotelSearch; onChange: (next
               <div key={row.label} className="flex items-center justify-between gap-3">
                 <p className="text-body font-medium text-foreground">{row.label}</p>
                 <div className="flex items-center gap-2">
-                  <Button type="button" size="icon" variant="outline" className="h-9 w-9" aria-label={`Fewer ${row.label.toLowerCase()}`}
+                  <Button type="button" size="control-icon" variant="outline" className="h-9 w-9" aria-label={`Fewer ${row.label.toLowerCase()}`}
                     disabled={row.current <= row.min} onClick={() => row.step(row.current - 1)}>
                     <Minus className="h-3.5 w-3.5" />
                   </Button>
                   <span className="w-5 text-center text-body tabular-nums" aria-live="polite">{row.current}</span>
-                  <Button type="button" size="icon" variant="outline" className="h-9 w-9" aria-label={`More ${row.label.toLowerCase()}`}
+                  <Button type="button" size="control-icon" variant="outline" className="h-9 w-9" aria-label={`More ${row.label.toLowerCase()}`}
                     disabled={row.current >= row.max} onClick={() => row.step(row.current + 1)}>
                     <Plus className="h-3.5 w-3.5" />
                   </Button>
@@ -401,7 +401,7 @@ function GuestsPicker({ value, onChange }: { value: HotelSearch; onChange: (next
                 </select>
               </label>
             ))}
-            <Button type="button" size="sm" className="mt-1" onClick={() => setOpen(false)}>Done</Button>
+            <Button type="button" size="control-sm" className="mt-1" onClick={() => setOpen(false)}>Done</Button>
           </div>
         </PopoverContent>
       </Popover>

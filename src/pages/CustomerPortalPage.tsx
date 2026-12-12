@@ -1,6 +1,6 @@
 import { CalendarCheck, CreditCard, Gift, Heart, LifeBuoy, User, Wallet } from "lucide-react";
-import { Card, CardContent } from "@/components/admin/ui/card";
-import { Button } from "@/components/admin/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/EmptyState";
 import { getSession } from "@/lib/auth-session";
 
@@ -28,7 +28,7 @@ export default function CustomerPortalPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {sections.map((item) => (
-          <Card key={item.title} className="shadow-card">
+          <Card key={item.title} className="rounded-xl shadow-card">
             <CardContent className="p-5">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
                 <item.icon className="h-5 w-5" />

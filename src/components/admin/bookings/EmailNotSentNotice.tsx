@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@/components/admin/ui/button";
-import { Notice } from "@/components/admin/ui/feedback";
-import { Input } from "@/components/admin/ui/field";
+import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/ui/feedback";
+import { Input } from "@/components/ui/field";
 import { changeCustomerEmail, resendEmail } from "@/lib/admin-bookings/api";
 import { formatDateTime } from "@/lib/admin-bookings/format";
 import type { BookingDetail } from "@/lib/admin-bookings/types";
@@ -38,7 +38,7 @@ function ProblemRow({ bookingId, problem }: { bookingId: string; problem: Proble
         {result && <span role="status" className={result.ok ? "block text-label font-medium text-status-fine-text" : "block text-label font-medium text-status-critical-text"}>{result.text}</span>}
       </div>
       {problem.can_resend && !problem.fix_address && (
-        <Button type="button" size="sm" variant="outline" className="shrink-0 self-start" disabled={resend.isPending}
+        <Button type="button" size="control-sm" variant="outline" className="shrink-0 self-start" disabled={resend.isPending}
           onClick={() => { setResult(null); resend.mutate(); }}>
           {resend.isPending ? "Sending…" : "Resend email"}
         </Button>
@@ -64,7 +64,7 @@ function FixAddressForm({ bookingId }: { bookingId: string }) {
       <div className="flex flex-col gap-2 sm:flex-row">
         <Input id={`fix-email-${bookingId}`} type="email" inputMode="email" autoComplete="off" maxLength={254} placeholder="name@example.com"
           className="min-w-0 sm:max-w-xs" value={email} onChange={event => setEmail(event.target.value)} />
-        <Button type="submit" size="sm" disabled={!valid || save.isPending} className="shrink-0">{save.isPending ? "Saving…" : "Save email address"}</Button>
+        <Button type="submit" size="control-sm" disabled={!valid || save.isPending} className="shrink-0">{save.isPending ? "Saving…" : "Save email address"}</Button>
       </div>
       {result && <p role="status" className={result.ok ? "text-label font-medium text-status-fine-text" : "text-label font-medium text-status-critical-text"}>{result.text}</p>}
     </form>

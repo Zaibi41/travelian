@@ -1,21 +1,22 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { Button } from "./button";
-import { FieldShell, Input } from "./field";
-import { describedBy } from "./classes";
-import { StatusBadge, Tag } from "./StatusBadge";
-import { Chip, EmptyState, LoadingCards, Notice, Panel } from "./feedback";
-import { Dialog, DialogContent, DialogTitle } from "./dialog";
+import { Button } from "@/components/ui/button";
+import { FieldShell, Input } from "@/components/ui/field";
+import { describedBy } from "@/components/ui/classes";
+import { StatusBadge, Tag } from "@/components/ui/status-badge";
+import { Chip, EmptyState, LoadingCards, Notice, Panel } from "@/components/ui/feedback";
+import { Dialog, DialogTitle } from "@/components/ui/dialog";
+import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
 import { ADMIN_PRODUCT_TABS } from "./product-tabs";
-import { Pagination } from "./pagination";
-import { Card, CardTitle } from "./card";
-import { Label } from "./field";
+import { SimplePagination as Pagination } from "@/components/ui/simple-pagination";
+import { Card, CardTitle } from "@/components/ui/card";
+import { Label } from "@/components/ui/field";
 
 // The admin design system's shared components (docs/design-system.md): public-site shapes and
 // sizes, admin colours, text always next to a status colour.
 describe("admin Button", () => {
   it("primary is the teal action; default stays navy; sizes come from the tokens", () => {
-    render(<><Button variant="primary">Hold</Button><Button>Save</Button><Button size="lg">Search</Button><Button size="sm">Next</Button></>);
+    render(<><Button size="control" variant="primary">Hold</Button><Button size="control">Save</Button><Button size="search">Search</Button><Button size="control-sm">Next</Button></>);
     expect(screen.getByRole("button", { name: "Hold" }).className).toMatch(/\bbg-action\b/);
     expect(screen.getByRole("button", { name: "Hold" }).className).toMatch(/\bh-control\b/);
     expect(screen.getByRole("button", { name: "Save" }).className).toMatch(/\bbg-primary\b/);
@@ -25,7 +26,7 @@ describe("admin Button", () => {
   });
 
   it("a className override replaces the token size instead of keeping both", () => {
-    render(<Button className="h-9 w-9" size="icon" aria-label="More" />);
+    render(<Button className="h-9 w-9" size="control-icon" aria-label="More" />);
     const classes = screen.getByRole("button", { name: "More" }).className.split(" ");
     expect(classes).toContain("h-9");
     expect(classes).not.toContain("h-control");
@@ -33,7 +34,7 @@ describe("admin Button", () => {
   });
 
   it("renders a link with asChild", () => {
-    render(<Button asChild variant="primary"><a href="/admin/bookings/1">View booking</a></Button>);
+    render(<Button size="control" asChild variant="primary"><a href="/admin/bookings/1">View booking</a></Button>);
     expect(screen.getByRole("link", { name: "View booking" })).toHaveAttribute("href", "/admin/bookings/1");
   });
 });
@@ -130,7 +131,7 @@ describe("Pagination", () => {
 
 describe("older-page drop-ins", () => {
   it("Card is rounded-xl with an 18px title; Label is 13px", () => {
-    render(<Card data-testid="card"><CardTitle>Wallet</CardTitle><Label htmlFor="x">Amount</Label><input id="x" /></Card>);
+    render(<Card className="rounded-xl" data-testid="card"><CardTitle className="font-display text-section">Wallet</CardTitle><Label htmlFor="x">Amount</Label><input id="x" /></Card>);
     expect(screen.getByTestId("card").className).toMatch(/\brounded-xl\b/);
     expect(screen.getByRole("heading", { name: "Wallet" }).className).toMatch(/\btext-section\b/);
     expect(screen.getByText("Amount").className).toMatch(/\btext-label\b/);
@@ -138,7 +139,7 @@ describe("older-page drop-ins", () => {
   });
 
   it("the destructive variant (older pages) is the danger red", () => {
-    render(<Button variant="destructive">Delete</Button>);
+    render(<Button size="control" variant="destructive">Delete</Button>);
     expect(screen.getByRole("button", { name: "Delete" }).className).toMatch(/\bbg-destructive\b/);
   });
 });

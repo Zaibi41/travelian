@@ -3,13 +3,14 @@ import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookText, Plus, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/admin/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
-import { EmptyState, LoadingCards, Notice, Panel } from "@/components/admin/ui/feedback";
-import { FieldShell, Input } from "@/components/admin/ui/field";
-import { LabeledSelect } from "@/components/admin/ui/LabeledSelect";
-import { StatusBadge, Tag } from "@/components/admin/ui/StatusBadge";
-import { TABLE } from "@/components/admin/ui/classes";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
+import { EmptyState, LoadingCards, Notice, Panel } from "@/components/ui/feedback";
+import { FieldShell, Input } from "@/components/ui/field";
+import { LabeledSelect } from "@/components/ui/labeled-select";
+import { StatusBadge, Tag } from "@/components/ui/status-badge";
+import { TABLE } from "@/components/ui/classes";
 import { StatusKpiCard } from "@/components/admin/StatusKpiCard";
 import { FinanceNotBuilt } from "@/components/admin/finance/FinanceNotBuilt";
 import { Fact, FinanceForbidden, FinancePageHeader, SideDrawer, isForbidden, moneyOrDash } from "@/components/admin/finance/FinanceShared";
@@ -130,10 +131,10 @@ function WalletStatus({ wallet }: { wallet: AgencyWallet }) {
 function Actions({ wallet, onAction, onStatement }: { wallet: AgencyWallet; onAction: (kind: Action["kind"]) => void; onStatement: () => void }) {
   return (
     <span className="flex flex-wrap justify-end gap-1 xl:flex-nowrap">
-      <Button size="sm" variant="primary" onClick={() => onAction("deposit")} aria-label={`Record deposit for ${wallet.agency_name}`}><Plus aria-hidden="true" /> Deposit</Button>
-      <Button size="sm" variant="outline" onClick={() => onAction("adjustment")} aria-label={`Adjust ${wallet.agency_name} wallet`}>Adjust</Button>
-      <Button size="sm" variant="outline" onClick={() => onAction("low")} aria-label={`${wallet.agency_name} low-balance level`}><SlidersHorizontal aria-hidden="true" /></Button>
-      <Button size="sm" variant="ghost" onClick={onStatement} aria-label={`${wallet.agency_name} statement`}><BookText aria-hidden="true" /> Statement</Button>
+      <Button size="control-sm" variant="primary" onClick={() => onAction("deposit")} aria-label={`Record deposit for ${wallet.agency_name}`}><Plus aria-hidden="true" /> Deposit</Button>
+      <Button size="control-sm" variant="outline" onClick={() => onAction("adjustment")} aria-label={`Adjust ${wallet.agency_name} wallet`}>Adjust</Button>
+      <Button size="control-sm" variant="outline" onClick={() => onAction("low")} aria-label={`${wallet.agency_name} low-balance level`}><SlidersHorizontal aria-hidden="true" /></Button>
+      <Button size="control-sm" variant="ghost" onClick={onStatement} aria-label={`${wallet.agency_name} statement`}><BookText aria-hidden="true" /> Statement</Button>
     </span>
   );
 }
@@ -181,7 +182,7 @@ function EntryDialog({ wallet, kind, onClose }: { wallet: AgencyWallet; kind: "d
           {!deposit && (
             <div role="radiogroup" aria-label="Direction" className="flex gap-2">
               {(["add", "remove"] as const).map(value => (
-                <Button key={value} type="button" role="radio" aria-checked={direction === value} size="sm" variant={direction === value ? "secondary" : "outline"}
+                <Button key={value} type="button" role="radio" aria-checked={direction === value} size="control-sm" variant={direction === value ? "secondary" : "outline"}
                   onClick={() => setDirection(value)}>{value === "add" ? "Add to wallet" : "Take off wallet"}</Button>
               ))}
             </div>
@@ -201,8 +202,8 @@ function EntryDialog({ wallet, kind, onClose }: { wallet: AgencyWallet; kind: "d
           {save.error && <Notice tone="critical">{save.error.message}</Notice>}
         </form>
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
-          <Button type="submit" form={id} variant="primary" disabled={save.isPending}>{save.isPending ? "Saving…" : deposit ? "Record deposit" : "Adjust wallet"}</Button>
+          <Button size="control" variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
+          <Button size="control" type="submit" form={id} variant="primary" disabled={save.isPending}>{save.isPending ? "Saving…" : deposit ? "Record deposit" : "Adjust wallet"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -233,8 +234,8 @@ function LowDialog({ wallet, onClose }: { wallet: AgencyWallet; onClose: () => v
           {save.error && <Notice tone="critical" className="mt-3">{save.error.message}</Notice>}
         </form>
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
-          <Button type="submit" form={id} variant="primary" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save"}</Button>
+          <Button size="control" variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
+          <Button size="control" type="submit" form={id} variant="primary" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

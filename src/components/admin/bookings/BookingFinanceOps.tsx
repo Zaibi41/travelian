@@ -3,12 +3,13 @@ import { Link } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Pencil } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/admin/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
-import { Notice } from "@/components/admin/ui/feedback";
-import { FieldShell, Input, Textarea } from "@/components/admin/ui/field";
-import { LabeledSelect } from "@/components/admin/ui/LabeledSelect";
-import { StatusBadge } from "@/components/admin/ui/StatusBadge";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
+import { Notice } from "@/components/ui/feedback";
+import { FieldShell, Input, Textarea } from "@/components/ui/field";
+import { LabeledSelect } from "@/components/ui/labeled-select";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDateTime, formatMoney } from "@/lib/admin-bookings/format";
 import { paisaToInput, rupeesToPaisa } from "@/lib/admin-bookings/payments";
 import type { BookingDetail } from "@/lib/admin-bookings/types";
@@ -80,8 +81,8 @@ export function SupplierPaymentPanel({ booking }: { booking: BookingDetail }) {
             <p className="text-body text-muted-foreground">What the supplier actually bills for this PNR (for example after a negotiated discount). The Fare and Payments tabs use it.</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button variant={payment.billable_amount ? "outline" : "primary"} onClick={() => setEditing(true)}><Pencil aria-hidden="true" /> {payment.billable_amount ? "Change amount" : "Set amount"}</Button>
-            {payment.billable_amount && <Button variant="primary" onClick={() => setSettling(true)}>Settle with supplier</Button>}
+            <Button size="control" variant={payment.billable_amount ? "outline" : "primary"} onClick={() => setEditing(true)}><Pencil aria-hidden="true" /> {payment.billable_amount ? "Change amount" : "Set amount"}</Button>
+            {payment.billable_amount && <Button size="control" variant="primary" onClick={() => setSettling(true)}>Settle with supplier</Button>}
           </div>
         </section>
       )}
@@ -122,8 +123,8 @@ function BillableDialog({ booking, onClose }: { booking: BookingDetail; onClose:
           {save.error && <Notice tone="critical">{save.error.message}</Notice>}
         </form>
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
-          <Button type="submit" form={id} variant="primary" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save"}</Button>
+          <Button size="control" variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
+          <Button size="control" type="submit" form={id} variant="primary" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -153,8 +154,8 @@ function SettleDialog({ booking, onClose }: { booking: BookingDetail; onClose: (
         </DialogHeader>
         <form id={id} className="flex flex-col gap-3" onSubmit={event => { event.preventDefault(); if (!blocked) save.mutate(); }}>
           <div role="radiogroup" aria-label="Settlement method" className="flex flex-wrap gap-2">
-            <Button type="button" role="radio" aria-checked={method === "fresh"} size="sm" variant={method === "fresh" ? "secondary" : "outline"} onClick={() => setMethod("fresh")}>Fresh payment</Button>
-            <Button type="button" role="radio" aria-checked={method === "refund_credit"} size="sm" variant={method === "refund_credit" ? "secondary" : "outline"}
+            <Button type="button" role="radio" aria-checked={method === "fresh"} size="control-sm" variant={method === "fresh" ? "secondary" : "outline"} onClick={() => setMethod("fresh")}>Fresh payment</Button>
+            <Button type="button" role="radio" aria-checked={method === "refund_credit"} size="control-sm" variant={method === "refund_credit" ? "secondary" : "outline"}
               onClick={() => setMethod("refund_credit")}>Offset against a refund credit</Button>
           </div>
           {method === "refund_credit" && (credits.length ? (
@@ -168,8 +169,8 @@ function SettleDialog({ booking, onClose }: { booking: BookingDetail; onClose: (
           {save.error && <Notice tone="critical">{save.error.message}</Notice>}
         </form>
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
-          <Button type="submit" form={id} variant="primary" disabled={save.isPending || blocked}>{save.isPending ? "Settling…" : "Settle"}</Button>
+          <Button size="control" variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
+          <Button size="control" type="submit" form={id} variant="primary" disabled={save.isPending || blocked}>{save.isPending ? "Settling…" : "Settle"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -211,7 +212,7 @@ export function PaymentDifference({ booking }: { booking: BookingDetail }) {
         <FieldShell id={`${id}-note`} label="Explanation"><Textarea id={`${id}-note`} rows={2} maxLength={500} value={note} onChange={event => setNote(event.target.value)} placeholder="For example: reseller rate agreed on WhatsApp" /></FieldShell>
         {touched && problem && <Notice tone="critical" className="sm:col-span-2">{problem}</Notice>}
         {save.error && <Notice tone="critical" className="sm:col-span-2">{save.error.message}</Notice>}
-        <div className="sm:col-span-2"><Button type="submit" variant="outline" disabled={save.isPending}>{save.isPending ? "Saving…" : "Accept difference"}</Button></div>
+        <div className="sm:col-span-2"><Button size="control" type="submit" variant="outline" disabled={save.isPending}>{save.isPending ? "Saving…" : "Accept difference"}</Button></div>
       </form>
     </section>
   );
@@ -230,15 +231,15 @@ export function SoldThroughValue({ booking }: { booking: BookingDetail }) {
     return (
       <span className="flex flex-wrap items-center gap-2">
         <span className={booking.sold_through ? undefined : "text-muted-foreground"}>{booking.sold_through ?? "Direct (not recorded)"}</span>
-        {booking.can_edit_sold_through && <Button size="sm" variant="ghost" onClick={() => { setValue(booking.sold_through ?? ""); setEditing(true); }}><Pencil aria-hidden="true" /> Edit</Button>}
+        {booking.can_edit_sold_through && <Button size="control-sm" variant="ghost" onClick={() => { setValue(booking.sold_through ?? ""); setEditing(true); }}><Pencil aria-hidden="true" /> Edit</Button>}
       </span>
     );
   }
   return (
     <form className="flex flex-wrap items-center gap-2" onSubmit={event => { event.preventDefault(); save.mutate(); }}>
       <Input aria-label="Sold through" value={value} maxLength={160} onChange={event => setValue(event.target.value)} placeholder="Reseller or channel name" className="w-64 max-w-full" autoFocus />
-      <Button type="submit" size="sm" variant="primary" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save"}</Button>
-      <Button type="button" size="sm" variant="outline" onClick={() => setEditing(false)} disabled={save.isPending}>Cancel</Button>
+      <Button type="submit" size="control-sm" variant="primary" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save"}</Button>
+      <Button type="button" size="control-sm" variant="outline" onClick={() => setEditing(false)} disabled={save.isPending}>Cancel</Button>
       {save.error && <span role="alert" className="w-full text-label text-status-critical-text">{save.error.message}</span>}
     </form>
   );

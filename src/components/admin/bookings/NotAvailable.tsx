@@ -1,5 +1,5 @@
-import { Notice } from "@/components/admin/ui/feedback";
-import { TABLE } from "@/components/admin/ui/classes";
+import { Notice } from "@/components/ui/feedback";
+import { TABLE } from "@/components/ui/classes";
 import { cn } from "@/lib/utils";
 
 /** Honest placeholder for a section whose data the gateway doesn't record yet. */

@@ -3,9 +3,9 @@ import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
-import { Button } from "@/components/admin/ui/button";
-import { Chip, LoadingCards, Notice, Panel, PanelHeader } from "@/components/admin/ui/feedback";
-import { FieldShell, Textarea } from "@/components/admin/ui/field";
+import { Button } from "@/components/ui/button";
+import { Chip, LoadingCards, Notice, Panel, PanelHeader } from "@/components/ui/feedback";
+import { FieldShell, Textarea } from "@/components/ui/field";
 import { PolicyText } from "@/components/public/PolicyPage";
 import { useSitePageActions, useSitePageAdmin, type SitePage } from "@/lib/admin-site";
 import { ABOUT_FIELDS, GROUP_NOTICE_TOKEN, SITE_PAGES, defaultTexts, type SitePageSlug, type SiteTexts } from "@/lib/site-text";
@@ -106,9 +106,9 @@ function Editor({ slug, loaded, draft, onDraft, onReload }: {
           </p>
         )}
         <div className="flex flex-wrap gap-2 sm:justify-end">
-          <Button variant="outline" disabled={!loaded.content || save.isPending} onClick={() => setResetting(true)}>Reset to default</Button>
-          <Button variant="outline" disabled={!changed || save.isPending} onClick={() => { setError(null); onDraft(undefined); }}>Undo changes</Button>
-          <Button variant="primary" disabled={!changed || save.isPending} onClick={() => void submit()}>{save.isPending ? "Saving…" : "Save"}</Button>
+          <Button size="control" variant="outline" disabled={!loaded.content || save.isPending} onClick={() => setResetting(true)}>Reset to default</Button>
+          <Button size="control" variant="outline" disabled={!changed || save.isPending} onClick={() => { setError(null); onDraft(undefined); }}>Undo changes</Button>
+          <Button size="control" variant="primary" disabled={!changed || save.isPending} onClick={() => void submit()}>{save.isPending ? "Saving…" : "Save"}</Button>
         </div>
       </Panel>
       {slug !== "about" && (

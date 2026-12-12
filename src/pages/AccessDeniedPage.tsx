@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { ShieldAlert } from "lucide-react";
-import { Button } from "@/components/admin/ui/button";
+import { Button } from "@/components/ui/button";
 
 export default function AccessDeniedPage() {
   return (
@@ -14,10 +14,10 @@ export default function AccessDeniedPage() {
           Your role does not have permission to open this workspace page.
         </p>
         <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
-          <Button className="gradient-primary text-primary-foreground" asChild>
+          <Button size="control" className="gradient-primary text-primary-foreground" asChild>
             <Link to="/admin">Go to Dashboard</Link>
           </Button>
-          <Button variant="outline" asChild>
+          <Button size="control" variant="outline" asChild>
             <Link to="/">Public Site</Link>
           </Button>
         </div>

@@ -1,8 +1,8 @@
 import { toast } from "sonner";
 import { PageHeading } from "@/components/admin/TabbedAdminPage";
-import { Button } from "@/components/admin/ui/button";
-import { LoadingCards, Notice } from "@/components/admin/ui/feedback";
-import { StatusBadge, Tag } from "@/components/admin/ui/StatusBadge";
+import { Button } from "@/components/ui/button";
+import { LoadingCards, Notice } from "@/components/ui/feedback";
+import { StatusBadge, Tag } from "@/components/ui/status-badge";
 import { formatDateTime } from "@/lib/admin-bookings/format";
 import { useRunJob, useSystemJobs, type SystemJob } from "@/lib/system";
 
@@ -36,7 +36,7 @@ export default function SystemJobsPage() {
               <Time label="Last run" value={job.last_run_at} empty="Not yet" />
               <span className="w-20">{job.ok == null ? <Tag>Not run</Tag> : <StatusBadge severity={job.ok ? "fine" : "critical"}>{job.ok ? "OK" : "Failed"}</StatusBadge>}</span>
               <Time label="Next run" value={job.next_run_at} empty="—" />
-              <Button variant="outline" className="ml-auto" disabled={run.isPending} onClick={() => start(job)} aria-label={`Run ${job.name} now`}>
+              <Button size="control" variant="outline" className="ml-auto" disabled={run.isPending} onClick={() => start(job)} aria-label={`Run ${job.name} now`}>
                 {run.isPending && run.variables === job.id ? "Running…" : "Run now"}
               </Button>
             </li>

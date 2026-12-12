@@ -1,14 +1,15 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@/components/admin/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
-import { FieldLabel, Input } from "@/components/admin/ui/field";
-import { Checkbox } from "@/components/admin/ui/choice";
-import { LabeledSelect } from "@/components/admin/ui/LabeledSelect";
-import { Notice } from "@/components/admin/ui/feedback";
-import { StatusBadge, Tag } from "@/components/admin/ui/StatusBadge";
-import { TABLE } from "@/components/admin/ui/classes";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
+import { FieldLabel, Input } from "@/components/ui/field";
+import { Checkbox } from "@/components/ui/checkbox";
+import { LabeledSelect } from "@/components/ui/labeled-select";
+import { Notice } from "@/components/ui/feedback";
+import { StatusBadge, Tag } from "@/components/ui/status-badge";
+import { TABLE } from "@/components/ui/classes";
 import { HoldCountdown, useHoldOver } from "./GroupBookingSteps";
 import { fetchPaymentAccounts, recordPayment } from "@/lib/admin-bookings/api";
 import { formatMoney } from "@/lib/admin-bookings/format";
@@ -161,7 +162,7 @@ function RecordPayment({ view, enabled, onChange }: { view: GroupHoldView; enabl
           {problem && <p role="alert" className="text-body text-status-critical-text">{problem}</p>}
           {saved && <p role="status" className="text-body text-status-fine-text">{saved}</p>}
           <div>
-            <Button type="submit" variant="outline" disabled={!enabled || save.isPending}>{save.isPending ? "Recording…" : "Record payment"}</Button>
+            <Button size="control" type="submit" variant="outline" disabled={!enabled || save.isPending}>{save.isPending ? "Recording…" : "Record payment"}</Button>
           </div>
         </form>
       )}
@@ -216,7 +217,7 @@ function IssueTickets({ view, held, awaitingPnr = false, onChange }: { view: Gro
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-3">
         {view.status === "held" && !awaitingPnr && <HoldCountdown expiresAt={view.hold_expires_at} expired={!held} note={view.hold_time_note} />}
-        <Button type="button" variant="primary" disabled={!canIssue || issue.isPending} title={view.issue_unavailable_reason ?? undefined}
+        <Button size="control" type="button" variant="primary" disabled={!canIssue || issue.isPending} title={view.issue_unavailable_reason ?? undefined}
           onClick={() => { setProblem(null); setResult(null); issue.mutate(undefined); }}>
           {issue.isPending ? "Issuing…" : "Issue tickets"}
         </Button>
@@ -268,8 +269,8 @@ export function CostChangedDialog({ change, busy, onClose, onRelease, onContinue
           </div>
         )}
         <DialogFooter className="gap-2 sm:justify-end">
-          <Button type="button" variant="outline" disabled={busy} onClick={onRelease}>Release hold</Button>
-          <Button type="button" variant="primary" disabled={busy || (change?.belowCost === true && !lossConfirmed)}
+          <Button size="control" type="button" variant="outline" disabled={busy} onClick={onRelease}>Release hold</Button>
+          <Button size="control" type="button" variant="primary" disabled={busy || (change?.belowCost === true && !lossConfirmed)}
             onClick={() => { setLossConfirmed(false); onContinue(); }}>Confirm new price, issue</Button>
         </DialogFooter>
       </DialogContent>

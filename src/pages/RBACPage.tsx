@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Lock } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/admin/ui/button";
-import { LoadingCards, Notice, Panel, PanelHeader } from "@/components/admin/ui/feedback";
-import { FieldShell, Input } from "@/components/admin/ui/field";
+import { Button } from "@/components/ui/button";
+import { LoadingCards, Notice, Panel, PanelHeader } from "@/components/ui/feedback";
+import { FieldShell, Input } from "@/components/ui/field";
 import { useRole } from "@/contexts/RoleContext";
 import { useRoleAccess, useSaveRoleAccess, type AccessLevel, type RoleAccess } from "@/lib/admin-users";
 import { cn } from "@/lib/utils";
@@ -116,8 +116,8 @@ function ModuleAccess({ role, canEdit }: { role: RoleAccess; canEdit: boolean })
             <Input id="role-access-reason" value={reason} maxLength={1000} onChange={event => setReason(event.target.value)} />
           </FieldShell>
           <div className="flex gap-2">
-            <Button variant="outline" disabled={!changed || save.isPending} onClick={() => setLevels(saved)}>Undo changes</Button>
-            <Button variant="primary" disabled={!changed || save.isPending} onClick={() => void submit()}>
+            <Button size="control" variant="outline" disabled={!changed || save.isPending} onClick={() => setLevels(saved)}>Undo changes</Button>
+            <Button size="control" variant="primary" disabled={!changed || save.isPending} onClick={() => void submit()}>
               {save.isPending ? "Saving…" : "Save"}
             </Button>
           </div>

@@ -1,4 +1,4 @@
-import { LoadingCards, Notice } from "@/components/admin/ui/feedback";
+import { LoadingCards, Notice } from "@/components/ui/feedback";
 
 export function CardGridSkeleton({ count, className }: { count: number; className?: string }) {
   return <LoadingCards count={count} label="Loading figures" className={className} itemClassName="h-[5.25rem]" />;

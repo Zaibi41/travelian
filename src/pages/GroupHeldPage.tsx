@@ -2,18 +2,19 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronLeft } from "lucide-react";
-import { Button } from "@/components/admin/ui/button";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Notice } from "@/components/admin/ui/feedback";
-import { StatusBadge } from "@/components/admin/ui/StatusBadge";
+import { Notice } from "@/components/ui/feedback";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { NotAvailableNotice } from "@/components/admin/bookings/NotAvailable";
 import { GroupBookingSteps, HoldCountdown, useHoldOver } from "@/components/admin/search/GroupBookingSteps";
 import { GatewayError } from "@/lib/gateway/client";
 import { BOOKING_STATUS_LABEL, formatMoney } from "@/lib/admin-bookings/format";
 import { sourceLine } from "@/lib/admin-search/group-ticketing";
 import { signedMoney } from "@/components/admin/search/GroupPaymentsTab";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
-import { FieldLabel, Input } from "@/components/admin/ui/field";
+import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
+import { FieldLabel, Input } from "@/components/ui/field";
 import { setSellingPrice } from "@/lib/admin-bookings/api";
 import { GROUP_TICKETING_LABEL, acceptHeldPrice, departureText, fetchGroupHold, returnFlightText, gatewayMessage, groupBookingPath, releaseGroupHold, travelerLine, type GroupHoldView } from "@/lib/admin-search/group-holds";
 import { CopyPnr } from "@/components/CopyPnr";
@@ -140,15 +141,15 @@ export function HeldPriceDialog({ view }: { view: GroupHoldView }) {
                     <FieldLabel htmlFor="new-selling">Selling price per adult (Rs)</FieldLabel>
                     <Input id="new-selling" inputMode="numeric" value={selling} maxLength={9} onChange={event => setSelling(event.target.value.replace(/[^\d]/g, ""))} />
                   </div>
-                  <Button type="submit" variant="outline" disabled={busy || !/^[1-9]\d*$/.test(selling)}>Save price</Button>
+                  <Button size="control" type="submit" variant="outline" disabled={busy || !/^[1-9]\d*$/.test(selling)}>Save price</Button>
                 </form>
               )}
             </div>
           )}
           {problem && <p role="alert" className="text-helper text-status-critical-text">{problem}</p>}
           <DialogFooter className="gap-2 sm:justify-end">
-            <Button type="button" variant="outline" disabled={busy} onClick={() => navigate(SEARCH)}>Search again</Button>
-            <Button type="button" variant="primary" disabled={busy || change.below_cost} onClick={() => { setProblem(null); accept.mutate(); }}>Continue</Button>
+            <Button size="control" type="button" variant="outline" disabled={busy} onClick={() => navigate(SEARCH)}>Search again</Button>
+            <Button size="control" type="button" variant="primary" disabled={busy || change.below_cost} onClick={() => { setProblem(null); accept.mutate(); }}>Continue</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -241,8 +242,8 @@ function Held({ view }: { view: GroupHoldView }) {
           <p className="text-helper text-muted-foreground">This price is valid until the hold expires. It is checked again when you issue the tickets.</p>
           {problem && <p role="alert" className="mt-2 text-helper text-status-critical-text">{problem}</p>}
           <div className="mt-3 flex flex-col gap-2">
-            <Button type="button" variant="primary" className="w-full" disabled={!held || Boolean(view.price_change)} onClick={() => navigate(groupBookingPath(view.booking_id))}>Continue to payment</Button>
-            <Button type="button" variant="outline" className="w-full" disabled={!held || !view.can_release || release.isPending} onClick={() => { setProblem(null); release.mutate(); }}>
+            <Button size="control" type="button" variant="primary" className="w-full" disabled={!held || Boolean(view.price_change)} onClick={() => navigate(groupBookingPath(view.booking_id))}>Continue to payment</Button>
+            <Button size="control" type="button" variant="outline" className="w-full" disabled={!held || !view.can_release || release.isPending} onClick={() => { setProblem(null); release.mutate(); }}>
               {release.isPending ? "Releasing…" : "Release hold"}
             </Button>
           </div>

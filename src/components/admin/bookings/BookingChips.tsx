@@ -1,4 +1,4 @@
-import { StatusBadge, Tag } from "@/components/admin/ui/StatusBadge";
+import { StatusBadge, Tag } from "@/components/ui/status-badge";
 import { cn } from "@/lib/utils";
 import { BOOKING_STATUS_LABEL, ISSUANCE_STATUS_LABEL, PAYMENT_STATUS_LABEL } from "@/lib/admin-bookings/format";
 import type { BookingStatuses, PaymentStatus } from "@/lib/admin-bookings/types";

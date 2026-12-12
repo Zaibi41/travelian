@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/admin/ui/button";
+import { Button } from "@/components/ui/button";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
@@ -17,7 +17,7 @@ import { countryName } from "@/data/countries";
 import { PRODUCT_LABEL, formatDateTime, formatMoney } from "@/lib/admin-bookings/format";
 import { StatusChips } from "@/components/admin/bookings/BookingChips";
 import { bookingDetailPath } from "@/lib/admin-bookings/tabs";
-import { AirlineLogo } from "@/components/admin/ui/AirlineLogo";
+import { AirlineLogo } from "@/components/ui/airline-logo";
 import { GatewayError } from "@/lib/gateway/client";
 import { fetchPerson, removeDocument, type PersonDetail, type SavedDocument } from "@/lib/saved-people/api";
 import { ID_TYPE_LABEL, TITLE_LABEL, fullName, peopleErrorMessage } from "@/lib/saved-people/states";
@@ -85,8 +85,8 @@ export default function SavedPersonPage() {
         <h1 className="min-w-0 truncate font-display text-page-title font-bold text-foreground" title={name}>{name}</h1>
         {!merged && (
           <div className="flex flex-wrap gap-2">
-            {data.can_manage && <Button variant="outline" onClick={() => setEditing(true)}>Edit</Button>}
-            {data.can_merge && <Button variant="outline" onClick={() => setMerging(true)}>Merge duplicates</Button>}
+            {data.can_manage && <Button size="control" variant="outline" onClick={() => setEditing(true)}>Edit</Button>}
+            {data.can_merge && <Button size="control" variant="outline" onClick={() => setMerging(true)}>Merge duplicates</Button>}
           </div>
         )}
       </div>
@@ -118,7 +118,7 @@ export default function SavedPersonPage() {
       <section aria-label="Documents" className="flex min-w-0 flex-col gap-2.5 rounded-xl border border-border bg-card px-card py-3.5 shadow-card">
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-display text-section font-semibold text-foreground">Documents</h2>
-          {data.can_manage && !merged && <Button variant="outline" size="sm" onClick={() => setAttaching(true)}>Attach document</Button>}
+          {data.can_manage && !merged && <Button variant="outline" size="control-sm" onClick={() => setAttaching(true)}>Attach document</Button>}
         </div>
         {documents.length === 0 ? (
           <p className="text-body text-muted-foreground">No documents saved.</p>
@@ -148,9 +148,9 @@ export default function SavedPersonPage() {
                     {data.can_manage && !merged && (
                       <td className="px-2.5 py-2">
                         <div className="flex flex-wrap gap-1.5">
-                          <Button variant="outline" size="sm" aria-label={`Edit ${ID_TYPE_LABEL[document.id_type]} ${document.document_number}`}
+                          <Button variant="outline" size="control-sm" aria-label={`Edit ${ID_TYPE_LABEL[document.id_type]} ${document.document_number}`}
                             onClick={() => setEditingDocument(document)}>Edit</Button>
-                          <Button variant="outline" size="sm" aria-label={`Remove ${ID_TYPE_LABEL[document.id_type]} ${document.document_number}`}
+                          <Button variant="outline" size="control-sm" aria-label={`Remove ${ID_TYPE_LABEL[document.id_type]} ${document.document_number}`}
                             onClick={() => setRemoving(document)}>Remove</Button>
                         </div>
                       </td>

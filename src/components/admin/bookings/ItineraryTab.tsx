@@ -1,10 +1,10 @@
 import { useAirports } from "@/hooks/use-airports";
-import { TABLE } from "@/components/admin/ui/classes";
+import { TABLE } from "@/components/ui/classes";
 import { formatDay } from "@/lib/admin-search/date-display";
 import type { BookingDetail } from "@/lib/admin-bookings/types";
 import { baggageText, underBaggageLabel } from "@/lib/baggage";
 import { cn } from "@/lib/utils";
-import { AirlineLogo } from "@/components/admin/ui/AirlineLogo";
+import { AirlineLogo } from "@/components/ui/airline-logo";
 
 // Booking detail > Itinerary (mockup booking-detail-itinerary): the flights as the gateway saved
 // them when the booking was held. Columns as in the mockup; "Fare" instead of "Cabin" because the

@@ -2,12 +2,13 @@ import { useId, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
-import { Button } from "@/components/admin/ui/button";
-import { FieldShell, Input } from "@/components/admin/ui/field";
-import { LabeledSelect } from "@/components/admin/ui/LabeledSelect";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
-import { Switch } from "@/components/admin/ui/choice";
-import { StatusBadge, Tag } from "@/components/admin/ui/StatusBadge";
+import { Button } from "@/components/ui/button";
+import { FieldShell, Input } from "@/components/ui/field";
+import { LabeledSelect } from "@/components/ui/labeled-select";
+import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
+import { Switch } from "@/components/ui/switch";
+import { StatusBadge, Tag } from "@/components/ui/status-badge";
 import { formatDateTime } from "@/lib/admin-bookings/format";
 import { ENVIRONMENT_LABEL, HEALTH, useSupplierActions, type Supplier } from "@/lib/integrations";
 import { cn } from "@/lib/utils";
@@ -74,8 +75,8 @@ function SupplierItem({ supplier, busy, onSwitch, order }: {
         {order && (
           <span className="flex items-center gap-1">
             <span className="w-8 text-right text-body tabular-nums text-muted-foreground"><span className="sr-only">Priority </span>#{supplier.priority}</span>
-            <Button variant="ghost" size="icon" className="h-11 w-11" disabled={busy || order.first} onClick={() => order.move(-1)} aria-label={`Move ${supplier.name} up`}><ArrowUp aria-hidden="true" /></Button>
-            <Button variant="ghost" size="icon" className="h-11 w-11" disabled={busy || order.last} onClick={() => order.move(1)} aria-label={`Move ${supplier.name} down`}><ArrowDown aria-hidden="true" /></Button>
+            <Button variant="ghost" size="control-icon" className="h-11 w-11" disabled={busy || order.first} onClick={() => order.move(-1)} aria-label={`Move ${supplier.name} up`}><ArrowUp aria-hidden="true" /></Button>
+            <Button variant="ghost" size="control-icon" className="h-11 w-11" disabled={busy || order.last} onClick={() => order.move(1)} aria-label={`Move ${supplier.name} down`}><ArrowDown aria-hidden="true" /></Button>
           </span>
         )}
         <label className="ml-auto flex min-h-11 items-center gap-2 text-body text-foreground">
@@ -89,7 +90,7 @@ function SupplierItem({ supplier, busy, onSwitch, order }: {
             <Detail label="Secret ID"><span className="break-all font-mono text-helper">{supplier.secret}</span></Detail>
             <Detail label="Environment">
               <span className="flex flex-wrap items-center gap-2">{ENVIRONMENT_LABEL[supplier.environment]}
-                <Button variant="outline" size="sm" onClick={() => setEditing("environment")} aria-label={`Edit environment of ${supplier.name}`}>Edit</Button></span>
+                <Button variant="outline" size="control-sm" onClick={() => setEditing("environment")} aria-label={`Edit environment of ${supplier.name}`}>Edit</Button></span>
             </Detail>
             <Detail label="Last check">{supplier.checked_at ? formatDateTime(supplier.checked_at) : "No answer recorded yet"}</Detail>
             {supplier.health === "failing" && <Detail label="Failing since">{formatDateTime(supplier.failing_since)}{supplier.error ? ` (${supplier.error.replace(/_/g, " ")})` : ""}</Detail>}
@@ -99,7 +100,7 @@ function SupplierItem({ supplier, busy, onSwitch, order }: {
             <dl className="grid gap-3 border-t border-border pt-3 text-body sm:grid-cols-3">
               <Detail label="Public label">{supplier.public_label ?? "Not set"}</Detail>
               <Detail label="Category">{supplier.category ?? "Not set"}</Detail>
-              <div className="sm:self-end"><Button variant="outline" size="sm" onClick={() => setEditing("label")} aria-label={`Edit group ticketing of ${supplier.name}`}>Edit</Button></div>
+              <div className="sm:self-end"><Button variant="outline" size="control-sm" onClick={() => setEditing("label")} aria-label={`Edit group ticketing of ${supplier.name}`}>Edit</Button></div>
             </dl>
           )}
         </div>
@@ -162,8 +163,8 @@ function EditDialog({ title, description, error, pending, onSave, onClose, child
           {children}
           {error && <p role="alert" className="text-body text-destructive">{error}</p>}
           <DialogFooter className="gap-2">
-            <Button type="button" variant="outline" onClick={onClose} disabled={pending}>Cancel</Button>
-            <Button type="submit" variant="primary" disabled={pending}>{pending ? "Saving…" : "Save"}</Button>
+            <Button size="control" type="button" variant="outline" onClick={onClose} disabled={pending}>Cancel</Button>
+            <Button size="control" type="submit" variant="primary" disabled={pending}>{pending ? "Saving…" : "Save"}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

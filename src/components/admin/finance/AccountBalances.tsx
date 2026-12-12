@@ -1,13 +1,14 @@
 import { useId, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Button } from "@/components/admin/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/admin/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
-import { EmptyState, LoadingCards, Notice } from "@/components/admin/ui/feedback";
-import { FieldShell, Input } from "@/components/admin/ui/field";
-import { Tag } from "@/components/admin/ui/StatusBadge";
-import { TABLE } from "@/components/admin/ui/classes";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
+import { EmptyState, LoadingCards, Notice } from "@/components/ui/feedback";
+import { FieldShell, Input } from "@/components/ui/field";
+import { Tag } from "@/components/ui/status-badge";
+import { TABLE } from "@/components/ui/classes";
 import { isForbidden, moneyOrDash } from "@/components/admin/finance/FinanceShared";
 import { paisaToInput, rupeesToPaisa } from "@/lib/admin-bookings/payments";
 import { fetchFinanceAccounts, updateFinanceAccount, type FinanceAccount } from "@/lib/finance/ops-api";
@@ -22,9 +23,9 @@ export function AccountBalances() {
   const [editing, setEditing] = useState<FinanceAccount | null>(null);
   if (isForbidden(accounts.error)) return null; // the Receiving accounts card below says who may see this
   return (
-    <Card className="shadow-card">
+    <Card className="rounded-xl shadow-card">
       <CardHeader className="space-y-1 p-5">
-        <CardTitle id="account-balances">Account balances</CardTitle>
+        <CardTitle className="font-display text-section" id="account-balances">Account balances</CardTitle>
         <p className="text-label text-muted-foreground">Opening balance + sales received − supplier top-ups paid from the account. Personal accounts aren't in the company totals.</p>
       </CardHeader>
       <CardContent className="flex flex-col gap-5 p-5 pt-0">
@@ -75,7 +76,7 @@ function Section({ title, total, totalLabel, rows, onEdit }: { title: string; to
                   <td className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(account.top_ups_paid)}</td>
                   <td className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(account.supplier_payments)}</td>
                   <td className={cn(TABLE.td, "whitespace-nowrap text-right font-semibold tabular-nums")}>{moneyOrDash(account.current_balance)}</td>
-                  <td className={cn(TABLE.td, "text-right")}><Button size="sm" variant="outline" onClick={() => onEdit(account)} aria-label={`Edit ${account.label} balance`}>Edit</Button></td>
+                  <td className={cn(TABLE.td, "text-right")}><Button size="control-sm" variant="outline" onClick={() => onEdit(account)} aria-label={`Edit ${account.label} balance`}>Edit</Button></td>
                 </tr>
               ))}
             </tbody>
@@ -106,7 +107,7 @@ function EditBalanceDialog({ account, onClose }: { account: FinanceAccount; onCl
         <form id={id} className="flex flex-col gap-3" onSubmit={event => { event.preventDefault(); if (openingPaisa !== null) save.mutate(); }}>
           <div role="radiogroup" aria-label="Account type" className="flex gap-2">
             {(["business", "personal"] as const).map(value => (
-              <Button key={value} type="button" role="radio" aria-checked={ownership === value} size="sm" variant={ownership === value ? "secondary" : "outline"}
+              <Button key={value} type="button" role="radio" aria-checked={ownership === value} size="control-sm" variant={ownership === value ? "secondary" : "outline"}
                 onClick={() => setOwnership(value)}>{value === "business" ? "Business" : "Personal"}</Button>
             ))}
           </div>
@@ -116,8 +117,8 @@ function EditBalanceDialog({ account, onClose }: { account: FinanceAccount; onCl
           {save.error && <Notice tone="critical">{save.error.message}</Notice>}
         </form>
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
-          <Button type="submit" form={id} variant="primary" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save"}</Button>
+          <Button size="control" variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
+          <Button size="control" type="submit" form={id} variant="primary" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

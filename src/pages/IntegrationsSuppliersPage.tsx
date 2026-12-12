@@ -1,6 +1,6 @@
 import { PageHeading } from "@/components/admin/TabbedAdminPage";
 import { SupplierRows } from "@/components/admin/integrations/SupplierRows";
-import { EmptyState, LoadingCards, Notice } from "@/components/admin/ui/feedback";
+import { EmptyState, LoadingCards, Notice } from "@/components/ui/feedback";
 import { useSuppliers, type SupplierProduct } from "@/lib/integrations";
 
 // Integrations > Suppliers: the gateway's suppliers, one compact row each. The gateway enforces on/off and the order.

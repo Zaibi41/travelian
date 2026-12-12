@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Download } from "lucide-react";
-import { Button } from "@/components/admin/ui/button";
-import { Checkbox } from "@/components/admin/ui/choice";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { downloadItinerary } from "@/lib/admin-bookings/api";
 import { GatewayError } from "@/lib/gateway/client";
 
@@ -24,11 +24,11 @@ export function DownloadItineraryButton({ bookingId, available = true }: { booki
           <Checkbox checked={withFare} disabled={!available} onCheckedChange={checked => setWithFare(checked === true)} />
           Include fare
         </label>
-        <Button type="button" variant="outline" size="sm" className="gap-1.5" disabled={!available || download.isPending} onClick={() => download.mutate("pdf")}>
+        <Button type="button" variant="outline" size="control-sm" className="gap-1.5" disabled={!available || download.isPending} onClick={() => download.mutate("pdf")}>
           <Download className="h-4 w-4" aria-hidden="true" />
           {pending("pdf") ? "Preparing…" : "Download itinerary (PDF)"}
         </Button>
-        <Button type="button" variant="outline" size="sm" className="gap-1.5" disabled={!available || download.isPending} onClick={() => download.mutate("png")}>
+        <Button type="button" variant="outline" size="control-sm" className="gap-1.5" disabled={!available || download.isPending} onClick={() => download.mutate("png")}>
           <Download className="h-4 w-4" aria-hidden="true" />
           {pending("png") ? "Preparing…" : "Download PNG"}
         </Button>

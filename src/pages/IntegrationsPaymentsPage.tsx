@@ -5,9 +5,9 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { PageHeading } from "@/components/admin/TabbedAdminPage";
 import { SupplierRows } from "@/components/admin/integrations/SupplierRows";
-import { Switch } from "@/components/admin/ui/choice";
-import { EmptyState, LoadingCards, Notice } from "@/components/admin/ui/feedback";
-import { Button } from "@/components/admin/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { EmptyState, LoadingCards, Notice } from "@/components/ui/feedback";
+import { Button } from "@/components/ui/button";
 import { useSuppliers } from "@/lib/integrations";
 import { activateReceivingAccount, deactivateReceivingAccount, fetchReceivingAccounts, type ReceivingAccount } from "@/lib/finance/payment-accounts";
 
@@ -43,7 +43,7 @@ export default function IntegrationsPaymentsPage() {
       <section aria-labelledby="bank-accounts" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 id="bank-accounts" className="text-section font-semibold text-foreground">Bank Accounts</h3>
-          <Button asChild variant="outline"><Link to="/admin/finance/accounts-ledgers">Add or edit accounts</Link></Button>
+          <Button size="control" asChild variant="outline"><Link to="/admin/finance/accounts-ledgers">Add or edit accounts</Link></Button>
         </div>
         {accounts.isPending && <LoadingCards count={2} label="Loading bank accounts" itemClassName="h-14" />}
         {accounts.error && <Notice tone="critical" title="Bank accounts couldn't be loaded">{accounts.error.message}</Notice>}

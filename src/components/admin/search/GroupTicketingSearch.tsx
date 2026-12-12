@@ -7,21 +7,21 @@ import { gatewayGet } from "@/lib/gateway/client";
 import { useQuery } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
 import { Compass } from "lucide-react";
-import { Input } from "@/components/admin/ui/field";
+import { Input } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DashboardErrorNotice } from "@/components/admin/dashboard/DashboardStates";
-import { LabeledSelect } from "@/components/admin/ui/LabeledSelect";
-import { DayFirstDateField } from "@/components/admin/ui/DayFirstDateField";
+import { LabeledSelect } from "@/components/ui/labeled-select";
+import { DayFirstDateField } from "@/components/ui/day-first-date-field";
 import { FieldLabel, RouteRow, SEARCH_FIELD, SearchSubmitButton } from "@/components/admin/ui/search-form";
 import { SectorAirportSelect } from "@/components/admin/ui/SectorAirportSelect";
-import { Chip } from "@/components/admin/ui/feedback";
-import { AirlineLogo } from "@/components/admin/ui/AirlineLogo";
+import { Chip } from "@/components/ui/feedback";
+import { AirlineLogo } from "@/components/ui/airline-logo";
 import { underBaggageLabel } from "@/lib/baggage";
 import { cn } from "@/lib/utils";
 import { GatewayError, gatewayAssetUrl } from "@/lib/gateway/client";
 import { GROUP_FARE_NOTICE, GROUP_FARE_REFUND } from "@/lib/group-fare-terms";
-import { Notice } from "@/components/admin/ui/feedback";
-import { Button } from "@/components/admin/ui/button";
+import { Notice } from "@/components/ui/feedback";
+import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/admin-bookings/format";
 import { groupHoldFormPath } from "@/lib/admin-search/group-holds";
 import {
@@ -291,7 +291,7 @@ export function GroupTicketingSearch() {
                           {row.price ? <span className="font-semibold text-foreground">{formatMoney(row.price)}</span> : <span className="text-muted-foreground">Price not available</span>}
                         </td>
                         <td className="px-2.5 py-2 text-right align-top">
-                          <Button type="button" variant="primary" size="sm" disabled={!row.canHold}
+                          <Button type="button" variant="primary" size="control-sm" disabled={!row.canHold}
                             title={row.canHold ? undefined : row.holdUnavailableReason ?? HOLD_OFF_REASON}
                             aria-label={`Hold seats, ${row.airline ?? "group fare"} ${departure(row.departureDate)}`}
                             aria-describedby={row.canHold ? undefined : `hold-off-${row.id}`}

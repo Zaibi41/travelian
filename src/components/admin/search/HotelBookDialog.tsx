@@ -3,10 +3,11 @@ import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
 import { Loader2 } from "lucide-react";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
-import { Button } from "@/components/admin/ui/button";
-import { FieldShell, Input } from "@/components/admin/ui/field";
-import { Notice } from "@/components/admin/ui/feedback";
+import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
+import { Button } from "@/components/ui/button";
+import { FieldShell, Input } from "@/components/ui/field";
+import { Notice } from "@/components/ui/feedback";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GatewayError } from "@/lib/gateway/client";
 import { bookHotel, cancellationText, checkHotelPrice, hotelMoney, type HotelQuoteView } from "@/lib/admin-search/hotels";
@@ -43,7 +44,7 @@ export function HotelBookDialog({ searchId, rateId, hotelName, onClose }: { sear
         ) : quote.isError ? (
           <>
             <div className="p-6"><Notice tone="critical">{message(quote.error, "The hotel's price couldn't be checked. Search again.")}</Notice></div>
-            <DialogFooter className="shrink-0 border-t px-6 py-4"><Button variant="outline" onClick={onClose}>Close</Button></DialogFooter>
+            <DialogFooter className="shrink-0 border-t px-6 py-4"><Button size="control" variant="outline" onClick={onClose}>Close</Button></DialogFooter>
           </>
         ) : (
           <BookForm quote={quote.data} onClose={onClose} />
@@ -173,8 +174,8 @@ function BookForm({ quote, onClose }: { quote: HotelQuoteView; onClose: () => vo
         {error && <Notice tone="critical">{error}</Notice>}
       </div>
       <DialogFooter className="shrink-0 gap-2 border-t px-6 py-4">
-        <Button type="button" variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
-        <Button type="submit" disabled={busy || !quote.booking_enabled}>
+        <Button size="control" type="button" variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
+        <Button size="control" type="submit" disabled={busy || !quote.booking_enabled}>
           {busy && <Loader2 aria-hidden="true" className="mr-2 h-4 w-4 animate-spin motion-reduce:animate-none" />}
           {busy ? "Booking…" : `Book for ${hotelMoney(quote.total)}`}
         </Button>

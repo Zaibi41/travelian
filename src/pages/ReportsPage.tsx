@@ -4,12 +4,12 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Bar, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from "recharts";
 import { Download, FileSpreadsheet } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/admin/ui/button";
-import { Card, CardContent } from "@/components/admin/ui/card";
-import { EmptyState, LoadingCards, Notice } from "@/components/admin/ui/feedback";
-import { FilterSelect } from "@/components/admin/ui/FilterSelect";
-import { Tag } from "@/components/admin/ui/StatusBadge";
-import { TABLE } from "@/components/admin/ui/classes";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState, LoadingCards, Notice } from "@/components/ui/feedback";
+import { FilterSelect } from "@/components/ui/filter-select";
+import { Tag } from "@/components/ui/status-badge";
+import { TABLE } from "@/components/ui/classes";
 import { NotAvailableNotice } from "@/components/admin/bookings/NotAvailable";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { formatDateTime, formatMoney } from "@/lib/admin-bookings/format";
@@ -68,7 +68,7 @@ export default function ReportsPage() {
           <p className="text-body text-muted-foreground">Sales, profit and money owed, for the dates you choose.</p>
         </div>
         {report.data && (
-          <Button variant="primary" onClick={() => excel.mutate()} disabled={excel.isPending}>
+          <Button size="control" variant="primary" onClick={() => excel.mutate()} disabled={excel.isPending}>
             <FileSpreadsheet aria-hidden="true" /> {excel.isPending ? "Exporting…" : "Export Excel"}
           </Button>
         )}
@@ -158,11 +158,11 @@ function Report({ report, query }: { report: FinanceReport; query: FinanceReport
           : `${t.payment_fees_missing} card payments have no PayFast fee recorded yet; their profit leaves the fee out until it is recorded.`}</Notice>
       )}
 
-      <Card className="shadow-card">
+      <Card className="rounded-xl shadow-card">
         <CardContent className="flex flex-col gap-3 p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-section-title font-semibold font-display">Sales{t.profit ? " and profit" : ""} by {report.granularity}</h2>
-            <Button variant="outline" size="sm" onClick={() => csv.mutate("summary")} disabled={csv.isPending}><Download aria-hidden="true" /> CSV</Button>
+            <Button variant="outline" size="control-sm" onClick={() => csv.mutate("summary")} disabled={csv.isPending}><Download aria-hidden="true" /> CSV</Button>
           </div>
           {chart.length === 0 ? <EmptyState title="No sales in these dates." /> : (
             <>
@@ -187,7 +187,7 @@ function Report({ report, query }: { report: FinanceReport; query: FinanceReport
         </CardContent>
       </Card>
 
-      <Card className="shadow-card">
+      <Card className="rounded-xl shadow-card">
         <CardContent ref={sectionsRef} className="flex scroll-mt-20 flex-col gap-3 p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div role="tablist" aria-label="Report sections" className="-mx-1 flex gap-1 overflow-x-auto px-1">
@@ -198,12 +198,12 @@ function Report({ report, query }: { report: FinanceReport; query: FinanceReport
                 </button>
               ))}
             </div>
-            <Button variant="outline" size="sm" onClick={() => csv.mutate(section)} disabled={csv.isPending}><Download aria-hidden="true" /> CSV</Button>
+            <Button variant="outline" size="control-sm" onClick={() => csv.mutate(section)} disabled={csv.isPending}><Download aria-hidden="true" /> CSV</Button>
           </div>
           {section === "profit_by_booking" && missingCost && (
             <div className="flex flex-wrap items-center gap-3 text-body">
               <span>Only bookings whose supplier cost is missing. Open one and record what the supplier bills (Supplier payment).</span>
-              <Button variant="outline" size="sm" onClick={() => setParams(withParams({ cost: null }), { replace: true })}>Show all bookings</Button>
+              <Button variant="outline" size="control-sm" onClick={() => setParams(withParams({ cost: null }), { replace: true })}>Show all bookings</Button>
             </div>
           )}
           {section === "profit_by_booking" && report.by_booking && <ProfitByBooking rows={report.by_booking} missingCost={missingCost} />}

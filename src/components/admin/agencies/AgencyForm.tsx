@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/admin/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
-import { FieldShell, Input } from "@/components/admin/ui/field";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
+import { FieldShell, Input } from "@/components/ui/field";
 import { useAgencyActions, type Agency } from "@/lib/admin-agencies";
 
 const FIELDS = [
@@ -59,8 +60,8 @@ export function AgencyForm({ parent, onClose, onCreated }: { parent?: Agency; on
         </div>
         {errors.form && <p role="alert" className="text-body text-destructive">{errors.form}</p>}
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={onClose} disabled={create.isPending}>Cancel</Button>
-          <Button variant="primary" onClick={() => void save()} disabled={create.isPending}>{create.isPending ? "Saving…" : "Add agency"}</Button>
+          <Button size="control" variant="outline" onClick={onClose} disabled={create.isPending}>Cancel</Button>
+          <Button size="control" variant="primary" onClick={() => void save()} disabled={create.isPending}>{create.isPending ? "Saving…" : "Add agency"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -3,13 +3,14 @@ import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, FileText, ListChecks, MessageCircle, Pencil, Ban, Plus, Ticket, Trash2, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/admin/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
-import { EmptyState, LoadingCards, Notice, Panel, PanelHeader } from "@/components/admin/ui/feedback";
-import { FieldShell, Input, Textarea } from "@/components/admin/ui/field";
-import { LabeledSelect } from "@/components/admin/ui/LabeledSelect";
-import { StatusBadge, Tag } from "@/components/admin/ui/StatusBadge";
-import { TABLE } from "@/components/admin/ui/classes";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
+import { EmptyState, LoadingCards, Notice, Panel, PanelHeader } from "@/components/ui/feedback";
+import { FieldShell, Input, Textarea } from "@/components/ui/field";
+import { LabeledSelect } from "@/components/ui/labeled-select";
+import { StatusBadge, Tag } from "@/components/ui/status-badge";
+import { TABLE } from "@/components/ui/classes";
 import { PersonTypeahead } from "@/components/admin/people/PersonTypeahead";
 import { PersonFormDialog } from "@/components/admin/people/PersonDialogs";
 import { FinanceForbidden, FinancePageHeader, isForbidden, moneyOrDash } from "@/components/admin/finance/FinanceShared";
@@ -184,7 +185,7 @@ function SaleForm({ editing, onDone }: { editing: TicketSale | null; onDone: () 
           <Notice tone="action" title={`Editing Ticket Sale Entry #${editing.number}`}>
             <span className="flex flex-wrap items-center justify-between gap-2">
               <span>Changes to the costs, sale prices, amount received, purchased from, how the supplier was paid, customer paid into or status reverse this entry and save a corrected one.</span>
-              <Button type="button" variant="outline" size="sm" onClick={onDone} disabled={save.isPending}>Cancel edit</Button>
+              <Button type="button" variant="outline" size="control-sm" onClick={onDone} disabled={save.isPending}>Cancel edit</Button>
             </span>
           </Notice>
         )}
@@ -192,7 +193,7 @@ function SaleForm({ editing, onDone }: { editing: TicketSale | null; onDone: () 
           <legend className="text-label font-medium text-muted-foreground">Channel</legend>
           <div role="radiogroup" aria-label="Channel" className="flex flex-wrap gap-2">
             {(["direct", "b2b", "other"] as const).map(value => (
-              <Button key={value} type="button" role="radio" aria-checked={draft.channel === value} size="sm" variant={draft.channel === value ? "secondary" : "outline"}
+              <Button key={value} type="button" role="radio" aria-checked={draft.channel === value} size="control-sm" variant={draft.channel === value ? "secondary" : "outline"}
                 onClick={() => set({ channel: value })}>{CHANNEL_LABEL[value]}</Button>
             ))}
           </div>
@@ -206,7 +207,7 @@ function SaleForm({ editing, onDone }: { editing: TicketSale | null; onDone: () 
           {draft.customer ? (
             <div className="flex min-h-control items-center justify-between gap-2 rounded-md border border-border bg-muted/30 px-3">
               <span className="truncate font-medium" title={draft.customer.name}>{draft.customer.name}</span>
-              <Button type="button" variant="ghost" size="sm" onClick={() => set({ customer: null })} aria-label="Change customer"><X aria-hidden="true" /> Change</Button>
+              <Button type="button" variant="ghost" size="control-sm" onClick={() => set({ customer: null })} aria-label="Change customer"><X aria-hidden="true" /> Change</Button>
             </div>
           ) : (
             <div className="flex flex-col gap-2 sm:flex-row">
@@ -214,7 +215,7 @@ function SaleForm({ editing, onDone }: { editing: TicketSale | null; onDone: () 
                 <PersonTypeahead id={`${id}-customer`} label="Find customer" kind="customer" placeholder="Name, phone, email, or passport or CNIC number"
                   emptyText="No saved customer matches. Add them as new." onPick={person => pickCustomer({ id: person.id, name: fullName(person) })} />
               </div>
-              <Button type="button" variant="outline" onClick={() => setAdding(true)}><UserPlus aria-hidden="true" /> Add new</Button>
+              <Button size="control" type="button" variant="outline" onClick={() => setAdding(true)}><UserPlus aria-hidden="true" /> Add new</Button>
             </div>
           )}
           {touched && !draft.customer && <p className="text-label text-status-critical-text">Find the customer, or add them as new.</p>}
@@ -224,7 +225,7 @@ function SaleForm({ editing, onDone }: { editing: TicketSale | null; onDone: () 
           <legend className="text-label font-medium text-muted-foreground">Purchased from</legend>
           <div role="radiogroup" aria-label="Purchased from" className="flex flex-wrap gap-2">
             {SOURCE_TYPES.map(value => (
-              <Button key={value} type="button" role="radio" aria-checked={draft.sourceType === value} size="sm" variant={draft.sourceType === value ? "secondary" : "outline"}
+              <Button key={value} type="button" role="radio" aria-checked={draft.sourceType === value} size="control-sm" variant={draft.sourceType === value ? "secondary" : "outline"}
                 onClick={() => chooseSource(value)}>{SOURCE_TYPE_LABEL[value]}</Button>
             ))}
           </div>
@@ -294,13 +295,13 @@ function SaleForm({ editing, onDone }: { editing: TicketSale | null; onDone: () 
                 <Input id={`${id}-p${p.key}-sale`} inputMode="decimal" value={p.sale} onChange={event => setPassenger(p.key, { sale: event.target.value })} />
               </FieldShell>
               {several ? (
-                <Button type="button" variant="ghost" size="icon" className="text-status-critical-text" aria-label={`Remove passenger ${index + 1}`}
+                <Button type="button" variant="ghost" size="control-icon" className="text-status-critical-text" aria-label={`Remove passenger ${index + 1}`}
                   onClick={() => set({ passengers: draft.passengers.filter(other => other.key !== p.key) })}><Trash2 aria-hidden="true" /></Button>
               ) : <span className="hidden w-control sm:block" aria-hidden="true" />}
             </div>
           ))}
           <div>
-            <Button type="button" variant="outline" size="sm" disabled={draft.passengers.length >= 30} onClick={() => set({ passengers: [...draft.passengers, passenger()] })}>
+            <Button type="button" variant="outline" size="control-sm" disabled={draft.passengers.length >= 30} onClick={() => set({ passengers: [...draft.passengers, passenger()] })}>
               <Plus aria-hidden="true" /> Add passenger
             </Button>
           </div>
@@ -355,7 +356,7 @@ function SaleForm({ editing, onDone }: { editing: TicketSale | null; onDone: () 
           {problems.length > 0 && <Notice tone="critical" title="Can't save yet">{problems.join(" ")}</Notice>}
           {touched && missing && <Notice tone="critical">{missing}</Notice>}
           {save.error && <Notice tone="critical">{save.error.message}</Notice>}
-          <Button type="submit" variant="primary" disabled={save.isPending} className="w-full">
+          <Button size="control" type="submit" variant="primary" disabled={save.isPending} className="w-full">
             {save.isPending ? "Saving…" : editing ? "Save changes" : finance ? "Save entry" : "Submit for Finance to confirm"}
           </Button>
         </Panel>
@@ -467,21 +468,21 @@ function SalesList({ onEdit }: { onEdit: (sale: TicketSale) => void }) {
                     <span className="flex justify-end gap-1">
                       {sales.data?.can_confirm && sale.state === "pending" && (
                         <>
-                          <Button size="sm" variant="primary" onClick={() => confirm.mutate(sale)} disabled={confirm.isPending}><CheckCircle2 aria-hidden="true" /> Confirm</Button>
-                          <Button size="sm" variant="outline" onClick={() => setRejecting(sale)}>Reject</Button>
+                          <Button size="control-sm" variant="primary" onClick={() => confirm.mutate(sale)} disabled={confirm.isPending}><CheckCircle2 aria-hidden="true" /> Confirm</Button>
+                          <Button size="control-sm" variant="outline" onClick={() => setRejecting(sale)}>Reject</Button>
                         </>
                       )}
                       {(sale.state === "confirmed" || sale.state === "pending") && (sale.supplier_type === "group_supplier" || sale.ticket_status === "awaiting_final_pnr") && (
-                        <Button size="sm" variant={sale.ticket_status === "awaiting_final_pnr" ? "primary" : "outline"} onClick={() => setRecording(sale)}
+                        <Button size="control-sm" variant={sale.ticket_status === "awaiting_final_pnr" ? "primary" : "outline"} onClick={() => setRecording(sale)}
                           aria-label={`${sale.final_pnr ? "Update" : "Record"} final PNR for entry #${sale.number}`}><Ticket aria-hidden="true" /> Final PNR</Button>
                       )}
                       {sale.final_pnr && (sale.state === "confirmed" || sale.state === "pending") && <WhatsAppButton sale={sale} />}
                       {sale.has_ticket_pdf && <TicketPdfButton sale={sale} />}
                       {canEdit && (sale.state === "confirmed" || sale.state === "pending") && (
-                        <Button size="sm" variant="outline" onClick={() => onEdit(sale)} aria-label={`Edit entry #${sale.number}`}><Pencil aria-hidden="true" /> Edit</Button>
+                        <Button size="control-sm" variant="outline" onClick={() => onEdit(sale)} aria-label={`Edit entry #${sale.number}`}><Pencil aria-hidden="true" /> Edit</Button>
                       )}
                       {canEdit && sale.state !== "reversed" && sale.state !== "deleted" && (
-                        <Button size="sm" variant="outline" className="text-status-critical-text" onClick={() => setVoiding(sale)} aria-label={`Void entry #${sale.number}`}><Ban aria-hidden="true" /> Void</Button>
+                        <Button size="control-sm" variant="outline" className="text-status-critical-text" onClick={() => setVoiding(sale)} aria-label={`Void entry #${sale.number}`}><Ban aria-hidden="true" /> Void</Button>
                       )}
                     </span>
                   </td>
@@ -522,8 +523,8 @@ function RejectDialog({ sale, onClose }: { sale: TicketSale; onClose: () => void
           {save.error && <Notice tone="critical" className="mt-3">{save.error.message}</Notice>}
         </form>
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
-          <Button type="submit" form={id} variant="destructive" disabled={save.isPending}>{save.isPending ? "Rejecting…" : "Reject entry"}</Button>
+          <Button size="control" variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
+          <Button size="control" type="submit" form={id} variant="destructive" disabled={save.isPending}>{save.isPending ? "Rejecting…" : "Reject entry"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -556,8 +557,8 @@ function VoidDialog({ sale, onClose }: { sale: TicketSale; onClose: () => void }
           {save.error && <Notice tone="critical" className="mt-3">{save.error.message}</Notice>}
         </form>
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
-          <Button type="submit" form={id} variant="destructive" disabled={save.isPending}>{save.isPending ? "Voiding…" : "Void entry"}</Button>
+          <Button size="control" variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
+          <Button size="control" type="submit" form={id} variant="destructive" disabled={save.isPending}>{save.isPending ? "Voiding…" : "Void entry"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -584,7 +585,7 @@ async function openInNewTab(link: () => Promise<string>) {
 function WhatsAppButton({ sale }: { sale: TicketSale }) {
   const [busy, setBusy] = useState(false);
   return (
-    <Button size="sm" variant="outline" disabled={busy} aria-label={`Send entry #${sale.number} to passenger on WhatsApp`}
+    <Button size="control-sm" variant="outline" disabled={busy} aria-label={`Send entry #${sale.number} to passenger on WhatsApp`}
       onClick={async () => { setBusy(true); await openInNewTab(async () => (await fetchTicketWhatsApp(sale.id)).url); setBusy(false); }}>
       <MessageCircle aria-hidden="true" /> WhatsApp
     </Button>
@@ -594,7 +595,7 @@ function WhatsAppButton({ sale }: { sale: TicketSale }) {
 function TicketPdfButton({ sale }: { sale: TicketSale }) {
   const [busy, setBusy] = useState(false);
   return (
-    <Button size="sm" variant="outline" disabled={busy} aria-label={`Open the ticket PDF for entry #${sale.number}`}
+    <Button size="control-sm" variant="outline" disabled={busy} aria-label={`Open the ticket PDF for entry #${sale.number}`}
       onClick={async () => { setBusy(true); await openInNewTab(async () => (await fetchTicketPdfLink(sale.id)).url); setBusy(false); }}>
       <FileText aria-hidden="true" /> PDF
     </Button>
@@ -650,8 +651,8 @@ function FinalPnrDialog({ sale, onClose }: { sale: TicketSale; onClose: () => vo
           {save.error && <Notice tone="critical">{save.error.message}</Notice>}
         </form>
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
-          <Button type="submit" form={id} variant="primary" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save final PNR"}</Button>
+          <Button size="control" variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
+          <Button size="control" type="submit" form={id} variant="primary" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save final PNR"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

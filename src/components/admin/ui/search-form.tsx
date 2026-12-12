@@ -6,7 +6,7 @@
 
 import { Link } from "react-router-dom";
 import { ArrowLeftRight, ArrowUpDown, Plane, PlaneLanding, PlaneTakeoff, Search, X } from "lucide-react";
-import { Button } from "@/components/admin/ui/button";
+import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { ADMIN_PRODUCT_TABS, productTabClass } from "@/components/admin/ui/product-tabs";
 import type { Airport } from "@/lib/admin-search/airports";
@@ -142,7 +142,7 @@ export function RouteRow({ from, to, onSwap }: { from: React.ReactNode; to: Reac
 /** Filled search button with the magnifier (public site style); the admin keeps its own label. */
 export function SearchSubmitButton({ label, disabled }: { label: string; disabled?: boolean }) {
   return (
-    <Button type="submit" size="lg" disabled={disabled} className="h-14">
+    <Button type="submit" size="search" disabled={disabled} className="h-14">
       <Search aria-hidden="true" /> {label}
     </Button>
   );

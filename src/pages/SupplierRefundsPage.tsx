@@ -3,14 +3,15 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/admin/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
-import { EmptyState, LoadingCards, Notice } from "@/components/admin/ui/feedback";
-import { FieldShell, Input, Textarea } from "@/components/admin/ui/field";
-import { FilterSelect } from "@/components/admin/ui/FilterSelect";
-import { LabeledSelect } from "@/components/admin/ui/LabeledSelect";
-import { StatusBadge, Tag } from "@/components/admin/ui/StatusBadge";
-import { TABLE } from "@/components/admin/ui/classes";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
+import { EmptyState, LoadingCards, Notice } from "@/components/ui/feedback";
+import { FieldShell, Input, Textarea } from "@/components/ui/field";
+import { FilterSelect } from "@/components/ui/filter-select";
+import { LabeledSelect } from "@/components/ui/labeled-select";
+import { StatusBadge, Tag } from "@/components/ui/status-badge";
+import { TABLE } from "@/components/ui/classes";
 import { StatusKpiCard } from "@/components/admin/StatusKpiCard";
 import { FinanceForbidden, FinancePageHeader, isForbidden, moneyOrDash } from "@/components/admin/finance/FinanceShared";
 import { rupeesToPaisa } from "@/lib/admin-bookings/payments";
@@ -41,7 +42,7 @@ export default function SupplierRefundsPage() {
   return (
     <div className="min-w-0 space-y-6 animate-fade-in">
       <FinancePageHeader title="Supplier Refunds" description="Money suppliers owe Travelian back, from request to receipt. An open refund can pay a booking's supplier charge as credit."
-        action={!isForbidden(refunds.error) && <Button variant="primary" onClick={() => setOpening(true)}><Plus aria-hidden="true" /> Log refund</Button>} />
+        action={!isForbidden(refunds.error) && <Button size="control" variant="primary" onClick={() => setOpening(true)}><Plus aria-hidden="true" /> Log refund</Button>} />
       {isForbidden(refunds.error) ? <FinanceForbidden /> : (
         <>
           {refunds.data && (
@@ -89,9 +90,9 @@ export default function SupplierRefundsPage() {
                       <td className={cn(TABLE.td, "text-right tabular-nums")}>{refund.status === "requested" || refund.status === "chased" ? refund.days_outstanding : "—"}</td>
                       <td className={cn(TABLE.td, "whitespace-nowrap text-right")}>
                         <span className="flex justify-end gap-1">
-                          {refund.can_apply_credit && <Button size="sm" variant="primary" onClick={() => setApplying(refund)}>Apply as credit</Button>}
+                          {refund.can_apply_credit && <Button size="control-sm" variant="primary" onClick={() => setApplying(refund)}>Apply as credit</Button>}
                           {refund.next_statuses.map(next => (
-                            <Button key={next} size="sm" variant="outline" onClick={() => setMoving({ refund, to: next })}>{next === "written_off" ? "Write off" : `Mark ${REFUND_STATUS[next as SupplierRefund["status"]].toLowerCase()}`}</Button>
+                            <Button key={next} size="control-sm" variant="outline" onClick={() => setMoving({ refund, to: next })}>{next === "written_off" ? "Write off" : `Mark ${REFUND_STATUS[next as SupplierRefund["status"]].toLowerCase()}`}</Button>
                           ))}
                         </span>
                       </td>
@@ -144,8 +145,8 @@ function OpenRefundDialog({ suppliers, onClose }: { suppliers: { value: string; 
           {save.error && <Notice tone="critical">{save.error.message}</Notice>}
         </form>
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
-          <Button type="submit" form={id} variant="primary" disabled={save.isPending}>{save.isPending ? "Saving…" : "Log refund"}</Button>
+          <Button size="control" variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
+          <Button size="control" type="submit" form={id} variant="primary" disabled={save.isPending}>{save.isPending ? "Saving…" : "Log refund"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -178,8 +179,8 @@ function MoveDialog({ refund, to, onClose }: { refund: SupplierRefund; to: "chas
           {save.error && <Notice tone="critical" className="mt-3">{save.error.message}</Notice>}
         </form>
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
-          <Button type="submit" form={id} variant={writeOff ? "destructive" : "primary"} disabled={save.isPending || (writeOff && !note.trim())}>
+          <Button size="control" variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
+          <Button size="control" type="submit" form={id} variant={writeOff ? "destructive" : "primary"} disabled={save.isPending || (writeOff && !note.trim())}>
             {save.isPending ? "Saving…" : writeOff ? "Write off" : "Save"}
           </Button>
         </DialogFooter>
@@ -224,8 +225,8 @@ function ApplyCreditDialog({ refund, onClose }: { refund: SupplierRefund; onClos
           {save.error && <Notice tone="critical">{save.error.message}</Notice>}
         </form>
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
-          <Button type="submit" form={id} variant="primary" disabled={save.isPending}>{save.isPending ? "Applying…" : "Apply as credit"}</Button>
+          <Button size="control" variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
+          <Button size="control" type="submit" form={id} variant="primary" disabled={save.isPending}>{save.isPending ? "Applying…" : "Apply as credit"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
