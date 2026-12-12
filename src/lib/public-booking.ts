@@ -455,6 +455,21 @@ export function bookPublicHotel(request: PublicHotelBookRequest) {
 }
 
 /** The confirmed booking's hotel voucher (PDF), saved as "<reference>-hotel-voucher.pdf". */
+/** The booking's itinerary PDF from the gateway: the same design as the admin's itinerary (e-ticket once issued). */
+export async function downloadPublicItinerary(reference: string, token: string) {
+  const base = baseUrl();
+  if (!base) throw new PublicBookingError("The itinerary isn't available right now.", 503, "not_configured");
+  const response = await fetch(`${base}/v1/public/bookings/${encodeURIComponent(reference)}/itinerary.pdf`, { headers: { "X-Booking-Token": token } })
+    .catch(() => { throw new PublicBookingError("We couldn't reach Travelian. Check your connection and try again.", 0, "network"); });
+  if (!response.ok) throw new PublicBookingError("The itinerary couldn't be downloaded. Try again in a few minutes.", response.status);
+  const url = URL.createObjectURL(await response.blob());
+  const link = Object.assign(document.createElement("a"), { href: url, download: `${reference.replace(/[^A-Za-z0-9._-]/g, "_")}-itinerary.pdf` });
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export async function downloadPublicHotelVoucher(reference: string, token: string) {
   const base = baseUrl();
   if (!base) throw new PublicBookingError("The voucher isn't available right now.", 503, "not_configured");
