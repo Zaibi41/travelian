@@ -79,7 +79,7 @@ for (const width of [1440, 768, 390]) {
     await salam.getByRole("button", { name: "Book", exact: true }).click();
     await expect(page).toHaveURL(/\/booking\?.*groupTicketId=t1/);
     await expect(page).toHaveURL(/date=Dec\+27%2C\+2026/);                // the fare's own date
-    for (const step of ["Traveler Details", "Review", "Payment", "Confirmation"]) await expect(page.getByText(step, { exact: true }).first()).toBeVisible();
+    for (const step of ["Travelers", "Review", "Payment", "Confirmation"]) await expect(page.getByText(step, { exact: true }).first()).toBeVisible();
     await shot(page, `booking-${width}`);
     expect(await sideScroll(page)).toBe(0);
   });
