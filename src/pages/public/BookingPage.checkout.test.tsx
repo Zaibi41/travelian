@@ -286,3 +286,22 @@ describe("Traveler Details form (#167)", () => {
     expect(expiry.previousElementSibling).toHaveTextContent("Country of Issuance *");
   });
 });
+
+describe("Checkout fare split (#300)", () => {
+  const amounts = () => screen.getAllByText(/PKR [\d,]+/).map(node => node.textContent);
+
+  it("shows the gateway's base fare and taxes when it sent them", () => {
+    renderAt(url({ price: "29696", total: "29696", baseTotal: "19220", taxesTotal: "10476" }));
+    expect(screen.getAllByText("Base Fare").length).toBeGreaterThan(0);
+    expect(amounts()).toEqual(expect.arrayContaining(["PKR 19,220", "PKR 10,476"]));
+  });
+
+  it("shows only the total, never an estimated split, when no base fare was sent", () => {
+    renderAt(url({ price: "29696", total: "29696" }));
+    expect(screen.queryByText("Base Fare")).not.toBeInTheDocument();
+    expect(screen.queryByText("Taxes & fees")).not.toBeInTheDocument();
+    expect(amounts()).not.toContain("PKR 23,163");   // 78% of the total, as before #300
+    expect(screen.queryByText(/estimated/i)).not.toBeInTheDocument();
+    expect(amounts()).toContain("PKR 29,696");
+  });
+});

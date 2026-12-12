@@ -99,6 +99,10 @@ export interface FareOption {
   allTravelersTotal?: number;
   /** How many travelers allTravelersTotal is for. */
   travelerCount?: number;
+  /** #300: the airline's base fare and the taxes and fees within allTravelersTotal, in rupees, as the gateway sent them
+   *  (the supplier's own base fare). Missing when the supplier sent no base fare: show the total only, never an estimate. */
+  allTravelersBase?: number;
+  allTravelersTaxes?: number;
 }
 
 /** One direction's fare inside a round-trip fare pair. */
@@ -284,7 +288,7 @@ interface GatewayPassengerPrice { type: "ADT" | "CHD" | "INF"; count: number; se
  *  supplier priced every passenger type. */
 interface GatewayFare {
   id: string; name: string; meal?: string; baggage?: string; baggage_detail?: string; refund?: string; refundable?: boolean | null; selling_price?: GatewayMoney;
-  total_price?: GatewayMoney; passenger_prices?: GatewayPassengerPrice[];
+  total_price?: GatewayMoney; passenger_prices?: GatewayPassengerPrice[]; base_total?: GatewayMoney; taxes_total?: GatewayMoney;
 }
 /** One flight of a connection; layover_minutes: time on the ground at `origin` before it (left out for the first). */
 interface GatewaySegment {
@@ -300,7 +304,7 @@ interface GatewayJourney { direction: "outbound" | "return"; origin: string; des
 /** Multi-city: one fare per flight, booked together; prices are for the whole trip. */
 interface GatewayItineraryFare {
   id: string; fare_ids: string[]; name: string; refundable?: boolean | null; selling_price?: GatewayMoney; total_price?: GatewayMoney;
-  passenger_prices?: GatewayPassengerPrice[];
+  passenger_prices?: GatewayPassengerPrice[]; base_total?: GatewayMoney; taxes_total?: GatewayMoney;
   legs: { name: string; baggage?: string; baggage_detail?: string; refund?: string; refundable?: boolean | null; selling_price?: GatewayMoney; total_price?: GatewayMoney }[];
 }
 interface GatewayItinerary { id: string; flights: GatewayFlight[]; fares: GatewayItineraryFare[] }
@@ -341,7 +345,17 @@ const travelerCount = (fare: GatewayFare) => (fare.passenger_prices || []).reduc
 /** The gateway's total for all travelers (#113): one fare's, or a round trip's outbound and return totals together. */
 function allTravelersTotal(fare: GatewayFare, extra?: GatewayFare) {
   if (!fare.total_price || (extra && !extra.total_price)) return {};
-  return { allTravelersTotal: rupees(fare.total_price) + rupees(extra?.total_price), travelerCount: travelerCount(fare) };
+  return { allTravelersTotal: rupees(fare.total_price) + rupees(extra?.total_price), travelerCount: travelerCount(fare), ...baseSplit([fare, extra]) };
+}
+
+/** #300: the gateway's base fare / taxes split, only when it sent one for every fare (else none: total only). */
+function baseSplit(fares: ({ base_total?: GatewayMoney; taxes_total?: GatewayMoney } | undefined)[]) {
+  const sent = fares.filter((fare): fare is { base_total?: GatewayMoney; taxes_total?: GatewayMoney } => Boolean(fare));
+  if (!sent.length || sent.some((fare) => !fare.base_total || !fare.taxes_total)) return {};
+  return {
+    allTravelersBase: sent.reduce((sum, fare) => sum + rupees(fare.base_total), 0),
+    allTravelersTaxes: sent.reduce((sum, fare) => sum + rupees(fare.taxes_total), 0),
+  };
 }
 
 function fareOption(fare: GatewayFare, extra?: GatewayFare): FareOption {
@@ -505,7 +519,7 @@ export function gatewayItineraryOffers(view: GatewaySearchView, cabin: string, l
         refundable: fare.refundable,
         legBags: bags.map((bag, index) => ({ label: label(index), bags: bag.short, bagsDetail: bag.detail })),
         gatewayFareIds: fare.fare_ids,
-        ...(fare.total_price ? { allTravelersTotal: rupees(fare.total_price), travelerCount: (fare.passenger_prices || []).reduce((sum, row) => sum + row.count, 0) } : {}),
+        ...(fare.total_price ? { allTravelersTotal: rupees(fare.total_price), travelerCount: (fare.passenger_prices || []).reduce((sum, row) => sum + row.count, 0), ...baseSplit([fare]) } : {}),
       };
     };
     const options = fares.map(toOption).sort((a, b) => a.price.total - b.price.total);

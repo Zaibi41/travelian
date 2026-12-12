@@ -73,7 +73,7 @@ interface ProductCtx {
   emoji: string;
   base: number;
   currency: string;
-  extra?: { airline?: string; flightNumber?: string; from?: string; to?: string; fromCode?: string; toCode?: string; date?: string; returnDate?: string; cabin?: string; airlineImage?: string; fareTier?: string; farePerks?: string[]; refund?: RefundStatus; layovers?: BookingLayover[]; segments?: BookingSegment[]; baseFare?: number | null; taxes?: number | null; allTravelersTotal?: number | null };
+  extra?: { baseTotal?: number | null; taxesTotal?: number | null; airline?: string; flightNumber?: string; from?: string; to?: string; fromCode?: string; toCode?: string; date?: string; returnDate?: string; cabin?: string; airlineImage?: string; fareTier?: string; farePerks?: string[]; refund?: RefundStatus; layovers?: BookingLayover[]; segments?: BookingSegment[]; baseFare?: number | null; taxes?: number | null; allTravelersTotal?: number | null };
 }
 
 type BookingLayover = {
@@ -126,6 +126,9 @@ function buildCtx(params: URLSearchParams, inventory: PackageInventory): Product
     const price = Number(params.get("price"));
     // #113: the gateway's total for all travelers (from the results), when it priced every passenger type.
     const allTravelersTotal = params.has("total") ? Number(params.get("total")) : null;
+    // #300: the gateway's base fare / taxes split of that total (the supplier's own base fare), when it sent one.
+    const baseTotal = params.has("baseTotal") ? Number(params.get("baseTotal")) : null;
+    const taxesTotal = params.has("taxesTotal") ? Number(params.get("taxesTotal")) : null;
     const currency = params.get("currency") || "PKR";
     if (!airline || !flightNumber || !from || !to || !date || !Number.isFinite(price) || price <= 0) return null;
     return {
@@ -136,7 +139,8 @@ function buildCtx(params: URLSearchParams, inventory: PackageInventory): Product
       emoji: "",
       base: price,
       currency,
-      extra: { airline, flightNumber, from, to, date, returnDate, cabin, airlineImage, fareTier, farePerks, refund, layovers, segments, baseFare: Number.isFinite(baseFare) ? baseFare : null, taxes: Number.isFinite(taxes) ? taxes : null, allTravelersTotal: allTravelersTotal && Number.isFinite(allTravelersTotal) && allTravelersTotal > 0 ? allTravelersTotal : null },
+      extra: { airline, flightNumber, from, to, date, returnDate, cabin, airlineImage, fareTier, farePerks, refund, layovers, segments, baseFare: Number.isFinite(baseFare) ? baseFare : null, taxes: Number.isFinite(taxes) ? taxes : null, allTravelersTotal: allTravelersTotal && Number.isFinite(allTravelersTotal) && allTravelersTotal > 0 ? allTravelersTotal : null,
+        baseTotal: Number.isFinite(baseTotal) ? baseTotal : null, taxesTotal: Number.isFinite(taxesTotal) ? taxesTotal : null },
     };
   }
   if (type === "hotel") {
@@ -250,16 +254,20 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
   const displayCurrency = activeCurrency || "PKR";
   const sourceCurrencyLabel = sourceCurrency === displayCurrency ? "" : `Fare received in ${sourceCurrency}. Displayed in ${displayCurrency}.`;
   const knownBaseFare = typeof ctxBaseFare === "number" && Number.isFinite(ctxBaseFare) && ctxBaseFare > 0;
-  const knownTaxes = typeof ctxTaxes === "number" && Number.isFinite(ctxTaxes) && ctxTaxes > 0;
-  // When the supplier only returns a single total, synthesize an industry-standard split (≈78% base / 22% taxes & fees) so the breakdown card is never a single line.
-  const derivedBasePerPax = knownBaseFare ? (ctxBaseFare as number) : Math.round(productCtx.base * 0.78);
-  const derivedTaxesPerPax = knownTaxes ? (ctxTaxes as number) : Math.max(0, productCtx.base - derivedBasePerPax);
-  const fareSplitIsEstimated = !knownBaseFare && !knownTaxes;
-  // #113: with the gateway's total for all travelers, the (estimated) split is of that total, so the lines add up to it.
+  const knownTaxes = typeof ctxTaxes === "number" && Number.isFinite(ctxTaxes) && ctxTaxes >= 0;
+  // #113: the gateway's total for all travelers.
   const ctxAllTravelersTotal = productCtx.extra?.allTravelersTotal ?? null;
-  const splitOfGatewayTotal = Boolean(ctxAllTravelersTotal && fareSplitIsEstimated);
-  const fareBaseTotal = splitOfGatewayTotal ? Math.round((ctxAllTravelersTotal as number) * 0.78) : derivedBasePerPax * passengerTotal;
-  const fareTaxesTotal = splitOfGatewayTotal ? (ctxAllTravelersTotal as number) - fareBaseTotal : derivedTaxesPerPax * passengerTotal;
+  // #300: Base Fare and Taxes & fees only as the fare data gives them (the gateway's split of its total, else a per-traveler
+  // base fare and taxes that add up to the price); never an estimated split. Unknown: the Total only.
+  const ctxBaseTotal = productCtx.extra?.baseTotal ?? null;
+  const ctxTaxesTotal = productCtx.extra?.taxesTotal ?? null;
+  const gatewaySplit = ctxAllTravelersTotal !== null && ctxBaseTotal !== null && ctxTaxesTotal !== null
+    && ctxBaseTotal > 0 && ctxTaxesTotal >= 0 && ctxBaseTotal + ctxTaxesTotal === ctxAllTravelersTotal;
+  const perTravelerSplit = ctxAllTravelersTotal === null && knownBaseFare && knownTaxes
+    && (ctxBaseFare as number) + (ctxTaxes as number) === productCtx.base;
+  const fareSplitKnown = gatewaySplit || perTravelerSplit;
+  const fareBaseTotal = gatewaySplit ? (ctxBaseTotal as number) : (ctxBaseFare as number) * passengerTotal;
+  const fareTaxesTotal = gatewaySplit ? (ctxTaxesTotal as number) : (ctxTaxes as number) * passengerTotal;
   const passengerSummary = `${passengerTotal} ${passengerTotal === 1 ? "Adult" : "Travelers"}`;
   // #153: each journey's time from the flights' own durations (gateway minutes) and the stays between them, never
   // local arrival minus local departure (airports are in different time zones). Same wording as the results card.
@@ -846,14 +854,18 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
         {isFlight && passengerTotal > 1 && (
           <p className="mb-1 text-xs text-muted-foreground">{passengerSummary} · fares shown for the whole party</p>
         )}
-        <div className="flex justify-between">
-          <span className="text-muted-foreground">Base Fare{isFlight && passengerTotal > 1 ? ` x ${passengerTotal}` : ""}</span>
-          <span className="font-semibold text-foreground">{formatMoney(fareBaseTotal)}</span>
-        </div>
-        <div className="flex justify-between">
-          <span className="text-muted-foreground">Taxes &amp; fees</span>
-          <span className="font-semibold text-foreground">{formatMoney(fareTaxesTotal)}</span>
-        </div>
+        {fareSplitKnown && (
+          <>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Base Fare{isFlight && passengerTotal > 1 ? ` x ${passengerTotal}` : ""}</span>
+              <span className="font-semibold text-foreground">{formatMoney(fareBaseTotal)}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Taxes &amp; fees</span>
+              <span className="font-semibold text-foreground">{formatMoney(fareTaxesTotal)}</span>
+            </div>
+          </>
+        )}
         <div className="flex justify-between">
           <span className="text-muted-foreground">Seat/baggage add-ons{selectedAddons.length > 0 ? ` (${selectedAddons.length})` : ""}</span>
           <span className="text-foreground font-medium">{formatMoney(addonsTotal)}</span>
@@ -867,7 +879,6 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
             <p className="mt-1">Includes 7kg carry-on.</p>
             {ctxRefund && <p className="mt-1">{REFUND_LABEL[ctxRefund]}.</p>}
             <p className="mt-1">Refund and change fees follow the airline's fare rules. We confirm them before ticketing.</p>
-            {fareSplitIsEstimated && <p className="mt-1">Base/tax split is estimated until the airline confirms the fare.</p>}
           </div>
         )}
         <div className="mt-2 flex justify-between border-t pt-2 text-base font-black">

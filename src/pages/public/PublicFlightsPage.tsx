@@ -89,6 +89,9 @@ type DisplayFare = {
   /** #113: the gateway's total for every traveler searched, and how many travelers it is for. */
   allTravelersTotal?: number;
   travelerCount?: number;
+  /** #300: the gateway's base fare / taxes split of allTravelersTotal; missing when the supplier sent no base fare. */
+  allTravelersBase?: number;
+  allTravelersTaxes?: number;
   meal?: string | null;
   refund?: string | null;
   /** The supplier's own answer for this fare, when it gives one. */
@@ -788,6 +791,8 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
         legBags: fare.legBags,
         allTravelersTotal: fare.allTravelersTotal,
         travelerCount: fare.travelerCount,
+        allTravelersBase: fare.allTravelersBase,
+        allTravelersTaxes: fare.allTravelersTaxes,
         meal: fare.meal || flight.meal,
         refund: fare.refund,
         refundable: fare.refundable,
@@ -916,6 +921,8 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
     legFares: fare.legFares,
     allTravelersTotal: fare.allTravelersTotal,
     travelerCount: fare.travelerCount,
+    allTravelersBase: fare.allTravelersBase,
+    allTravelersTaxes: fare.allTravelersTaxes,
     meal: fare.meal || flight.meal,
     refund: fare.refund,
     refundable: fare.refundable,
@@ -1150,7 +1157,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
     return whatsappUrl(flightHelpMessage({ airline: flight.airline, journeys, cabin: travelers.cabin || flight.class, lowestPrice: price }));
   };
 
-  const bookingHref = (flight: TravelianFlight, fare?: { allTravelersTotal?: number; tier: string; price: { base?: number | null; taxes?: number | null; total: number; currency?: string }; amenities?: string[]; gatewayFareIds?: string[]; refund?: string | null; refundable?: boolean | null; cancellation?: string | null }) => {
+  const bookingHref = (flight: TravelianFlight, fare?: { allTravelersTotal?: number; allTravelersBase?: number; allTravelersTaxes?: number; tier: string; price: { base?: number | null; taxes?: number | null; total: number; currency?: string }; amenities?: string[]; gatewayFareIds?: string[]; refund?: string | null; refundable?: boolean | null; cancellation?: string | null }) => {
     if (adminMode) {
       // Admin checkout never takes a price or supplier flight ID from the URL: the gateway
       // must reprice the fare (booking is blocked until it can). Itinerary only.
@@ -1185,6 +1192,12 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
     // #113: the gateway's total for all travelers, so checkout shows it instead of the per-adult price x travelers.
     const allTravelers = fare && "allTravelersTotal" in fare ? fare.allTravelersTotal : flight.fareOptions?.[0]?.allTravelersTotal;
     if (allTravelers && allTravelers > 0) query.set("total", String(allTravelers));
+    // #300: the gateway's base fare / taxes split of that total (the supplier's own base fare); none sent: total only.
+    const split = fare && "allTravelersTotal" in fare ? fare : flight.fareOptions?.[0];
+    if (allTravelers && allTravelers > 0 && split?.allTravelersBase && split.allTravelersTaxes !== undefined) {
+      query.set("baseTotal", String(split.allTravelersBase));
+      query.set("taxesTotal", String(split.allTravelersTaxes));
+    }
     if (fare?.tier) query.set("fare", fare.tier);
     // A group fare from the Travelian gateway: booked and priced by the gateway (the price here is for display only).
     if (flight.provider === GATEWAY_GROUP_PROVIDER && flight.offerId) query.set("groupTicketId", String(flight.offerId));

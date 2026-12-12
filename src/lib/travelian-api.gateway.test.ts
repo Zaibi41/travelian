@@ -298,6 +298,22 @@ describe("flights through the gateway", () => {
     expect(mixed.fareOptions?.[0].allTravelersTotal).toBeUndefined();
   });
 
+  it("#300: keeps the gateway's base fare / taxes split; a round trip adds both; none when a leg has none", () => {
+    const money = (rupees: number) => ({ amount_minor: rupees * 100, currency: "PKR" });
+    const split = (id: string, name: string, total: number, base?: number) => ({
+      ...fare(id, name, total), total_price: money(total), passenger_prices: [{ type: "ADT" as const, count: 1, selling_each: money(total) }],
+      ...(base ? { base_total: money(base), taxes_total: money(total - base) } : {}),
+    });
+    const journeys = (back?: number) => ({ search_id: "s", status: "complete" as const, journeys: [
+      { direction: "outbound" as const, origin: "LHE", destination: "KHI", flights: [flight("o1", "PK", "PK305", "2026-12-25T08:00", [split("a", "Value", 29696, 19220)])] },
+      ...(back === undefined ? [] : [{ direction: "return" as const, origin: "KHI", destination: "LHE",
+        flights: [flight("r1", "PK", "PK304", "2026-12-30T08:00", [split("c", "Value", 30000, back || undefined)])] }]),
+    ] });
+    expect(gatewayOffers(journeys(), "Economy")[0].fareOptions?.[0]).toMatchObject({ allTravelersBase: 19220, allTravelersTaxes: 10476 });
+    expect(gatewayOffers(journeys(20000), "Economy")[0].fareOptions?.[0]).toMatchObject({ allTravelersBase: 39220, allTravelersTaxes: 20476 });
+    expect(gatewayOffers(journeys(0), "Economy")[0].fareOptions?.[0].allTravelersBase).toBeUndefined();
+  });
+
   it("the gateway label is never taken for a group fare", () => {
     expect(isGroupTicketingProvider(GATEWAY_FLIGHT_PROVIDER)).toBe(false);
   });
