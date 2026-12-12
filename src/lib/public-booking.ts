@@ -8,6 +8,7 @@ import type { GroupTicket } from "@/lib/group-ticketing";
 import type { RequiredDocument } from "@/lib/passenger-details";
 import type { components } from "@/lib/gateway/schema";
 import { getSession } from "@/lib/auth-session";
+import { renewSession } from "@/lib/session-renewal";
 
 export class PublicBookingError extends Error {
   constructor(message: string, readonly status: number, readonly code?: string, readonly fieldErrors: { path: (string | number)[]; message: string }[] = []) {
@@ -19,11 +20,17 @@ function baseUrl() {
   return (import.meta.env.VITE_TRAVELIAN_GATEWAY_BASE_URL?.trim() || "").replace(/\/+$/, "");
 }
 
-/** The signed-in user's token, if any and not expired. Sent on the group search and booking only: the gateway then adds
- *  the Rs 10 payment-test fare for a Super Admin (PAYMENT_TEST_LISTING). Guests and other roles get the same results. */
-function signedInToken(): string | undefined {
-  const session = getSession();
-  return session?.accessToken && (!session.expiresAt || session.expiresAt > Date.now()) ? session.accessToken : undefined;
+/** The signed-in user's token, renewed first when it has expired (as the admin pages do). Sent on the group search and
+ *  booking only: the gateway then adds the Rs 10 payment-test fare for a Super Admin (PAYMENT_TEST_LISTING). Guests,
+ *  other roles, or a session that can't be renewed get the same results as anyone. Never signs anyone out. */
+async function signedInToken(): Promise<string | undefined> {
+  const valid = () => {
+    const session = getSession();
+    return session?.accessToken && (!session.expiresAt || session.expiresAt > Date.now() + 30_000) ? session.accessToken : undefined;
+  };
+  if (valid()) return valid();
+  if (!getSession()?.accessToken) return undefined;
+  return (await renewSession().catch(() => false)) ? valid() : undefined;
 }
 
 async function call<T>(path: string, init: { method?: string; body?: unknown; token?: string; signal?: AbortSignal; signedIn?: boolean } = {}): Promise<T> {
@@ -32,7 +39,7 @@ async function call<T>(path: string, init: { method?: string; body?: unknown; to
   const headers: Record<string, string> = { Accept: "application/json" };
   if (init.body !== undefined) headers["Content-Type"] = "application/json";
   if (init.token) headers["X-Booking-Token"] = init.token;
-  const bearer = init.signedIn ? signedInToken() : undefined;
+  const bearer = init.signedIn ? await signedInToken() : undefined;
   if (bearer) headers.Authorization = `Bearer ${bearer}`;
   let response: Response;
   try {

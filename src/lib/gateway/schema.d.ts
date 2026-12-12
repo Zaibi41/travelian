@@ -4304,27 +4304,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/admin/system/payment-test": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Create Payment Test
-         * @description A Rs 10 test booking, marked test, to pay through the real website checkout (PayFast). Nothing is held, booked or
-         *     issued at a supplier, before or after payment; the payment is recorded on the booking like any other. Audited.
-         */
-        post: operations["create_payment_test_v1_admin_system_payment_test_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/admin/travelers/search": {
         parameters: {
             query?: never;
@@ -5427,6 +5406,28 @@ export interface paths {
          * @description The hotel voucher of the guest's confirmed booking.
          */
         get: operations["hotel_voucher_v1_public_bookings__reference__hotel_voucher_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/bookings/{reference}/itinerary.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Itinerary
+         * @description The guest's flight or group booking as the admin's itinerary PDF (app/services/itinerary_pdf.py), with the selling
+         *     price only. The airline PNR and ticket numbers only once issued (group: the final PNR once ticketed), as on the
+         *     booking page; never a supplier name, cost or supplier PNR.
+         */
+        get: operations["itinerary_v1_public_bookings__reference__itinerary_pdf_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10995,30 +10996,6 @@ export interface components {
              * Format: date-time
              */
             recorded_at: string;
-        };
-        /** PaymentTestCreated */
-        PaymentTestCreated: {
-            /**
-             * Amount Minor
-             * @description Always 1000 (Rs 10), before the card fee.
-             */
-            amount_minor: number;
-            /**
-             * Pay Url
-             * @description The website page that pays it through the live checkout. Valid 24 hours; keep it private.
-             */
-            pay_url: string;
-            /** Reference */
-            reference: string;
-        };
-        /** PaymentTestInput */
-        PaymentTestInput: {
-            /**
-             * Product
-             * @description Which website booking the test stands for. The amount is always Rs 10.
-             * @enum {string}
-             */
-            product: "group" | "hotel";
         };
         /** PictureUploadRequest */
         PictureUploadRequest: {
@@ -27031,60 +27008,6 @@ export interface operations {
             };
         };
     };
-    create_payment_test_v1_admin_system_payment_test_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PaymentTestInput"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaymentTestCreated"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Super Admin only. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Not available. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     search_travelers_v1_admin_travelers_search_get: {
         parameters: {
             query: {
@@ -29594,6 +29517,53 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    itinerary_v1_public_bookings__reference__itinerary_pdf_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Booking-Token": string;
+            };
+            path: {
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Not a flight or group booking. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Booking details are not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
