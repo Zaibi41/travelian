@@ -42,7 +42,6 @@ import { moduleAllows, type ModuleLevels } from "@/lib/admin-modules";
 export type AdminNavCategory =
   | "Dashboard"
   | "Search"
-  | "Flight Bookings"
   | "Requests"
   | "My Trips"
   | "Inventory & Services"
@@ -116,12 +115,6 @@ export const adminNavigation: AdminNavSection[] = [
     category: "Search",
     items: [
       item("Search", "/admin/bookings/new", Search, allSearchRoles),
-    ],
-  },
-  {
-    category: "Flight Bookings",
-    items: [
-      item("Flight Operations", "/admin/flight-bookings", CalendarCheck, allSearchRoles),
     ],
   },
   {
@@ -295,7 +288,6 @@ function modulesFor(role: UserRole, modules: ModuleLevels): ModuleLevels {
 export function getNavigationForRole(role: UserRole, modules: ModuleLevels = null): AdminNavSection[] {
   const levels = modulesFor(role, modules);
   return adminNavigation
-    .filter((section) => section.category !== "Flight Bookings")
     .map((section) => ({
       ...section,
       items: section.items.filter((navItem) => navItem.roles.includes(role) && moduleAllows(levels, navItem.url)),
@@ -319,7 +311,6 @@ export const ADMIN_HUB_TABS: Record<string, AdminHubTab[]> = {
   "/admin/bookings": [
     { id: "new", label: "New Booking", roles: ["super_admin", "admin", "staff", "qa", "internal_support"] },
     { id: "bookings", label: "Bookings", roles: ["super_admin", "admin", "staff", "qa", "internal_support"] },
-    { id: "operations", label: "Operations", roles: ["super_admin", "admin", "staff", "qa", "internal_support"] },
   ],
   "/admin/pricing": [
     { id: "rules", label: "Rules", roles: platformOwnerRoles },

@@ -4,7 +4,7 @@ import { gatewayView, isGateway, isLocal } from "./support/gateway";
 import { expectReadableText } from "./support/type-scale";
 
 // Group final PNR and tickets: the booking's Tickets tab (staff type the final PNR and each ticket number), the
-// downloads kept off until Ticketed, and the Flight Operations list of paid group departures without a final PNR.
+// downloads kept off until Ticketed. (The Flight Operations list was removed, issue #253.)
 // Local-only session and intercepted gateway answers (made-up values).
 if (process.env.PLAYWRIGHT_CHANNEL) test.use({ channel: process.env.PLAYWRIGHT_CHANNEL });
 test.use({ launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } });
@@ -20,11 +20,6 @@ const DETAIL = {
   sections_not_available: ["payments", "servicing", "audit", "tickets"], can_record_payments: true, can_issue_tickets: true, can_set_selling_price: false,
   group_ticketing_status: "awaiting_final_pnr", can_edit_group_tickets: true, itinerary_available: false,
 };
-const DEPARTURES = { window_hours: 48, total: 2, items: [
-  { booking_id: "TRV-GRP-000123", departure_at: "2026-11-16T18:30:00+05:00", route: "LHE → JED → LHE", airline_name: "Fly Jinnah", flight_number: "9P742",
-    customer_or_agency: "Muhammad Abdullah Rehman Rehmanullah Khan Durrani Travel and Tours International" },
-  { booking_id: "TRV-GRP-000124", departure_at: "2026-11-17T22:00:00+05:00", route: "ISB → DMM", airline_name: "AirSial", flight_number: "PF742", customer_or_agency: "Sana Raza" },
-] };
 
 async function open(page: Page, width: number, path: string) {
   await page.setViewportSize({ width, height: 900 });
@@ -33,7 +28,6 @@ async function open(page: Page, width: number, path: string) {
     const url = gatewayView(route.request().url());
     if (isGateway(url)) {
       if (url.pathname === "/v1/admin/bookings/TRV-GRP-000123") return route.fulfill({ json: DETAIL });
-      if (url.pathname === "/v1/admin/flight-operations/group-departures-without-final-pnr") return route.fulfill({ json: DEPARTURES });
       if (url.pathname === "/v1/group-ticketing/holds/TRV-GRP-000123/tickets") {
         posts.push(route.request().postDataJSON());
         return route.fulfill({ json: { ticketing_status: "final_pnr_received" } });
@@ -67,14 +61,5 @@ for (const width of [1440, 1024, 768, 390]) {
     await tab.getByRole("button", { name: "Save" }).click();
     await expect.poll(() => posts.length).toBe(1);
     expect(posts[0]).toEqual({ final_pnr: "K9QX2L", tickets: [{ position: 0, ticket_number: null }, { position: 1, ticket_number: "2142345678902" }] });
-  });
-
-  test(`Flight Operations: group departures without final PNR at ${width}px`, async ({ page }) => {
-    await open(page, width, "/admin/flight-bookings");
-    const panel = page.getByRole("region", { name: "Group departures without final PNR" });
-    await expect(panel.getByRole("link", { name: "TRV-GRP-000123" })).toHaveAttribute("href", "/admin/bookings/TRV-GRP-000123/tickets");
-    await expect(panel).toContainText("2 bookings");
-    expect(await overflow(page)).toBe(0);
-    await docsShot(page, `flight-operations-group-departures-${width}`);
   });
 }
