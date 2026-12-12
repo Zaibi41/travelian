@@ -74,7 +74,7 @@ interface ProductCtx {
   emoji: string;
   base: number;
   currency: string;
-  extra?: { baseTotal?: number | null; taxesTotal?: number | null; airline?: string; flightNumber?: string; from?: string; to?: string; fromCode?: string; toCode?: string; date?: string; returnDate?: string; cabin?: string; airlineImage?: string; fareTier?: string; farePerks?: string[]; bags?: string; bagsDetail?: string; refund?: RefundStatus; layovers?: BookingLayover[]; segments?: BookingSegment[]; baseFare?: number | null; taxes?: number | null; allTravelersTotal?: number | null };
+  extra?: { baseTotal?: number | null; taxesTotal?: number | null; airline?: string; flightNumber?: string; from?: string; to?: string; fromCode?: string; toCode?: string; date?: string; returnDate?: string; cabin?: string; airlineImage?: string; fareTier?: string; farePerks?: string[]; bags?: string; bagsDetail?: string; refundRule?: string; holdTime?: string; refund?: RefundStatus; layovers?: BookingLayover[]; segments?: BookingSegment[]; baseFare?: number | null; taxes?: number | null; allTravelersTotal?: number | null };
 }
 
 type BookingLayover = {
@@ -119,6 +119,9 @@ function buildCtx(params: URLSearchParams, inventory: PackageInventory): Product
     const farePerks = (params.get("farePerks") || "").split("|").map((item) => item.trim()).filter(Boolean);
     // #149: only what the fare data said (results put it in the link); anything else is unknown.
     const bags = params.get("bags") || undefined;
+    // gateway#227: the fare's own refund rule and the supplier's hold time, from the results.
+    const refundRule = params.get("refundRule")?.trim().slice(0, 300) || undefined;
+    const holdTime = params.get("holdTime")?.trim().slice(0, 80) || undefined;
     const bagsDetail = params.get("bagsDetail") || undefined;
     const refundParam = params.get("refund");
     const refund: RefundStatus = refundParam === "refundable" || refundParam === "non_refundable" ? refundParam : null;
@@ -142,7 +145,7 @@ function buildCtx(params: URLSearchParams, inventory: PackageInventory): Product
       emoji: "",
       base: price,
       currency,
-      extra: { airline, flightNumber, from, to, date, returnDate, cabin, airlineImage, fareTier, farePerks, bags, bagsDetail, refund, layovers, segments, baseFare: Number.isFinite(baseFare) ? baseFare : null, taxes: Number.isFinite(taxes) ? taxes : null, allTravelersTotal: allTravelersTotal && Number.isFinite(allTravelersTotal) && allTravelersTotal > 0 ? allTravelersTotal : null,
+      extra: { airline, flightNumber, from, to, date, returnDate, cabin, airlineImage, fareTier, farePerks, bags, bagsDetail, refundRule, holdTime, refund, layovers, segments, baseFare: Number.isFinite(baseFare) ? baseFare : null, taxes: Number.isFinite(taxes) ? taxes : null, allTravelersTotal: allTravelersTotal && Number.isFinite(allTravelersTotal) && allTravelersTotal > 0 ? allTravelersTotal : null,
         baseTotal: Number.isFinite(baseTotal) ? baseTotal : null, taxesTotal: Number.isFinite(taxesTotal) ? taxesTotal : null },
     };
   }
@@ -894,6 +897,10 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
         )}
         {ctxRefund && <SummaryRow label="Refund" value={REFUND_LABEL[ctxRefund]} />}
       </dl>
+      {/* gateway#227: the fare's own refund rule (fees), as the airline sent it. */}
+      {productCtx.extra?.refundRule && !groupTicketId && (
+        <p className="mt-2 break-words text-xs text-foreground"><span className="font-semibold">Refund rule:</span> {productCtx.extra.refundRule}</p>
+      )}
       {ctxFarePerks.length > 0 && (
         <ul className="mt-3 grid gap-1.5 text-sm text-foreground" aria-label="Fare includes">
           {ctxFarePerks.slice(0, 4).map((perk) => (
@@ -1146,6 +1153,10 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
                     <Button variant="outline" onClick={handleHoldBooking} disabled={processing} className="h-12 w-full rounded-full border-primary text-primary">
                       Hold booking, pay later
                     </Button>
+                  )}
+                  {/* gateway#227: the airline's hold time for this fare, in its own words, when it sends one. */}
+                  {!isCustomer && productCtx.extra?.holdTime && (
+                    <p className="text-center text-xs text-muted-foreground">Hold time: {productCtx.extra.holdTime} (the airline's limit)</p>
                   )}
                 </div>
               </div>

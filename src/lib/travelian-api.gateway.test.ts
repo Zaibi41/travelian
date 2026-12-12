@@ -23,6 +23,13 @@ describe("flights through the gateway", () => {
     expect(offers[0].fareOptions?.map((o) => o.tier)).toEqual(["Value", "Xtra"]);
   });
 
+  it("keeps the supplier's hold time on a fare when it sends one (gateway#227)", () => {
+    const offers = gatewayOffers({ search_id: "s", status: "complete", journeys: [{ direction: "outbound", origin: "KHI", destination: "LHE", flights: [
+      flight("f1", "PK", "PK302", "2026-12-12T09:00", [Object.assign(fare("a", "Value", 22050), { time_limit: "1 hours for domestic" }), fare("b", "Xtra", 25050)]),
+    ] }] }, "Economy");
+    expect(offers[0].fareOptions?.map((o) => o.holdTime)).toEqual(["1 hours for domestic", undefined]);
+  });
+
   it("round trip: pairs each outbound with the cheapest return of the same airline only", () => {
     const offers = gatewayOffers({ search_id: "s", status: "complete", journeys: [
       { direction: "outbound", origin: "KHI", destination: "LHE", flights: [flight("o1", "PA", "PA400", "2026-12-12T08:00", [fare("a", "Value", 22050)]),

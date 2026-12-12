@@ -89,6 +89,8 @@ type DisplayFare = {
   /** #113: the gateway's total for every traveler searched, and how many travelers it is for. */
   allTravelersTotal?: number;
   travelerCount?: number;
+  /** gateway#227: the supplier's hold time for this fare, in its own words. */
+  holdTime?: string;
   /** gateway#105: a group fare priced for adults only while children or infants were searched. */
   onlyAdultFares?: boolean;
   /** #300: the gateway's base fare / taxes split of allTravelersTotal; missing when the supplier sent no base fare. */
@@ -787,6 +789,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
         legBags: fare.legBags,
         allTravelersTotal: fare.allTravelersTotal,
         travelerCount: fare.travelerCount,
+        holdTime: fare.holdTime,
         onlyAdultFares: fare.onlyAdultFares,
         allTravelersBase: fare.allTravelersBase,
         allTravelersTaxes: fare.allTravelersTaxes,
@@ -1154,7 +1157,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
     return whatsappUrl(flightHelpMessage({ airline: flight.airline, journeys, cabin: travelers.cabin || flight.class, lowestPrice: price }));
   };
 
-  const bookingHref = (flight: TravelianFlight, fare?: { allTravelersTotal?: number; allTravelersBase?: number; allTravelersTaxes?: number; tier: string; price: { base?: number | null; taxes?: number | null; total: number; currency?: string }; amenities?: string[]; gatewayFareIds?: string[]; refund?: string | null; refundable?: boolean | null; cancellation?: string | null; bags?: string | null; bagsDetail?: string | null }) => {
+  const bookingHref = (flight: TravelianFlight, fare?: { allTravelersTotal?: number; allTravelersBase?: number; allTravelersTaxes?: number; tier: string; price: { base?: number | null; taxes?: number | null; total: number; currency?: string }; amenities?: string[]; gatewayFareIds?: string[]; refund?: string | null; refundable?: boolean | null; cancellation?: string | null; bags?: string | null; bagsDetail?: string | null; holdTime?: string }) => {
     if (adminMode) {
       // Admin checkout never takes a price or supplier flight ID from the URL: the gateway
       // must reprice the fare (booking is blocked until it can). Itinerary only.
@@ -1220,6 +1223,11 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
     const refund = fare ? refundStatus(fare.refundable ?? flight.refundable, fare.cancellation || fare.refund)
       : refundStatus(flight.fareOptions?.[0]?.refundable ?? flight.refundable, flight.fareOptions?.[0]?.refund);
     if (refund) query.set("refund", refund);
+    // gateway#227: the fare's own refund rule (e.g. SooperFare's fee) and the supplier's hold time, for checkout's "Your fare".
+    const rule = String(fare ? fare.cancellation || fare.refund || "" : flight.fareOptions?.[0]?.refund || "").trim();
+    if (rule && !isUnclearDisplayValue(rule) && !/^as per airline fare rules$/i.test(rule)) query.set("refundRule", rule.slice(0, 300));
+    const holdTime = fare ? fare.holdTime : flight.fareOptions?.[0]?.holdTime;
+    if (holdTime && !isUnclearDisplayValue(holdTime)) query.set("holdTime", holdTime.slice(0, 80));
     if (flight.layovers?.length) query.set("layovers", JSON.stringify(flight.layovers));
     if (flight.segments?.length) query.set("segments", JSON.stringify(flight.segments));
     if (tripType === "roundtrip" && returnDate) query.set("return", format(returnDate, "MMM dd, yyyy"));
