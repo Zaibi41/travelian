@@ -7,6 +7,7 @@ import { getAirlineNameFromCarrier } from "@/lib/airline-normalization";
 import type { GroupTicket } from "@/lib/group-ticketing";
 import type { RequiredDocument } from "@/lib/passenger-details";
 import type { components } from "@/lib/gateway/schema";
+import { getSession } from "@/lib/auth-session";
 
 export class PublicBookingError extends Error {
   constructor(message: string, readonly status: number, readonly code?: string, readonly fieldErrors: { path: (string | number)[]; message: string }[] = []) {
@@ -18,12 +19,21 @@ function baseUrl() {
   return (import.meta.env.VITE_TRAVELIAN_GATEWAY_BASE_URL?.trim() || "").replace(/\/+$/, "");
 }
 
-async function call<T>(path: string, init: { method?: string; body?: unknown; token?: string; signal?: AbortSignal } = {}): Promise<T> {
+/** The signed-in user's token, if any and not expired. Sent on the group search and booking only: the gateway then adds
+ *  the Rs 10 payment-test fare for a Super Admin (PAYMENT_TEST_LISTING). Guests and other roles get the same results. */
+function signedInToken(): string | undefined {
+  const session = getSession();
+  return session?.accessToken && (!session.expiresAt || session.expiresAt > Date.now()) ? session.accessToken : undefined;
+}
+
+async function call<T>(path: string, init: { method?: string; body?: unknown; token?: string; signal?: AbortSignal; signedIn?: boolean } = {}): Promise<T> {
   const base = baseUrl();
   if (!base) throw new PublicBookingError("Booking isn't available right now.", 503, "not_configured");
   const headers: Record<string, string> = { Accept: "application/json" };
   if (init.body !== undefined) headers["Content-Type"] = "application/json";
   if (init.token) headers["X-Booking-Token"] = init.token;
+  const bearer = init.signedIn ? signedInToken() : undefined;
+  if (bearer) headers.Authorization = `Bearer ${bearer}`;
   let response: Response;
   try {
     response = await fetch(`${base}/v1/public${path}`, {
@@ -115,7 +125,7 @@ function toGroupTicket(group: PublicGroup, ticket: PublicTicket): GroupTicket {
 export async function searchPublicGroups(query: { origin?: string; destination?: string; departureDate?: string; adults?: number }, signal?: AbortSignal): Promise<GroupTicket[]> {
   const body = await call<{ data: PublicGroup[] }>("/group-ticketing/search", {
     body: { origin: query.origin || null, destination: query.destination || null, departure_date: query.departureDate || null, adults: query.adults || 1 },
-    signal,
+    signal, signedIn: true,
   });
   return (body.data || []).flatMap((group) => group.tickets.filter((ticket) => ticket.selling_price).map((ticket) => toGroupTicket(group, ticket)));
 }
@@ -177,6 +187,7 @@ export async function bookGroupFare(input: { ticketId: string; passengers: Guest
       contact: { first_name: input.contact.firstName, last_name: input.contact.lastName, phone: input.contact.phone, email: input.contact.email || null },
       passengers: input.passengers.map(toGatewayPassenger),
     },
+    signedIn: true,
   });
 }
 
