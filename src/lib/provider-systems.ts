@@ -171,6 +171,9 @@ export function groupTicketToFlight(group: GroupTicket): TravelianFlight {
         },
         bags: group.baggage || BAGGAGE_UNKNOWN,
         bagsDetail: group.baggageDetail,
+        // gateway#105: the searched travelers' total where every type is priced; else adult fares only.
+        ...(group.partyTotal ? { allTravelersTotal: group.partyTotal } : {}),
+        ...(group.onlyAdultFares ? { onlyAdultFares: true } : {}),
         change: group.terms || "Subject to Travelian terms",
         refund: group.cancellationRules || "Non-refundable",
         amenities: [

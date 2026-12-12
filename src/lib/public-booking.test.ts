@@ -1,6 +1,7 @@
 import { phoneCodes } from "@/data/phone-codes";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { countryCode, getPublicBooking, searchPublicGroups, toGatewayPassenger, GATEWAY_GROUP_PROVIDER, isPayFastReturn, PublicBookingError } from "./public-booking";
+import { bookGroupFare, countryCode, getPublicBooking, searchPublicGroups, toGatewayPassenger, GATEWAY_GROUP_PROVIDER, isPayFastReturn, PublicBookingError } from "./public-booking";
+import { groupTicketToFlight } from "@/lib/provider-systems";
 import { renewSession } from "@/lib/session-renewal";
 
 vi.mock("@/lib/session-renewal", () => ({ renewSession: vi.fn(async () => false) }));
@@ -61,6 +62,31 @@ describe("public booking client", () => {
     expect(tickets).toHaveLength(1); // a fare without a price is not offered
     expect(tickets[0]).toMatchObject({ id: "t-1", provider: GATEWAY_GROUP_PROVIDER, fare: 178000, tripType: "round-trip", returnDate: "2026-12-21",
       baggage: "10+20 kg", airlineLogo: "https://api.example.test/v1/logos/abc" });
+  });
+
+  it("searches with children and infants and keeps the party total or the adults-only flag (gateway#105)", async () => {
+    const money = (rupees: number) => ({ amount_minor: rupees * 100, currency: "PKR" });
+    fetchMock.mockReturnValueOnce(json({ data: [{ id: "g1", tickets: [
+      { id: "t-all", selling_price: money(100_000), party_total: money(280_000) },
+      { id: "t-adult", selling_price: money(90_000), only_adult_fares: true },
+    ] }] }));
+    const [all, adultOnly] = await searchPublicGroups({ adults: 2, children: 1, infants: 1 });
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ adults: 2, children: 1, infants: 1 });
+    expect(all.partyTotal).toBe(280_000);
+    expect(groupTicketToFlight(all).fareOptions?.[0]).toMatchObject({ allTravelersTotal: 280_000 });
+    expect(adultOnly.onlyAdultFares).toBe(true);
+    expect(groupTicketToFlight(adultOnly).fareOptions?.[0]).toMatchObject({ onlyAdultFares: true });
+    expect(groupTicketToFlight(adultOnly).fareOptions?.[0].allTravelersTotal).toBeUndefined(); // never an adult price for a child
+  });
+
+  it("books each traveler with their own type and the counts (a request when children or infants come)", async () => {
+    fetchMock.mockReturnValueOnce(json({ reference: "TRV-G-1", access_token: "t", booking: { status: "requested" } }, 201));
+    const person = { title: "mr", firstName: "Ali", lastName: "Khan", dob: "1990-01-01", docNumber: "AB1234567" };
+    await bookGroupFare({ ticketId: "t-all", fareTermsAcknowledged: true, contact: { firstName: "Ali", lastName: "Khan", phone: "+923001234567" },
+      passengers: [person, { ...person, type: "CHD", title: "master", firstName: "Omar" }, { ...person, type: "INF", title: "miss", firstName: "Sara" }] });
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(body).toMatchObject({ adults: 1, children: 1, infants: 1 });
+    expect(body.passengers.map((p: { type: string }) => p.type)).toEqual(["ADT", "CHD", "INF"]);
   });
 
   it("sends a signed-in user's token on the group search and booking only (the gateway adds the Rs 10 test fare for a Super Admin)", async () => {

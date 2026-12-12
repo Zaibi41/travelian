@@ -42,7 +42,8 @@ describe("group ticketing search helpers", () => {
     const rows = resultRows(GROUPS);
     expect(rows.map(row => row.id)).toEqual(["t2", "t1", "t3"]);
     expect(Object.keys(rows[0]).sort()).toEqual(["airline", "arrivalTime", "baggage", "canHold", "departureDate", "departureTime", "flightNumber", "id", "logoUrl",
-      "holdUnavailableReason", "meal", "price", "returnLeg", "seatsLeft", "sector", "source", "stock"].sort());
+      "holdUnavailableReason", "meal", "price", "returnLeg", "seatsLeft", "sector", "source", "stock",
+      "childPrice", "infantPrice", "partyTotal", "onlyAdultFares"].sort());
     expect(rows[0]).toMatchObject({ logoUrl: "/v1/logos/abc", price: { amount_minor: 9_975_000, currency: "PKR" }, baggage: { short: "20 kg checked" }, returnLeg: null });
     expect(rows[2]).toMatchObject({ airline: "PIA", baggage: { short: "Baggage: check with airline", known: false } });
     const twoWay = resultRows([{ id: "g3", sector: "ISB - JED", tickets: [ticket("t4", {
@@ -113,7 +114,7 @@ describe("group ticketing search helpers", () => {
   it("posts empty fields as null", async () => {
     const fetchImpl = vi.fn().mockResolvedValue(new Response(JSON.stringify({ data: [] }), { status: 200 }));
     await searchGroupFares({ to: "DMM", adults: 1 }, { baseUrl: "http://gw", accessToken: "t", fetchImpl });
-    expect(JSON.parse(fetchImpl.mock.calls[0][1].body)).toEqual({ origin: null, destination: "DMM", departure_date: null, adults: 1 });
+    expect(JSON.parse(fetchImpl.mock.calls[0][1].body)).toEqual({ origin: null, destination: "DMM", departure_date: null, adults: 1, children: 0, infants: 0 });
   });
 
   it("keeps the search in the URL", () => {
@@ -122,13 +123,29 @@ describe("group ticketing search helpers", () => {
     expect(writeGroupSearch(new URLSearchParams("tab=group-ticketing"), search).toString()).toBe("tab=group-ticketing&from=LHE&to=DMM&date=2026-11-13&adults=3&airline=PIA");
     expect(parseGroupSearch(new URLSearchParams("from=LAHORE&date=13-11-2026&adults=40"))).toEqual({ adults: 1 });
   });
+
+  it("keeps children and infants in the URL, at most one infant per adult (gateway issue 105)", () => {
+    const search = parseGroupSearch(new URLSearchParams("to=DMM&adults=2&children=1&infants=5"));
+    expect(search).toMatchObject({ adults: 2, children: 1, infants: 2 });
+    expect(writeGroupSearch(new URLSearchParams(), search).toString()).toBe("to=DMM&adults=2&children=1&infants=2");
+  });
+
+  it("sends children and infants and shows each type's own price", async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(new Response(JSON.stringify({ data: [] }), { status: 200 }));
+    await searchGroupFares({ to: "DMM", adults: 2, children: 1, infants: 1 }, { baseUrl: "http://gw", accessToken: "t", fetchImpl });
+    expect(JSON.parse(fetchImpl.mock.calls[0][1].body)).toMatchObject({ adults: 2, children: 1, infants: 1 });
+    const money = (rupees: number) => ({ amount_minor: rupees * 100, currency: "PKR" });
+    const [row] = resultRows([{ id: "g", sector: "LHE - DMM", tickets: [{ id: "t", selling_price: money(100), child_selling_price: money(80),
+      party_total: money(280), can_hold: true }] }] as unknown as GroupInventory[]);
+    expect(row).toMatchObject({ childPrice: money(80), infantPrice: null, partyTotal: money(280), onlyAdultFares: false });
+  });
   it("posts the search to the gateway with the token", async () => {
     const fetchImpl = vi.fn().mockResolvedValue(new Response(JSON.stringify({ data: [] }), { status: 200 }));
     await searchGroupFares({ from: "LHE", to: "DMM", date: "2026-11-13", adults: 2 }, { baseUrl: "http://gw", accessToken: "t", fetchImpl });
     const [url, init] = fetchImpl.mock.calls[0];
     expect(url).toBe("http://gw/v1/group-ticketing/search");
     expect(init.method).toBe("POST");
-    expect(JSON.parse(init.body)).toEqual({ origin: "LHE", destination: "DMM", departure_date: "2026-11-13", adults: 2 });
+    expect(JSON.parse(init.body)).toEqual({ origin: "LHE", destination: "DMM", departure_date: "2026-11-13", adults: 2, children: 0, infants: 0 });
     expect(init.headers.Authorization).toBe("Bearer t");
     const down = vi.fn().mockResolvedValue(new Response("{}", { status: 503 }));
     await expect(searchGroupFares({ from: "LHE", to: "DMM", date: "2026-11-13", adults: 1 }, { baseUrl: "http://gw", accessToken: "t", fetchImpl: down }))

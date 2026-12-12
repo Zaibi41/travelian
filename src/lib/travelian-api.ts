@@ -99,6 +99,8 @@ export interface FareOption {
   allTravelersTotal?: number;
   /** How many travelers allTravelersTotal is for. */
   travelerCount?: number;
+  /** gateway#105: a group fare priced for adults only while children or infants were searched. */
+  onlyAdultFares?: boolean;
   /** #300: the airline's base fare and the taxes and fees within allTravelersTotal, in rupees, as the gateway sent them
    *  (the supplier's own base fare). Missing when the supplier sent no base fare: show the total only, never an estimate. */
   allTravelersBase?: number;

@@ -79,6 +79,9 @@ interface PublicTicket {
   fare_terms?: { notice?: string; refund?: string };
   /** Sent (true) when booking this fare needs every traveler's passport issue date. */
   needs_passport_issue_date?: boolean;
+  /** gateway#105: the searched travelers' total; only when every searched type is priced. */
+  party_total?: Money;
+  only_adult_fares?: boolean;
 }
 interface PublicGroup { id: string; sector?: string; airline?: string; logo_url?: string; tickets: PublicTicket[] }
 
@@ -126,12 +129,16 @@ function toGroupTicket(group: PublicGroup, ticket: PublicTicket): GroupTicket {
     terms: ticket.fare_terms?.notice,
     cancellationRules: ticket.fare_terms?.refund,
     ...(ticket.needs_passport_issue_date ? { needsPassportIssueDate: true } : {}),
+    ...(ticket.party_total ? { partyTotal: ticket.party_total.amount_minor / 100 } : {}),
+    ...(ticket.only_adult_fares ? { onlyAdultFares: true } : {}),
   };
 }
 
-export async function searchPublicGroups(query: { origin?: string; destination?: string; departureDate?: string; adults?: number }, signal?: AbortSignal): Promise<GroupTicket[]> {
+export async function searchPublicGroups(query: { origin?: string; destination?: string; departureDate?: string; adults?: number; children?: number; infants?: number }, signal?: AbortSignal): Promise<GroupTicket[]> {
   const body = await call<{ data: PublicGroup[] }>("/group-ticketing/search", {
-    body: { origin: query.origin || null, destination: query.destination || null, departure_date: query.departureDate || null, adults: query.adults || 1 },
+    body: { origin: query.origin || null, destination: query.destination || null, departure_date: query.departureDate || null, adults: query.adults || 1,
+      // gateway#105: children and infants are priced where the supplier prices them.
+      ...(query.children ? { children: query.children } : {}), ...(query.infants ? { infants: query.infants } : {}) },
     signal, signedIn: true,
   });
   return (body.data || []).flatMap((group) => group.tickets.filter((ticket) => ticket.selling_price).map((ticket) => toGroupTicket(group, ticket)));
@@ -157,6 +164,8 @@ export interface PublicBooking {
 }
 
 export interface GuestPassenger {
+  /** Adult (default), child or infant (gateway#105). */
+  type?: "ADT" | "CHD" | "INF";
   title: string; firstName: string; lastName: string; gender?: string; dob?: string;
   docNumber?: string; nationality?: string; issuanceCountry?: string; expiryDate?: string; issueDate?: string;
 }
@@ -178,7 +187,7 @@ export function toGatewayPassenger(passenger: GuestPassenger) {
   const title = TITLES[passenger.title.toLowerCase()] || passenger.title.toUpperCase();
   const gender = passenger.gender?.toLowerCase().startsWith("f") ? "F" : passenger.gender?.toLowerCase().startsWith("m") ? "M" : undefined;
   return {
-    type: "ADT", title, first_name: passenger.firstName.trim(), last_name: passenger.lastName.trim(), gender,
+    type: passenger.type ?? "ADT", title, first_name: passenger.firstName.trim(), last_name: passenger.lastName.trim(), gender,
     date_of_birth: passenger.dob, id_type: "PSPT", document_number: (passenger.docNumber || "").replace(/\s+/g, "").toUpperCase(),
     document_country: countryCode(passenger.issuanceCountry || passenger.nationality), document_expiry: passenger.expiryDate,
     nationality: countryCode(passenger.nationality),
@@ -189,7 +198,11 @@ export function toGatewayPassenger(passenger: GuestPassenger) {
 export async function bookGroupFare(input: { ticketId: string; passengers: GuestPassenger[]; contact: { firstName: string; lastName: string; phone: string; email?: string }; fareTermsAcknowledged: boolean; paymentMethod?: "card" | "bank_transfer" | "jazzcash" }) {
   return call<{ reference: string; access_token: string; booking: PublicBooking }>("/group-ticketing/bookings", {
     body: {
-      ticket_id: input.ticketId, adults: input.passengers.length, fare_terms_acknowledged: input.fareTermsAcknowledged,
+      ticket_id: input.ticketId, fare_terms_acknowledged: input.fareTermsAcknowledged,
+      // gateway#105: children or infants make it a request (staff confirm their seats); the gateway decides.
+      adults: input.passengers.filter((p) => (p.type ?? "ADT") === "ADT").length,
+      children: input.passengers.filter((p) => p.type === "CHD").length,
+      infants: input.passengers.filter((p) => p.type === "INF").length,
       payment_method: input.paymentMethod ?? "card",
       contact: { first_name: input.contact.firstName, last_name: input.contact.lastName, phone: input.contact.phone, email: input.contact.email || null },
       passengers: input.passengers.map(toGatewayPassenger),
