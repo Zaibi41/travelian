@@ -2166,6 +2166,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/finance/supplier-payables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Supplier Payables
+         * @description Unpaid to supplier: confirmed Ticket Sale Entries saved as "Not paid yet", until Finance marks them paid.
+         */
+        get: operations["supplier_payables_v1_admin_finance_supplier_payables_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/finance/supplier-refunds": {
         parameters: {
             query?: never;
@@ -2389,6 +2409,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/finance/ticket-sales/ticket-pdf/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ticket Pdf Upload
+         * @description A one-time signed POST (10 minutes) for the browser to upload a ticket PDF (at most 10 MB) to private storage.
+         */
+        post: operations["ticket_pdf_upload_v1_admin_finance_ticket_sales_ticket_pdf_upload_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/finance/ticket-sales/{sale_id}/confirm": {
         parameters: {
             query?: never;
@@ -2468,6 +2508,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/finance/ticket-sales/{sale_id}/final-pnr": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Final Pnr
+         * @description A group ticket's final PNR, ticket numbers and ticket PDF. An entry awaiting its final PNR becomes Issued (no money moves).
+         *     Finance: any entry; other staff: their own.
+         */
+        post: operations["record_final_pnr_v1_admin_finance_ticket_sales__sale_id__final_pnr_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/finance/ticket-sales/{sale_id}/reject": {
         parameters: {
             query?: never;
@@ -2479,6 +2540,46 @@ export interface paths {
         put?: never;
         /** Reject Sale */
         post: operations["reject_sale_v1_admin_finance_ticket_sales__sale_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/finance/ticket-sales/{sale_id}/supplier-paid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Supplier Paid
+         * @description Finance: a "Not paid yet" supplier cost paid by bank transfer. It leaves Unpaid to supplier and comes out of the account.
+         */
+        post: operations["mark_supplier_paid_v1_admin_finance_ticket_sales__sale_id__supplier_paid_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/finance/ticket-sales/{sale_id}/ticket-pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ticket Pdf Link
+         * @description A link to the ticket PDF, valid for 5 minutes.
+         */
+        get: operations["ticket_pdf_link_v1_admin_finance_ticket_sales__sale_id__ticket_pdf_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2500,6 +2601,27 @@ export interface paths {
          *     under state=voided and the audit log keeps it as it was (ticket_sale_voided).
          */
         post: operations["void_sale_v1_admin_finance_ticket_sales__sale_id__void_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/finance/ticket-sales/{sale_id}/whatsapp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ticket Whatsapp
+         * @description Send to passenger on WhatsApp: the final PNR, flight and ticket numbers, ready to send from staff's WhatsApp. Nothing is
+         *     sent from here.
+         */
+        get: operations["ticket_whatsapp_v1_admin_finance_ticket_sales__sale_id__whatsapp_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6024,6 +6146,8 @@ export interface components {
             ownership: "business" | "personal";
             /** @description Booking payments recorded into it + Ticket Sale Entry amounts received into it. */
             sales_received: components["schemas"]["BookingMoney"];
+            /** @description Ticket Sale Entry supplier costs paid from it by bank transfer. */
+            supplier_payments?: components["schemas"]["BookingMoney"] | null;
             /** @description Supplier top-ups paid from it. */
             top_ups_paid: components["schemas"]["BookingMoney"];
         };
@@ -6163,7 +6287,7 @@ export interface components {
              * @default direct
              * @enum {string}
              */
-            section: "direct" | "b2b" | "hotels";
+            section: "direct" | "b2b" | "group" | "hotels";
             /** Settlement Tag */
             settlement_tag?: ("DTS" | "IATA") | null;
         };
@@ -7585,20 +7709,38 @@ export interface components {
         CorrectionRequest: {
             /** Agency Id */
             agency_id?: string | null;
+            /** Airline */
+            airline?: string | null;
             /**
              * Channel
              * @enum {string}
              */
             channel: "direct" | "b2b" | "other";
-            /** Cost Minor */
+            /**
+             * Cost Minor
+             * @description Ignored when passengers are sent: the gateway totals them.
+             * @default 0
+             */
             cost_minor: number;
             /** Customer Person Id */
             customer_person_id?: string | null;
+            /**
+             * Departure At
+             * @description Group tickets. Without a time zone: Pakistan time.
+             */
+            departure_at?: string | null;
+            /** Flight Number */
+            flight_number?: string | null;
             /** Notes */
             notes?: string | null;
             /** Passenger Name */
             passenger_name?: string | null;
-            /** Payment Account Id */
+            /** Passengers */
+            passengers?: components["schemas"]["PassengerRequest"][];
+            /**
+             * Payment Account Id
+             * @description Customer paid into.
+             */
             payment_account_id?: string | null;
             /** Pnr */
             pnr?: string | null;
@@ -7614,16 +7756,35 @@ export interface components {
             received_minor: number;
             /** Route */
             route?: string | null;
-            /** Sale Minor */
+            /**
+             * Sale Minor
+             * @description Ignored when passengers are sent: the gateway totals them.
+             * @default 0
+             */
             sale_minor: number;
             /** Supplier Id */
             supplier_id?: string | null;
+            /**
+             * Supplier Paid Account Id
+             * @description bank_transfer: the account the supplier was paid from.
+             */
+            supplier_paid_account_id?: string | null;
+            /**
+             * Supplier Paid Reference
+             * @description bank_transfer: the transaction reference.
+             */
+            supplier_paid_reference?: string | null;
+            /**
+             * Supplier Payment
+             * @description How the supplier was paid: balance (the airline ID's balance or the supplier wallet), bank_transfer, unpaid.
+             */
+            supplier_payment?: ("balance" | "bank_transfer" | "unpaid") | null;
             /**
              * Ticket Status
              * @default issued
              * @enum {string}
              */
-            ticket_status: "issued" | "on_hold";
+            ticket_status: "issued" | "on_hold" | "awaiting_final_pnr";
             /** Travel Date */
             travel_date?: string | null;
         };
@@ -8170,6 +8331,25 @@ export interface components {
             label: string;
             /** Value */
             value: string;
+        };
+        /** FinalPnrRequest */
+        FinalPnrRequest: {
+            /** Final Pnr */
+            final_pnr: string;
+            /**
+             * Ticket Pdf Key
+             * @description From /ticket-pdf/upload, once the PDF is uploaded.
+             */
+            ticket_pdf_key?: string | null;
+            /** Tickets */
+            tickets?: components["schemas"]["FinalPnrTicket"][];
+        };
+        /** FinalPnrTicket */
+        FinalPnrTicket: {
+            /** Position */
+            position: number;
+            /** Ticket Number */
+            ticket_number?: string | null;
         };
         /** FinanceAccess */
         FinanceAccess: {
@@ -8737,7 +8917,7 @@ export interface components {
         };
         /**
          * GroupAwaitingFinalPnr
-         * @description The Dashboard tracker (travelian#13): every paid group booking still waiting for the supplier's final PNR.
+         * @description The Dashboard tracker (travelian#13): every paid group booking (and group Ticket Sale Entry) still waiting for the final PNR.
          */
         GroupAwaitingFinalPnr: {
             /**
@@ -8762,7 +8942,10 @@ export interface components {
         GroupAwaitingFinalPnrItem: {
             /** Airline Name */
             airline_name?: string | null;
-            /** Booking Id */
+            /**
+             * Booking Id
+             * @description The booking reference, or "TSE-<number>" for a Ticket Sale Entry.
+             */
             booking_id: string;
             /** Customer Or Agency */
             customer_or_agency?: string | null;
@@ -8779,10 +8962,26 @@ export interface components {
             /** Flight Number */
             flight_number?: string | null;
             /**
+             * Kind
+             * @default booking
+             * @enum {string}
+             */
+            kind: "booking" | "ticket_sale";
+            /**
              * Route
              * @description e.g. "LHE → JED → LHE".
              */
             route?: string | null;
+            /**
+             * Supplier Name
+             * @description Only for viewers who may see supplier names.
+             */
+            supplier_name?: string | null;
+            /**
+             * Ticket Sale Number
+             * @description kind ticket_sale: the entry number (opens it on Ticket Sale Entry).
+             */
+            ticket_sale_number?: number | null;
         };
         /** GroupBookingRequest */
         GroupBookingRequest: {
@@ -10435,6 +10634,11 @@ export interface components {
             items: components["schemas"]["LedgerItemView"][];
             supplier: components["schemas"]["SupplierView"];
         };
+        /** LinkView */
+        LinkView: {
+            /** Url */
+            url: string;
+        };
         /** LoginRequest */
         LoginRequest: {
             /**
@@ -10802,6 +11006,11 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+            /**
+             * Source Type
+             * @description Suppliers: the Purchased from source type. Hotel suppliers are not listed.
+             */
+            source_type?: ("own_airline_id" | "b2b_partner" | "group_supplier") | null;
         };
         /** OverviewView */
         OverviewView: {
@@ -10854,6 +11063,28 @@ export interface components {
              */
             type: "ADT" | "CHD" | "INF";
         };
+        /** PassengerRequest */
+        PassengerRequest: {
+            /** Cost Minor */
+            cost_minor: number;
+            /** Name */
+            name: string;
+            /** Sale Minor */
+            sale_minor: number;
+            /** Ticket Number */
+            ticket_number?: string | null;
+        };
+        /** PassengerView */
+        PassengerView: {
+            cost: components["schemas"]["BookingMoney"];
+            /** Name */
+            name: string;
+            /** Position */
+            position: number;
+            sale: components["schemas"]["BookingMoney"];
+            /** Ticket Number */
+            ticket_number?: string | null;
+        };
         /** PasswordReset */
         PasswordReset: {
             /** Reason */
@@ -10863,6 +11094,38 @@ export interface components {
         PasswordResetMessage: {
             /** Message */
             message: string;
+        };
+        /** PayableList */
+        PayableList: {
+            /**
+             * Items
+             * @description Oldest first.
+             */
+            items: components["schemas"]["PayableView"][];
+            total: components["schemas"]["BookingMoney"];
+        };
+        /** PayableView */
+        PayableView: {
+            amount: components["schemas"]["BookingMoney"];
+            /** Number */
+            number: number;
+            /** Passenger Name */
+            passenger_name: string;
+            /** Pnr */
+            pnr?: string | null;
+            /** Route */
+            route?: string | null;
+            /** Sale Id */
+            sale_id: string;
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            /** Supplier Id */
+            supplier_id: string;
+            /** Supplier Name */
+            supplier_name: string;
         };
         /**
          * PaymentAccount
@@ -12010,6 +12273,8 @@ export interface components {
              * @description True for Finance (saved confirmed); False: submitted for Finance to confirm.
              */
             confirmed_on_save: boolean;
+            /** @description Total cost (the passengers' costs added up). */
+            cost?: components["schemas"]["BookingMoney"] | null;
             due: components["schemas"]["BookingMoney"];
             /**
              * Effects
@@ -12022,25 +12287,45 @@ export interface components {
              */
             problems: string[];
             profit: components["schemas"]["BookingMoney"];
+            /** @description Total sale price (the passengers' sale prices added up). */
+            sale?: components["schemas"]["BookingMoney"] | null;
         };
         /** SaleRequest */
         SaleRequest: {
             /** Agency Id */
             agency_id?: string | null;
+            /** Airline */
+            airline?: string | null;
             /**
              * Channel
              * @enum {string}
              */
             channel: "direct" | "b2b" | "other";
-            /** Cost Minor */
+            /**
+             * Cost Minor
+             * @description Ignored when passengers are sent: the gateway totals them.
+             * @default 0
+             */
             cost_minor: number;
             /** Customer Person Id */
             customer_person_id?: string | null;
+            /**
+             * Departure At
+             * @description Group tickets. Without a time zone: Pakistan time.
+             */
+            departure_at?: string | null;
+            /** Flight Number */
+            flight_number?: string | null;
             /** Notes */
             notes?: string | null;
             /** Passenger Name */
             passenger_name?: string | null;
-            /** Payment Account Id */
+            /** Passengers */
+            passengers?: components["schemas"]["PassengerRequest"][];
+            /**
+             * Payment Account Id
+             * @description Customer paid into.
+             */
             payment_account_id?: string | null;
             /** Pnr */
             pnr?: string | null;
@@ -12051,16 +12336,35 @@ export interface components {
             received_minor: number;
             /** Route */
             route?: string | null;
-            /** Sale Minor */
+            /**
+             * Sale Minor
+             * @description Ignored when passengers are sent: the gateway totals them.
+             * @default 0
+             */
             sale_minor: number;
             /** Supplier Id */
             supplier_id?: string | null;
+            /**
+             * Supplier Paid Account Id
+             * @description bank_transfer: the account the supplier was paid from.
+             */
+            supplier_paid_account_id?: string | null;
+            /**
+             * Supplier Paid Reference
+             * @description bank_transfer: the transaction reference.
+             */
+            supplier_paid_reference?: string | null;
+            /**
+             * Supplier Payment
+             * @description How the supplier was paid: balance (the airline ID's balance or the supplier wallet), bank_transfer, unpaid.
+             */
+            supplier_payment?: ("balance" | "bank_transfer" | "unpaid") | null;
             /**
              * Ticket Status
              * @default issued
              * @enum {string}
              */
-            ticket_status: "issued" | "on_hold";
+            ticket_status: "issued" | "on_hold" | "awaiting_final_pnr";
             /** Travel Date */
             travel_date?: string | null;
         };
@@ -12070,6 +12374,8 @@ export interface components {
             agency_id?: string | null;
             /** Agency Name */
             agency_name?: string | null;
+            /** Airline */
+            airline?: string | null;
             /**
              * Channel
              * @enum {string}
@@ -12095,7 +12401,18 @@ export interface components {
             cost: components["schemas"]["BookingMoney"];
             /** Customer Person Id */
             customer_person_id?: string | null;
+            /** Departure At */
+            departure_at?: string | null;
             due: components["schemas"]["BookingMoney"];
+            /** Final Pnr */
+            final_pnr?: string | null;
+            /** Flight Number */
+            flight_number?: string | null;
+            /**
+             * Has Ticket Pdf
+             * @default false
+             */
+            has_ticket_pdf: boolean;
             /** Id */
             id: string;
             /** Notes */
@@ -12104,6 +12421,8 @@ export interface components {
             number: number;
             /** Passenger Name */
             passenger_name: string;
+            /** Passengers */
+            passengers?: components["schemas"]["PassengerView"][];
             /** Payment Account */
             payment_account?: string | null;
             /** Payment Account Id */
@@ -12138,11 +12457,26 @@ export interface components {
             supplier_id?: string | null;
             /** Supplier Name */
             supplier_name?: string | null;
+            /** Supplier Paid Account */
+            supplier_paid_account?: string | null;
+            /** Supplier Paid Account Id */
+            supplier_paid_account_id?: string | null;
+            /** Supplier Paid At */
+            supplier_paid_at?: string | null;
+            /** Supplier Paid Reference */
+            supplier_paid_reference?: string | null;
+            /** Supplier Payment */
+            supplier_payment?: ("balance" | "bank_transfer" | "unpaid") | null;
+            /**
+             * Supplier Type
+             * @description Purchased from: the source type.
+             */
+            supplier_type?: ("own_airline_id" | "b2b_partner" | "group_supplier") | null;
             /**
              * Ticket Status
              * @enum {string}
              */
-            ticket_status: "issued" | "on_hold";
+            ticket_status: "issued" | "on_hold" | "awaiting_final_pnr";
             /** Travel Date */
             travel_date?: string | null;
         };
@@ -13105,6 +13439,13 @@ export interface components {
              */
             product: "flights" | "groups" | "hotels" | "payments";
         };
+        /** SupplierPaidRequest */
+        SupplierPaidRequest: {
+            /** Account Id */
+            account_id: string;
+            /** Reference */
+            reference: string;
+        };
         /**
          * SupplierPayment
          * @description The Supplier payment tab. Only sent with the cost and margin permission.
@@ -13304,7 +13645,7 @@ export interface components {
              * Section
              * @enum {string}
              */
-            section: "api" | "direct" | "b2b" | "hotels";
+            section: "api" | "direct" | "b2b" | "group" | "hotels";
             /**
              * Settlement Tag
              * @description Reference only (D53).
@@ -13369,6 +13710,19 @@ export interface components {
             position: number;
             /** Ticket Number */
             ticket_number: string;
+        };
+        /** TicketPdfUpload */
+        TicketPdfUpload: {
+            /** Fields */
+            fields: {
+                [key: string]: string;
+            };
+            /** Max Bytes */
+            max_bytes: number;
+            /** Ticket Pdf Key */
+            ticket_pdf_key: string;
+            /** Url */
+            url: string;
         };
         /** TokenResponse */
         TokenResponse: {
@@ -13688,6 +14042,16 @@ export interface components {
              * @description Null removes the alert.
              */
             threshold_minor?: number | null;
+        };
+        /** WhatsAppView */
+        WhatsAppView: {
+            /** Text */
+            text: string;
+            /**
+             * Url
+             * @description Opens WhatsApp with the customer's number (when saved) and the message; staff press send.
+             */
+            url: string;
         };
         /** SupplierList */
         app__api__routes__finance_ops__SupplierList: {
@@ -19705,6 +20069,40 @@ export interface operations {
             };
         };
     };
+    supplier_payables_v1_admin_finance_supplier_payables_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayableList"];
+                };
+            };
+            /** @description Not allowed for this role. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Database not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_refunds_v1_admin_finance_supplier_refunds_get: {
         parameters: {
             query?: {
@@ -20412,6 +20810,40 @@ export interface operations {
             };
         };
     };
+    ticket_pdf_upload_v1_admin_finance_ticket_sales_ticket_pdf_upload_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketPdfUpload"];
+                };
+            };
+            /** @description Not allowed for this role. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     confirm_sale_v1_admin_finance_ticket_sales__sale_id__confirm_post: {
         parameters: {
             query?: never;
@@ -20656,6 +21088,67 @@ export interface operations {
             };
         };
     };
+    record_final_pnr_v1_admin_finance_ticket_sales__sale_id__final_pnr_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sale_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinalPnrRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaleView"];
+                };
+            };
+            /** @description Not allowed for this role. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Database not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     reject_sale_v1_admin_finance_ticket_sales__sale_id__reject_post: {
         parameters: {
             query?: never;
@@ -20717,6 +21210,119 @@ export interface operations {
             };
         };
     };
+    mark_supplier_paid_v1_admin_finance_ticket_sales__sale_id__supplier_paid_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sale_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierPaidRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaleView"];
+                };
+            };
+            /** @description Not allowed for this role. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Database not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ticket_pdf_link_v1_admin_finance_ticket_sales__sale_id__ticket_pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sale_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkView"];
+                };
+            };
+            /** @description Not allowed for this role. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Database not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     void_sale_v1_admin_finance_ticket_sales__sale_id__void_post: {
         parameters: {
             query?: never;
@@ -20768,6 +21374,65 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Database not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ticket_whatsapp_v1_admin_finance_ticket_sales__sale_id__whatsapp_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sale_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppView"];
+                };
+            };
+            /** @description Not allowed for this role. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
             /** @description Database not available. */
             503: {

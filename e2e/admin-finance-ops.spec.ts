@@ -134,7 +134,7 @@ for (const width of [1440, 1024, 768, 390]) {
     await page.getByLabel("Cost (Rs)").fill("60000");
     await page.getByLabel("Sale price (Rs)").fill("62000");
     await expect(page.getByText("Add Rs 60,000 to Customer Dues until it is received.")).toBeVisible();
-    await page.getByRole("radio", { name: "B2B Partner" }).click();
+    await page.getByRole("radiogroup", { name: "Channel" }).getByRole("radio", { name: "B2B Partner" }).click();
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await page.screenshot(shot(width, "ticket-sale"));
 

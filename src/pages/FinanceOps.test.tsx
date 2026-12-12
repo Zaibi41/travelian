@@ -8,6 +8,7 @@ import { GatewayError } from "@/lib/gateway/client";
 const api = vi.hoisted(() => ({
   fetchSuppliers: vi.fn(), fetchSupplierLedger: vi.fn(), fetchSaleOptions: vi.fn(), previewTicketSale: vi.fn(), saveTicketSale: vi.fn(),
   fetchTicketSales: vi.fn(), previewTicketSaleCorrection: vi.fn(), correctTicketSale: vi.fn(), voidTicketSale: vi.fn(), fetchFinanceOverview: vi.fn(), fetchCustomerDues: vi.fn(), fetchSupplierRefunds: vi.fn(), applySupplierRefund: vi.fn(),
+  fetchSupplierPayables: vi.fn(), markSupplierPaid: vi.fn(), recordFinalPnr: vi.fn(), uploadTicketPdf: vi.fn(), fetchTicketWhatsApp: vi.fn(),
 }));
 vi.mock("@/lib/finance/ops-api", async (original) => ({ ...(await original<object>()), ...api }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -38,6 +39,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   api.fetchSuppliers.mockResolvedValue(SUPPLIERS);
   api.fetchTicketSales.mockResolvedValue({ items: [], can_confirm: true });
+  api.fetchSupplierPayables.mockResolvedValue({ items: [], total: rs(0) });
 });
 
 describe("Supplier Balances", () => {
@@ -78,7 +80,10 @@ describe("Supplier Balances", () => {
 });
 
 describe("Ticket Sale Entry", () => {
-  const OPTIONS = { suppliers: [{ id: "airsial", name: "AirSial" }], accounts: [{ id: "a1", name: "UBL Business", detail: "business" }], partners: [{ id: "p1", name: "Karachi Travels" }] };
+  const OPTIONS = { suppliers: [
+    { id: "airsial", name: "AirSial", source_type: "own_airline_id" }, { id: "nct", name: "NCT", source_type: "b2b_partner" },
+    { id: "skypass", name: "SkyPass", source_type: "group_supplier" }, { id: "al_haider", name: "Al Haider", source_type: "group_supplier" },
+  ], accounts: [{ id: "a1", name: "UBL Business", detail: "business" }], partners: [{ id: "p1", name: "Karachi Travels" }] };
 
   it("staff without Finance submit it for Finance to confirm, and the gateway's effects are shown", async () => {
     api.fetchSaleOptions.mockResolvedValue({ ...OPTIONS, is_finance: false });
@@ -92,7 +97,7 @@ describe("Ticket Sale Entry", () => {
     expect(await screen.findByText(/when Finance confirms it/)).toBeInTheDocument();
     expect(await screen.findByText("Rs 2,000")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Submit for Finance to confirm" }));
-    expect(await screen.findByText("Find or add the passenger.")).toBeInTheDocument();
+    expect(await screen.findByText("Find or add the customer.")).toBeInTheDocument();
     expect(api.saveTicketSale).not.toHaveBeenCalled();
   });
 
@@ -103,7 +108,7 @@ describe("Ticket Sale Entry", () => {
     renderPage(<TicketSaleEntryPage />);
     expect(await screen.findByRole("button", { name: "Save entry" })).toBeInTheDocument();
     expect(screen.queryByLabelText("B2B partner")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("radio", { name: "B2B Partner" }));
+    fireEvent.click(within(screen.getByRole("radiogroup", { name: "Channel" })).getByRole("radio", { name: "B2B Partner" }));
     expect(screen.getByLabelText("B2B partner")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Cost (Rs)"), { target: { value: "50000" } });
     expect(await screen.findByText(/would go below zero/)).toBeInTheDocument();
@@ -111,7 +116,7 @@ describe("Ticket Sale Entry", () => {
 
   const SALE = {
     id: "s1", number: 1, channel: "direct", passenger_name: "Muhammad Azam", customer_person_id: "c1", travel_date: null, route: null, pnr: null,
-    supplier_id: "airsial", supplier_name: "AirSial", cost: rs(75_000), sale: rs(75_000), received: rs(75_000), due: rs(0), profit: rs(0),
+    supplier_id: "airsial", supplier_name: "AirSial", supplier_type: "own_airline_id", supplier_payment: "balance", cost: rs(75_000), sale: rs(75_000), received: rs(75_000), due: rs(0), profit: rs(0),
     payment_account_id: "a1", payment_account: "UBL Business", ticket_status: "issued", state: "confirmed", submitted_at: "2026-11-25T13:57:00Z",
     submitted_by_role: "super_admin",
   };
@@ -151,6 +156,86 @@ describe("Ticket Sale Entry", () => {
     fireEvent.click(within(form).getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(api.correctTicketSale).toHaveBeenCalledWith("s1", expect.objectContaining({ pnr: "9Y08DC", customer_person_id: "c1", reason: "PNR missing" })));
     expect(await screen.findByRole("form", { name: "Ticket Sale Entry" })).toBeInTheDocument();
+  });
+
+  it("Purchased from: the source type first, then the name; how the supplier was paid; several passengers sent for the gateway to total", async () => {
+    api.fetchSaleOptions.mockResolvedValue({ ...OPTIONS, is_finance: true });
+    api.previewTicketSale.mockResolvedValue({ cost: rs(110_000), sale: rs(116_000), profit: rs(6_000), due: rs(16_000), effects: [], problems: [], confirmed_on_save: true });
+    renderPage(<TicketSaleEntryPage />);
+    const source = await screen.findByRole("radiogroup", { name: "Purchased from" });
+    expect(screen.queryByLabelText("How you paid the supplier")).not.toBeInTheDocument();
+    fireEvent.click(within(source).getByRole("radio", { name: "B2B Partner" }));
+    expect(screen.getByLabelText("How you paid the supplier")).toBeInTheDocument();
+    fireEvent.click(within(source).getByRole("radio", { name: "Own Airline ID" }));
+    expect(screen.queryByLabelText("How you paid the supplier")).not.toBeInTheDocument();
+    expect(screen.getByText(/Paid from the airline ID's balance/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Cost (Rs)"), { target: { value: "60000" } });
+    fireEvent.change(screen.getByLabelText("Sale price (Rs)"), { target: { value: "62000" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add passenger" }));
+    const second = screen.getByRole("group", { name: "Passenger 2" });
+    fireEvent.change(within(second).getByLabelText("Passenger 2"), { target: { value: "Ayesha Azam" } });
+    fireEvent.change(within(second).getByLabelText("Cost (Rs)"), { target: { value: "50000" } });
+    fireEvent.change(within(second).getByLabelText("Sale price (Rs)"), { target: { value: "54000" } });
+    await waitFor(() => expect(api.previewTicketSale).toHaveBeenLastCalledWith(expect.objectContaining({
+      supplier_id: null, passengers: [
+        { name: "", ticket_number: null, cost_minor: 6_000_000, sale_minor: 6_200_000 },
+        { name: "Ayesha Azam", ticket_number: null, cost_minor: 5_000_000, sale_minor: 5_400_000 },
+      ] }), expect.anything()));
+    expect(await screen.findByText("Total sale price")).toBeInTheDocument();
+    expect(screen.getByText("Rs 116,000")).toBeInTheDocument(); // the gateway's total, not the page's
+    fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
+    expect(await screen.findByText("Find or add the customer.")).toBeInTheDocument();
+    expect(api.saveTicketSale).not.toHaveBeenCalled();
+  });
+
+  it("a group supplier asks for the group reference and flight and defaults to Awaiting final PNR", async () => {
+    api.fetchSaleOptions.mockResolvedValue({ ...OPTIONS, is_finance: true });
+    api.previewTicketSale.mockResolvedValue({ profit: rs(0), due: rs(0), effects: [], problems: [], confirmed_on_save: true });
+    renderPage(<TicketSaleEntryPage />);
+    fireEvent.click(within(await screen.findByRole("radiogroup", { name: "Purchased from" })).getByRole("radio", { name: "Group Supplier" }));
+    expect(screen.getByLabelText("Group booking reference or temporary PNR")).toBeInTheDocument();
+    expect(screen.getByLabelText("Airline")).toBeInTheDocument();
+    expect(screen.getByLabelText("Flight number")).toBeInTheDocument();
+    expect(screen.getByLabelText("Departure date and time")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Travel date")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Customer paid into")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Departure date and time"), { target: { value: "2026-12-20T14:30" } });
+    fireEvent.change(screen.getByLabelText("Flight number"), { target: { value: "sv739" } });
+    fireEvent.change(screen.getByLabelText("Cost (Rs)"), { target: { value: "1" } });
+    await waitFor(() => expect(api.previewTicketSale).toHaveBeenLastCalledWith(expect.objectContaining({
+      ticket_status: "awaiting_final_pnr", supplier_payment: null, flight_number: "SV739", departure_at: "2026-12-20T14:30:00", travel_date: null,
+    }), expect.anything()));
+  });
+
+  it("records the final PNR and ticket numbers, then offers WhatsApp", async () => {
+    const GROUP = { ...SALE, id: "g1", number: 5, supplier_id: "skypass", supplier_name: "SkyPass", supplier_type: "group_supplier", ticket_status: "awaiting_final_pnr",
+      route: "LHE-JED", pnr: "GRP123", flight_number: "SV739", departure_at: "2026-12-20T09:30:00Z",
+      passengers: [{ position: 1, name: "Muhammad Azam", cost: rs(60_000), sale: rs(65_000) }, { position: 2, name: "Ayesha Azam", cost: rs(60_000), sale: rs(65_000) }] };
+    api.fetchSaleOptions.mockResolvedValue({ ...OPTIONS, is_finance: true });
+    api.fetchTicketSales.mockResolvedValue({ items: [GROUP], can_confirm: true, can_edit: false });
+    api.recordFinalPnr.mockResolvedValue({ ...GROUP, final_pnr: "X7K9PQ", ticket_status: "issued" });
+    renderPage(<TicketSaleEntryPage />);
+    expect(await screen.findByText("2 passengers")).toBeInTheDocument();
+    expect(screen.getByText("Awaiting final PNR")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /on WhatsApp/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Record final PNR for entry #5" }));
+    const dialog = await screen.findByRole("dialog", { name: "Final PNR for entry #5" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save final PNR" }));
+    expect(await within(dialog).findByText("Enter the final PNR (5 to 20 letters and numbers).")).toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText("Final PNR"), { target: { value: "x7k9pq" } });
+    fireEvent.change(within(dialog).getByLabelText("Ticket number: Ayesha Azam"), { target: { value: "2142222222222" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save final PNR" }));
+    await waitFor(() => expect(api.recordFinalPnr).toHaveBeenCalledWith("g1", {
+      final_pnr: "X7K9PQ", ticket_pdf_key: null, tickets: [{ position: 1, ticket_number: null }, { position: 2, ticket_number: "2142222222222" }] }));
+    expect(api.uploadTicketPdf).not.toHaveBeenCalled();
+  });
+
+  it("an entry with its final PNR has the WhatsApp button", async () => {
+    api.fetchSaleOptions.mockResolvedValue({ ...OPTIONS, is_finance: true });
+    api.fetchTicketSales.mockResolvedValue({ items: [{ ...SALE, supplier_type: "group_supplier", final_pnr: "X7K9PQ" }], can_confirm: true });
+    renderPage(<TicketSaleEntryPage />);
+    expect(await screen.findByRole("button", { name: "Send entry #1 to passenger on WhatsApp" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Update final PNR for entry #1" })).toBeInTheDocument();
   });
 
   it("Super Admin voids an entry only with a reason", async () => {
@@ -223,5 +308,30 @@ describe("Customer Dues and Supplier Refunds", () => {
     fireEvent.change(screen.getByLabelText("Booking reference"), { target: { value: "trv-277wke" } });
     fireEvent.click(screen.getAllByRole("button", { name: "Apply as credit" }).at(-1)!);
     await waitFor(() => expect(api.applySupplierRefund).toHaveBeenCalledWith("r1", { booking_reference: "TRV-277WKE", billable_minor: null }));
+  });
+});
+
+describe("Unpaid to supplier (#298)", () => {
+  it("lists what is owed and marks one paid by bank transfer", async () => {
+    api.fetchSupplierPayables.mockResolvedValue({ total: rs(120_000), items: [
+      { sale_id: "s9", number: 9, supplier_id: "skypass", supplier_name: "SkyPass", passenger_name: "Muhammad Azam", route: "LHE-JED", pnr: "GRP123", amount: rs(120_000), since: "2026-12-10T08:00:00Z" },
+    ] });
+    api.fetchSaleOptions.mockResolvedValue({ suppliers: [], accounts: [{ id: "a1", name: "UBL Business", detail: "business" }], partners: [], is_finance: true });
+    api.markSupplierPaid.mockResolvedValue({});
+    renderPage(<SupplierBalancesPage />);
+    const panel = await screen.findByRole("region", { name: "Unpaid to supplier" });
+    expect(await within(panel).findByText("Rs 120,000 owed")).toBeInTheDocument();
+    expect(within(panel).getByRole("link", { name: "#9" })).toHaveAttribute("href", "/admin/finance/ticket-sales?entry=9");
+    fireEvent.click(within(panel).getByRole("button", { name: "Mark entry #9 paid to SkyPass" }));
+    const dialog = await screen.findByRole("dialog", { name: "Mark entry #9 paid" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Mark paid" }));
+    expect(await within(dialog).findByText("Choose the bank account the supplier was paid from.")).toBeInTheDocument();
+    expect(api.markSupplierPaid).not.toHaveBeenCalled();
+  });
+
+  it("a real zero shows Nothing owed", async () => {
+    renderPage(<SupplierBalancesPage />);
+    const panel = await screen.findByRole("region", { name: "Unpaid to supplier" });
+    expect(await within(panel).findByText("Nothing owed")).toBeInTheDocument();
   });
 });

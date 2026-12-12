@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, ListChecks, Pencil, Ban, UserPlus, X } from "lucide-react";
+import { CheckCircle2, FileText, ListChecks, MessageCircle, Pencil, Ban, Plus, Ticket, Trash2, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/admin/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
@@ -16,36 +16,57 @@ import { FinanceForbidden, FinancePageHeader, isForbidden, moneyOrDash } from "@
 import { formatDateTime } from "@/lib/admin-bookings/format";
 import { rupeesToPaisa } from "@/lib/admin-bookings/payments";
 import {
-  CHANNEL_LABEL, confirmTicketSale, correctTicketSale, voidTicketSale, fetchSaleOptions, fetchTicketSales, previewTicketSale,
-  previewTicketSaleCorrection, rejectTicketSale, roleName, saveTicketSale, type SaleRequest, type TicketSale,
+  CHANNEL_LABEL, SOURCE_TYPE_LABEL, SUPPLIER_PAYMENT_LABEL, TICKET_STATUS_LABEL, confirmTicketSale, correctTicketSale, fetchSaleOptions,
+  fetchTicketPdfLink, fetchTicketSales, fetchTicketWhatsApp, previewTicketSale, previewTicketSaleCorrection, recordFinalPnr, rejectTicketSale,
+  roleName, saveTicketSale, uploadTicketPdf, voidTicketSale, type SaleRequest, type SourceType, type TicketSale,
 } from "@/lib/finance/ops-api";
 import { fetchPerson } from "@/lib/saved-people/api";
 import { fullName } from "@/lib/saved-people/states";
 import { cn } from "@/lib/utils";
 
 // Finance > Ticket Sale Entry: a ticket sold outside the booking flow (replaces the Excel sheet). The gateway works out the
-// profit and what saving will do ("This entry will also"), checks the negative-balance block (D52), and decides who
-// saves it confirmed (Finance, D55) and who submits it for Finance to confirm. Editing and voiding a saved entry is Super
-// Admin only: the gateway refuses anyone else and says (can_edit) whether to show the buttons. An edit to a confirmed
+// totals and profit and what saving will do ("This entry will also"), checks the negative-balance block (D52), and decides
+// who saves it confirmed (Finance, D55) and who submits it for Finance to confirm. Editing and voiding a saved entry is
+// Super Admin only: the gateway refuses anyone else and says (can_edit) whether to show the buttons. An edit to a confirmed
 // entry's money reverses it and saves a corrected entry; the gateway decides that and works out what it will do.
+// Purchased from (issue 298): the source type, then the supplier from the supplier list; then how the supplier was paid.
+// Group tickets also need their flight and wait for the final PNR (shown on the Dashboard until it is recorded).
 const NONE = "none";
 const SALES_KEY = ["finance", "ticket-sales"];
+const SOURCE_TYPES: SourceType[] = ["own_airline_id", "b2b_partner", "group_supplier"];
+type Payment = NonNullable<SaleRequest["supplier_payment"]>;
+type Status = TicketSale["ticket_status"];
 
+interface PassengerDraft { key: number; name: string; ticket: string; cost: string; sale: string }
 interface Draft {
   channel: SaleRequest["channel"]; partner: string; customer: { id: string | null; name: string } | null; travelDate: string; route: string; pnr: string;
-  supplier: string; cost: string; sale: string; received: string; account: string; status: "issued" | "on_hold"; notes: string;
+  sourceType: SourceType | null; supplier: string; payment: Payment; paidFrom: string; paidReference: string;
+  airline: string; flightNumber: string; departure: string;
+  passengers: PassengerDraft[]; received: string; account: string; status: Status; notes: string;
 }
-const BLANK: Draft = { channel: "direct", partner: NONE, customer: null, travelDate: "", route: "", pnr: "", supplier: NONE, cost: "", sale: "", received: "", account: NONE, status: "issued", notes: "" };
+let nextKey = 1;
+const passenger = (over: Partial<PassengerDraft> = {}): PassengerDraft => ({ key: nextKey++, name: "", ticket: "", cost: "", sale: "", ...over });
+const blank = (): Draft => ({
+  channel: "direct", partner: NONE, customer: null, travelDate: "", route: "", pnr: "", sourceType: null, supplier: NONE, payment: "balance",
+  paidFrom: NONE, paidReference: "", airline: "", flightNumber: "", departure: "", passengers: [passenger()], received: "", account: NONE,
+  status: "issued", notes: "",
+});
 
 const rupees = (minor: number) => (minor ? String(minor / 100) : "");
 
+/** An instant → "YYYY-MM-DDTHH:mm" in Pakistan time (UTC+5, no daylight saving) for a datetime-local field. */
+const pktLocal = (iso: string) => new Date(new Date(iso).getTime() + 5 * 3_600_000).toISOString().slice(0, 16);
+
 /** A saved entry as the form's starting point for an edit. */
 function fromSale(sale: TicketSale): Draft {
+  const people = sale.passengers?.length ? sale.passengers : [{ name: sale.passenger_name, ticket_number: null, cost: sale.cost, sale: sale.sale }];
   return {
     channel: sale.channel, partner: sale.agency_id ?? NONE, customer: { id: sale.customer_person_id ?? null, name: sale.passenger_name },
-    travelDate: sale.travel_date ?? "", route: sale.route ?? "", pnr: sale.pnr ?? "", supplier: sale.supplier_id ?? NONE,
-    cost: rupees(sale.cost.amount_minor), sale: rupees(sale.sale.amount_minor), received: rupees(sale.received.amount_minor),
-    account: sale.payment_account_id ?? NONE, status: sale.ticket_status, notes: sale.notes ?? "",
+    travelDate: sale.travel_date ?? "", route: sale.route ?? "", pnr: sale.pnr ?? "", sourceType: sale.supplier_type ?? null, supplier: sale.supplier_id ?? NONE,
+    payment: sale.supplier_payment ?? "balance", paidFrom: sale.supplier_paid_account_id ?? NONE, paidReference: sale.supplier_paid_reference ?? "",
+    airline: sale.airline ?? "", flightNumber: sale.flight_number ?? "", departure: sale.departure_at ? pktLocal(sale.departure_at) : "",
+    passengers: people.map(p => passenger({ name: p.name, ticket: p.ticket_number ?? "", cost: rupees(p.cost.amount_minor), sale: rupees(p.sale.amount_minor) })),
+    received: rupees(sale.received.amount_minor), account: sale.payment_account_id ?? NONE, status: sale.ticket_status, notes: sale.notes ?? "",
   };
 }
 
@@ -53,14 +74,23 @@ function fromSale(sale: TicketSale): Draft {
 const paisaOr0 = (text: string) => (!text.trim() || /^\s*0+(\.0{1,2})?\s*$/.test(text) ? 0 : rupeesToPaisa(text));
 
 function toRequest(draft: Draft): SaleRequest | null {
-  const cost = paisaOr0(draft.cost), sale = paisaOr0(draft.sale), received = paisaOr0(draft.received);
-  if (cost === null || sale === null || received === null) return null;
+  const received = paisaOr0(draft.received);
+  const passengers = draft.passengers.map(p => ({ name: p.name.trim(), ticket_number: p.ticket.trim() || null, cost_minor: paisaOr0(p.cost), sale_minor: paisaOr0(p.sale) }));
+  if (received === null || passengers.some(p => p.cost_minor === null || p.sale_minor === null)) return null;
+  const group = draft.sourceType === "group_supplier";
+  const supplier = draft.supplier === NONE ? null : draft.supplier;
+  const payment: Payment = draft.sourceType === "own_airline_id" ? "balance" : draft.payment;
   return {
     channel: draft.channel, agency_id: draft.channel === "b2b" && draft.partner !== NONE ? draft.partner : null,
-    customer_person_id: draft.customer?.id ?? null, passenger_name: draft.customer?.name ?? null, travel_date: draft.travelDate || null,
-    route: draft.route.trim() || null, pnr: draft.pnr.trim().toUpperCase() || null, supplier_id: draft.supplier === NONE ? null : draft.supplier,
-    cost_minor: cost, sale_minor: sale, received_minor: received, payment_account_id: draft.account === NONE ? null : draft.account,
-    ticket_status: draft.status, notes: draft.notes.trim() || null,
+    customer_person_id: draft.customer?.id ?? null, passenger_name: draft.customer?.name ?? null, travel_date: group ? null : draft.travelDate || null,
+    route: draft.route.trim() || null, pnr: draft.pnr.trim().toUpperCase() || null, supplier_id: supplier,
+    supplier_payment: supplier ? payment : null, supplier_paid_account_id: payment === "bank_transfer" && draft.paidFrom !== NONE ? draft.paidFrom : null,
+    supplier_paid_reference: payment === "bank_transfer" ? draft.paidReference.trim() || null : null,
+    airline: group ? draft.airline.trim() || null : null, flight_number: group ? draft.flightNumber.trim().toUpperCase() || null : null,
+    departure_at: group && draft.departure ? `${draft.departure}:00` : null,
+    // The gateway totals the passengers' costs and sale prices; these two are ignored when passengers are sent.
+    cost_minor: 0, sale_minor: 0, passengers: passengers as NonNullable<SaleRequest["passengers"]>,
+    received_minor: received, payment_account_id: draft.account === NONE ? null : draft.account, ticket_status: draft.status, notes: draft.notes.trim() || null,
   };
 }
 
@@ -93,13 +123,24 @@ function SaleForm({ editing, onDone }: { editing: TicketSale | null; onDone: () 
   const id = useId();
   const queryClient = useQueryClient();
   const options = useQuery({ queryKey: ["finance", "sale-options"], queryFn: ({ signal }) => fetchSaleOptions({ signal }) }).data!;
-  const [draft, setDraft] = useState<Draft>(() => (editing ? fromSale(editing) : BLANK));
+  const [draft, setDraft] = useState<Draft>(() => (editing ? fromSale(editing) : blank()));
   const [reason, setReason] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => { if (editing) formRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" }); }, [editing]);
   const [adding, setAdding] = useState(false);
   const [touched, setTouched] = useState(false);
   const set = (patch: Partial<Draft>) => setDraft(current => ({ ...current, ...patch }));
+  const setPassenger = (key: number, patch: Partial<PassengerDraft>) =>
+    setDraft(current => ({ ...current, passengers: current.passengers.map(p => (p.key === key ? { ...p, ...patch } : p)) }));
+  const pickCustomer = (customer: { id: string | null; name: string }) => setDraft(current => ({
+    ...current, customer,
+    // The first passenger starts as the customer.
+    passengers: current.passengers.map((p, index) => (index === 0 && !p.name.trim() ? { ...p, name: customer.name } : p)),
+  }));
+  const chooseSource = (sourceType: SourceType) => set({
+    sourceType, supplier: NONE, payment: "balance", paidFrom: NONE, paidReference: "",
+    status: sourceType === "group_supplier" ? "awaiting_final_pnr" : "issued",
+  });
   const request = useMemo(() => toRequest(draft), [draft]);
   const settled = useSettled(request);
   const preview = useQuery({
@@ -114,30 +155,40 @@ function SaleForm({ editing, onDone }: { editing: TicketSale | null; onDone: () 
         ? sale.id === editing.id ? `Ticket Sale Entry #${sale.number} updated.` : `Ticket Sale Entry #${editing.number} reversed and replaced by #${sale.number}.`
         : sale.state === "confirmed" ? `Ticket Sale Entry #${sale.number} saved.` : `Ticket Sale Entry #${sale.number} sent to Finance to confirm.`);
       void queryClient.invalidateQueries({ queryKey: ["finance"] });
-      setDraft(BLANK);
+      void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      setDraft(blank());
       setTouched(false);
       if (editing) onDone();
     },
   });
   const amountError = (text: string) => (paisaOr0(text) === null ? "Enter an amount in rupees." : undefined);
   const problems = preview.data?.problems ?? [];
-  const missing = !draft.customer ? "Find or add the passenger." : !draft.cost.trim() || !draft.sale.trim() ? "Enter the cost and the sale price."
+  const group = draft.sourceType === "group_supplier";
+  const needsSupplier = !editing || !!editing.supplier_id; // entries saved before "Purchased from" was required may stay without one
+  const missing = !draft.customer ? "Find or add the customer."
+    : needsSupplier && draft.supplier === NONE ? "Choose who the ticket was purchased from."
+    : draft.passengers.some(p => !p.name.trim()) ? "Enter each passenger's name."
+    : draft.passengers.some(p => !p.cost.trim() || !p.sale.trim()) ? "Enter each passenger's cost and sale price."
     : editing && !reason.trim() ? "Say why the entry is being changed." : null;
   const finance = options.is_finance;
   const submit = () => { setTouched(true); if (request && !missing && !problems.length && !preview.isFetching) save.mutate(); };
-  const accountOptions = [{ value: NONE, label: "Not received yet" }, ...options.accounts.map(account => ({ value: account.id, label: account.detail === "personal" ? `${account.name} (personal)` : account.name }))];
+  const accountOptions = (empty: string) => [{ value: NONE, label: empty }, ...options.accounts.map(account => ({ value: account.id, label: account.detail === "personal" ? `${account.name} (personal)` : account.name }))];
+  const suppliers = options.suppliers.filter(supplier => supplier.source_type === draft.sourceType);
+  const statusOptions = (group ? ["awaiting_final_pnr", "on_hold", ...(draft.status === "issued" ? ["issued"] : [])] : ["issued", "on_hold"])
+    .map(value => ({ value, label: value === "on_hold" ? "On hold (nothing paid to the supplier)" : TICKET_STATUS_LABEL[value as Status] }));
+  const several = draft.passengers.length > 1;
   return (
     <form ref={formRef} id={id} aria-label={editing ? `Edit Ticket Sale Entry #${editing.number}` : "Ticket Sale Entry"} className="scroll-mt-20 grid gap-card-gap lg:grid-cols-[minmax(0,1fr)_22rem]" onSubmit={event => { event.preventDefault(); submit(); }}>
       <Panel className="flex flex-col gap-4">
         {editing && (
           <Notice tone="action" title={`Editing Ticket Sale Entry #${editing.number}`}>
             <span className="flex flex-wrap items-center justify-between gap-2">
-              <span>Changes to the cost, sale price, amount received, airline ID, payment account or status reverse this entry and save a corrected one.</span>
+              <span>Changes to the costs, sale prices, amount received, purchased from, how the supplier was paid, customer paid into or status reverse this entry and save a corrected one.</span>
               <Button type="button" variant="outline" size="sm" onClick={onDone} disabled={save.isPending}>Cancel edit</Button>
             </span>
           </Notice>
         )}
-        <fieldset className="flex flex-col gap-2">
+        <fieldset className="flex min-w-0 flex-col gap-2">
           <legend className="text-label font-medium text-muted-foreground">Channel</legend>
           <div role="radiogroup" aria-label="Channel" className="flex flex-wrap gap-2">
             {(["direct", "b2b", "other"] as const).map(value => (
@@ -151,41 +202,114 @@ function SaleForm({ editing, onDone }: { editing: TicketSale | null; onDone: () 
             options={[{ value: NONE, label: options.partners.length ? "Choose the partner" : "No partners yet" }, ...options.partners.map(partner => ({ value: partner.id, label: partner.name }))]} />
         )}
         <div className="flex flex-col gap-1.5">
-          <span className="text-label font-medium text-muted-foreground" id={`${id}-passenger-label`}>Passenger</span>
+          <span className="text-label font-medium text-muted-foreground" id={`${id}-customer-label`}>Customer</span>
           {draft.customer ? (
             <div className="flex min-h-control items-center justify-between gap-2 rounded-md border border-border bg-muted/30 px-3">
               <span className="truncate font-medium" title={draft.customer.name}>{draft.customer.name}</span>
-              <Button type="button" variant="ghost" size="sm" onClick={() => set({ customer: null })} aria-label="Change passenger"><X aria-hidden="true" /> Change</Button>
+              <Button type="button" variant="ghost" size="sm" onClick={() => set({ customer: null })} aria-label="Change customer"><X aria-hidden="true" /> Change</Button>
             </div>
           ) : (
             <div className="flex flex-col gap-2 sm:flex-row">
               <div className="min-w-0 flex-1">
-                <PersonTypeahead id={`${id}-passenger`} label="Find passenger" kind="customer" placeholder="Name, phone, email, or passport or CNIC number"
-                  emptyText="No saved customer matches. Add them as new." onPick={person => set({ customer: { id: person.id, name: fullName(person) } })} />
+                <PersonTypeahead id={`${id}-customer`} label="Find customer" kind="customer" placeholder="Name, phone, email, or passport or CNIC number"
+                  emptyText="No saved customer matches. Add them as new." onPick={person => pickCustomer({ id: person.id, name: fullName(person) })} />
               </div>
               <Button type="button" variant="outline" onClick={() => setAdding(true)}><UserPlus aria-hidden="true" /> Add new</Button>
             </div>
           )}
-          {touched && !draft.customer && <p className="text-label text-status-critical-text">Find the passenger, or add them as a new customer.</p>}
+          {touched && !draft.customer && <p className="text-label text-status-critical-text">Find the customer, or add them as new.</p>}
         </div>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <FieldShell id={`${id}-date`} label="Travel date"><Input id={`${id}-date`} type="date" value={draft.travelDate} onChange={event => set({ travelDate: event.target.value })} /></FieldShell>
-          <FieldShell id={`${id}-route`} label="Route"><Input id={`${id}-route`} value={draft.route} maxLength={80} placeholder="LHE-JED" onChange={event => set({ route: event.target.value })} /></FieldShell>
-          <FieldShell id={`${id}-pnr`} label="PNR"><Input id={`${id}-pnr`} value={draft.pnr} maxLength={20} onChange={event => set({ pnr: event.target.value })} /></FieldShell>
-        </div>
+
+        <fieldset className="flex min-w-0 flex-col gap-2">
+          <legend className="text-label font-medium text-muted-foreground">Purchased from</legend>
+          <div role="radiogroup" aria-label="Purchased from" className="flex flex-wrap gap-2">
+            {SOURCE_TYPES.map(value => (
+              <Button key={value} type="button" role="radio" aria-checked={draft.sourceType === value} size="sm" variant={draft.sourceType === value ? "secondary" : "outline"}
+                onClick={() => chooseSource(value)}>{SOURCE_TYPE_LABEL[value]}</Button>
+            ))}
+          </div>
+          {draft.sourceType && (
+            <LabeledSelect id={`${id}-supplier`} label={SOURCE_TYPE_LABEL[draft.sourceType]} value={draft.supplier} onChange={supplier => set({ supplier })}
+              options={[{ value: NONE, label: suppliers.length ? "Choose from the list" : "None on the supplier list yet" }, ...suppliers.map(supplier => ({ value: supplier.id, label: supplier.name }))]} />
+          )}
+          {touched && needsSupplier && draft.supplier === NONE && <p className="text-label text-status-critical-text">Choose the source type, then who the ticket was purchased from.</p>}
+        </fieldset>
+
+        {draft.sourceType && (
+          <div className="flex flex-col gap-3">
+            {draft.sourceType === "own_airline_id" ? (
+              <p className="text-body text-muted-foreground">Paid from the airline ID's balance: the cost is deducted from it when the entry is saved.</p>
+            ) : (
+              <LabeledSelect id={`${id}-payment`} label="How you paid the supplier" value={draft.payment} onChange={payment => set({ payment: payment as Payment })}
+                options={(["balance", "bank_transfer", "unpaid"] as const).map(value => ({ value, label: SUPPLIER_PAYMENT_LABEL[value] }))}
+                note={draft.payment === "balance" ? "Deducted from your wallet with this supplier." : draft.payment === "unpaid" ? "Added to Unpaid to supplier until Finance marks it paid." : undefined} />
+            )}
+            {draft.sourceType !== "own_airline_id" && draft.payment === "bank_transfer" && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <LabeledSelect id={`${id}-paid-from`} label="Bank account" value={draft.paidFrom} onChange={paidFrom => set({ paidFrom })} options={accountOptions("Choose the account")} />
+                <FieldShell id={`${id}-paid-ref`} label="Transaction reference">
+                  <Input id={`${id}-paid-ref`} value={draft.paidReference} maxLength={120} onChange={event => set({ paidReference: event.target.value })} />
+                </FieldShell>
+              </div>
+            )}
+          </div>
+        )}
+
+        {group ? (
+          <>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <FieldShell id={`${id}-pnr`} label="Group booking reference or temporary PNR"><Input id={`${id}-pnr`} value={draft.pnr} maxLength={20} onChange={event => set({ pnr: event.target.value })} /></FieldShell>
+              <FieldShell id={`${id}-route`} label="Route"><Input id={`${id}-route`} value={draft.route} maxLength={80} placeholder="LHE-JED" onChange={event => set({ route: event.target.value })} /></FieldShell>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <FieldShell id={`${id}-airline`} label="Airline"><Input id={`${id}-airline`} value={draft.airline} maxLength={80} onChange={event => set({ airline: event.target.value })} /></FieldShell>
+              <FieldShell id={`${id}-flight`} label="Flight number"><Input id={`${id}-flight`} value={draft.flightNumber} maxLength={12} placeholder="SV739" onChange={event => set({ flightNumber: event.target.value })} /></FieldShell>
+              <FieldShell id={`${id}-departure`} label="Departure date and time"><Input id={`${id}-departure`} type="datetime-local" value={draft.departure} onChange={event => set({ departure: event.target.value })} /></FieldShell>
+            </div>
+          </>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-3">
+            <FieldShell id={`${id}-date`} label="Travel date"><Input id={`${id}-date`} type="date" value={draft.travelDate} onChange={event => set({ travelDate: event.target.value })} /></FieldShell>
+            <FieldShell id={`${id}-route`} label="Route"><Input id={`${id}-route`} value={draft.route} maxLength={80} placeholder="LHE-JED" onChange={event => set({ route: event.target.value })} /></FieldShell>
+            <FieldShell id={`${id}-pnr`} label="PNR"><Input id={`${id}-pnr`} value={draft.pnr} maxLength={20} onChange={event => set({ pnr: event.target.value })} /></FieldShell>
+          </div>
+        )}
+        {/* The select reports "" while its options swap (source type changed): keep the status the source type set. */}
+        <LabeledSelect id={`${id}-status`} label="Status" value={draft.status} onChange={status => { if (status) set({ status: status as Status }); }} options={statusOptions} />
+
+        <fieldset className="flex min-w-0 flex-col gap-3">
+          <legend className="text-label font-medium text-muted-foreground">Passengers</legend>
+          {draft.passengers.map((p, index) => (
+            <div key={p.key} role="group" aria-label={`Passenger ${index + 1}`} className={cn("grid items-end gap-3 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]", several && "rounded-md border border-border p-3 sm:border-0 sm:p-0")}>
+              <FieldShell id={`${id}-p${p.key}-name`} label={several ? `Passenger ${index + 1}` : "Passenger"}>
+                <Input id={`${id}-p${p.key}-name`} value={p.name} maxLength={160} onChange={event => setPassenger(p.key, { name: event.target.value })} />
+              </FieldShell>
+              <FieldShell id={`${id}-p${p.key}-ticket`} label="Ticket number">
+                <Input id={`${id}-p${p.key}-ticket`} value={p.ticket} maxLength={30} onChange={event => setPassenger(p.key, { ticket: event.target.value })} />
+              </FieldShell>
+              <FieldShell id={`${id}-p${p.key}-cost`} label="Cost (Rs)" error={amountError(p.cost)}>
+                <Input id={`${id}-p${p.key}-cost`} inputMode="decimal" value={p.cost} onChange={event => setPassenger(p.key, { cost: event.target.value })} />
+              </FieldShell>
+              <FieldShell id={`${id}-p${p.key}-sale`} label="Sale price (Rs)" error={amountError(p.sale)}>
+                <Input id={`${id}-p${p.key}-sale`} inputMode="decimal" value={p.sale} onChange={event => setPassenger(p.key, { sale: event.target.value })} />
+              </FieldShell>
+              {several ? (
+                <Button type="button" variant="ghost" size="icon" className="text-status-critical-text" aria-label={`Remove passenger ${index + 1}`}
+                  onClick={() => set({ passengers: draft.passengers.filter(other => other.key !== p.key) })}><Trash2 aria-hidden="true" /></Button>
+              ) : <span className="hidden w-control sm:block" aria-hidden="true" />}
+            </div>
+          ))}
+          <div>
+            <Button type="button" variant="outline" size="sm" disabled={draft.passengers.length >= 30} onClick={() => set({ passengers: [...draft.passengers, passenger()] })}>
+              <Plus aria-hidden="true" /> Add passenger
+            </Button>
+          </div>
+        </fieldset>
+
         <div className="grid gap-3 sm:grid-cols-2">
-          <LabeledSelect id={`${id}-supplier`} label="Airline ID (optional)" value={draft.supplier} onChange={supplier => set({ supplier })}
-            note="Its balance is reduced by the cost when the entry is saved."
-            options={[{ value: NONE, label: "None" }, ...options.suppliers.map(supplier => ({ value: supplier.id, label: supplier.name }))]} />
-          <LabeledSelect id={`${id}-status`} label="Status" value={draft.status} onChange={status => set({ status: status as Draft["status"] })}
-            options={[{ value: "issued", label: "Issued" }, { value: "on_hold", label: "On hold (nothing deducted)" }]} />
-        </div>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <FieldShell id={`${id}-cost`} label="Cost (Rs)" error={amountError(draft.cost)}><Input id={`${id}-cost`} inputMode="decimal" value={draft.cost} onChange={event => set({ cost: event.target.value })} /></FieldShell>
-          <FieldShell id={`${id}-sale`} label="Sale price (Rs)" error={amountError(draft.sale)}><Input id={`${id}-sale`} inputMode="decimal" value={draft.sale} onChange={event => set({ sale: event.target.value })} /></FieldShell>
           <FieldShell id={`${id}-received`} label="Amount received (Rs)" error={amountError(draft.received)}><Input id={`${id}-received`} inputMode="decimal" value={draft.received} onChange={event => set({ received: event.target.value })} /></FieldShell>
+          <LabeledSelect id={`${id}-account`} label="Customer paid into" value={draft.account} onChange={account => set({ account })} options={accountOptions("Not received yet")} />
         </div>
-        <LabeledSelect id={`${id}-account`} label="Payment account" value={draft.account} onChange={account => set({ account })} options={accountOptions} />
         <FieldShell id={`${id}-notes`} label="Notes (optional)"><Textarea id={`${id}-notes`} value={draft.notes} maxLength={1000} rows={2} onChange={event => set({ notes: event.target.value })} /></FieldShell>
         {editing && (
           <FieldShell id={`${id}-reason`} label="Reason for the change" error={touched && !reason.trim() ? "Say why the entry is being changed." : undefined}>
@@ -195,7 +319,19 @@ function SaleForm({ editing, onDone }: { editing: TicketSale | null; onDone: () 
       </Panel>
       <div className="flex flex-col gap-3 lg:sticky lg:top-20 lg:self-start">
         <Panel aria-live="polite" className="flex flex-col gap-3">
-          <div className="flex items-baseline justify-between gap-2">
+          {several && (
+            <>
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-label text-muted-foreground">Total cost</span>
+                <span className="font-semibold tabular-nums">{preview.data?.cost ? moneyOrDash(preview.data.cost) : "—"}</span>
+              </div>
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-label text-muted-foreground">Total sale price</span>
+                <span className="font-semibold tabular-nums">{preview.data?.sale ? moneyOrDash(preview.data.sale) : "—"}</span>
+              </div>
+            </>
+          )}
+          <div className={cn("flex items-baseline justify-between gap-2", several && "border-t border-border pt-2")}>
             <span className="text-label text-muted-foreground">Profit</span>
             <span className={cn("text-kpi-sm font-semibold tabular-nums", preview.data && preview.data.profit.amount_minor < 0 && "text-status-critical-text")}>
               {preview.data ? moneyOrDash(preview.data.profit) : "—"}
@@ -229,9 +365,9 @@ function SaleForm({ editing, onDone }: { editing: TicketSale | null; onDone: () 
         toast.success(message);
         try {
           const person = await fetchPerson(personId);
-          set({ customer: { id: personId, name: fullName(person) } });
+          pickCustomer({ id: personId, name: fullName(person) });
         } catch {
-          set({ customer: { id: personId, name: "Saved customer" } });
+          pickCustomer({ id: personId, name: "Saved customer" });
         }
       }} />
     </form>
@@ -268,6 +404,7 @@ function SalesList({ onEdit }: { onEdit: (sale: TicketSale) => void }) {
   const sales = useQuery({ queryKey: [...SALES_KEY, filter], queryFn: ({ signal }) => fetchTicketSales(filter === "all" ? undefined : filter, { signal }) });
   const [rejecting, setRejecting] = useState<TicketSale | null>(null);
   const [voiding, setVoiding] = useState<TicketSale | null>(null);
+  const [recording, setRecording] = useState<TicketSale | null>(null);
   const canEdit = sales.data?.can_edit ?? false;
   const queryClient = useQueryClient();
   const confirm = useMutation({
@@ -287,10 +424,10 @@ function SalesList({ onEdit }: { onEdit: (sale: TicketSale) => void }) {
       {sales.data && items.length === 0 && <EmptyState title="No ticket sales here yet." />}
       {items.length > 0 && (
         <div className={cn(TABLE.wrap, "relative")}>
-          <table className={cn(TABLE.table, "min-w-[64rem]")}>
+          <table className={cn(TABLE.table, "min-w-[72rem]")}>
             <thead>
               <tr className={TABLE.headRow}>
-                {["#", "Passenger", "Channel", "Route / PNR", "Airline ID", "Cost", "Sale", "Received", "Profit", "Status", "Logged", ""].map(column => (
+                {["#", "Customer", "Channel", "Route / PNR", "Purchased from", "Cost", "Sale", "Received", "Profit", "Status", "Logged", ""].map(column => (
                   <th key={column || "actions"} scope="col" className={cn(TABLE.th, ["Cost", "Sale", "Received", "Profit"].includes(column) && "text-right")}>{column || <span className="sr-only">Actions</span>}</th>
                 ))}
               </tr>
@@ -299,10 +436,27 @@ function SalesList({ onEdit }: { onEdit: (sale: TicketSale) => void }) {
               {items.map(sale => (
                 <tr key={sale.id} className={cn(TABLE.row, highlighted === sale.number && "bg-accent/60", sale.state === "reversed" && "text-muted-foreground")} aria-current={highlighted === sale.number ? "true" : undefined}>
                   <td className={cn(TABLE.td, "tabular-nums")}>{sale.number}</td>
-                  <td className={cn(TABLE.td, "max-w-[12rem] truncate")} title={sale.passenger_name}>{sale.passenger_name}</td>
+                  <td className={cn(TABLE.td, "max-w-[12rem]")}>
+                    <span className="block truncate" title={sale.passenger_name}>{sale.passenger_name}</span>
+                    {(sale.passengers?.length ?? 0) > 1 && <span className="block text-label text-muted-foreground">{sale.passengers!.length} passengers</span>}
+                  </td>
                   <td className={cn(TABLE.td, "max-w-[10rem] truncate")} title={sale.agency_name ?? undefined}>{sale.agency_name ?? CHANNEL_LABEL[sale.channel]}</td>
-                  <td className={cn(TABLE.td, "whitespace-nowrap")}>{[sale.route, sale.pnr].filter(Boolean).join(" · ") || "—"}</td>
-                  <td className={cn(TABLE.td, "max-w-[9rem] truncate")} title={sale.supplier_name ?? undefined}>{sale.supplier_name ?? "—"}{sale.ticket_status === "on_hold" && <Tag className="ml-1">On hold</Tag>}</td>
+                  <td className={cn(TABLE.td, "max-w-[14rem]")}>
+                    <span className="block whitespace-nowrap">{[sale.route, sale.final_pnr ?? sale.pnr].filter(Boolean).join(" · ") || "—"}</span>
+                    {(sale.flight_number || sale.departure_at) && (
+                      <span className="block truncate text-label text-muted-foreground">
+                        {[sale.flight_number, sale.departure_at && formatDateTime(sale.departure_at)].filter(Boolean).join(" · ")}
+                      </span>
+                    )}
+                  </td>
+                  <td className={cn(TABLE.td, "max-w-[12rem]")}>
+                    <span className="block truncate" title={sale.supplier_name ?? undefined}>{sale.supplier_name ?? "—"}</span>
+                    {sale.supplier_type && <span className="block text-label text-muted-foreground">{SOURCE_TYPE_LABEL[sale.supplier_type]}</span>}
+                    <span className="flex flex-wrap gap-1">
+                      {sale.ticket_status !== "issued" && <Tag>{TICKET_STATUS_LABEL[sale.ticket_status]}</Tag>}
+                      {sale.supplier_payment === "unpaid" && <Tag>Not paid yet</Tag>}
+                    </span>
+                  </td>
                   <td className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(sale.cost)}</td>
                   <td className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(sale.sale)}</td>
                   <td className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(sale.received)}</td>
@@ -317,6 +471,12 @@ function SalesList({ onEdit }: { onEdit: (sale: TicketSale) => void }) {
                           <Button size="sm" variant="outline" onClick={() => setRejecting(sale)}>Reject</Button>
                         </>
                       )}
+                      {(sale.state === "confirmed" || sale.state === "pending") && (sale.supplier_type === "group_supplier" || sale.ticket_status === "awaiting_final_pnr") && (
+                        <Button size="sm" variant={sale.ticket_status === "awaiting_final_pnr" ? "primary" : "outline"} onClick={() => setRecording(sale)}
+                          aria-label={`${sale.final_pnr ? "Update" : "Record"} final PNR for entry #${sale.number}`}><Ticket aria-hidden="true" /> Final PNR</Button>
+                      )}
+                      {sale.final_pnr && (sale.state === "confirmed" || sale.state === "pending") && <WhatsAppButton sale={sale} />}
+                      {sale.has_ticket_pdf && <TicketPdfButton sale={sale} />}
                       {canEdit && (sale.state === "confirmed" || sale.state === "pending") && (
                         <Button size="sm" variant="outline" onClick={() => onEdit(sale)} aria-label={`Edit entry #${sale.number}`}><Pencil aria-hidden="true" /> Edit</Button>
                       )}
@@ -334,6 +494,7 @@ function SalesList({ onEdit }: { onEdit: (sale: TicketSale) => void }) {
       {!sales.data?.can_confirm && sales.data && <p className="flex items-center gap-1.5 text-label text-muted-foreground"><ListChecks className="h-4 w-4" aria-hidden="true" /> Only the entries you submitted are shown.</p>}
       {rejecting && <RejectDialog sale={rejecting} onClose={() => setRejecting(null)} />}
       {voiding && <VoidDialog sale={voiding} onClose={() => setVoiding(null)} />}
+      {recording && <FinalPnrDialog sale={recording} onClose={() => setRecording(null)} />}
     </section>
   );
 }
@@ -397,6 +558,100 @@ function VoidDialog({ sale, onClose }: { sale: TicketSale; onClose: () => void }
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
           <Button type="submit" form={id} variant="destructive" disabled={save.isPending}>{save.isPending ? "Voiding…" : "Void entry"}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Opens a new tab at once (so the browser doesn't block it as a pop-up), then sends it to the gateway's link. */
+async function openInNewTab(link: () => Promise<string>) {
+  const tab = window.open("", "_blank");
+  try {
+    const url = await link();
+    if (tab) {
+      tab.opener = null;
+      tab.location.replace(url);
+    } else {
+      window.location.assign(url);
+    }
+  } catch (error) {
+    tab?.close();
+    toast.error(error instanceof Error ? error.message : "It couldn't be opened right now. Try again in a moment.");
+  }
+}
+
+function WhatsAppButton({ sale }: { sale: TicketSale }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <Button size="sm" variant="outline" disabled={busy} aria-label={`Send entry #${sale.number} to passenger on WhatsApp`}
+      onClick={async () => { setBusy(true); await openInNewTab(async () => (await fetchTicketWhatsApp(sale.id)).url); setBusy(false); }}>
+      <MessageCircle aria-hidden="true" /> WhatsApp
+    </Button>
+  );
+}
+
+function TicketPdfButton({ sale }: { sale: TicketSale }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <Button size="sm" variant="outline" disabled={busy} aria-label={`Open the ticket PDF for entry #${sale.number}`}
+      onClick={async () => { setBusy(true); await openInNewTab(async () => (await fetchTicketPdfLink(sale.id)).url); setBusy(false); }}>
+      <FileText aria-hidden="true" /> PDF
+    </Button>
+  );
+}
+
+function FinalPnrDialog({ sale, onClose }: { sale: TicketSale; onClose: () => void }) {
+  const id = useId();
+  const queryClient = useQueryClient();
+  const passengers = sale.passengers ?? [];
+  const [finalPnr, setFinalPnr] = useState(sale.final_pnr ?? "");
+  const [tickets, setTickets] = useState<Record<number, string>>(() => Object.fromEntries(passengers.map(p => [p.position, p.ticket_number ?? ""])));
+  const [file, setFile] = useState<File | null>(null);
+  const [touched, setTouched] = useState(false);
+  const problem = !/^[A-Za-z0-9]{5,20}$/.test(finalPnr.trim()) ? "Enter the final PNR (5 to 20 letters and numbers)." : null;
+  const save = useMutation({
+    mutationFn: async () => {
+      const key = file ? await uploadTicketPdf(file) : null;
+      return recordFinalPnr(sale.id, {
+        final_pnr: finalPnr.trim().toUpperCase(), ticket_pdf_key: key,
+        tickets: passengers.map(p => ({ position: p.position, ticket_number: tickets[p.position]?.trim() || null })),
+      });
+    },
+    onSuccess: saved => {
+      toast.success(`Final PNR ${saved.final_pnr} saved on entry #${saved.number}.`);
+      void queryClient.invalidateQueries({ queryKey: ["finance"] });
+      void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      onClose();
+    },
+  });
+  return (
+    <Dialog open onOpenChange={open => !open && !save.isPending && onClose()}>
+      <DialogContent className="flex max-h-[90vh] flex-col sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Final PNR for entry #{sale.number}</DialogTitle>
+          <DialogDescription>
+            From the supplier, usually about a day before departure. Saving it marks the ticket Issued; no money moves.
+            Then send it to the passenger on WhatsApp.
+          </DialogDescription>
+        </DialogHeader>
+        <form id={id} className="flex min-h-0 flex-col gap-3 overflow-y-auto" onSubmit={event => { event.preventDefault(); setTouched(true); if (!problem) save.mutate(); }}>
+          <FieldShell id={`${id}-pnr`} label="Final PNR" error={touched && problem ? problem : undefined}>
+            <Input id={`${id}-pnr`} value={finalPnr} maxLength={20} onChange={event => setFinalPnr(event.target.value)} />
+          </FieldShell>
+          {passengers.map(p => (
+            <FieldShell key={p.position} id={`${id}-t${p.position}`} label={<span className="block truncate" title={p.name}>Ticket number: {p.name}</span>}>
+              <Input id={`${id}-t${p.position}`} value={tickets[p.position] ?? ""} maxLength={30} onChange={event => setTickets(current => ({ ...current, [p.position]: event.target.value }))} />
+            </FieldShell>
+          ))}
+          <FieldShell id={`${id}-pdf`} label={sale.has_ticket_pdf ? "Replace the ticket PDF (optional)" : "Ticket PDF (optional)"}>
+            <Input id={`${id}-pdf`} type="file" accept="application/pdf" onChange={event => setFile(event.target.files?.[0] ?? null)} />
+          </FieldShell>
+          {save.error && <Notice tone="critical">{save.error.message}</Notice>}
+        </form>
+        <DialogFooter className="gap-2">
+          <Button variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
+          <Button type="submit" form={id} variant="primary" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save final PNR"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
