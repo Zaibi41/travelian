@@ -8115,6 +8115,8 @@ export interface components {
              * @description In full words, e.g. '7 kg hand carry + 20 kg checked'.
              */
             baggage_detail?: string | null;
+            /** @description The airline's base fare for every traveler searched, as the supplier sent it. Omitted when the supplier sent no base fare for any type searched: then show the total only, never an estimated split. */
+            base_total?: components["schemas"]["FlightMoney"] | null;
             /**
              * Booking Mode
              * @description request: a restricted airline (D32). No supplier hold is ever made; it can only be sent as a request to book.
@@ -8152,6 +8154,8 @@ export interface components {
             supplier?: string | null;
             /** @description Per adult. Only with the cost and margin permission. */
             supplier_cost?: components["schemas"]["FlightMoney"] | null;
+            /** @description Taxes and fees for every traveler searched: total_price less base_total. Sent with base_total. */
+            taxes_total?: components["schemas"]["FlightMoney"] | null;
             /**
              * Time Limit
              * @description Supplier's hold time text, e.g. '1 hours for domestic'.
@@ -8412,7 +8416,7 @@ export interface components {
             amount_minor: number;
             /**
              * Basis
-             * @description What a percentage is taken from: total (the supplier's total fare) or base (its base fare, flights only; the total when the supplier sends no base fare). Always total for a fixed amount.
+             * @description What a percentage is taken from: total (the supplier's total fare) or base (its base fare, flights only; the rule adds nothing when the supplier sends no base fare). Always total for a fixed amount.
              * @default total
              * @enum {string}
              */
@@ -8481,7 +8485,7 @@ export interface components {
             amount_minor: number;
             /**
              * Basis
-             * @description What a percentage is taken from: total (the supplier's total fare) or base (its base fare, flights only; the total when the supplier sends no base fare). Always total for a fixed amount.
+             * @description What a percentage is taken from: total (the supplier's total fare) or base (its base fare, flights only; the rule adds nothing when the supplier sends no base fare). Always total for a fixed amount.
              * @default total
              * @enum {string}
              */
@@ -8615,7 +8619,7 @@ export interface components {
         FlightSupplier: {
             /**
              * Base Fare
-             * @description Whether its fares come with a base fare. A percentage rule on the base fare uses the total fare for a supplier that sends none.
+             * @description Whether its fares come with a base fare. A percentage rule on the base fare adds nothing for a supplier that sends none.
              * @default false
              */
             base_fare: boolean;
@@ -10260,6 +10264,8 @@ export interface components {
          * @description One price for the whole multi-city trip: a fare on every flight, booked together.
          */
         ItineraryFareView: {
+            /** @description The airline's base fare for every traveler searched, all flights. Omitted when the supplier sent none for any flight or type: show the total only. */
+            base_total?: components["schemas"]["FlightMoney"] | null;
             /**
              * Booking Mode
              * @default hold
@@ -10302,6 +10308,8 @@ export interface components {
             supplier?: string | null;
             /** @description Per adult, all flights. Only with the cost and margin permission. */
             supplier_cost?: components["schemas"]["FlightMoney"] | null;
+            /** @description total_price less base_total. Sent with base_total. */
+            taxes_total?: components["schemas"]["FlightMoney"] | null;
             /** @description Selling total for every traveler searched, all flights. */
             total_price?: components["schemas"]["FlightMoney"] | null;
         };
@@ -11773,6 +11781,8 @@ export interface components {
         };
         /** RepriceView */
         RepriceView: {
+            /** @description The airline's base fare for every traveler, from the supplier's confirmation. Omitted when it sent none for any type: show the total only. */
+            base_total?: components["schemas"]["FlightMoney"] | null;
             /**
              * Booking Enabled
              * @description Whether this gateway may place a hold for this user.
@@ -11823,6 +11833,8 @@ export interface components {
             selling_total: components["schemas"]["FlightMoney"];
             /** @description Only with the cost and margin permission. */
             supplier_total?: components["schemas"]["FlightMoney"] | null;
+            /** @description selling_total less base_total. Sent with base_total. */
+            taxes_total?: components["schemas"]["FlightMoney"] | null;
         };
         /** RequestRefundRequest */
         RequestRefundRequest: {

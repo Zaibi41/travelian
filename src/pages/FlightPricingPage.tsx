@@ -242,7 +242,7 @@ export default function FlightPricingPage() {
           </FieldShell>
         </div>
         {onBase && chosen && !chosen.base_fare && (
-          <Notice tone="info">{chosen.name} doesn't send a base fare, so this percentage is taken from the total fare.</Notice>
+          <Notice tone="info">{chosen.name} doesn't send a base fare, so a percentage of the base fare adds nothing to its fares.</Notice>
         )}
         {negative && <Notice tone="action">This sells below supplier price.</Notice>}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
