@@ -55,6 +55,8 @@ for (const width of [390, 1440]) {
     const select = page.getByRole("combobox", { name: /Select available sector/ });
     const chips = page.locator(".unified-search-content").getByRole("button", { name: /→/ });
     await expect(chips.first()).toBeVisible({ timeout: 20_000 });
+    // The default routes show until the search answers: wait for the searched ones.
+    await expect(page.locator(".unified-search-content").getByRole("button", { name: /ISB → RUH/ }).first()).toBeAttached({ timeout: 20_000 });
     // Every route as flown, the non-stop one apart from the one via Muscat.
     const labels = await chips.allInnerTexts();
     if (width >= 640) {
