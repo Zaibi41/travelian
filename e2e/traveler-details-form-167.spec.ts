@@ -29,7 +29,7 @@ for (const [width, height] of [[390, 844], [768, 1024], [1440, 900]]) {
     await page.setViewportSize({ width, height });
     await mock(page);
     await page.goto(`/booking?${new URLSearchParams(FLIGHT)}`);
-    await expect(page.getByRole("heading", { name: "Contact Information" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Contact information" })).toBeVisible();
     await page.waitForTimeout(500);
     if (SHOTS) await page.locator("main").screenshot({ path: `${SHOTS}/public-form-${width}-${TAG}.png` });
     if (ONLY_SHOTS) return;
@@ -45,7 +45,7 @@ for (const [width, height] of [[390, 844], [768, 1024], [1440, 900]]) {
       expect(Math.abs(expiry.y - issuance.y)).toBeLessThan(4);      // same row
       expect(expiry.x).toBeGreaterThan(issuance.x + issuance.width - 2);  // to its right
       expect(Math.abs(phone.y - email.y)).toBeLessThan(4);
-      expect(phone.x).toBeGreaterThan(email.x);
+      expect(email.x).toBeGreaterThan(phone.x); // mockup (12 Dec 2026): Mobile number first, then Email (optional)
     } else {
       expect(expiry.y).toBeGreaterThan(issuance.y);                 // stacked on phones
     }

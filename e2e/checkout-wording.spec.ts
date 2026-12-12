@@ -32,8 +32,7 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
     await expect(page.getByRole("button", { name: /^Continue/ })).toBeVisible();
     const text = await page.locator("main").innerText();
     expect(text).not.toMatch(INTERNAL);
-    await expect(page.getByText("Cancellation and refund rules: as per airline fare rules.")).toBeVisible();
-    await expect(page.getByText("We confirm your fare before ticketing")).toBeVisible();
+    await expect(page.getByText("Refund and change fees follow the airline's fare rules. We confirm them before ticketing.").first()).toBeVisible();
     await expect(page.getByText(/^Refundable$|^Non-refundable$/)).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
   });

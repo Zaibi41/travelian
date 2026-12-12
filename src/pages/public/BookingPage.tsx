@@ -8,8 +8,9 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PassengerFields } from "@/components/booking/PassengerFields";
+import { baggageText, checkedText } from "@/lib/baggage";
 import { CheckoutActionBar, type CheckoutAction } from "@/components/booking/CheckoutActionBar";
-import { createPassengerDetails, genderForTitle, passengerComplete, passengerErrors, requiredDocuments, travelerFullName, type PassengerDetails, type RequiredDocument } from "@/lib/passenger-details";
+import { cnicText, createPassengerDetails, genderForTitle, passengerComplete, passengerErrors, requiredDocuments, travelerFullName, type PassengerDetails, type RequiredDocument } from "@/lib/passenger-details";
 import { CountryCodePicker } from "@/components/ui/country-code-picker";
 import { Check, Shield, Lock, CreditCard, Wallet, Building2, ChevronRight, AlertCircle, ArrowLeft, Plane, Download, Search, Info } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -44,7 +45,7 @@ import { CopyPnr } from "@/components/CopyPnr";
 import { useSiteContact, useSiteSwitches } from "@/lib/site-switches";
 
 const steps = [
-  { id: 1, label: "Traveler Details" },
+  { id: 1, label: "Travelers" },
   { id: 2, label: "Review" },
   { id: 3, label: "Payment" },
   { id: 4, label: "Confirmation" },
@@ -73,7 +74,7 @@ interface ProductCtx {
   emoji: string;
   base: number;
   currency: string;
-  extra?: { baseTotal?: number | null; taxesTotal?: number | null; airline?: string; flightNumber?: string; from?: string; to?: string; fromCode?: string; toCode?: string; date?: string; returnDate?: string; cabin?: string; airlineImage?: string; fareTier?: string; farePerks?: string[]; refund?: RefundStatus; layovers?: BookingLayover[]; segments?: BookingSegment[]; baseFare?: number | null; taxes?: number | null; allTravelersTotal?: number | null };
+  extra?: { baseTotal?: number | null; taxesTotal?: number | null; airline?: string; flightNumber?: string; from?: string; to?: string; fromCode?: string; toCode?: string; date?: string; returnDate?: string; cabin?: string; airlineImage?: string; fareTier?: string; farePerks?: string[]; bags?: string; bagsDetail?: string; refund?: RefundStatus; layovers?: BookingLayover[]; segments?: BookingSegment[]; baseFare?: number | null; taxes?: number | null; allTravelersTotal?: number | null };
 }
 
 type BookingLayover = {
@@ -117,6 +118,8 @@ function buildCtx(params: URLSearchParams, inventory: PackageInventory): Product
     const airlineImage = params.get("airlineImage") || "";
     const farePerks = (params.get("farePerks") || "").split("|").map((item) => item.trim()).filter(Boolean);
     // #149: only what the fare data said (results put it in the link); anything else is unknown.
+    const bags = params.get("bags") || undefined;
+    const bagsDetail = params.get("bagsDetail") || undefined;
     const refundParam = params.get("refund");
     const refund: RefundStatus = refundParam === "refundable" || refundParam === "non_refundable" ? refundParam : null;
     const layovers = parseJsonParam<BookingLayover[]>(params, "layovers", []);
@@ -139,7 +142,7 @@ function buildCtx(params: URLSearchParams, inventory: PackageInventory): Product
       emoji: "",
       base: price,
       currency,
-      extra: { airline, flightNumber, from, to, date, returnDate, cabin, airlineImage, fareTier, farePerks, refund, layovers, segments, baseFare: Number.isFinite(baseFare) ? baseFare : null, taxes: Number.isFinite(taxes) ? taxes : null, allTravelersTotal: allTravelersTotal && Number.isFinite(allTravelersTotal) && allTravelersTotal > 0 ? allTravelersTotal : null,
+      extra: { airline, flightNumber, from, to, date, returnDate, cabin, airlineImage, fareTier, farePerks, bags, bagsDetail, refund, layovers, segments, baseFare: Number.isFinite(baseFare) ? baseFare : null, taxes: Number.isFinite(taxes) ? taxes : null, allTravelersTotal: allTravelersTotal && Number.isFinite(allTravelersTotal) && allTravelersTotal > 0 ? allTravelersTotal : null,
         baseTotal: Number.isFinite(baseTotal) ? baseTotal : null, taxesTotal: Number.isFinite(taxesTotal) ? taxesTotal : null },
     };
   }
@@ -278,6 +281,7 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
     : stopCountText(layoverStops);
 
   const [step, setStep] = useState(1);
+  // Checkout redesign (owner's mockups, 12 Dec 2026): the identity document named in the headings and the review check.
   const [selectedAddons, setSelectedAddons] = useState<string[]>([]);
   const [selectedSeat, setSelectedSeat] = useState<string>("");
   const [paymentMethod, setPaymentMethod] = useState("card");
@@ -366,6 +370,11 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
   const [phone, setPhone] = useState("");
 
   const requiredDocs = useMemo(() => requiredDocuments(passengerForms, fareDocuments), [passengerForms, fareDocuments]);
+  // The identity document the travelers use, for "Enter names exactly as shown on the CNIC." and the review check.
+  const documentWord = useMemo(() => {
+    const kinds = new Set(passengerForms.map(passenger => ((passenger.docType ?? "passport") === "cnic" ? "CNIC" : "passport")));
+    return kinds.size === 1 ? [...kinds][0] : "passport or CNIC";
+  }, [passengerForms]);
 
   // Validation touch tracking
   const [touched, setTouched] = useState(false);
@@ -778,33 +787,23 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
     : (productCtx.type as string) === "umrah" ? "/umrah-packages"
     : "/umrah-packages";
 
-  // The flight and fare summary: the sidebar on wide screens, a sheet from the bottom bar on phones (#156).
-  const fareSummaryContent = (
-    <>
-      <div className="mb-4 flex gap-3 border-b pb-4">
-        <div className="shrink-0">
-          {isFlight ? (
-            <AirlineLogo airline={ctxAirline || productCtx.title} flightNumber={ctxFlightNo} imageUrl={productCtx.extra?.airlineImage} />
-          ) : (
-            <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-xl bg-accent text-2xl">
-              {productCtx.emoji}
-            </div>
-          )}
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <h3 className="truncate text-base font-bold text-foreground">{ctxAirline || productCtx.title}</h3>
-              <p className="mt-0.5 text-xs font-semibold text-foreground">{flightNumbersForDisplay(ctxFlightNo)}</p>
-            </div>
-            {isFlight && <Badge className="shrink-0 rounded-md bg-primary/10 text-primary hover:bg-primary/10">{stopSummary}</Badge>}
-          </div>
-          <p className="mt-2 text-sm font-semibold text-foreground">{ctxFrom} &rarr; {ctxTo}</p>
-          <p className="text-xs text-muted-foreground">{ctxDate} &bull; {passengerSummary} &bull; {ctxCabin}</p>
+  // Checkout redesign (owner's mockups, 12 Dec 2026): the flight, "Your fare" and the price, each in its own card. Wide
+  // screens: the side column; phones and tablets: the flight above the forms, the fare and price below them; the phone's
+  // bottom bar sheet shows all three (#156).
+  const fareName = productCtx.extra?.fareTier || ctxCabin;
+  const bagsText = productCtx.extra?.bags ? baggageText(productCtx.extra.bags, productCtx.extra.bagsDetail) : null;
+  const checkedBag = bagsText ? checkedText(bagsText) : null;
+  const flightCard = isFlight ? (
+    <section aria-label="Flight" className="rounded-2xl border bg-card p-4 shadow-card sm:p-5">
+      <div className="flex items-center gap-3">
+        <AirlineLogo airline={ctxAirline || productCtx.title} flightNumber={ctxFlightNo} imageUrl={productCtx.extra?.airlineImage} />
+        <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2">
+          <p className="min-w-0 truncate font-bold text-foreground" title={`${ctxAirline || productCtx.title} · ${flightNumbersForDisplay(ctxFlightNo)}`}>{ctxAirline || productCtx.title} · {flightNumbersForDisplay(ctxFlightNo)}</p>
+          <Badge className="shrink-0 rounded-full bg-primary/10 text-primary hover:bg-primary/10">{stopSummary}</Badge>
         </div>
       </div>
-      {isFlight && (ctxSegments.length > 0 || ctxLayovers.length > 0) && (
-        <div className="mb-4 rounded-2xl border bg-surface-subtle/80 p-3 text-xs text-ink-soft">
+      {ctxSegments.length > 0 ? (
+        <div className="mt-4 text-xs text-ink-soft">
           {ctxSegments.length > 0 && (
             <div className="space-y-3">
               {ctxSegments.map((segment, index) => (
@@ -847,62 +846,92 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
             </div>
           )}
         </div>
+      ) : (
+        <p className="mt-3 text-sm font-semibold text-foreground">{ctxFrom} &rarr; {ctxTo}</p>
       )}
-      <div className="rounded-2xl border bg-white p-3 text-sm">
-        <p className="mb-2 font-bold text-foreground">Fare Summary</p>
-        {sourceCurrencyLabel && <p className="mb-2 text-xs text-muted-foreground">{sourceCurrencyLabel}</p>}
-        {isFlight && passengerTotal > 1 && (
-          <p className="mb-1 text-xs text-muted-foreground">{passengerSummary} · fares shown for the whole party</p>
-        )}
-        {fareSplitKnown && (
-          <>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Base Fare{isFlight && passengerTotal > 1 ? ` x ${passengerTotal}` : ""}</span>
-              <span className="font-semibold text-foreground">{formatMoney(fareBaseTotal)}</span>
+      <p className="mt-3 text-sm text-muted-foreground">{ctxDate} · {passengerSummary} · {fareName}</p>
+    </section>
+  ) : (
+    <div className="rounded-2xl border bg-card p-4 shadow-card sm:p-5">
+      <div className="mb-4 flex gap-3 border-b pb-4">
+        <div className="shrink-0">
+          {isFlight ? (
+            <AirlineLogo airline={ctxAirline || productCtx.title} flightNumber={ctxFlightNo} imageUrl={productCtx.extra?.airlineImage} />
+          ) : (
+            <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-xl bg-accent text-2xl">
+              {productCtx.emoji}
             </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Taxes &amp; fees</span>
-              <span className="font-semibold text-foreground">{formatMoney(fareTaxesTotal)}</span>
-            </div>
-          </>
-        )}
-        <div className="flex justify-between">
-          <span className="text-muted-foreground">Seat/baggage add-ons{selectedAddons.length > 0 ? ` (${selectedAddons.length})` : ""}</span>
-          <span className="text-foreground font-medium">{formatMoney(addonsTotal)}</span>
+          )}
         </div>
-        {isFlight && (
-          <div className="mt-3 rounded-xl border border-primary/10 bg-accent/40 p-3 text-xs text-muted-foreground">
-            <p className="flex items-start gap-1.5 font-semibold text-foreground">
-              <Info className="mt-0.5 h-3.5 w-3.5 text-primary" />
-              Fare rules summary
-            </p>
-            <p className="mt-1">Includes 7kg carry-on.</p>
-            {ctxRefund && <p className="mt-1">{REFUND_LABEL[ctxRefund]}.</p>}
-            <p className="mt-1">Refund and change fees follow the airline's fare rules. We confirm them before ticketing.</p>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <h3 className="truncate text-base font-bold text-foreground">{ctxAirline || productCtx.title}</h3>
+              <p className="mt-0.5 text-xs font-semibold text-foreground">{flightNumbersForDisplay(ctxFlightNo)}</p>
+            </div>
+            {isFlight && <Badge className="shrink-0 rounded-md bg-primary/10 text-primary hover:bg-primary/10">{stopSummary}</Badge>}
           </div>
-        )}
-        <div className="mt-2 flex justify-between border-t pt-2 text-base font-black">
-          <span>Total</span>
-          <span className="text-primary">{formatMoney(grandTotal)}</span>
+          <p className="mt-2 text-sm font-semibold text-foreground">{ctxFrom} &rarr; {ctxTo}</p>
+          <p className="text-xs text-muted-foreground">{ctxDate} &bull; {passengerSummary} &bull; {ctxCabin}</p>
         </div>
       </div>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <Badge variant="outline" className="gap-1 rounded-full px-2.5 py-1 text-xs"><Lock className="h-3 w-3 text-success" /> Instant Verification</Badge>
-        <Badge variant="outline" className="rounded-full px-2.5 py-1 text-xs">{passengerSummary}</Badge>
-        <Badge variant="outline" className="rounded-full px-2.5 py-1 text-xs">{ctxCabin}</Badge>
-        {ctxFarePerks.slice(0, 4).map((perk) => (
-          <Badge key={perk} variant="outline" className="gap-1 rounded-full px-2.5 py-1 text-xs"><Check className="h-3 w-3 text-success" /> {perk}</Badge>
-        ))}
+    </div>
+  );
+  const fareCard = isFlight ? (
+    <section aria-labelledby="your-fare" className="rounded-2xl border bg-card p-4 shadow-card sm:p-5">
+      <h2 id="your-fare" className="mb-3 text-base font-bold text-foreground">Your fare: {fareName}</h2>
+      <dl className="grid gap-2 text-sm">
+        {/* Baggage as the results showed it; without it, the carry-on checkout has always stated. */}
+        <SummaryRow label="Carry-on" value={bagsText ? (bagsText.parts.handKg ? `${bagsText.parts.handKg} kg included` : "Check with airline") : "7 kg included"} />
+        {checkedBag && (
+          <SummaryRow label="Checked baggage" warn={checkedBag === "No checked bag"}
+            value={checkedBag === "No checked bag" ? "Not included" : checkedBag === "Check with airline" ? checkedBag : `${checkedBag} included`} />
+        )}
+        {ctxRefund && <SummaryRow label="Refund" value={REFUND_LABEL[ctxRefund]} />}
+      </dl>
+      {ctxFarePerks.length > 0 && (
+        <ul className="mt-3 grid gap-1.5 text-sm text-foreground" aria-label="Fare includes">
+          {ctxFarePerks.slice(0, 4).map((perk) => (
+            <li key={perk} className="flex items-start gap-1.5"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success" aria-hidden="true" />{perk}</li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-3 text-xs text-muted-foreground">Refund and change fees follow the airline's fare rules. We confirm them before ticketing.</p>
+    </section>
+  ) : null;
+  const priceRows = (
+    <div className="grid gap-2 text-sm">
+      {sourceCurrencyLabel && <p className="text-xs text-muted-foreground">{sourceCurrencyLabel}</p>}
+      {isFlight && passengerTotal > 1 && (
+        <p className="text-xs text-muted-foreground">{passengerSummary} · fares shown for the whole party</p>
+      )}
+      {fareSplitKnown && (
+        <>
+          <SummaryRow label={`Base fare${isFlight && passengerTotal > 1 ? ` x ${passengerTotal}` : ""}`} value={formatMoney(fareBaseTotal)} />
+          <SummaryRow label="Taxes & fees" value={formatMoney(fareTaxesTotal)} />
+        </>
+      )}
+      <SummaryRow label={`Add-ons${selectedAddons.length > 0 ? ` (${selectedAddons.length})` : ""}`} value={formatMoney(addonsTotal)} />
+      <div className="mt-1 flex items-baseline justify-between gap-3 border-t pt-3 font-bold text-foreground">
+        <span>Total</span>
+        <span className="text-xl text-primary">{formatMoney(grandTotal)}</span>
       </div>
-    </>
+    </div>
+  );
+  const fareSummaryContent = (
+    <div className="space-y-4">
+      {flightCard}
+      {fareCard}
+      <div className="rounded-2xl border bg-card p-4 sm:p-5">{priceRows}</div>
+    </div>
   );
 
   // #156: each step's one main action, repeated in the phone's bottom bar next to the total.
   const isPhone = useIsMobile();
   const mobileAction: CheckoutAction | null = step === 1
-    ? { label: "Continue", onClick: handleContinue }
+    ? { label: "Continue to review", onClick: handleContinue }
     : step === 2
-      ? { label: "Continue", onClick: continueFromReview }
+      ? { label: "Continue to payment", onClick: continueFromReview }
       : step === 3
         ? canPayHere
           ? { label: processing ? "Processing..." : "Pay & Book", onClick: requestPay, disabled: processing }
@@ -938,15 +967,17 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
       </div>
 
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* lg: row 1 is the flight card only; row 2 takes the rest, so a long form doesn't push the side column down. */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:grid-rows-[auto_1fr]">
+          {/* The flight once: above the forms on phones and tablets, the top of the side column on wide screens (mockups). */}
+          <div className="lg:col-start-3 lg:row-start-1">{flightCard}</div>
           {/* Main */}
-          <div className="lg:col-span-2 space-y-6">
+          <div className="space-y-6 lg:col-span-2 lg:col-start-1 lg:row-span-2 lg:row-start-1">
             {step === 1 && (
               <div className="space-y-4 animate-fade-in sm:space-y-6">
-                {/* The traveler counts are in the total bar; only the heading and the instruction stay here. */}
                 <div>
-                  <h2 className="font-display text-xl font-bold text-foreground">Traveler Information</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">Enter details exactly as shown on the identity document.</p>
+                  <h2 className="font-display text-xl font-bold text-foreground">Traveler details</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">Enter names exactly as shown on the {documentWord}.</p>
                 </div>
 
                 {passengerForms.map((passenger, index) => {
@@ -955,13 +986,10 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
                   <Card key={`${passenger.passengerType}-${index}`} className="shadow-card border-0">
                     <CardContent className="p-4 sm:p-6">
                       <div className="mb-4 flex items-center gap-3 sm:mb-5">
-                        <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">{index + 1}</span>
-                        <div className="min-w-0 flex-1">
-                          <h2 className="text-base font-bold text-foreground sm:text-lg">{passenger.label}</h2>
-                          <p className="text-xs text-muted-foreground sm:text-sm">
-                            {passenger.passengerType === "adult" ? "12+ years" : passenger.passengerType === "child" ? "2-11 years" : "Under 2 years"}
-                          </p>
-                        </div>
+                        <h2 className="min-w-0 flex-1 text-base font-bold text-foreground sm:text-lg">
+                          {passenger.label}{" "}
+                          <span className="text-sm font-normal text-muted-foreground">· {passenger.passengerType === "adult" ? "12+ years" : passenger.passengerType === "child" ? "2-11 years" : "Under 2 years"}</span>
+                        </h2>
                         {isComplete && <Badge className="rounded-full bg-success/10 text-success hover:bg-success/10">Complete</Badge>}
                       </div>
 
@@ -972,6 +1000,7 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
                         travelDate={travelDateIso}
                         requiredDoc={requiredDocs[index]}
                         needsIssueDate={needsIssueDate}
+                        airlineName={isFlight ? ctxAirline : undefined}
                         errors={touched ? Object.fromEntries(Object.entries(errors)
                           .filter(([key]) => key.startsWith(`passenger-${index}-`))
                           .map(([key, message]) => [key.slice(`passenger-${index}-`.length), message])) : {}}
@@ -981,29 +1010,13 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
                   );
                 })}
 
-                {/* Contact Information */}
+                {/* Contact information (mockup: Mobile number first, then Email (optional)). */}
                 <Card className="shadow-card border-0">
                   <CardContent className="p-4 sm:p-6">
-                    <h2 className="text-lg font-bold text-foreground mb-1">Contact Information</h2>
-                    <p className="text-sm text-muted-foreground mb-6">We'll use the mobile number for booking follow-up. Email is optional.</p>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {/* #167: Email and Mobile Number in one row; one mobile number only (no alternate). */}
-                      <div data-error-key="email">
-                        <Label htmlFor="contact-email" className="text-sm font-medium">Email</Label>
-                        <Input
-                          id="contact-email"
-                          type="email"
-                          placeholder="Optional email"
-                          className="mt-1.5 h-11 rounded-xl"
-                          value={email}
-                          onChange={e => setEmail(e.target.value)}
-                          aria-describedby="contact-email-hint"
-                        />
-                        {touched && errors.email && <p className="text-xs text-destructive mt-1">{errors.email}</p>}
-                        {!email.trim() && <p id="contact-email-hint" className="text-xs text-muted-foreground mt-1">Optional, but recommended for e-ticket delivery.</p>}
-                      </div>
+                    <h2 className="mb-4 text-lg font-bold text-foreground">Contact information</h2>
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                       <div data-error-key="phone">
-                        <Label htmlFor="contact-phone" className="text-sm font-medium">Mobile Number *</Label>
+                        <Label htmlFor="contact-phone" className="text-sm font-medium">Mobile number</Label>
                         <div className="flex gap-2 mt-1.5">
                           <CountryCodePicker value={phoneCode} onChange={setPhoneCode} />
                           <Input
@@ -1014,78 +1027,75 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
                             value={phone}
                             onChange={onPhoneChange(setPhone)}
                             aria-invalid={touched && errors.phone ? true : undefined}
-                            aria-describedby={touched && errors.phone ? "contact-phone-error" : undefined}
+                            aria-describedby={touched && errors.phone ? "contact-phone-error contact-phone-hint" : "contact-phone-hint"}
                           />
                         </div>
                         {touched && errors.phone && <p id="contact-phone-error" className="text-xs text-destructive mt-1">{errors.phone}</p>}
+                        <p id="contact-phone-hint" className="mt-1 text-xs text-muted-foreground">For booking follow-up</p>
+                      </div>
+                      <div data-error-key="email">
+                        <Label htmlFor="contact-email" className="text-sm font-medium">Email (optional)</Label>
+                        <Input
+                          id="contact-email"
+                          type="email"
+                          placeholder="name@example.com"
+                          className="mt-1.5 h-11 rounded-xl"
+                          value={email}
+                          onChange={e => setEmail(e.target.value)}
+                        />
+                        {touched && errors.email && <p className="text-xs text-destructive mt-1">{errors.email}</p>}
                       </div>
                     </div>
                   </CardContent>
                 </Card>
-
-                <div className="flex items-start gap-2 p-3 bg-accent/50 rounded-xl border border-primary/10">
-                  <AlertCircle className="h-4 w-4 text-primary shrink-0 mt-0.5" />
-                  <p id="passport-match-hint" className="text-xs text-muted-foreground">Name must match exactly as shown on each traveler's passport or CNIC.</p>
-                </div>
-                <div className="grid gap-2 rounded-2xl border bg-card p-3 text-xs text-muted-foreground sm:grid-cols-3">
-                  <span className="flex items-center gap-1.5"><Shield className="h-3.5 w-3.5 text-success" /> Secure SSL checkout</span>
-                  <span className="flex items-center gap-1.5"><Lock className="h-3.5 w-3.5 text-success" /> Your card is not charged yet</span>
-                  <span className="flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-success" /> We confirm your fare before ticketing</span>
-                </div>
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-2 text-xs">
-                    {/* #149: no invented free-cancellation deadline; refundability only when the fare data says so. */}
-                    {ctxRefund && <RefundBadge status={ctxRefund} />}
-                    <span className="text-muted-foreground">Cancellation and refund rules: as per airline fare rules.</span>
-                  </div>
-                  <Button onClick={handleContinue} className="gradient-primary hidden h-11 rounded-xl px-6 text-primary-foreground md:inline-flex">
-                    Continue <ChevronRight className="ml-1 h-4 w-4" />
-                  </Button>
-                </div>
               </div>
             )}
 
             {step === 2 && (
-              <div className="space-y-6 animate-fade-in">
+              <div className="space-y-4 animate-fade-in">
                 <Card className="shadow-card border-0">
-                  <CardContent className="p-6">
-                    <h2 className="text-lg font-bold text-foreground mb-1">Review Booking</h2>
-                    <p className="text-sm text-muted-foreground">Check the traveler names before payment. They must match each passport or CNIC exactly.</p>
+                  <CardContent className="space-y-4 p-4 sm:p-6">
+                    <div>
+                      <h2 className="font-display text-xl font-bold text-foreground">Review your booking</h2>
+                      <p className="mt-1 text-sm text-muted-foreground">Check every detail against the {documentWord} before paying.</p>
+                    </div>
 
                     {/* #155: what is being booked, so names are checked here, not in a dialog without them. */}
-                    <section aria-labelledby="review-travelers" className="mt-5">
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 id="review-travelers" className="text-sm font-bold text-foreground">Travelers</h3>
-                        <button type="button" onClick={() => setStep(1)} className="min-h-11 rounded-lg px-2 text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Edit</button>
-                      </div>
-                      <ul className="mt-1 divide-y rounded-xl border" data-testid="review-travelers">
-                        {passengerForms.map((passenger, index) => (
-                          <li key={`${passenger.label}-${index}`} className="flex items-center justify-between gap-3 px-4 py-3">
-                            <span className="min-w-0 break-words text-sm font-semibold text-foreground">{travelerFullName(passenger)}</span>
-                            <span className="shrink-0 text-xs text-muted-foreground">{passenger.label}</span>
+                    <ul className="space-y-3" data-testid="review-travelers" aria-label="Travelers">
+                      {passengerForms.map((passenger, index) => {
+                        const cnic = (passenger.docType ?? "passport") === "cnic";
+                        return (
+                          <li key={`${passenger.label}-${index}`} className="rounded-xl border px-4 py-3">
+                            <div className="flex items-center justify-between gap-2">
+                              <h3 className="text-base font-bold text-foreground">{passenger.label}</h3>
+                              <button type="button" onClick={() => setStep(1)} aria-label={`Edit ${passenger.label}`}
+                                className="min-h-11 rounded-lg px-2 text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Edit</button>
+                            </div>
+                            <dl className="grid gap-1.5 text-sm">
+                              <ReviewRow label="Name" value={travelerFullName(passenger)} />
+                              {passenger.gender && <ReviewRow label="Gender" value={passenger.gender === "male" ? "Male" : "Female"} />}
+                              {passenger.dob && <ReviewRow label="Date of birth" value={reviewDate(passenger.dob)} />}
+                              {passenger.docNumber && <ReviewRow label={cnic ? "CNIC" : "Passport"} value={cnic ? cnicText(passenger.docNumber) : passenger.docNumber} />}
+                            </dl>
                           </li>
-                        ))}
-                      </ul>
-                    </section>
+                        );
+                      })}
+                    </ul>
 
-                    <section aria-labelledby="review-contact" className="mt-5">
-                      <h3 id="review-contact" className="text-sm font-bold text-foreground">Contact</h3>
-                      <dl className="mt-1 grid gap-1 rounded-xl border px-4 py-3 text-sm">
-                        <div className="flex flex-wrap justify-between gap-2"><dt className="text-muted-foreground">Mobile</dt><dd className="font-medium text-foreground">{phoneCode} {phone}</dd></div>
-                        {email.trim() && <div className="flex flex-wrap justify-between gap-2"><dt className="text-muted-foreground">Email</dt><dd className="min-w-0 break-all font-medium text-foreground">{email.trim()}</dd></div>}
+                    <section aria-labelledby="review-contact" className="rounded-xl border px-4 py-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 id="review-contact" className="text-base font-bold text-foreground">Contact</h3>
+                        <button type="button" onClick={() => setStep(1)} aria-label="Edit Contact"
+                          className="min-h-11 rounded-lg px-2 text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Edit</button>
+                      </div>
+                      <dl className="grid gap-1.5 text-sm">
+                        <ReviewRow label="Mobile" value={`${phoneCode} ${phone}`} />
+                        {email.trim() && <ReviewRow label="Email" value={email.trim()} breakAll />}
                       </dl>
                     </section>
 
-                    <section aria-labelledby="review-fare" className="mt-5">
-                      <h3 id="review-fare" className="text-sm font-bold text-foreground">Fare</h3>
-                      <div className="mt-1 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-3 text-sm">
-                        <span className="text-muted-foreground">Total · {passengerSummary}</span>
-                        <span className="font-bold text-primary">{formatMoney(grandTotal)}</span>
-                      </div>
-                    </section>
-
-                    <div className="mt-5 space-y-3">
-                      <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 text-sm leading-5 ${reviewTouched && !nameAcknowledged ? "border-destructive" : ""}`}>
+                    <div className="space-y-3">
+                      <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 text-sm leading-5 ${reviewTouched && !nameAcknowledged ? "border-destructive" : "border-input"}`}>
                         <Checkbox
                           id="review-names-confirm"
                           checked={nameAcknowledged}
@@ -1094,9 +1104,9 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
                           aria-describedby={reviewTouched && !nameAcknowledged ? "review-names-error" : undefined}
                           className="mt-0.5"
                         />
-                        <span>I have checked each traveler’s first and last name, and they match the passport.</span>
+                        <span>I have checked the name, date of birth and {documentWord} number, and they match the {documentWord}.</span>
                       </label>
-                      {reviewTouched && !nameAcknowledged && <p id="review-names-error" className="-mt-2 text-xs text-destructive">Tick the box to confirm the names before you continue.</p>}
+                      {reviewTouched && !nameAcknowledged && <p id="review-names-error" className="-mt-2 text-xs text-destructive">Tick the box to confirm the details before you continue.</p>}
                       {groupTicketId && (
                         <>
                           <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 text-sm leading-5 ${reviewTouched && !fareTermsAccepted ? "border-destructive" : ""}`}>
@@ -1114,33 +1124,19 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
                         </>
                       )}
                     </div>
-                    {/*
-                      Future seat and add-on UI (paused):
-                      <SeatMap selected={selectedSeat} onSelect={setSelectedSeat} />
-                      {addons.map(addon => (...))}
-                    */}
-                    <div className="flex justify-between mt-6 gap-3">
-                      <Button variant="outline" onClick={() => setStep(1)} className="rounded-xl">Back</Button>
-                      <div className="flex flex-wrap justify-end gap-2">
-                        {!isCustomer && (
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button variant="outline" onClick={handleHoldBooking} disabled={processing} className="rounded-xl h-11 px-5">
-                              Hold Booking
-                            </Button>
-                          </TooltipTrigger>
-                          {/* <TooltipContent className="max-w-xs">
-                            Free 24-hour PNR hold. Travelian can verify fare rules and confirm before payment.
-                          </TooltipContent> */}
-                        </Tooltip>
-                        )}
-                        <Button onClick={continueFromReview} className="gradient-primary text-primary-foreground rounded-xl h-11 px-6 hidden md:inline-flex">
-                          Continue <ChevronRight className="h-4 w-4 ml-1" />
-                        </Button>
-                      </div>
-                    </div>
                   </CardContent>
                 </Card>
+                <div className="space-y-3">
+                  <Button onClick={continueFromReview} className="gradient-primary hidden h-12 w-full rounded-full text-base font-bold text-primary-foreground md:inline-flex">
+                    Continue to payment · {formatMoney(grandTotal)}
+                  </Button>
+                  {/* Staff and agents only (owner, 12 Dec 2026): customers pay or request. */}
+                  {!isCustomer && (
+                    <Button variant="outline" onClick={handleHoldBooking} disabled={processing} className="h-12 w-full rounded-full border-primary text-primary">
+                      Hold booking, pay later
+                    </Button>
+                  )}
+                </div>
               </div>
             )}
 
@@ -1408,13 +1404,20 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
             )}
           </div>
 
-          {/* Sidebar */}
-          <div>
-            <Card className="sticky top-32 shadow-card border-0">
-              <CardContent className="p-5">
-                {fareSummaryContent}
-              </CardContent>
-            </Card>
+          {/* Side column: flight (wide screens), your fare, price and the step's main action. */}
+          <div className="space-y-4 lg:sticky lg:top-32 lg:col-start-3 lg:row-start-2 lg:self-start">
+            {fareCard}
+            <div className="rounded-2xl border bg-card p-4 shadow-card sm:p-5">
+              {priceRows}
+              {step === 1 && !isPhone && (
+                <>
+                  <Button onClick={handleContinue} className="gradient-primary mt-4 h-12 w-full rounded-full text-base font-bold text-primary-foreground">
+                    Continue to review
+                  </Button>
+                  <p className="mt-2 flex items-center justify-center gap-1 text-xs text-muted-foreground"><Lock className="h-3 w-3 text-success" aria-hidden="true" /> Secure checkout.</p>
+                </>
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -1667,4 +1670,30 @@ function ServiceBookingRequest({ productCtx }: { productCtx: ProductCtx }) {
       </div>
     </div>
   );
+}
+
+/** A label and value on one line (the fare and price cards). */
+function SummaryRow({ label, value, warn = false }: { label: string; value: string; warn?: boolean }) {
+  return (
+    <div className={`flex justify-between gap-3 ${warn ? "text-status-action-text" : ""}`}>
+      <dt className={warn ? undefined : "text-muted-foreground"}>{label}</dt>
+      <dd className="text-right font-semibold">{value}</dd>
+    </div>
+  );
+}
+
+/** One detail on the review step's traveler and contact cards. */
+function ReviewRow({ label, value, breakAll = false }: { label: string; value: string; breakAll?: boolean }) {
+  return (
+    <div className="flex justify-between gap-3">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className={`min-w-0 text-right font-semibold text-foreground ${breakAll ? "break-all" : "break-words"}`}>{value}</dd>
+    </div>
+  );
+}
+
+/** 1990-01-01 -> 01 Jan 1990. */
+function reviewDate(iso: string) {
+  const day = new Date(`${iso}T00:00:00`);
+  return Number.isNaN(day.getTime()) ? iso : format(day, "dd MMM yyyy");
 }

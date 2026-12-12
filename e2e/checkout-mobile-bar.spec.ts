@@ -74,14 +74,14 @@ for (const [width, height] of [[390, 844], [360, 740]]) {
       // Tap the total: the fare summary opens as a sheet.
       await bar.getByRole("button", { name: /Show fare summary/ }).click();
       const sheet = page.getByRole("dialog", { name: "Fare summary" });
-      await expect(sheet.getByText("Fare Summary", { exact: true })).toBeVisible();
+      await expect(sheet.getByRole("heading", { name: /^Your fare/ })).toBeVisible();
       await expect(sheet.getByText("Total", { exact: true })).toBeVisible();
       await sheet.getByRole("button", { name: "Close", exact: true }).last().click();
       await expect(sheet).toBeHidden();
 
       // Step 1 -> 2 -> 3 from the bar.
       await action.click();
-      await expect(page.getByRole("heading", { name: "Review Booking" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Review your booking" })).toBeVisible();
       await page.getByRole("checkbox", { name: /match the passport/ }).click();
       await expect(bar.getByRole("button", { name: /^Continue/ })).toBeVisible();
       await bar.getByRole("button", { name: /^Continue/ }).click();

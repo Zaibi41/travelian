@@ -72,14 +72,14 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/test-fare-results-${width}.png` });
 
     await page.goto((await testLink.getAttribute("href"))!);
-    await expect(page.getByLabel("Passport Number *").first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByLabel("Passport number").first()).toBeVisible({ timeout: 20_000 });
     const query = new URL(page.url()).search.slice(1);
     await page.evaluate(([key, value]) => localStorage.setItem(key, value), [`travelian.bookingDraft.${query}`, JSON.stringify({ passengerForms: [{
       passengerType: "adult", label: "Adult 1", title: "mr", firstName: "Test", lastName: "Admin", gender: "male", dob: "1990-01-01",
       docNumber: "AB1234567", expiryDate: "2032-01-01", nationality: "Pakistan", issuanceCountry: "Pakistan" }],
       email: "admin@example.invalid", phoneCode: "+92", phone: "3001234567" })]);
     await page.reload();
-    await expect(page.getByLabel("Passport Number *").first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByLabel("Passport number").first()).toBeVisible({ timeout: 20_000 });
     await page.getByRole("button", { name: /^Continue/ }).filter({ visible: true }).first().click();
     await page.getByRole("checkbox", { name: /match the passport/ }).click();
     await page.getByRole("checkbox", { name: /non-refundable and non-changeable/ }).click();

@@ -1157,7 +1157,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
     return whatsappUrl(flightHelpMessage({ airline: flight.airline, journeys, cabin: travelers.cabin || flight.class, lowestPrice: price }));
   };
 
-  const bookingHref = (flight: TravelianFlight, fare?: { allTravelersTotal?: number; allTravelersBase?: number; allTravelersTaxes?: number; tier: string; price: { base?: number | null; taxes?: number | null; total: number; currency?: string }; amenities?: string[]; gatewayFareIds?: string[]; refund?: string | null; refundable?: boolean | null; cancellation?: string | null }) => {
+  const bookingHref = (flight: TravelianFlight, fare?: { allTravelersTotal?: number; allTravelersBase?: number; allTravelersTaxes?: number; tier: string; price: { base?: number | null; taxes?: number | null; total: number; currency?: string }; amenities?: string[]; gatewayFareIds?: string[]; refund?: string | null; refundable?: boolean | null; cancellation?: string | null; bags?: string | null; bagsDetail?: string | null }) => {
     if (adminMode) {
       // Admin checkout never takes a price or supplier flight ID from the URL: the gateway
       // must reprice the fare (booking is blocked until it can). Itinerary only.
@@ -1212,6 +1212,13 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
     if (Number.isFinite(Number(fare?.price.base))) query.set("baseFare", String(fare?.price.base));
     if (Number.isFinite(Number(fare?.price.taxes))) query.set("taxes", String(fare?.price.taxes));
     if (fare?.amenities?.length) query.set("farePerks", fare.amenities.join("|"));
+    // Checkout's "Your fare" card: this fare's baggage as the results show it (the gateway's text, else the flight's).
+    const bagSource = fare ?? flight.fareOptions?.[0];
+    const bags = bagSource?.bags || flight.baggage;
+    if (bags) {
+      query.set("bags", String(bags));
+      if (bagSource?.bags && bagSource.bagsDetail) query.set("bagsDetail", bagSource.bagsDetail);
+    }
     // #149: checkout shows Refundable / Non-refundable only when the fare data says so (same rule as fare details).
     const refund = fare ? refundStatus(fare.refundable ?? flight.refundable, fare.cancellation || fare.refund)
       : refundStatus(flight.fareOptions?.[0]?.refundable ?? flight.refundable, flight.fareOptions?.[0]?.refund);
