@@ -54,7 +54,7 @@ async function openBooking(page: Page, issueDateFlag: boolean, issueDate?: strin
   await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [`travelian.bookingDraft.${query}`,
     JSON.stringify({ passengerForms: [traveler(issueDate)], email: "ali@example.invalid", phoneCode: "+92", phone: "3001234567" })]);
   await page.goto(`/booking?${query}`);
-  await expect(page.getByLabel("Passport Number *").first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByLabel("Passport number").first()).toBeVisible({ timeout: 20_000 });
 }
 
 

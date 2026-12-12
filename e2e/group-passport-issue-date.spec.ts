@@ -48,7 +48,7 @@ async function openBooking(page: Page, issueDateFlag: boolean, issueDate?: strin
   await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [`travelian.bookingDraft.${query}`,
     JSON.stringify({ passengerForms: [traveler(issueDate)], email: "ali@example.invalid", phoneCode: "+92", phone: "3001234567" })]);
   await page.goto(`/booking?${query}`);
-  await expect(page.getByLabel("Passport Number *").first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByLabel("Passport number").first()).toBeVisible({ timeout: 20_000 });
 }
 
 test("the results page passes the fare's issue-date flag to the booking page, only for that fare", async ({ page }) => {
@@ -70,7 +70,7 @@ for (const [width, height] of [[390, 844], [768, 1024], [1440, 900]]) {
     await page.setViewportSize({ width, height });
     await mockGateway(page);
     await openBooking(page, true);
-    const field = page.getByText("Date of Issue *", { exact: true });
+    const field = page.getByText("Date of issue", { exact: true });
     await expect(field).toBeVisible();
     await page.getByRole("button", { name: /^Continue/ }).filter({ visible: true }).first().click();
     await expect(page.getByText("Issue date is required").first()).toBeVisible();
@@ -83,7 +83,7 @@ test("a group fare without the flag has no Date of Issue field", async ({ page }
   await page.setViewportSize({ width: 1440, height: 900 });
   await mockGateway(page);
   await openBooking(page, false);
-  await expect(page.getByText("Date of Issue *", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Date of issue", { exact: true })).toHaveCount(0);
 });
 
 test("the issue date is sent with the booking", async ({ page }) => {

@@ -186,3 +186,9 @@ export function passengerErrors(passenger: PassengerDetails, travelDate?: string
 
 export const passengerComplete = (passenger: PassengerDetails, travelDate?: string, requiredDoc?: DocType, needsIssueDate = false) =>
   Object.keys(passengerErrors(passenger, travelDate, requiredDoc, needsIssueDate)).length === 0;
+
+/** A CNIC / B-form number as people write it: 35201-1234567-1 (stored as its 13 digits). */
+export function cnicText(digits: string) {
+  const d = digits.replace(/[^\d]/g, "").slice(0, 13);
+  return [d.slice(0, 5), d.slice(5, 12), d.slice(12)].filter(Boolean).join("-");
+}

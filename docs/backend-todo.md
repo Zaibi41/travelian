@@ -12,6 +12,7 @@ The previous long-form list (sections 1 to 10) is in git history before 21 Novem
 
 | Item (old section) | Issue |
 | --- | --- |
+| Checkout mockups: Add checked baggage, the fare's refund fee, the hold deadline before holding | [gateway#227](https://github.com/Zaibi41/travelian-api-gateway/issues/227) |
 | Legacy `/content/bookings` and `/content/booking-requests` open to anyone; proxy Lambda `CORS_ORIGIN=*`; remove retired PayFast and group-feed routes from the Lambda (1, 9) | [gateway#82](https://github.com/Zaibi41/travelian-api-gateway/issues/82) |
 | `GET /v1/agency/bookings`, verified `bookings.agency_id`, agency dashboards, Agency filter (1, 2) | [gateway#83](https://github.com/Zaibi41/travelian-api-gateway/issues/83) |
 | Database protection for plain-text identity values (3) | [gateway#84](https://github.com/Zaibi41/travelian-api-gateway/issues/84) |

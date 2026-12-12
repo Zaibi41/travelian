@@ -51,7 +51,7 @@ describe("Checkout cancellation and refund information (#149)", () => {
   it("never shows a free-cancellation deadline the fare does not carry", () => {
     renderAt(url());
     expect(screen.queryByText(/free cancellation/i)).not.toBeInTheDocument();
-    expect(screen.getByText("Cancellation and refund rules: as per airline fare rules.")).toBeInTheDocument();
+    expect(screen.getByText("Refund and change fees follow the airline's fare rules. We confirm them before ticketing.")).toBeInTheDocument();
   });
 
   it("shows nothing about refundability when the fare data does not say", () => {
@@ -101,7 +101,7 @@ async function goToPayment() {
   renderAt(url());
   await waitFor(() => expect(screen.getByDisplayValue("3001234567")).toBeInTheDocument());
   fireEvent.click(screen.getByRole("button", { name: /^Continue/ }));
-  await screen.findByRole("heading", { name: "Review Booking" });
+  await screen.findByRole("heading", { name: "Review your booking" });
   fireEvent.click(screen.getByRole("checkbox", { name: /match the passport/ }));
   expect(document.body.textContent).not.toMatch(INTERNAL);
   fireEvent.click(screen.getByRole("button", { name: /^Continue/ }));
@@ -111,7 +111,7 @@ async function goToPayment() {
 describe("Checkout wording (#149)", () => {
   it("has no internal words on traveller details", () => {
     renderAt(url({ refund: "refundable", currency: "USD" }));
-    expect(screen.getByText("We confirm your fare before ticketing")).toBeInTheDocument();
+    expect(screen.getByText("Refund and change fees follow the airline's fare rules. We confirm them before ticketing.")).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(INTERNAL);
     expect(screen.queryByText(/Live Supplier Fare/)).not.toBeInTheDocument();
   });
@@ -208,11 +208,12 @@ describe("Traveler details and Review (#155)", () => {
     expect(passport).toHaveValue("AB1234567");
   });
 
-  it("starts with Gender from the Title (Mr: Male) and Mrs sets Female", () => {
+  it("has no Gender field: the Title sets it (Mr: Male) and Mrs sets Female (owner, 12 Dec 2026)", () => {
     renderAt(url());
-    expect(document.getElementById("passenger-0-gender")).toHaveTextContent("Male");
+    expect(document.getElementById("passenger-0-gender")).toBeNull();
+    expect(screen.getByText("Gender set to Male from title")).toBeInTheDocument();
     chooseOption(document.getElementById("passenger-0-title") as HTMLElement, "Mrs");
-    expect(document.getElementById("passenger-0-gender")).toHaveTextContent("Female");
+    expect(screen.getByText("Gender set to Female from title")).toBeInTheDocument();
   });
 
   it("date of birth can be typed DD/MM/YYYY", () => {
@@ -238,14 +239,16 @@ describe("Traveler details and Review (#155)", () => {
     renderAt(`/booking?${params.toString()}`);
     await waitFor(() => expect(screen.getByDisplayValue("3001234567")).toBeInTheDocument());
     fireEvent.click(screen.getByRole("button", { name: /^Continue/ }));
-    await screen.findByRole("heading", { name: "Review Booking" });
+    await screen.findByRole("heading", { name: "Review your booking" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     const list = screen.getByTestId("review-travelers");
-    expect(within(list).getAllByRole("listitem").map(item => item.firstChild?.textContent)).toEqual(["Mr Ali KHAN", "Mrs Ayesha KHAN", "Mstr Omar KHAN", "Miss Sara KHAN"]);
+    const names = within(list).getAllByRole("listitem").map(item => within(item).getByText("Name").nextElementSibling?.textContent);
+    expect(names).toEqual(["Mr Ali KHAN", "Mrs Ayesha KHAN", "Mstr Omar KHAN", "Miss Sara KHAN"]);
+    expect(within(list).getAllByRole("button", { name: /^Edit / }).map(button => button.getAttribute("aria-label"))).toEqual(["Edit Adult 1", "Edit Adult 2", "Edit Child 1", "Edit Infant 1"]);
     expect(screen.getByText("+92 3001234567")).toBeInTheDocument();
     expect(screen.getByText("traveller@example.invalid")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /^Continue/ }));
-    expect(screen.getByText("Tick the box to confirm the names before you continue.")).toBeInTheDocument();
+    expect(screen.getByText("Tick the box to confirm the details before you continue.")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Payment Method" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("checkbox", { name: /match the passport/ }));
     fireEvent.click(screen.getByRole("button", { name: /^Continue/ }));
@@ -283,7 +286,7 @@ describe("Traveler Details form (#167)", () => {
     const expiry = document.querySelector('[data-error-key="passenger-0-expiryDate"]')!;
     // Half width from md (the phone layout gives it the full width, below Nationality | Country of Issuance).
     expect(expiry.className).toMatch(/md:col-span-1/);
-    expect(expiry.previousElementSibling).toHaveTextContent("Country of Issuance *");
+    expect(expiry.previousElementSibling).toHaveTextContent("Country of issuance");
   });
 });
 
@@ -292,7 +295,7 @@ describe("Checkout fare split (#300)", () => {
 
   it("shows the gateway's base fare and taxes when it sent them", () => {
     renderAt(url({ price: "29696", total: "29696", baseTotal: "19220", taxesTotal: "10476" }));
-    expect(screen.getAllByText("Base Fare").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Base fare").length).toBeGreaterThan(0);
     expect(amounts()).toEqual(expect.arrayContaining(["PKR 19,220", "PKR 10,476"]));
   });
 
@@ -303,5 +306,53 @@ describe("Checkout fare split (#300)", () => {
     expect(amounts()).not.toContain("PKR 23,163");   // 78% of the total, as before #300
     expect(screen.queryByText(/estimated/i)).not.toBeInTheDocument();
     expect(amounts()).toContain("PKR 29,696");
+  });
+});
+
+describe("Checkout redesign (owner's mockups, 12 Dec 2026)", () => {
+  it("a CNIC fare shows only the CNIC field, adds the dashes and names the airline", async () => {
+    booking.getFlightDocuments.mockResolvedValue({ documents: [{ type: "ADT", number: 1, document: "cnic" }] });
+    renderAt(url({ airline: "PIA", flightNo: "PK305" }));
+    expect(await screen.findByLabelText("CNIC / B-form number")).toBeInTheDocument();
+    expect(screen.queryByRole("radiogroup", { name: /Document for/ })).not.toBeInTheDocument();
+    const cnic = screen.getByLabelText("CNIC / B-form number");
+    fireEvent.change(cnic, { target: { value: "3520112345671" } });
+    expect(cnic).toHaveValue("35201-1234567-1");
+    expect(screen.getByText("Dashes are added for you. PIA needs this for this flight.")).toBeInTheDocument();
+    expect(screen.getByText("Enter names exactly as shown on the CNIC.")).toBeInTheDocument();
+  });
+
+  it("a fare that accepts both keeps the Passport / CNIC choice", () => {
+    renderAt(url());
+    expect(screen.getByRole("radiogroup", { name: "Document for Adult 1" })).toBeInTheDocument();
+  });
+
+  it("shows the fare's own baggage in Your fare", () => {
+    renderAt(url({ fare: "Economy Lite", bags: "7 kg", bagsDetail: "7 kg hand carry only, no checked bag" }));
+    const fare = screen.getByRole("region", { name: "Your fare: Economy Lite" });
+    expect(within(fare).getByText("Carry-on").nextElementSibling).toHaveTextContent("7 kg included");
+    expect(within(fare).getByText("Checked baggage").nextElementSibling).toHaveTextContent("Not included");
+  });
+
+  it("Continue to review sits in the price card; Review has Continue to payment with the total", async () => {
+    fillDraft();
+    renderAt(url());
+    await waitFor(() => expect(screen.getByDisplayValue("3001234567")).toBeInTheDocument());
+    expect(screen.getByText("Secure checkout.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Continue to review" }));
+    await screen.findByRole("heading", { name: "Review your booking" });
+    expect(screen.getByRole("button", { name: "Continue to payment · PKR 45,000" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Edit Contact" })).toBeInTheDocument();
+    expect(screen.getByText("Passport").nextElementSibling).toHaveTextContent("AB123456");
+    expect(screen.queryByRole("button", { name: "Hold booking, pay later" })).not.toBeInTheDocument(); // customers don't hold
+  });
+
+  it("staff and agents see Hold booking, pay later on Review", async () => {
+    role.current = "agency_owner";
+    fillDraft();
+    renderAt(url());
+    await waitFor(() => expect(screen.getByDisplayValue("3001234567")).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: "Continue to review" }));
+    expect(await screen.findByRole("button", { name: "Hold booking, pay later" })).toBeInTheDocument();
   });
 });

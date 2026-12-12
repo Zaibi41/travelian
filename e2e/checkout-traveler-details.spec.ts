@@ -65,10 +65,11 @@ for (const [width, height] of [[390, 844], [768, 1024], [1440, 900]]) {
     await page.locator("#passenger-0-docNumber").fill("ab 1234567");
     await expect(page.locator("#passenger-0-docNumber")).toHaveValue("AB1234567");
 
-    // Gender follows the title, still editable.
-    await expect(page.locator("#passenger-1-gender")).toHaveText("Male");
+    // No Gender field: the title sets it (owner, 12 Dec 2026).
+    await expect(page.locator("#passenger-1-gender")).toHaveCount(0);
+    await expect(page.locator("#passenger-1-title-gender")).toHaveText("Gender set to Male from title");
     await chooseTitle(page, 1, "Mrs");
-    await expect(page.locator("#passenger-1-gender")).toHaveText("Female");
+    await expect(page.locator("#passenger-1-title-gender")).toHaveText("Gender set to Female from title");
 
     // Date of birth: typed DD/MM/YYYY; the calendar opens about 30 years back for an adult, about 6 for a child.
     await page.locator("#passenger-0-dob").fill("14031990");
@@ -89,13 +90,13 @@ for (const [width, height] of [[390, 844], [768, 1024], [1440, 900]]) {
     await page.locator("#contact-phone").fill("3001234567");
     await page.locator("#contact-phone").blur(); // phones: the keyboard closes and the bottom bar is back
     await page.getByRole("button", { name: /^Continue/ }).filter({ visible: true }).first().click();
-    await expect(page.getByRole("heading", { name: "Review Booking" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Review your booking" })).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     const names = page.getByTestId("review-travelers").getByRole("listitem");
     await expect(names).toHaveCount(4);
     for (const name of ["Mr Ali KHAN", "Mrs Ayesha KHAN", "Mstr Omar KHAN", "Miss Sara KHAN"]) await expect(page.getByTestId("review-travelers").getByText(name)).toBeVisible();
     await page.getByRole("button", { name: /^Continue/ }).filter({ visible: true }).first().click();
-    await expect(page.getByText("Tick the box to confirm the names before you continue.")).toBeVisible();
+    await expect(page.getByText("Tick the box to confirm the details before you continue.")).toBeVisible();
     await page.getByRole("checkbox", { name: /match the passport/ }).click();
     await page.getByRole("button", { name: /^Continue/ }).filter({ visible: true }).first().click();
     await expect(page.getByRole("heading", { name: "Payment Method" })).toBeVisible();

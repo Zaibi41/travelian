@@ -7,7 +7,7 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import { addDaysIso, todayIso } from "@/lib/date-iso";
 import { AlertTriangle } from "lucide-react";
 import {
-  LONG_NAME_WARNING, NAME_LETTERS_ONLY, NAME_PATTERN, REQUIRED_DOC_TEXT, TITLE_OPTIONS, cleanPassportNumber, dobCalendarStart, dobFareNote, genderForTitle,
+  LONG_NAME_WARNING, NAME_LETTERS_ONLY, cnicText, NAME_PATTERN, REQUIRED_DOC_TEXT, TITLE_OPTIONS, cleanPassportNumber, dobCalendarStart, dobFareNote, genderForTitle,
   nameIsLong, usesPassport, type DocType, type PassengerDetails, type PassengerField,
 } from "@/lib/passenger-details";
 import { cn } from "@/lib/utils";
@@ -41,7 +41,7 @@ const STYLES = {
   },
 } as const;
 
-export function PassengerFields({ idPrefix, value, onChange, errors = {}, appearance = "public", travelDate, requiredDoc, needsIssueDate = false }: {
+export function PassengerFields({ idPrefix, value, onChange, errors = {}, appearance = "public", travelDate, requiredDoc, needsIssueDate = false, airlineName }: {
   /** Unique per passenger, e.g. "passenger-0": field ids and the data-error-key of each field ("passenger-0-firstName"). */
   idPrefix: string;
   value: PassengerDetails;
@@ -55,9 +55,16 @@ export function PassengerFields({ idPrefix, value, onChange, errors = {}, appear
   requiredDoc?: DocType;
   /** This fare needs the passport's issue date too. */
   needsIssueDate?: boolean;
+  /** Website: the airline's name, for "PIA needs this for this flight." under the CNIC number. */
+  airlineName?: string;
 }) {
   const s = STYLES[appearance];
+  const site = appearance === "public";
   const passport = usesPassport(value);
+  // Website (checkout redesign, owner 12 Dec 2026): sentence-case labels without asterisks, as in the approved mockups.
+  const label = (adminText: string, siteText: string) => (site ? siteText : adminText);
+  const asOn = passport ? "As on passport" : "As on CNIC";
+  const gender = genderForTitle(value.title);
   // The airline's document for this fare is chosen for the traveler as soon as it is known (CNIC up front).
   useEffect(() => {
     if (requiredDoc && (value.docType ?? "passport") !== requiredDoc) onChange({ docType: requiredDoc, docNumber: "", expiryDate: undefined });
@@ -89,19 +96,23 @@ export function PassengerFields({ idPrefix, value, onChange, errors = {}, appear
 
   return (
     <div className={s.grid}>
-      <div className="min-w-0">
-        <label htmlFor={id("title")} className={s.label}>Title *</label>
+      <div className={site ? s.full : "min-w-0"}>
+        <label htmlFor={id("title")} className={s.label}>{label("Title *", "Title")}</label>
         {/* #155: the title sets the gender (Mr, Mstr: Male; Mrs, Ms, Miss: Female); the gender can still be changed. */}
         <Select value={value.title} onValueChange={title => onChange({ title, gender: genderForTitle(title) || value.gender })}>
-          <SelectTrigger id={id("title")} className={s.control}>
+          <SelectTrigger id={id("title")} className={s.control} aria-describedby={site && gender ? `${id("title")}-gender` : undefined}>
             <SelectValue placeholder="Select title" />
           </SelectTrigger>
           <SelectContent>
             {TITLE_OPTIONS.map(([option, text]) => <SelectItem key={option} value={option}>{text}</SelectItem>)}
           </SelectContent>
         </Select>
+        {/* Website: no Gender field; it follows the title (owner, 12 Dec 2026). */}
+        {site && gender && <p id={`${id("title")}-gender`} className={cn("mt-1", s.helper)}>Gender set to {gender === "male" ? "Male" : "Female"} from title</p>}
         {error("title")}
+        {site && !gender && error("gender")}
       </div>
+      {!site && (
       <div data-error-key={id("gender")} className="min-w-0">
         <label htmlFor={id("gender")} className={s.label}>Gender *</label>
         <Select value={value.gender} onValueChange={gender => onChange({ gender })}>
@@ -115,16 +126,17 @@ export function PassengerFields({ idPrefix, value, onChange, errors = {}, appear
         </Select>
         {error("gender")}
       </div>
+      )}
       <div data-error-key={id("firstName")} className={s.full || undefined}>
-        <label htmlFor={id("firstName")} className={s.label}>First Name *</label>
-        <Input id={id("firstName")} placeholder="Given Name" className={s.control} value={value.firstName} autoComplete="off" maxLength={30}
+        <label htmlFor={id("firstName")} className={s.label}>{label("First Name *", "First name")}</label>
+        <Input id={id("firstName")} placeholder={site ? asOn : "Given Name"} className={s.control} value={value.firstName} autoComplete="off" maxLength={30}
           aria-invalid={Boolean(errors.firstName) || undefined} aria-describedby={[nameIsLong(value) ? nameHelperId : null, errors.firstName ? `${id("firstName")}-error` : null].filter(Boolean).join(" ") || undefined}
           onChange={event => onChange({ firstName: event.target.value })} />
         {error("firstName")}
       </div>
       <div data-error-key={id("lastName")} className={s.full || undefined}>
-        <label htmlFor={id("lastName")} className={s.label}>Last Name *</label>
-        <Input id={id("lastName")} placeholder="Surnames" className={s.control} value={value.lastName} autoComplete="off" maxLength={30}
+        <label htmlFor={id("lastName")} className={s.label}>{label("Last Name *", "Surname")}</label>
+        <Input id={id("lastName")} placeholder={site ? asOn : "Surnames"} className={s.control} value={value.lastName} autoComplete="off" maxLength={30}
           aria-invalid={Boolean(errors.lastName) || undefined} aria-describedby={[nameIsLong(value) ? nameHelperId : null, errors.lastName ? `${id("lastName")}-error` : null].filter(Boolean).join(" ") || undefined}
           onChange={event => onChange({ lastName: event.target.value })} />
         {error("lastName")}
@@ -137,7 +149,7 @@ export function PassengerFields({ idPrefix, value, onChange, errors = {}, appear
       )}
 
       <div data-error-key={id("dob")} className={s.full || undefined}>
-        <label htmlFor={id("dob")} className={s.label}>Date of Birth *</label>
+        <label htmlFor={id("dob")} className={s.label}>{label("Date of Birth *", "Date of birth")}</label>
         <div className={s.gap}>
           <DatePickerField id={id("dob")} value={value.dob} onChange={dob => onChange({ dob })} placeholder="Select date of birth"
             min={`${thisYear - 120}-01-01`} max={today} appearance={appearance} invalid={Boolean(errors.dob) || dobNote?.matches === false}
@@ -148,11 +160,13 @@ export function PassengerFields({ idPrefix, value, onChange, errors = {}, appear
           <p id={dobNoteId} role={dobNote.matches ? undefined : "alert"} className={dobNote.matches ? cn("mt-1", s.helper) : s.error}>{dobNote.text}</p>
         )}
       </div>
-      <div className={s.full || undefined}>
+      {!(site && requiredDoc) && (
+      <div className={site ? s.span : s.full || undefined}>
         {appearance === "public" ? (
-          /* Website: Passport / CNIC as two buttons (one tap); the airline's required document leaves the other disabled. */
+          /* Website: Passport / CNIC as two buttons (one tap), only when the airline accepts both (owner, 12 Dec 2026);
+             a fare that needs one document shows only that one's fields. */
           <>
-            <p id={id("docType")} className={s.label}>Document *</p>
+            <p id={id("docType")} className={s.label}>Document</p>
             <div role="radiogroup" aria-label={`Document for ${value.label}`}
               aria-describedby={requiredDoc === "cnic" ? `${id("docType")}-required` : undefined} className={cn("grid grid-cols-2 gap-2", s.gap)}>
               {([["passport", "Passport"], ["cnic", "CNIC / B-form"]] as const).map(([option, text]) => {
@@ -190,18 +204,24 @@ export function PassengerFields({ idPrefix, value, onChange, errors = {}, appear
         {requiredDoc === "cnic" && <p id={`${id("docType")}-required`} className={cn("mt-1", s.helper)}>{REQUIRED_DOC_TEXT.cnic}</p>}
         {error("docType")}
       </div>
+      )}
       <div data-error-key={id("docNumber")} className={s.full || undefined}>
-        <label htmlFor={id("docNumber")} className={s.label}>{passport ? "Passport Number *" : "CNIC / B-form Number *"}</label>
-        <Input id={id("docNumber")} placeholder={passport ? "e.g. AB1234567" : "e.g. 3520112345671"} className={s.control} value={value.docNumber}
-          autoComplete="off" maxLength={passport ? 12 : 13} aria-invalid={Boolean(errors.docNumber) || undefined} aria-describedby={describedBy("docNumber", !passport)}
+        <label htmlFor={id("docNumber")} className={s.label}>{passport ? label("Passport Number *", "Passport number") : label("CNIC / B-form Number *", "CNIC / B-form number")}</label>
+        <Input id={id("docNumber")} placeholder={passport ? "e.g. AB1234567" : site ? "35201-1234567-1" : "e.g. 3520112345671"} className={s.control}
+          value={site && !passport ? cnicText(value.docNumber) : value.docNumber} inputMode={site && !passport ? "numeric" : undefined}
+          autoComplete="off" maxLength={passport ? 12 : site ? 15 : 13} aria-invalid={Boolean(errors.docNumber) || undefined} aria-describedby={describedBy("docNumber", !passport)}
           onChange={event => onChange({ docNumber: passport ? cleanPassportNumber(event.target.value) : event.target.value.replace(/[^\d]/g, "") })}
           onBlur={() => { if (passport && value.docNumber !== cleanPassportNumber(value.docNumber)) onChange({ docNumber: cleanPassportNumber(value.docNumber) }); }} />
         {/* #167: no "Use the passport number without spaces." (spaces are removed as it's typed). */}
-        {!passport && <p id={`${id("docNumber")}-helper`} className={cn("mt-1", s.helper)}>Use 13 digits without dashes.</p>}
+        {!passport && (
+          <p id={`${id("docNumber")}-helper`} className={cn("mt-1", s.helper)}>
+            {site ? <>Dashes are added for you.{requiredDoc === "cnic" && ` ${airlineName ? `${airlineName} needs this for this flight.` : REQUIRED_DOC_TEXT.cnic}`}</> : "Use 13 digits without dashes."}
+          </p>
+        )}
         {error("docNumber")}
       </div>
-      <div className="min-w-0">
-        <label htmlFor={id("nationality")} className={s.label}>Nationality *</label>
+      <div className={site ? s.full : "min-w-0"}>
+        <label htmlFor={id("nationality")} className={s.label}>{label("Nationality *", "Nationality")}</label>
         <div className={s.gap}>
           {country("nationality", value.nationality, nationality => onChange({ nationality }))}
         </div>
@@ -210,7 +230,7 @@ export function PassengerFields({ idPrefix, value, onChange, errors = {}, appear
       {passport && (
         <>
           <div className="min-w-0">
-            <label htmlFor={id("issuanceCountry")} className={s.label}>Country of Issuance *</label>
+            <label htmlFor={id("issuanceCountry")} className={s.label}>{label("Country of Issuance *", "Country of issuance")}</label>
             <div className={s.gap}>
               {country("issuanceCountry", value.issuanceCountry, issuanceCountry => onChange({ issuanceCountry }))}
             </div>
@@ -218,7 +238,7 @@ export function PassengerFields({ idPrefix, value, onChange, errors = {}, appear
           </div>
           {/* #167: Date of Expiry sits to the right of Country of Issuance. */}
           <div data-error-key={id("expiryDate")} className={s.full || undefined}>
-            <label htmlFor={id("expiryDate")} className={s.label}>Date of Expiry *</label>
+            <label htmlFor={id("expiryDate")} className={s.label}>{label("Date of Expiry *", "Date of expiry")}</label>
             <div className={s.gap}>
               <DatePickerField id={id("expiryDate")} value={value.expiryDate} onChange={expiryDate => onChange({ expiryDate })} placeholder="Select expiry date"
                 min={expiryMin} max={`${thisYear + 25}-12-31`} appearance={appearance} invalid={Boolean(errors.expiryDate)} describedBy={describedBy("expiryDate")} />
@@ -227,7 +247,7 @@ export function PassengerFields({ idPrefix, value, onChange, errors = {}, appear
           </div>
           {needsIssueDate && (
             <div data-error-key={id("issueDate")} className={s.full || undefined}>
-              <label htmlFor={id("issueDate")} className={s.label}>Date of Issue *</label>
+              <label htmlFor={id("issueDate")} className={s.label}>{label("Date of Issue *", "Date of issue")}</label>
               <div className={s.gap}>
                 <DatePickerField id={id("issueDate")} value={value.issueDate} onChange={issueDate => onChange({ issueDate })} placeholder="Select issue date"
                   min={`${thisYear - 25}-01-01`} max={today} appearance={appearance} invalid={Boolean(errors.issueDate)} describedBy={describedBy("issueDate")} />
