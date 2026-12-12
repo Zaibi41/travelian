@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
-import { Input } from "@/components/admin/ui/field";
+import { Input } from "@/components/ui/field";
 import { searchCustomers, searchTravelers, type PersonSummary } from "@/lib/saved-people/api";
 import { fullName, ID_TYPE_LABEL } from "@/lib/saved-people/states";
 import { cn } from "@/lib/utils";

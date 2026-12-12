@@ -1,14 +1,15 @@
 import { PageHeading } from "@/components/admin/TabbedAdminPage";
 import { useState } from "react";
 import { Coupon } from "@/data/models";
-import { Card, CardContent } from "@/components/admin/ui/card";
-import { Button } from "@/components/admin/ui/button";
-import { Input } from "@/components/admin/ui/field";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/field";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Plus, Search, Pencil, Trash2, Tag, Percent, DollarSign } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
-import { Label } from "@/components/admin/ui/field";
+import { Dialog, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
+import { Label } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
 import { useRole } from "@/contexts/RoleContext";
@@ -48,7 +49,7 @@ export default function CouponsPage() {
           <PageHeading className="text-page-title font-bold font-display">Coupons & Deals</PageHeading>
           <p className="text-body text-muted-foreground">Manage promotional offers and discount codes</p>
         </div>
-        {canEdit && <Button onClick={openAdd} className="gradient-primary text-primary-foreground gap-2"><Plus className="h-4 w-4" /> Create Coupon</Button>}
+        {canEdit && <Button size="control" onClick={openAdd} className="gradient-primary text-primary-foreground gap-2"><Plus className="h-4 w-4" /> Create Coupon</Button>}
       </div>
 
       <div className="relative max-w-sm">
@@ -58,7 +59,7 @@ export default function CouponsPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         {filtered.map(coupon => (
-          <Card key={coupon.couponId} className="shadow-card hover:shadow-elevated transition-shadow">
+          <Card key={coupon.couponId} className="rounded-xl shadow-card hover:shadow-elevated transition-shadow">
             <CardContent className="p-4 space-y-3">
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-2">
@@ -92,8 +93,8 @@ export default function CouponsPage() {
               <p className="text-helper text-muted-foreground">Min order: ${coupon.minOrder}</p>
               {canEdit && (
                 <div className="flex gap-1 pt-2 border-t">
-                  <Button variant="outline" size="sm" className="flex-1" onClick={() => openEdit(coupon)}><Pencil className="h-3 w-3 mr-1" /> Edit</Button>
-                  <Button variant="outline" size="sm" className="text-destructive" onClick={() => { setCoupons(prev => prev.filter(c => c.couponId !== coupon.couponId)); toast.success("Coupon deleted"); }}><Trash2 className="h-3 w-3" /></Button>
+                  <Button variant="outline" size="control-sm" className="flex-1" onClick={() => openEdit(coupon)}><Pencil className="h-3 w-3 mr-1" /> Edit</Button>
+                  <Button variant="outline" size="control-sm" className="text-destructive" onClick={() => { setCoupons(prev => prev.filter(c => c.couponId !== coupon.couponId)); toast.success("Coupon deleted"); }}><Trash2 className="h-3 w-3" /></Button>
                 </div>
               )}
             </CardContent>
@@ -139,8 +140,8 @@ export default function CouponsPage() {
               </Select>
             </div>
             <div className="flex gap-2 pt-2">
-              <Button onClick={handleSave} className="flex-1 gradient-primary text-primary-foreground">{editing ? 'Update' : 'Create Coupon'}</Button>
-              <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
+              <Button size="control" onClick={handleSave} className="flex-1 gradient-primary text-primary-foreground">{editing ? 'Update' : 'Create Coupon'}</Button>
+              <Button size="control" variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
             </div>
           </div>
         </DialogContent>

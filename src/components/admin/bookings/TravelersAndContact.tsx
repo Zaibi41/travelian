@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@/components/admin/ui/button";
-import { FieldLabel, Input } from "@/components/admin/ui/field";
+import { Button } from "@/components/ui/button";
+import { FieldLabel, Input } from "@/components/ui/field";
 import { GatewayError } from "@/lib/gateway/client";
 import { changeCustomerContact } from "@/lib/admin-bookings/api";
 import type { BookingDetail } from "@/lib/admin-bookings/types";
@@ -81,7 +81,7 @@ export function TravelersAndContact({ booking }: { booking: BookingDetail }) {
           <div className="min-w-0">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-label font-medium text-muted-foreground">Contact details</h3>
-              {!editing && <Button type="button" variant="ghost" onClick={start}>Edit</Button>}
+              {!editing && <Button size="control" type="button" variant="ghost" onClick={start}>Edit</Button>}
             </div>
             {!editing ? (
               <dl className="mt-1 flex flex-col gap-1 text-body">
@@ -107,8 +107,8 @@ export function TravelersAndContact({ booking }: { booking: BookingDetail }) {
                 <p className="text-helper text-muted-foreground">No re-hold: the airline hold and the price stay the same. The change is logged.</p>
                 {problem && <p role="alert" className="rounded-md border border-status-critical/40 bg-status-critical-soft px-3 py-2 text-body text-status-critical-text">{problem}</p>}
                 <div className="flex flex-wrap gap-2">
-                  <Button type="submit" variant="primary" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save contact details"}</Button>
-                  <Button type="button" variant="secondary" onClick={() => setEditing(false)} disabled={save.isPending}>Cancel</Button>
+                  <Button size="control" type="submit" variant="primary" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save contact details"}</Button>
+                  <Button size="control" type="button" variant="secondary" onClick={() => setEditing(false)} disabled={save.isPending}>Cancel</Button>
                 </div>
               </form>
             )}

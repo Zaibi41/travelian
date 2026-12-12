@@ -3,14 +3,14 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Download, Search, Settings2 } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/admin/ui/button";
-import { Card, CardContent } from "@/components/admin/ui/card";
-import { EmptyState, LoadingCards, Notice } from "@/components/admin/ui/feedback";
-import { FilterSelect } from "@/components/admin/ui/FilterSelect";
-import { Input } from "@/components/admin/ui/field";
-import { Pagination } from "@/components/admin/ui/pagination";
-import { StatusBadge, Tag } from "@/components/admin/ui/StatusBadge";
-import { TABLE } from "@/components/admin/ui/classes";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState, LoadingCards, Notice } from "@/components/ui/feedback";
+import { FilterSelect } from "@/components/ui/filter-select";
+import { Input } from "@/components/ui/field";
+import { SimplePagination as Pagination } from "@/components/ui/simple-pagination";
+import { StatusBadge, Tag } from "@/components/ui/status-badge";
+import { TABLE } from "@/components/ui/classes";
 import { NotAvailableNotice } from "@/components/admin/bookings/NotAvailable";
 import { PaymentSettingsDialog } from "@/components/admin/finance/PaymentSettingsDialog";
 import { REFUND_METHOD_LABEL, REFUND_STATUS_LABEL, RefundStepDialog, RequestRefundDialog } from "@/components/admin/finance/RefundDialogs";
@@ -57,7 +57,7 @@ export default function PaymentsPage() {
           <p className="text-body text-muted-foreground">Money received on every booking, slips to check, and refunds owed.</p>
         </div>
         {settings.data && (
-          <Button variant="outline" size="sm" onClick={() => setSettingsOpen(true)}>
+          <Button variant="outline" size="control-sm" onClick={() => setSettingsOpen(true)}>
             <Settings2 aria-hidden="true" /> Card fee: {bpsLabel(settings.data.card_fee_bps)}
           </Button>
         )}
@@ -130,7 +130,7 @@ function PaymentsTab({ awaitingOnly }: { awaitingOnly: boolean }) {
   const filtered = date !== "all" || method !== "all" || (!awaitingOnly && status !== "all") || account !== "all" || !!q;
 
   return (
-    <Card className="shadow-card">
+    <Card className="rounded-xl shadow-card">
       <CardContent className="flex flex-col gap-4 p-5">
         <div className="flex flex-wrap items-center gap-2">
           <FilterSelect id="pay-date" label="Date" value={date} options={[...DATE_FILTERS]} onChange={value => update({ date: value })} />
@@ -144,7 +144,7 @@ function PaymentsTab({ awaitingOnly }: { awaitingOnly: boolean }) {
             <Input id={searchId} value={draft} onChange={event => setDraft(event.target.value)} onBlur={() => draft.trim() !== q && update({ q: draft.trim() })}
               placeholder="Booking, PNR or customer" className="pl-9" />
           </form>
-          <Button variant="outline" size="sm" className="sm:ml-auto" onClick={() => exporting.mutate()} disabled={exporting.isPending || !list.data?.total}>
+          <Button variant="outline" size="control-sm" className="sm:ml-auto" onClick={() => exporting.mutate()} disabled={exporting.isPending || !list.data?.total}>
             <Download aria-hidden="true" /> {exporting.isPending ? "Exporting…" : "Export CSV"}
           </Button>
         </div>
@@ -204,8 +204,8 @@ function Amount({ row }: { row: FinancePayment }) {
 function Action({ row, onReview }: { row: FinancePayment; onReview: (row: FinancePayment) => void }) {
   if (!row.slip_id) return null;
   return row.status === "awaiting_check"
-    ? <Button variant="primary" size="sm" onClick={() => onReview(row)}>Check slip</Button>
-    : <Button variant="outline" size="sm" onClick={() => onReview(row)}>View slip</Button>;
+    ? <Button variant="primary" size="control-sm" onClick={() => onReview(row)}>Check slip</Button>
+    : <Button variant="outline" size="control-sm" onClick={() => onReview(row)}>View slip</Button>;
 }
 
 function PaymentTable({ rows, onReview }: { rows: FinancePayment[]; onReview: (row: FinancePayment) => void }) {
@@ -318,7 +318,7 @@ function RefundsDueTab() {
       {due.error && <Notice tone="critical">{due.error.message}</Notice>}
       {due.data && (
         <>
-          <Card className="shadow-card">
+          <Card className="rounded-xl shadow-card">
             <CardContent className="flex flex-col gap-3 p-5">
               <h2 className="text-section-title font-semibold font-display">Owed, no refund recorded</h2>
               {due.data.owed.length === 0 ? (
@@ -334,14 +334,14 @@ function RefundsDueTab() {
                         </span>
                         <span className="block text-label text-muted-foreground">Paid {formatMoney(item.paid)} · can refund {formatMoney(item.refundable)}</span>
                       </span>
-                      <Button variant="primary" size="sm" onClick={() => setRecording(item)}>Record refund</Button>
+                      <Button variant="primary" size="control-sm" onClick={() => setRecording(item)}>Record refund</Button>
                     </li>
                   ))}
                 </ul>
               )}
             </CardContent>
           </Card>
-          <Card className="shadow-card">
+          <Card className="rounded-xl shadow-card">
             <CardContent className="flex flex-col gap-3 p-5">
               <h2 className="text-section-title font-semibold font-display">Refunds in progress</h2>
               {due.data.open.length === 0 ? (
@@ -359,10 +359,10 @@ function RefundsDueTab() {
                         <span className="block text-label text-muted-foreground">Requested {formatDateTime(refund.requested_at)}</span>
                       </span>
                       <span className="flex flex-wrap gap-2">
-                        <Button variant="outline" size="sm" onClick={() => setStep({ refund, step: "reject" })}>Reject</Button>
+                        <Button variant="outline" size="control-sm" onClick={() => setStep({ refund, step: "reject" })}>Reject</Button>
                         {refund.status === "requested"
-                          ? <Button variant="primary" size="sm" onClick={() => setStep({ refund, step: "approve" })}>Approve</Button>
-                          : <Button variant="primary" size="sm" onClick={() => setStep({ refund, step: "paid" })}>Mark paid</Button>}
+                          ? <Button variant="primary" size="control-sm" onClick={() => setStep({ refund, step: "approve" })}>Approve</Button>
+                          : <Button variant="primary" size="control-sm" onClick={() => setStep({ refund, step: "paid" })}>Mark paid</Button>}
                       </span>
                     </li>
                   ))}

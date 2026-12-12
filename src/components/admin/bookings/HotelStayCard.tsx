@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
 import { Download, RefreshCw } from "lucide-react";
-import { Button } from "@/components/admin/ui/button";
-import { StatusBadge } from "@/components/admin/ui/StatusBadge";
+import { Button } from "@/components/ui/button";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { checkHotelBooking, downloadHotelVoucher } from "@/lib/admin-bookings/api";
 import { cancellationText } from "@/lib/admin-search/hotels";
 import { GatewayError } from "@/lib/gateway/client";
@@ -74,12 +74,12 @@ export function HotelStayCard({ booking }: { booking: BookingDetail }) {
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {stay.voucher_available && (
-          <Button type="button" variant="outline" size="sm" className="gap-1.5" disabled={voucher.isPending} onClick={() => voucher.mutate()}>
+          <Button type="button" variant="outline" size="control-sm" className="gap-1.5" disabled={voucher.isPending} onClick={() => voucher.mutate()}>
             <Download className="h-4 w-4" aria-hidden="true" />{voucher.isPending ? "Preparing…" : "Download voucher (PDF)"}
           </Button>
         )}
         {stay.can_check_status && (
-          <Button type="button" variant="outline" size="sm" className="gap-1.5" disabled={check.isPending} onClick={() => check.mutate()}>
+          <Button type="button" variant="outline" size="control-sm" className="gap-1.5" disabled={check.isPending} onClick={() => check.mutate()}>
             <RefreshCw className="h-4 w-4 motion-safe:data-[busy=true]:animate-spin" data-busy={check.isPending} aria-hidden="true" />
             {check.isPending ? "Checking…" : "Check status"}
           </Button>

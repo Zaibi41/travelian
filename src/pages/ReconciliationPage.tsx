@@ -3,13 +3,14 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Upload } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/admin/ui/button";
-import { Card, CardContent } from "@/components/admin/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
-import { Chip, EmptyState, LoadingCards, Notice } from "@/components/admin/ui/feedback";
-import { FieldShell, Textarea } from "@/components/admin/ui/field";
-import { StatusBadge, Tag } from "@/components/admin/ui/StatusBadge";
-import { TABLE } from "@/components/admin/ui/classes";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
+import { Chip, EmptyState, LoadingCards, Notice } from "@/components/ui/feedback";
+import { FieldShell, Textarea } from "@/components/ui/field";
+import { StatusBadge, Tag } from "@/components/ui/status-badge";
+import { TABLE } from "@/components/ui/classes";
 import { NotAvailableNotice } from "@/components/admin/bookings/NotAvailable";
 import { ImportStatementDialog } from "@/components/admin/finance/ImportStatementDialog";
 import { formatDateTime, formatMoney } from "@/lib/admin-bookings/format";
@@ -72,7 +73,7 @@ function Mismatches({ status, onStatus, query }: { status: string; onStatus: (va
   const [acting, setActing] = useState<Mismatch | null>(null);
   const rows = query.data?.mismatches ?? [];
   return (
-    <Card className="shadow-card">
+    <Card className="rounded-xl shadow-card">
       <CardContent className="flex flex-col gap-4 p-5">
         <div role="group" aria-label="Status" className="flex flex-wrap gap-2">
           {(["open", "explained", "resolved", "all"] as const).map(value => (
@@ -106,7 +107,7 @@ function Mismatches({ status, onStatus, query }: { status: string; onStatus: (va
                   {m.explanation && <span className="text-label text-muted-foreground">Explained {formatDateTime(m.explained_at)}: {m.explanation}</span>}
                   {m.resolution_reason && <span className="text-label text-muted-foreground">Resolved {formatDateTime(m.resolved_at)}: {m.resolution_reason}</span>}
                 </span>
-                {m.status !== "resolved" && <Button variant={m.status === "open" ? "primary" : "outline"} size="sm" onClick={() => setActing(m)}>{m.status === "open" ? "Explain or resolve" : "Resolve"}</Button>}
+                {m.status !== "resolved" && <Button variant={m.status === "open" ? "primary" : "outline"} size="control-sm" onClick={() => setActing(m)}>{m.status === "open" ? "Explain or resolve" : "Resolve"}</Button>}
               </li>
             ))}
           </ul>
@@ -138,7 +139,7 @@ function ResolveDialog({ mismatch, onClose }: { mismatch: Mismatch; onClose: () 
           {mismatch.status === "open" && (
             <div role="radiogroup" aria-label="Outcome" className="flex gap-2">
               {(["explained", "resolved"] as const).map(value => (
-                <Button key={value} type="button" role="radio" aria-checked={status === value} size="sm" variant={status === value ? "secondary" : "outline"}
+                <Button key={value} type="button" role="radio" aria-checked={status === value} size="control-sm" variant={status === value ? "secondary" : "outline"}
                   onClick={() => setStatus(value)}>{value === "explained" ? "Explained (still to settle)" : "Resolved"}</Button>
               ))}
             </div>
@@ -150,8 +151,8 @@ function ResolveDialog({ mismatch, onClose }: { mismatch: Mismatch; onClose: () 
           {save.error && <Notice tone="critical">{save.error.message}</Notice>}
         </form>
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
-          <Button type="submit" form={id} variant="primary" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save"}</Button>
+          <Button size="control" variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
+          <Button size="control" type="submit" form={id} variant="primary" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -176,13 +177,13 @@ function Statements({ kind }: { kind: StatementImport["kind"] }) {
   });
   const rows = imports.data?.imports ?? [];
   return (
-    <Card className="shadow-card">
+    <Card className="rounded-xl shadow-card">
       <CardContent className="flex flex-col gap-4 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="max-w-2xl text-body text-muted-foreground">{IMPORT_HELP[kind]}</p>
           <span className="flex flex-wrap gap-2">
-            {kind === "supplier" && <Button variant="outline" onClick={() => check.mutate()} disabled={check.isPending}><CheckCircle2 aria-hidden="true" /> {check.isPending ? "Checking…" : "Check supplier charges"}</Button>}
-            <Button variant="primary" onClick={() => setImporting(true)}><Upload aria-hidden="true" /> Import CSV</Button>
+            {kind === "supplier" && <Button size="control" variant="outline" onClick={() => check.mutate()} disabled={check.isPending}><CheckCircle2 aria-hidden="true" /> {check.isPending ? "Checking…" : "Check supplier charges"}</Button>}
+            <Button size="control" variant="primary" onClick={() => setImporting(true)}><Upload aria-hidden="true" /> Import CSV</Button>
           </span>
         </div>
         {imports.isPending && <LoadingCards count={2} label="Loading imports" itemClassName="h-12" />}
@@ -202,7 +203,7 @@ function Statements({ kind }: { kind: StatementImport["kind"] }) {
                   {item.matched > 0 && <StatusBadge severity="fine">{item.matched} matched</StatusBadge>}
                   {item.suggested > 0 && <StatusBadge severity="action">{item.suggested} to confirm</StatusBadge>}
                   {item.unmatched > 0 && <StatusBadge severity="critical">{item.unmatched} not matched</StatusBadge>}
-                  <Button variant="outline" size="sm" onClick={() => setOpen(item)}>Open</Button>
+                  <Button variant="outline" size="control-sm" onClick={() => setOpen(item)}>Open</Button>
                 </span>
               </li>
             ))}
@@ -255,8 +256,8 @@ function LinesDialog({ item, onClose }: { item: StatementImport; onClose: () => 
                   <StatusBadge severity={LINE_STATUS[line.status][1]}>{LINE_STATUS[line.status][0]}</StatusBadge>
                   {line.status === "suggested" && (
                     <>
-                      <Button variant="outline" size="sm" disabled={decide.isPending} onClick={() => decide.mutate({ id: line.id, accept: false })}>Reject</Button>
-                      <Button variant="primary" size="sm" disabled={decide.isPending} onClick={() => decide.mutate({ id: line.id, accept: true })}>Confirm</Button>
+                      <Button variant="outline" size="control-sm" disabled={decide.isPending} onClick={() => decide.mutate({ id: line.id, accept: false })}>Reject</Button>
+                      <Button variant="primary" size="control-sm" disabled={decide.isPending} onClick={() => decide.mutate({ id: line.id, accept: true })}>Confirm</Button>
                     </>
                   )}
                 </span>

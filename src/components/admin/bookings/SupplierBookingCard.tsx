@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@/components/admin/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
-import { Notice } from "@/components/admin/ui/feedback";
-import { StatusBadge, Tag } from "@/components/admin/ui/StatusBadge";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
+import { Notice } from "@/components/ui/feedback";
+import { StatusBadge, Tag } from "@/components/ui/status-badge";
 import { cancelAtSupplier, checkAtSupplier } from "@/lib/admin-bookings/api";
 import { formatDateTime } from "@/lib/admin-bookings/format";
 import { GatewayError } from "@/lib/gateway/client";
@@ -73,9 +74,9 @@ export function SupplierBookingCard({ booking }: { booking: BookingDetail }) {
             onHeld={message => { setProblem(null); setNote(message); }} />
         )}
         {supplier.can_cancel && supplier.cancel_state !== "confirmed" && (
-          <Button type="button" className="h-11 sm:h-10" variant="outline" disabled={busy} onClick={() => { setProblem(null); setConfirming(true); }}>Cancel at SooperFare</Button>
+          <Button size="control" type="button" className="h-11 sm:h-10" variant="outline" disabled={busy} onClick={() => { setProblem(null); setConfirming(true); }}>Cancel at SooperFare</Button>
         )}
-        <Button type="button" className="h-11 sm:h-10" variant="outline" disabled={busy} onClick={() => check.mutate()}>{check.isPending ? "Checking…" : "Check with SooperFare"}</Button>
+        <Button size="control" type="button" className="h-11 sm:h-10" variant="outline" disabled={busy} onClick={() => check.mutate()}>{check.isPending ? "Checking…" : "Check with SooperFare"}</Button>
       </div>
       {note && !problem && <p role="status" className="text-body text-muted-foreground">{note}</p>}
       {problem && <p role="alert" className="text-body text-status-critical-text">{problem}</p>}
@@ -89,8 +90,8 @@ export function SupplierBookingCard({ booking }: { booking: BookingDetail }) {
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-0">
-            <Button type="button" className="h-11 sm:h-10" variant="outline" disabled={cancel.isPending} onClick={() => setConfirming(false)}>Keep booking</Button>
-            <Button type="button" className="h-11 sm:h-10" variant="destructive" disabled={cancel.isPending} onClick={() => cancel.mutate()}>{cancel.isPending ? "Cancelling…" : "Cancel at SooperFare"}</Button>
+            <Button size="control" type="button" className="h-11 sm:h-10" variant="outline" disabled={cancel.isPending} onClick={() => setConfirming(false)}>Keep booking</Button>
+            <Button size="control" type="button" className="h-11 sm:h-10" variant="destructive" disabled={cancel.isPending} onClick={() => cancel.mutate()}>{cancel.isPending ? "Cancelling…" : "Cancel at SooperFare"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

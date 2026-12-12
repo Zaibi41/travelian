@@ -1,10 +1,10 @@
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, ArrowUpCircle, Ticket } from "lucide-react";
-import { Button } from "@/components/admin/ui/button";
-import { EmptyState, LoadingCards, Notice, Panel, PanelHeader } from "@/components/admin/ui/feedback";
-import { FilterSelect } from "@/components/admin/ui/FilterSelect";
-import { StatusBadge } from "@/components/admin/ui/StatusBadge";
+import { Button } from "@/components/ui/button";
+import { EmptyState, LoadingCards, Notice, Panel, PanelHeader } from "@/components/ui/feedback";
+import { FilterSelect } from "@/components/ui/filter-select";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { StatusKpiCard } from "@/components/admin/StatusKpiCard";
 import { FinanceForbidden, FinancePageHeader, isForbidden, moneyOrDash } from "@/components/admin/finance/FinanceShared";
 import { formatDateTime } from "@/lib/admin-bookings/format";
@@ -32,7 +32,7 @@ export default function FinanceOverviewPage() {
     <div className="min-w-0 space-y-6 animate-fade-in">
       <FinancePageHeader title="Finance" description="Supplier balances, bank balances, what customers owe, profit and pending supplier refunds in one place."
         action={!isForbidden(overview.error) && (
-          <Button asChild variant="primary"><Link to="/admin/finance/ticket-sales"><Ticket aria-hidden="true" /> New Ticket Sale Entry</Link></Button>
+          <Button size="control" asChild variant="primary"><Link to="/admin/finance/ticket-sales"><Ticket aria-hidden="true" /> New Ticket Sale Entry</Link></Button>
         )} />
       {isForbidden(overview.error) ? <FinanceForbidden /> : (
         <>
@@ -89,7 +89,7 @@ export default function FinanceOverviewPage() {
                           </span>
                           <span className="flex shrink-0 items-center gap-2">
                             <StatusBadge severity={item.status === "negative" ? "critical" : "action"}>{item.status === "negative" ? "Negative" : "Low"}</StatusBadge>
-                            <Button asChild size="sm" variant="outline"><Link to="/admin/finance/supplier-balances" aria-label={`Top up ${item.supplier_name}`}>Top up <ArrowRight aria-hidden="true" /></Link></Button>
+                            <Button asChild size="control-sm" variant="outline"><Link to="/admin/finance/supplier-balances" aria-label={`Top up ${item.supplier_name}`}>Top up <ArrowRight aria-hidden="true" /></Link></Button>
                           </span>
                         </li>
                       ))}

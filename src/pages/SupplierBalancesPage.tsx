@@ -3,13 +3,14 @@ import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookText, Plus, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/admin/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
-import { EmptyState, LoadingCards, Notice, Panel, PanelHeader } from "@/components/admin/ui/feedback";
-import { FieldShell, Input } from "@/components/admin/ui/field";
-import { LabeledSelect } from "@/components/admin/ui/LabeledSelect";
-import { StatusBadge, Tag } from "@/components/admin/ui/StatusBadge";
-import { TABLE } from "@/components/admin/ui/classes";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
+import { EmptyState, LoadingCards, Notice, Panel, PanelHeader } from "@/components/ui/feedback";
+import { FieldShell, Input } from "@/components/ui/field";
+import { LabeledSelect } from "@/components/ui/labeled-select";
+import { StatusBadge, Tag } from "@/components/ui/status-badge";
+import { TABLE } from "@/components/ui/classes";
 import { Fact, FinanceForbidden, FinancePageHeader, SideDrawer, isForbidden, moneyOrDash } from "@/components/admin/finance/FinanceShared";
 import { formatDateTime } from "@/lib/admin-bookings/format";
 import { paisaToInput, receivedAtIso, rupeesToPaisa } from "@/lib/admin-bookings/payments";
@@ -37,7 +38,7 @@ export default function SupplierBalancesPage() {
     <div className="min-w-0 space-y-6 animate-fade-in">
       <FinancePageHeader title="Supplier Balances"
         description="Travelian's balance at each supplier. It goes up with a top-up and down with each ticket sold or issued through it, and never below zero."
-        action={!isForbidden(suppliers.error) && <Button variant="primary" onClick={() => setAdding(true)}><Plus aria-hidden="true" /> Add Supplier</Button>} />
+        action={!isForbidden(suppliers.error) && <Button size="control" variant="primary" onClick={() => setAdding(true)}><Plus aria-hidden="true" /> Add Supplier</Button>} />
       {isForbidden(suppliers.error) ? <FinanceForbidden /> : (
         <>
           {suppliers.isPending && <LoadingCards count={2} label="Loading supplier balances" itemClassName="h-48" />}
@@ -109,7 +110,7 @@ function SupplierSection({ section, rows, onLedger }: { section: Section; rows: 
                   </dl>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-label text-muted-foreground">Updated {formatDateTime(row.last_updated)}</span>
-                    <Button variant="outline" size="sm" onClick={() => onLedger(row.id)}><BookText aria-hidden="true" /> Ledger</Button>
+                    <Button variant="outline" size="control-sm" onClick={() => onLedger(row.id)}><BookText aria-hidden="true" /> Ledger</Button>
                   </div>
                 </Panel>
               </li>
@@ -143,7 +144,7 @@ function SupplierSection({ section, rows, onLedger }: { section: Section; rows: 
                     <td className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(row.low_threshold)}</td>
                     <td className={cn(TABLE.td, "tabular-nums text-muted-foreground")}>{formatDateTime(row.last_updated)}</td>
                     <td className={cn(TABLE.td, "text-right")}>
-                      <Button variant="outline" size="sm" onClick={() => onLedger(row.id)} aria-label={`${row.name} ledger`}><BookText aria-hidden="true" /> Ledger</Button>
+                      <Button variant="outline" size="control-sm" onClick={() => onLedger(row.id)} aria-label={`${row.name} ledger`}><BookText aria-hidden="true" /> Ledger</Button>
                     </td>
                   </tr>
                 ))}
@@ -181,15 +182,15 @@ function LedgerDrawer({ supplier, onClose }: { supplier: SupplierRow; onClose: (
           <Fact label="Balance from">{manual ? "Calculated here" : `${supplier.name}'s system`}</Fact>
         </dl>
         <div className="flex flex-wrap gap-2">
-          {manual && !supplier.opening_balance && <Button size="sm" variant="primary" onClick={() => setAction("opening")}>Set opening balance</Button>}
-          {manual && <Button size="sm" variant={supplier.opening_balance ? "primary" : "outline"} onClick={() => setAction("top_up")}><Plus aria-hidden="true" /> Record top-up</Button>}
-          {manual && <Button size="sm" variant="outline" onClick={() => setAction("adjustment")}>Adjust balance</Button>}
+          {manual && !supplier.opening_balance && <Button size="control-sm" variant="primary" onClick={() => setAction("opening")}>Set opening balance</Button>}
+          {manual && <Button size="control-sm" variant={supplier.opening_balance ? "primary" : "outline"} onClick={() => setAction("top_up")}><Plus aria-hidden="true" /> Record top-up</Button>}
+          {manual && <Button size="control-sm" variant="outline" onClick={() => setAction("adjustment")}>Adjust balance</Button>}
           {!manual && supplier.id === "southair" && (
-            <Button size="sm" variant="primary" onClick={() => refresh.mutate()} disabled={refresh.isPending}>
+            <Button size="control-sm" variant="primary" onClick={() => refresh.mutate()} disabled={refresh.isPending}>
               <RefreshCw aria-hidden="true" className={cn(refresh.isPending && "animate-spin")} /> {refresh.isPending ? "Reading…" : "Read balance now"}
             </Button>
           )}
-          <Button size="sm" variant="outline" onClick={() => setAction("threshold")}>Low-balance threshold</Button>
+          <Button size="control-sm" variant="outline" onClick={() => setAction("threshold")}>Low-balance threshold</Button>
         </div>
         {!manual && <Notice>Top-ups are made in {supplier.name}'s own system; the balance here is read from it.</Notice>}
         {ledger.isPending && <LoadingCards count={4} label="Loading ledger" itemClassName="h-10" />}
@@ -288,7 +289,7 @@ function BalanceDialog({ supplier, action, onClose }: { supplier: SupplierRow; a
           {action === "adjustment" && (
             <div role="radiogroup" aria-label="Direction" className="flex gap-2">
               {(["add", "remove"] as const).map(value => (
-                <Button key={value} type="button" role="radio" aria-checked={direction === value} size="sm" variant={direction === value ? "secondary" : "outline"}
+                <Button key={value} type="button" role="radio" aria-checked={direction === value} size="control-sm" variant={direction === value ? "secondary" : "outline"}
                   onClick={() => setDirection(value)}>{value === "add" ? "Add to balance" : "Take off balance"}</Button>
               ))}
             </div>
@@ -319,8 +320,8 @@ function BalanceDialog({ supplier, action, onClose }: { supplier: SupplierRow; a
           {save.error && <Notice tone="critical">{save.error.message}</Notice>}
         </form>
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
-          <Button type="submit" form={id} variant="primary" disabled={save.isPending}>{save.isPending ? "Saving…" : text.save}</Button>
+          <Button size="control" variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
+          <Button size="control" type="submit" form={id} variant="primary" disabled={save.isPending}>{save.isPending ? "Saving…" : text.save}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -363,8 +364,8 @@ function AddSupplierDialog({ onClose }: { onClose: () => void }) {
           {save.error && <Notice tone="critical">{save.error.message}</Notice>}
         </form>
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
-          <Button type="submit" form={id} variant="primary" disabled={save.isPending}>{save.isPending ? "Adding…" : "Add Supplier"}</Button>
+          <Button size="control" variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
+          <Button size="control" type="submit" form={id} variant="primary" disabled={save.isPending}>{save.isPending ? "Adding…" : "Add Supplier"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -410,7 +411,7 @@ function UnpaidToSupplier() {
                   <td className={cn(TABLE.td, "whitespace-nowrap text-right font-semibold tabular-nums")}>{moneyOrDash(item.amount)}</td>
                   <td className={cn(TABLE.td, "whitespace-nowrap text-label text-muted-foreground")}>{formatDateTime(item.since)}</td>
                   <td className={cn(TABLE.td, "text-right")}>
-                    <Button size="sm" variant="outline" onClick={() => setPaying(item)} aria-label={`Mark entry #${item.number} paid to ${item.supplier_name}`}>Mark paid</Button>
+                    <Button size="control-sm" variant="outline" onClick={() => setPaying(item)} aria-label={`Mark entry #${item.number} paid to ${item.supplier_name}`}>Mark paid</Button>
                   </td>
                 </tr>
               ))}
@@ -454,8 +455,8 @@ function MarkPaidDialog({ item, onClose }: { item: SupplierPayables["items"][num
           {save.error && <Notice tone="critical">{save.error.message}</Notice>}
         </form>
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
-          <Button type="submit" form={id} variant="primary" disabled={save.isPending}>{save.isPending ? "Saving…" : "Mark paid"}</Button>
+          <Button size="control" variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
+          <Button size="control" type="submit" form={id} variant="primary" disabled={save.isPending}>{save.isPending ? "Saving…" : "Mark paid"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

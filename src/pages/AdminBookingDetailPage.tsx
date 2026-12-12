@@ -2,12 +2,13 @@ import { useState } from "react";
 import { formatDay } from "@/lib/admin-search/date-display";
 import { Navigate, useParams } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@/components/admin/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Input, Textarea } from "@/components/admin/ui/field";
+import { Input, Textarea } from "@/components/ui/field";
 import { DashboardErrorNotice } from "@/components/admin/dashboard/DashboardStates";
-import { TabLinks } from "@/components/admin/ui/TabLinks";
+import { TabLinks } from "@/components/ui/tab-links";
 import { HoldExpiry } from "@/components/admin/bookings/HoldExpiry";
 import { NotAvailableTable } from "@/components/admin/bookings/NotAvailable";
 import { PaymentsAndIssuing, TicketsTab } from "@/components/admin/bookings/PaymentsAndIssuing";
@@ -19,7 +20,7 @@ import { EmailNotSentNotice } from "@/components/admin/bookings/EmailNotSentNoti
 import { SupplierBookingCard } from "@/components/admin/bookings/SupplierBookingCard";
 import { HotelStayCard } from "@/components/admin/bookings/HotelStayCard";
 import { SoldThroughValue, SupplierPaymentPanel } from "@/components/admin/bookings/BookingFinanceOps";
-import { StatusBadge } from "@/components/admin/ui/StatusBadge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { GROUP_TICKETING_LABEL } from "@/lib/admin-search/group-holds";
 import { SampleDataBadge, StatusChips } from "@/components/admin/bookings/BookingChips";
 import { BookingHeading } from "@/components/admin/bookings/BookingHeading";
@@ -154,7 +155,7 @@ function Overview({ booking }: { booking: BookingDetail }) {
         ["Customer or agency", canCorrect ? (
           <span className="flex min-w-0 flex-wrap items-center justify-between gap-2">
             <span className="min-w-0 break-words">{booking.customer_or_agency ?? "—"}</span>
-            <Button type="button" variant="ghost" onClick={() => setCorrecting(true)} aria-label="Correct customer name">Correct name</Button>
+            <Button size="control" type="button" variant="ghost" onClick={() => setCorrecting(true)} aria-label="Correct customer name">Correct name</Button>
           </span>
         ) : booking.customer_or_agency ?? "—"],
         // Issue 202: the reseller or channel it was sold through, separate from the passenger / customer.
@@ -262,7 +263,7 @@ function SellingPriceForm({ booking }: { booking: BookingDetail }) {
               onChange={event => setValues({ ...values, [item.passenger_type]: event.target.value.replace(/[^\d]/g, "") })} />
           </div>
         ))}
-        <Button type="submit" variant="outline" disabled={!valid || save.isPending}>{save.isPending ? "Saving…" : "Save selling price"}</Button>
+        <Button size="control" type="submit" variant="outline" disabled={!valid || save.isPending}>{save.isPending ? "Saving…" : "Save selling price"}</Button>
       </form>
       {problem && <p role="alert" className="text-helper text-status-critical-text">{problem}</p>}
     </section>
@@ -308,7 +309,7 @@ function Passengers({ booking }: { booking: BookingDetail }) {
                   <Cell muted={!passenger.ticket_number}>{passenger.ticket_number ?? "—"}</Cell>
                   {canCorrect && (
                     <td className="h-table-row px-2.5 text-right">
-                      <Button type="button" variant="ghost" onClick={() => setCorrecting(passenger)} aria-label={`Correct ${name}`}>Correct</Button>
+                      <Button size="control" type="button" variant="ghost" onClick={() => setCorrecting(passenger)} aria-label={`Correct ${name}`}>Correct</Button>
                     </td>
                   )}
                 </tr>

@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { Lock } from "lucide-react";
-import { Button } from "@/components/admin/ui/button";
-import { AirlineLogo } from "@/components/admin/ui/AirlineLogo";
+import { Button } from "@/components/ui/button";
+import { AirlineLogo } from "@/components/ui/airline-logo";
 
 interface Segment {
   flightNumber?: string | null;
@@ -94,8 +94,8 @@ export function AdminFlightCheckout({ params }: { params: URLSearchParams }) {
         )}
       </section>
       <div className="flex flex-wrap gap-2">
-        <Button disabled>Book flight</Button>
-        <Button asChild variant="outline"><Link to="/admin/bookings/new?tab=flights">Back to search</Link></Button>
+        <Button size="control" disabled>Book flight</Button>
+        <Button size="control" asChild variant="outline"><Link to="/admin/bookings/new?tab=flights">Back to search</Link></Button>
       </div>
     </div>
   );

@@ -6,8 +6,8 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Contact, Luggage, MessageSquare, Search, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/admin/ui/button";
-import { Input } from "@/components/admin/ui/field";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ProductTabLinks } from "@/components/admin/ui/ProductTabLinks";
 import { NotAvailableNotice } from "@/components/admin/bookings/NotAvailable";
@@ -77,7 +77,7 @@ function PeopleRegister({ tab, q }: { tab: CustomersTab; q: string }) {
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-page-title font-bold text-foreground">Customers</h1>
-        {customers && canManage && !forbidden && <Button onClick={() => setAdding(true)}>Add Customer</Button>}
+        {customers && canManage && !forbidden && <Button size="control" onClick={() => setAdding(true)}>Add Customer</Button>}
       </div>
       <ProductTabLinks label="Customers" tabs={CUSTOMERS_TABS.map(entry => ({ to: customersTabPath(entry, q), label: entry.label, icon: TAB_ICONS[entry.slug] }))} />
       {forbidden ? (
@@ -174,7 +174,7 @@ function SearchBox({ q, placeholder, onSearch }: { q: string; placeholder: strin
             <Input id="people-search" value={value} maxLength={64} onChange={event => setValue(event.target.value)} placeholder={placeholder}
               className={cn(SEARCH_FIELD, "pl-9")} />
           </div>
-          <Button type="submit" variant="outline" className="h-14 rounded-xl px-5"><Search aria-hidden="true" />Search</Button>
+          <Button size="control" type="submit" variant="outline" className="h-14 rounded-xl px-5"><Search aria-hidden="true" />Search</Button>
         </div>
       </form>
     </section>
@@ -276,15 +276,15 @@ function PeopleTable({ customers, searching, loading, data, onEdit, onMerge, onA
                   )}
                   <td className={TD}>
                     <div className="flex flex-wrap gap-1.5">
-                      {data.can_manage && <Button variant="outline" size="sm" className={ACTION} aria-label={`Edit ${name}`} onClick={() => onEdit(person)}>Edit</Button>}
+                      {data.can_manage && <Button variant="outline" size="control-sm" className={ACTION} aria-label={`Edit ${name}`} onClick={() => onEdit(person)}>Edit</Button>}
                       {customers && data.can_merge && (
-                        <Button variant="outline" size="sm" className={ACTION} aria-label={`Merge duplicates of ${name}`} onClick={() => onMerge(person)}>Merge duplicates</Button>
+                        <Button variant="outline" size="control-sm" className={ACTION} aria-label={`Merge duplicates of ${name}`} onClick={() => onMerge(person)}>Merge duplicates</Button>
                       )}
                       {!customers && data.can_manage && (
-                        <Button variant="outline" size="sm" className={ACTION} aria-label={`Attach document for ${name}`} onClick={() => onAttach(person)}>Attach document</Button>
+                        <Button variant="outline" size="control-sm" className={ACTION} aria-label={`Attach document for ${name}`} onClick={() => onAttach(person)}>Attach document</Button>
                       )}
                       {customers && (
-                        <Button asChild variant="outline" size="sm" className={ACTION}>
+                        <Button asChild variant="outline" size="control-sm" className={ACTION}>
                           <Link to={personPath(person.id)} aria-label={`View bookings of ${name}`}>View bookings</Link>
                         </Button>
                       )}

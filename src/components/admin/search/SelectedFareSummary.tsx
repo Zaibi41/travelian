@@ -1,6 +1,6 @@
 import { format } from "date-fns";
-import { AirlineLogo } from "@/components/admin/ui/AirlineLogo";
-import { StatusBadge } from "@/components/admin/ui/StatusBadge";
+import { AirlineLogo } from "@/components/ui/airline-logo";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { formatMoney } from "@/lib/admin-bookings/format";
 import { airlineLabel, fareBaggage, formatDuration, stopsLabel } from "@/lib/admin-search/flights";
 import { underBaggageLabel } from "@/lib/baggage";

@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Button } from "@/components/admin/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
-import { FieldShell, Textarea } from "@/components/admin/ui/field";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
+import { FieldShell, Textarea } from "@/components/ui/field";
 
 /** Asks for a reason (saved in the audit log) before an action; a failure stays in the dialog. */
 export function ReasonDialog({ title, description, confirm, danger = false, onConfirm, onClose }: {
@@ -31,8 +32,8 @@ export function ReasonDialog({ title, description, confirm, danger = false, onCo
             aria-invalid={error ? true : undefined} aria-describedby={error ? "action-reason-error" : "action-reason-hint"} />
         </FieldShell>
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={onClose} disabled={pending}>Cancel</Button>
-          <Button variant={danger ? "destructive" : "primary"} onClick={() => void run()} disabled={pending}>{pending ? "Saving…" : confirm}</Button>
+          <Button size="control" variant="outline" onClick={onClose} disabled={pending}>Cancel</Button>
+          <Button size="control" variant={danger ? "destructive" : "primary"} onClick={() => void run()} disabled={pending}>{pending ? "Saving…" : confirm}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

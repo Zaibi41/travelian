@@ -3,13 +3,13 @@ import { Link } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import { useAdmin } from "@/contexts/AdminStore";
 import { useRole } from "@/contexts/RoleContext";
-import { Card, CardContent } from "@/components/admin/ui/card";
-import { Button } from "@/components/admin/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Input } from "@/components/admin/ui/field";
-import { Label } from "@/components/admin/ui/field";
-import { Switch } from "@/components/admin/ui/choice";
-import { Textarea } from "@/components/admin/ui/field";
+import { Input } from "@/components/ui/field";
+import { Label } from "@/components/ui/field";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/field";
 import { Bell, Building2, Wallet, CalendarCheck, CheckCheck, AlertTriangle, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
@@ -17,7 +17,7 @@ import type { NotificationDeliveryLog } from "@/data/models";
 import { listNotificationLogs } from "@/lib/notification-api";
 import { CopyPnr } from "@/components/CopyPnr";
 import { bookingDetailPath } from "@/lib/admin-bookings/tabs";
-import { AirlineLogo } from "@/components/admin/ui/AirlineLogo";
+import { AirlineLogo } from "@/components/ui/airline-logo";
 
 const typeConfig: Record<string, { icon: React.ElementType; color: string }> = {
   booking: { icon: CalendarCheck, color: "bg-info/10 text-info" },
@@ -108,7 +108,7 @@ export default function NotificationsPage() {
           <p className="text-body text-muted-foreground">{unreadCount + alerts.unseen} unread notifications</p>
         </div>
         {unreadCount + alerts.unseen > 0 && (
-          <Button variant="outline" onClick={() => { markAllRead(); alerts.markSeen(); }} className="gap-2">
+          <Button size="control" variant="outline" onClick={() => { markAllRead(); alerts.markSeen(); }} className="gap-2">
             <CheckCheck className="h-4 w-4" /> Mark all read
           </Button>
         )}
@@ -200,7 +200,7 @@ export default function NotificationsPage() {
             return (
               <Card
                 key={n.id}
-                className={`shadow-card transition-all cursor-pointer ${!n.read ? "border-l-2 border-l-primary" : "opacity-70"}`}
+                className={`rounded-xl shadow-card transition-all cursor-pointer ${!n.read ? "border-l-2 border-l-primary" : "opacity-70"}`}
                 onClick={() => !n.read && markNotificationRead(n.id)}
               >
                 <CardContent className="p-4 flex items-start gap-3">
@@ -226,7 +226,7 @@ export default function NotificationsPage() {
           {deliveryLogs.length === 0 ? (
             <p className="rounded-xl border border-dashed p-6 text-body text-muted-foreground">No notification delivery logs yet.</p>
           ) : deliveryLogs.map(log => (
-            <Card key={log.logId} className="shadow-card">
+            <Card key={log.logId} className="rounded-xl shadow-card">
               <CardContent className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <p className="text-body font-semibold">{log.purpose.replace(/_/g, " ")} | {log.channel}</p>
@@ -241,7 +241,7 @@ export default function NotificationsPage() {
 
         {canEditSettings && (
           <TabsContent value="settings" className="space-y-6">
-            <Card className="shadow-card">
+            <Card className="rounded-xl shadow-card">
               <CardContent className="p-5 space-y-4">
                 <h2 className="font-display text-body font-bold">Recipients</h2>
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -257,7 +257,7 @@ export default function NotificationsPage() {
               </CardContent>
             </Card>
 
-            <Card className="shadow-card">
+            <Card className="rounded-xl shadow-card">
               <CardContent className="p-5 space-y-4">
                 <h2 className="font-display text-body font-bold">Channels</h2>
                 <ChannelToggle label="WhatsApp notifications" checked={settings.whatsappEnabled} onChange={v => update("whatsappEnabled", v)} status={providerStatus.whatsapp} />
@@ -277,7 +277,7 @@ export default function NotificationsPage() {
               </CardContent>
             </Card>
 
-            <Card className="shadow-card">
+            <Card className="rounded-xl shadow-card">
               <CardContent className="p-5 space-y-4">
                 <h2 className="font-display text-body font-bold">Templates</h2>
                 <p className="text-helper text-muted-foreground">
@@ -300,7 +300,7 @@ export default function NotificationsPage() {
             </div>
 
             <div className="flex flex-wrap gap-3">
-              <Button onClick={saveSettings} className="gap-2"><Bell className="h-4 w-4" /> Save settings</Button>
+              <Button size="control" onClick={saveSettings} className="gap-2"><Bell className="h-4 w-4" /> Save settings</Button>
             </div>
           </TabsContent>
         )}

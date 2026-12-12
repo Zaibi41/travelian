@@ -2,12 +2,13 @@ import { PageHeading } from "@/components/admin/TabbedAdminPage";
 import { useMemo, useState } from "react";
 import { Check, ChevronDown, Plane } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/admin/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
-import { EmptyState, LoadingCards, Notice, Panel, PanelHeader } from "@/components/admin/ui/feedback";
-import { FieldShell, Input } from "@/components/admin/ui/field";
-import { LabeledSelect } from "@/components/admin/ui/LabeledSelect";
-import { Tag } from "@/components/admin/ui/StatusBadge";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
+import { EmptyState, LoadingCards, Notice, Panel, PanelHeader } from "@/components/ui/feedback";
+import { FieldShell, Input } from "@/components/ui/field";
+import { LabeledSelect } from "@/components/ui/labeled-select";
+import { Tag } from "@/components/ui/status-badge";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
@@ -193,7 +194,7 @@ export default function FlightPricingPage() {
                   {RULES_NOTE[supplier.status] && <p className="text-helper text-muted-foreground">{RULES_NOTE[supplier.status]}</p>}
                   <div className="mt-auto flex items-center justify-between gap-2 pt-1">
                     <span className="text-helper text-muted-foreground">{count === 0 ? "No rules" : `${count} ${count === 1 ? "rule" : "rules"}`}</span>
-                    <Button variant="outline" onClick={() => startFor(supplier.code)} aria-label={`Add rule for ${supplier.name}`}>Add rule</Button>
+                    <Button size="control" variant="outline" onClick={() => startFor(supplier.code)} aria-label={`Add rule for ${supplier.name}`}>Add rule</Button>
                   </div>
                 </Panel>
               );
@@ -250,8 +251,8 @@ export default function FlightPricingPage() {
             <Switch id="flight-rule-active" checked={draft.active} onCheckedChange={active => change({ active })} /> Active
           </label>
           <div className="flex gap-2">
-            {editingId && <Button variant="outline" onClick={cancel} disabled={saving} className="flex-1 sm:flex-none">Cancel</Button>}
-            <Button variant="primary" onClick={save} disabled={saving} className="flex-1 sm:flex-none">
+            {editingId && <Button size="control" variant="outline" onClick={cancel} disabled={saving} className="flex-1 sm:flex-none">Cancel</Button>}
+            <Button size="control" variant="primary" onClick={save} disabled={saving} className="flex-1 sm:flex-none">
               {saving ? "Saving…" : editingId ? "Update rule" : "Save rule"}
             </Button>
           </div>
@@ -278,8 +279,8 @@ export default function FlightPricingPage() {
               </div>
             </div>
             <div className="flex shrink-0 gap-2">
-              <Button variant="outline" onClick={() => startEdit(rule)} aria-label={`Edit rule: ${scopeText(rule)}`} className="flex-1 sm:flex-none">Edit</Button>
-              <Button variant="ghost" onClick={() => setConfirmDelete(rule)} aria-label={`Delete rule: ${scopeText(rule)}`}
+              <Button size="control" variant="outline" onClick={() => startEdit(rule)} aria-label={`Edit rule: ${scopeText(rule)}`} className="flex-1 sm:flex-none">Edit</Button>
+              <Button size="control" variant="ghost" onClick={() => setConfirmDelete(rule)} aria-label={`Delete rule: ${scopeText(rule)}`}
                 className="flex-1 text-destructive sm:flex-none">Delete</Button>
             </div>
           </Panel>
@@ -296,8 +297,8 @@ export default function FlightPricingPage() {
           </DialogHeader>
           <p className="text-body text-muted-foreground">New searches go back to the standard markup for these fares.</p>
           <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setConfirmDelete(null)} disabled={remove.isPending}>Cancel</Button>
-            <Button variant="danger" onClick={() => confirmDelete && deleteNow(confirmDelete)} disabled={remove.isPending}>
+            <Button size="control" variant="outline" onClick={() => setConfirmDelete(null)} disabled={remove.isPending}>Cancel</Button>
+            <Button size="control" variant="danger" onClick={() => confirmDelete && deleteNow(confirmDelete)} disabled={remove.isPending}>
               {remove.isPending ? "Deleting…" : "Delete"}
             </Button>
           </DialogFooter>

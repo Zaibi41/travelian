@@ -2,12 +2,13 @@ import { PageHeading } from "@/components/admin/TabbedAdminPage";
 import { useState } from "react";
 import { Plus, Search } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/admin/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
-import { EmptyState, LoadingCards, Notice, Panel } from "@/components/admin/ui/feedback";
-import { FieldShell, Input, Textarea } from "@/components/admin/ui/field";
-import { LabeledSelect } from "@/components/admin/ui/LabeledSelect";
-import { Tag } from "@/components/admin/ui/StatusBadge";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
+import { EmptyState, LoadingCards, Notice, Panel } from "@/components/ui/feedback";
+import { FieldShell, Input, Textarea } from "@/components/ui/field";
+import { LabeledSelect } from "@/components/ui/labeled-select";
+import { Tag } from "@/components/ui/status-badge";
 import { useRole } from "@/contexts/RoleContext";
 import { useBlogActions, useBlogPosts, type AdminBlogPost } from "@/lib/admin-blog";
 import { canEditModule } from "@/lib/admin-modules";
@@ -31,7 +32,7 @@ export default function BlogPage() {
     <div className="flex min-w-0 flex-col gap-section-gap">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <PageHeading className="font-display text-page-title font-bold text-foreground">Blog</PageHeading>
-        {canEdit && <Button variant="primary" onClick={() => setForm({ post: null })}><Plus className="mr-2 h-4 w-4" aria-hidden="true" />New Post</Button>}
+        {canEdit && <Button size="control" variant="primary" onClick={() => setForm({ post: null })}><Plus className="mr-2 h-4 w-4" aria-hidden="true" />New Post</Button>}
       </div>
       {query.isLoading && <LoadingCards count={3} label="Loading posts" />}
       {query.error && (
@@ -67,8 +68,8 @@ export default function BlogPage() {
                       <td className={canEdit ? "md:px-4 md:py-3" : "hidden md:table-cell"}>
                         {canEdit && (
                           <div className="flex flex-wrap gap-2 md:justify-end">
-                            <Button variant="outline" onClick={() => setForm({ post })} aria-label={`Edit ${post.title}`}>Edit</Button>
-                            {post.status === "published" && <Button variant="ghost" onClick={() => setUnpublishing(post)} aria-label={`Unpublish ${post.title}`}>Unpublish</Button>}
+                            <Button size="control" variant="outline" onClick={() => setForm({ post })} aria-label={`Edit ${post.title}`}>Edit</Button>
+                            {post.status === "published" && <Button size="control" variant="ghost" onClick={() => setUnpublishing(post)} aria-label={`Unpublish ${post.title}`}>Unpublish</Button>}
                           </div>
                         )}
                       </td>
@@ -144,7 +145,7 @@ function PostDialog({ post, onClose }: { post: AdminBlogPost | null; onClose: ()
           {cover && (
             <div className="flex flex-wrap items-center gap-3">
               {cover.url && <img src={cover.url} alt="Cover preview" className="h-24 w-40 rounded-md border border-border object-cover" />}
-              <Button variant="outline" disabled={busy} onClick={() => setCover(null)}>Remove image</Button>
+              <Button size="control" variant="outline" disabled={busy} onClick={() => setCover(null)}>Remove image</Button>
             </div>
           )}
           <FieldShell id="post-summary" label="Short summary"><Textarea id="post-summary" rows={2} value={summary} maxLength={400} onChange={event => setSummary(event.target.value)} /></FieldShell>
@@ -154,8 +155,8 @@ function PostDialog({ post, onClose }: { post: AdminBlogPost | null; onClose: ()
           {error && <p role="alert" className="text-body text-destructive">{error}</p>}
         </div>
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
-          <Button variant="primary" onClick={() => void submit()} disabled={busy}>{save.isPending ? "Saving…" : "Save"}</Button>
+          <Button size="control" variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button size="control" variant="primary" onClick={() => void submit()} disabled={busy}>{save.isPending ? "Saving…" : "Save"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -183,8 +184,8 @@ function UnpublishDialog({ post, onClose }: { post: AdminBlogPost; onClose: () =
         </DialogHeader>
         {error && <p role="alert" className="text-body text-destructive">{error}</p>}
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={onClose} disabled={unpublish.isPending}>Cancel</Button>
-          <Button variant="primary" onClick={() => void confirm()} disabled={unpublish.isPending}>{unpublish.isPending ? "Saving…" : "Unpublish"}</Button>
+          <Button size="control" variant="outline" onClick={onClose} disabled={unpublish.isPending}>Cancel</Button>
+          <Button size="control" variant="primary" onClick={() => void confirm()} disabled={unpublish.isPending}>{unpublish.isPending ? "Saving…" : "Unpublish"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

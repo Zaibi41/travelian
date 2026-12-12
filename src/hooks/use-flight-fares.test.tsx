@@ -1,7 +1,7 @@
 import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DayFirstDateField } from "@/components/admin/ui/DayFirstDateField";
+import { DayFirstDateField } from "@/components/ui/day-first-date-field";
 import { FARE_DEBOUNCE_MS, useFareCalendars, useFlightFares } from "./use-flight-fares";
 
 globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;

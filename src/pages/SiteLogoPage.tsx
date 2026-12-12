@@ -2,9 +2,9 @@ import { PageHeading } from "@/components/admin/TabbedAdminPage";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
-import { Button } from "@/components/admin/ui/button";
-import { LoadingCards, Notice, Panel, PanelHeader } from "@/components/admin/ui/feedback";
-import { FieldShell, Input } from "@/components/admin/ui/field";
+import { Button } from "@/components/ui/button";
+import { LoadingCards, Notice, Panel, PanelHeader } from "@/components/ui/feedback";
+import { FieldShell, Input } from "@/components/ui/field";
 import { useBranding, useBrandingActions, type SiteContactInput, type SiteImageSlot } from "@/lib/admin-site";
 import { uploadImage } from "@/lib/admin-uploads";
 import { SUPPORT_EMAIL, SUPPORT_PHONE_DISPLAY } from "@/lib/site-config";
@@ -93,8 +93,8 @@ function ImageCard({ image, url }: { image: (typeof IMAGES)[number]; url?: strin
         <Input id={id} type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={event => void pick(event.target.files?.[0])} />
       </FieldShell>
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="primary" disabled={!preview || busy} onClick={() => void save()} aria-label={`Save ${name.toLowerCase()}`}>{setImage.isPending ? "Saving…" : "Save"}</Button>
-        <Button variant="outline" disabled={!url || busy} onClick={() => setResetting(true)} aria-label={`Reset ${name.toLowerCase()} to default`}>Reset to default</Button>
+        <Button size="control" variant="primary" disabled={!preview || busy} onClick={() => void save()} aria-label={`Save ${name.toLowerCase()}`}>{setImage.isPending ? "Saving…" : "Save"}</Button>
+        <Button size="control" variant="outline" disabled={!url || busy} onClick={() => setResetting(true)} aria-label={`Reset ${name.toLowerCase()} to default`}>Reset to default</Button>
         {uploading && <span role="status" className="text-label text-muted-foreground">Uploading…</span>}
       </div>
       {resetting && (
@@ -143,8 +143,8 @@ function ContactCard({ contact }: { contact?: SiteContactInput | null }) {
       </div>
       {errors.form && <p role="alert" className="text-body text-destructive">{errors.form}</p>}
       <div className="flex flex-wrap gap-2">
-        <Button variant="primary" disabled={!changed || setContact.isPending} onClick={() => void save()} aria-label="Save contact details">{setContact.isPending ? "Saving…" : "Save"}</Button>
-        <Button variant="outline" disabled={!contact || setContact.isPending} onClick={() => setResetting(true)} aria-label="Reset contact details to default">Reset to default</Button>
+        <Button size="control" variant="primary" disabled={!changed || setContact.isPending} onClick={() => void save()} aria-label="Save contact details">{setContact.isPending ? "Saving…" : "Save"}</Button>
+        <Button size="control" variant="outline" disabled={!contact || setContact.isPending} onClick={() => setResetting(true)} aria-label="Reset contact details to default">Reset to default</Button>
       </div>
       {resetting && (
         <ConfirmDialog title="Reset contact details?" description={`The website goes back to ${SUPPORT_PHONE_DISPLAY} and ${SUPPORT_EMAIL}.`} confirm="Reset to default" onClose={() => setResetting(false)}

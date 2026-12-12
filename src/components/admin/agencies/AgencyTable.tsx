@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
-import { Panel } from "@/components/admin/ui/feedback";
-import { Tag } from "@/components/admin/ui/StatusBadge";
+import { Panel } from "@/components/ui/feedback";
+import { Tag } from "@/components/ui/status-badge";
 import { agencyPath, rupees, type Agency } from "@/lib/admin-agencies";
 
 /** Agency name, City, Wallet balance, Status (Active / Blocked), View. One card per agency on a phone. */

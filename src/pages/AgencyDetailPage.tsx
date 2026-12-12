@@ -8,10 +8,10 @@ import { InviteUserDialog } from "@/components/admin/InviteUserDialog";
 import { ReasonDialog } from "@/components/admin/ReasonDialog";
 import { AgencyForm } from "@/components/admin/agencies/AgencyForm";
 import { AgencyTable } from "@/components/admin/agencies/AgencyTable";
-import { Button } from "@/components/admin/ui/button";
-import { EmptyState, LoadingCards, Notice, Panel, PanelHeader } from "@/components/admin/ui/feedback";
-import { FieldShell, Input } from "@/components/admin/ui/field";
-import { Tag } from "@/components/admin/ui/StatusBadge";
+import { Button } from "@/components/ui/button";
+import { EmptyState, LoadingCards, Notice, Panel, PanelHeader } from "@/components/ui/feedback";
+import { FieldShell, Input } from "@/components/ui/field";
+import { Tag } from "@/components/ui/status-badge";
 import { useRole } from "@/contexts/RoleContext";
 import { canEditModule } from "@/lib/admin-modules";
 import { agencyPath, rupees, useAgencies, useAgency, useAgencyActions, useAgencyUsers, type Agency } from "@/lib/admin-agencies";
@@ -93,7 +93,7 @@ function Profile({ agency, canEdit }: { agency: Agency; canEdit: boolean }) {
           <FieldShell id="agency-city" label="City" error={error ?? undefined} className="sm:max-w-xs sm:flex-1">
             <Input id="agency-city" value={city} maxLength={100} disabled={!canEdit} onChange={event => setCityText(event.target.value)} />
           </FieldShell>
-          {canEdit && <Button variant="outline" disabled={city.trim() === (agency.city ?? "") || setCity.isPending} onClick={() => void saveCity()}>{setCity.isPending ? "Saving…" : "Save city"}</Button>}
+          {canEdit && <Button size="control" variant="outline" disabled={city.trim() === (agency.city ?? "") || setCity.isPending} onClick={() => void saveCity()}>{setCity.isPending ? "Saving…" : "Save city"}</Button>}
         </div>
       </Panel>
       {canEdit && agency.application_status === "approved" && (
@@ -102,7 +102,7 @@ function Profile({ agency, canEdit }: { agency: Agency; canEdit: boolean }) {
             <h2 id="agency-access" className="text-section font-semibold text-foreground">{active ? "Block this agency" : "This agency is blocked"}</h2>
             <p className="text-body text-muted-foreground">{active ? "Its people can't search or book until it's unblocked. Its bookings and wallet are kept." : "Unblock it so its people can search and book again."}</p>
           </div>
-          <Button variant={active ? "destructive" : "primary"} onClick={() => setBlocking(true)}>{active ? "Block" : "Unblock"}</Button>
+          <Button size="control" variant={active ? "destructive" : "primary"} onClick={() => setBlocking(true)}>{active ? "Block" : "Unblock"}</Button>
         </Panel>
       )}
       {blocking && (
@@ -128,7 +128,7 @@ function Users({ agency, canEdit }: { agency: Agency; canEdit: boolean }) {
     <div className="flex flex-col gap-section-gap">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-body text-muted-foreground">The people who use this agency's account. Each has one role.</p>
-        {canEdit && <Button variant="primary" onClick={() => setAdding(true)}><Plus className="mr-2 h-4 w-4" aria-hidden="true" />Add user</Button>}
+        {canEdit && <Button size="control" variant="primary" onClick={() => setAdding(true)}><Plus className="mr-2 h-4 w-4" aria-hidden="true" />Add user</Button>}
       </div>
       {query.isLoading && <LoadingCards count={2} label="Loading users" />}
       {query.error && <Notice tone="critical" title="Users couldn't be loaded" role="alert">{query.error.message}</Notice>}
@@ -162,7 +162,7 @@ function SubAgencies({ agency, canEdit }: { agency: Agency; canEdit: boolean }) 
     <div className="flex flex-col gap-section-gap">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-body text-muted-foreground">Branches or partner offices that book under {agency.agency_name}.</p>
-        {canEdit && <Button variant="primary" onClick={() => setAdding(true)}><Plus className="mr-2 h-4 w-4" aria-hidden="true" />Add sub-agency</Button>}
+        {canEdit && <Button size="control" variant="primary" onClick={() => setAdding(true)}><Plus className="mr-2 h-4 w-4" aria-hidden="true" />Add sub-agency</Button>}
       </div>
       {query.isLoading && <LoadingCards count={2} label="Loading sub-agencies" />}
       {query.error && <Notice tone="critical" title="Sub-agencies couldn't be loaded" role="alert">{query.error.message}</Notice>}

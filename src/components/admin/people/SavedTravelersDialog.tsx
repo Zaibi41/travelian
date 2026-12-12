@@ -1,9 +1,10 @@
 import { useEffect, useId, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, IdCard, Search } from "lucide-react";
-import { Button } from "@/components/admin/ui/button";
-import { Input } from "@/components/admin/ui/field";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/field";
+import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
 import { countryName } from "@/data/countries";
 import { formatPickedDate } from "@/lib/date-iso";
 import { listRecentPeople, searchTravelers, type PersonSummary } from "@/lib/saved-people/api";
@@ -115,7 +116,7 @@ export function SavedTravelersDialog({ open, onOpenChange, travelerLabel, typeLa
           )}
         </div>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button size="control" type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -3,11 +3,12 @@
 import { useId, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Button } from "@/components/admin/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
-import { Notice } from "@/components/admin/ui/feedback";
-import { LabeledSelect } from "@/components/admin/ui/LabeledSelect";
-import { TABLE } from "@/components/admin/ui/classes";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
+import { Notice } from "@/components/ui/feedback";
+import { LabeledSelect } from "@/components/ui/labeled-select";
+import { TABLE } from "@/components/ui/classes";
 import { fetchPaymentAccounts } from "@/lib/admin-bookings/api";
 import { importStatement, previewStatement, type StatementImportBody, type StatementImportResult, type StatementPreview } from "@/lib/finance/api";
 import { GatewayError } from "@/lib/gateway/client";
@@ -137,8 +138,8 @@ export function ImportStatementDialog({ kind, onClose }: { kind: Kind; onClose: 
           </form>
         )}
         <DialogFooter className="sticky bottom-0 gap-2 border-t bg-background pt-3">
-          <Button variant="outline" onClick={onClose} disabled={save.isPending}>{result ? "Close" : "Cancel"}</Button>
-          {!result && <Button type="submit" form={id} variant="primary" disabled={!ready || save.isPending}>{save.isPending ? "Importing…" : "Import"}</Button>}
+          <Button size="control" variant="outline" onClick={onClose} disabled={save.isPending}>{result ? "Close" : "Cancel"}</Button>
+          {!result && <Button size="control" type="submit" form={id} variant="primary" disabled={!ready || save.isPending}>{save.isPending ? "Importing…" : "Import"}</Button>}
         </DialogFooter>
       </DialogContent>
     </Dialog>

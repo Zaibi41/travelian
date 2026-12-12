@@ -2,8 +2,8 @@ import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Notice } from "@/components/admin/ui/feedback";
-import { Checkbox } from "@/components/admin/ui/choice";
+import { Notice } from "@/components/ui/feedback";
+import { Checkbox } from "@/components/ui/checkbox";
 import { NotAvailableNotice } from "@/components/admin/bookings/NotAvailable";
 import {
   AdminOnlyCost, BookingHoldColumns, BookingHoldForm, BookingHoldLayout, FarePanel, NO_ERRORS, customerCard, fieldErrorMap, money, passengerRequest,

@@ -4,14 +4,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { uploadImage } from "@/lib/admin-uploads";
 import { AlertCircle, Plus } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/admin/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/admin/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
-import { Chip, EmptyState, LoadingCards, Notice } from "@/components/admin/ui/feedback";
-import { FieldShell, Input } from "@/components/admin/ui/field";
-import { LabeledSelect } from "@/components/admin/ui/LabeledSelect";
-import { StatusBadge, Tag } from "@/components/admin/ui/StatusBadge";
-import { TABLE, describedBy } from "@/components/admin/ui/classes";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
+import { Chip, EmptyState, LoadingCards, Notice } from "@/components/ui/feedback";
+import { FieldShell, Input } from "@/components/ui/field";
+import { LabeledSelect } from "@/components/ui/labeled-select";
+import { StatusBadge, Tag } from "@/components/ui/status-badge";
+import { TABLE, describedBy } from "@/components/ui/classes";
 import { NotAvailableNotice } from "@/components/admin/bookings/NotAvailable";
 import { GatewayError } from "@/lib/gateway/client";
 import {
@@ -67,11 +68,11 @@ export default function AccountsLedgersPage() {
       ) : (
         <>
         <AccountBalances />
-        <Card className="shadow-card">
+        <Card className="rounded-xl shadow-card">
           <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0 p-5">
-            <CardTitle id="receiving-accounts">Receiving accounts</CardTitle>
+            <CardTitle className="font-display text-section" id="receiving-accounts">Receiving accounts</CardTitle>
             {accounts.data && (
-              <Button variant="primary" onClick={() => setAdding(method ?? "bank_transfer")}>
+              <Button size="control" variant="primary" onClick={() => setAdding(method ?? "bank_transfer")}>
                 <Plus aria-hidden="true" /> Add account
               </Button>
             )}
@@ -95,7 +96,7 @@ export default function AccountsLedgersPage() {
                   method ? (
                     <EmptyState
                       title={`No ${PAYMENT_METHOD_LABEL[method]} account is set up yet.`}
-                      action={<Button variant="primary" onClick={() => setAdding(method)}><Plus aria-hidden="true" /> Add {PAYMENT_METHOD_LABEL[method]} account</Button>}
+                      action={<Button size="control" variant="primary" onClick={() => setAdding(method)}><Plus aria-hidden="true" /> Add {PAYMENT_METHOD_LABEL[method]} account</Button>}
                     >
                       Add the account where {PAYMENT_METHOD_LABEL[method]} payments arrive. Staff can then pick it as "Received into" on the Payments tab.
                     </EmptyState>
@@ -144,13 +145,13 @@ function AccountsTable({ accounts, onDeactivate, onEdit }: {
   });
   // The Active toggle: Deactivate an active account, Activate an inactive one.
   const toggle = (account: ReceivingAccount) => account.active
-    ? <Button variant="outline" size="sm" onClick={() => onDeactivate(account)} aria-label={`Deactivate ${account.label}`}>Deactivate</Button>
-    : <Button variant="outline" size="sm" disabled={activate.isPending} onClick={() => activate.mutate(account)} aria-label={`Activate ${account.label}`}>Activate</Button>;
+    ? <Button variant="outline" size="control-sm" onClick={() => onDeactivate(account)} aria-label={`Deactivate ${account.label}`}>Deactivate</Button>
+    : <Button variant="outline" size="control-sm" disabled={activate.isPending} onClick={() => activate.mutate(account)} aria-label={`Activate ${account.label}`}>Activate</Button>;
   // Bank and JazzCash accounts: edit the details customers see at checkout (number, IBAN, QR image: replace or remove).
   const action = (account: ReceivingAccount) => (
     <span className="inline-flex flex-wrap justify-end gap-2">
       {hasCheckoutDetails(account.method) && (
-        <Button variant="outline" size="sm" onClick={() => onEdit(account)} aria-label={`Edit ${account.label}`}>Edit</Button>
+        <Button variant="outline" size="control-sm" onClick={() => onEdit(account)} aria-label={`Edit ${account.label}`}>Edit</Button>
       )}
       {toggle(account)}
     </span>
@@ -273,8 +274,8 @@ function AddAccountDialog({ initialMethod, onClose }: { initialMethod: PaymentMe
           )}
         </form>
         <DialogFooter className="gap-2 sm:gap-2">
-          <Button variant="outline" type="button" onClick={onClose}>Cancel</Button>
-          <Button variant="primary" type="submit" form={`${nameId}-form`} disabled={save.isPending || uploading}>
+          <Button size="control" variant="outline" type="button" onClick={onClose}>Cancel</Button>
+          <Button size="control" variant="primary" type="submit" form={`${nameId}-form`} disabled={save.isPending || uploading}>
             {save.isPending ? "Saving…" : "Save account"}
           </Button>
         </DialogFooter>
@@ -342,7 +343,7 @@ function QrField({ id, value, onChange, onUploading, current, onRemove, kind = "
         {uploading && <span className="text-label text-muted-foreground">Uploading…</span>}
         {preview && <img src={preview} alt={field.preview} className="h-12 w-12 rounded border bg-white object-contain" />}
         {onRemove && current && !value && (
-          <Button type="button" variant="outline" size="sm" onClick={onRemove}>{field.remove}</Button>
+          <Button type="button" variant="outline" size="control-sm" onClick={onRemove}>{field.remove}</Button>
         )}
       </div>
     </FieldShell>
@@ -399,8 +400,8 @@ function EditAccountDialog({ account, onClose }: { account: ReceivingAccount; on
           {save.error && <p role="alert" className="text-label text-status-critical-text">{save.error.message}</p>}
         </form>
         <DialogFooter className="gap-2 sm:gap-2">
-          <Button variant="outline" type="button" onClick={onClose}>Cancel</Button>
-          <Button variant="primary" type="submit" form={`${nameId}-form`} disabled={save.isPending || uploading}>
+          <Button size="control" variant="outline" type="button" onClick={onClose}>Cancel</Button>
+          <Button size="control" variant="primary" type="submit" form={`${nameId}-form`} disabled={save.isPending || uploading}>
             {save.isPending ? "Saving…" : "Save changes"}
           </Button>
         </DialogFooter>
@@ -437,8 +438,8 @@ function DeactivateDialog({ account, onClose }: { account: ReceivingAccount; onC
           {deactivate.error && <Notice tone="critical">{deactivate.error.message}</Notice>}
         </div>
         <DialogFooter className="gap-2 sm:gap-2">
-          <Button variant="outline" type="button" onClick={onClose}>Cancel</Button>
-          <Button variant="danger" className="bg-status-critical-text hover:bg-status-critical-text/90" disabled={deactivate.isPending}
+          <Button size="control" variant="outline" type="button" onClick={onClose}>Cancel</Button>
+          <Button size="control" variant="danger" className="bg-status-critical-text hover:bg-status-critical-text/90" disabled={deactivate.isPending}
             onClick={() => deactivate.mutate()}>
             {deactivate.isPending ? "Deactivating…" : "Deactivate account"}
           </Button>

@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@/components/admin/ui/button";
-import { FieldLabel, Textarea } from "@/components/admin/ui/field";
+import { Button } from "@/components/ui/button";
+import { FieldLabel, Textarea } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { addBookingNote, fetchBookingNotes } from "@/lib/admin-bookings/api";
 import { formatDateTime } from "@/lib/admin-bookings/format";
@@ -49,7 +49,7 @@ export function BookingNotes({ bookingId }: { bookingId: string }) {
           placeholder="e.g. Customer will pay by Friday" aria-describedby={`${id}-count`} />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span id={`${id}-count`} className="text-label text-muted-foreground tabular-nums">{body.length}/{MAX}</span>
-          <Button type="submit" variant="primary" disabled={add.isPending}>{add.isPending ? "Saving…" : "Add note"}</Button>
+          <Button size="control" type="submit" variant="primary" disabled={add.isPending}>{add.isPending ? "Saving…" : "Add note"}</Button>
         </div>
         {problem && <p role="alert" className="text-label text-status-critical-text">{problem}</p>}
       </form>

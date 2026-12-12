@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Button } from "@/components/admin/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
-import { FieldShell, Input, Textarea } from "@/components/admin/ui/field";
-import { LabeledSelect } from "@/components/admin/ui/LabeledSelect";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
+import { FieldShell, Input, Textarea } from "@/components/ui/field";
+import { LabeledSelect } from "@/components/ui/labeled-select";
 import { useAgencies } from "@/lib/admin-agencies";
 import { ROLE_LABELS, type GatewayRole } from "@/lib/admin-users";
 import { gatewayPost } from "@/lib/gateway/client";
@@ -66,8 +67,8 @@ export function InviteUserDialog({ isSuperAdmin, agency, onClose }: { isSuperAdm
           {error && <p role="alert" className="text-body text-destructive">{error}</p>}
         </div>
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={onClose} disabled={invite.isPending}>Cancel</Button>
-          <Button variant="primary" onClick={() => void save()} disabled={invite.isPending}>{invite.isPending ? "Saving…" : "Add user"}</Button>
+          <Button size="control" variant="outline" onClick={onClose} disabled={invite.isPending}>Cancel</Button>
+          <Button size="control" variant="primary" onClick={() => void save()} disabled={invite.isPending}>{invite.isPending ? "Saving…" : "Add user"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -10,9 +10,9 @@ docs/DESIGN_STANDARD.md). It is being introduced in steps:
 2. **One component set (done):** buttons, fields, selects, date picker, cards, badges, tables,
    tabs, dialogs, alerts/toasts, skeletons, empty states and the airline logo live in
    `src/components/ui/` and are used by both. Colours come from the tokens, so the same component
-   is blue on the public site and navy/teal in the admin. The files in `src/components/admin/ui/`
-   with the old names are now thin re-exports (the admin `Button` maps its sizes to the shared
-   token sizes); admin-only pieces (search form, airport pickers, product tabs) stay there.
+   is blue on the public site and navy/teal in the admin. Admin screens import them from
+   `src/components/ui/` directly (issue 289 retired the old admin re-exports); admin-only pieces
+   (search form, airport pickers, product tabs, expiry pill) stay in `src/components/admin/ui/`.
 3. **Screens moved one by one** in small PRs, with before/after screenshots.
 
 Colours stay separate on purpose: the admin keeps its navy/teal palette and the public site its
@@ -111,12 +111,12 @@ as it is.
 
 ## Shared components (`src/components/ui/`)
 
-Files are in `src/components/ui/` unless the row says `admin/ui`. The admin imports them through
-the re-exports in `src/components/admin/ui/` with the old names until its screens are moved.
+Files are in `src/components/ui/` unless the row says `admin/ui`. Admin and public screens import
+them from there.
 
 | Component | File | Use it for |
 | --- | --- | --- |
-| `Button` (`primary` action colour, `default` primary, `secondary`, `outline`, `ghost`, `danger`/`destructive`, `link`; public sizes `default` 40px, `sm` 36px, `lg` 44px, `icon`; token sizes `control` 40px/44px on touch, `control-sm` 36px, `control-icon`, `search` 48px). The admin `Button` (`admin/ui/button.tsx`) maps `default`/`sm`/`lg`/`icon` to the token sizes. | `button.tsx` | every button; `primary` for the one main action on an admin screen |
+| `Button` (`primary` action colour, `default` primary, `secondary`, `outline`, `ghost`, `danger`/`destructive`, `link`; public sizes `default` 40px, `sm` 36px, `lg` 44px, `icon`; token sizes `control` 40px/44px on touch, `control-sm` 36px, `control-icon`, `search` 48px). Admin screens use the token sizes (`control` for a normal button). | `button.tsx` | every button; `primary` for the one main action on an admin screen |
 | `Input`, `Textarea`, `FieldShell` (label above, leading icon, hint, error), `FieldLabel`, `describedBy`, `FormCard`, `FormRow` | `field.tsx` | forms and filters |
 | `LabeledSelect` (label above), `FilterSelect` (compact "Date All ▾") | `labeled-select.tsx`, `filter-select.tsx` | selects |
 | `DayFirstDateField` ("24 Nov 2026", typed day first or picked; value stays ISO; `variant="search"` for the search look) | `day-first-date-field.tsx` | every date |
@@ -130,8 +130,8 @@ the re-exports in `src/components/admin/ui/` with the old names until its screen
 | Class builders: `buttonVariants`, `chipClass`, `TABLE` (dense table classes), `describedBy`, `DIALOG_PANEL` | `button.tsx`, `classes.ts` | custom buttons, chips, tables, field descriptions |
 | `Dialog` … and `PanelDialogContent` (max 85% of the viewport, scrolls inside, rounded-xl; the admin's `DialogContent`) | `dialog.tsx`, `panel-dialog.tsx` | every dialog |
 | `SimplePagination` (Previous, "Page 2 of 5", Next; the admin's `Pagination`) | `simple-pagination.tsx` | paged lists |
-| `Checkbox`, `Switch`, `RadioGroup` (the shared Radix primitives the public site also uses) | `checkbox.tsx`, `switch.tsx`, `radio-group.tsx` (admin: `admin/ui/choice.tsx`) | choices and toggles |
-| `Card` … (the admin's `admin/ui/card.tsx` wraps it: rounded-xl, 18px title, 14px description), `Label` (13px, in `field.tsx`) | `card.tsx` | drop-ins for the older pages that used the shared ui/card and ui/label |
+| `Checkbox`, `Switch`, `RadioGroup` (the shared Radix primitives the public site also uses) | `checkbox.tsx`, `switch.tsx`, `radio-group.tsx` | choices and toggles |
+| `Card` … (admin cards add `rounded-xl`; admin `CardTitle` `font-display text-section`, `CardDescription` `text-body`), `Label` (13px, in `field.tsx`) | `card.tsx` | drop-ins for the older pages that used the shared ui/card and ui/label |
 | `AirlineLogo` (one tile for the public site and the admin; IATA code badge 12px when there is no logo) | `airline-logo.tsx` | flight results, booking pages |
 
 Cards are `rounded-xl border border-border bg-card px-card py-3.5 shadow-card` (or `Panel`).

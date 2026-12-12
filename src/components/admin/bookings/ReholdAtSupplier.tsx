@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@/components/admin/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
 import { reholdAtSupplier } from "@/lib/admin-bookings/api";
 import { formatMoney } from "@/lib/admin-bookings/format";
 import { GatewayError } from "@/lib/gateway/client";
@@ -41,7 +42,7 @@ export function ReholdAtSupplier({ booking, disabled, onOpen, onHeld, onPendingC
   });
   return (
     <>
-      <Button type="button" className="h-11 sm:h-10" variant="primary" disabled={disabled || rehold.isPending}
+      <Button size="control" type="button" className="h-11 sm:h-10" variant="primary" disabled={disabled || rehold.isPending}
         onClick={() => { onOpen?.(); setProblem(null); setOpen(true); }}>Re-hold at SooperFare</Button>
       <Dialog open={open} onOpenChange={next => { if (!rehold.isPending) { if (next) setOpen(true); else close(); } }}>
         <DialogContent className="max-w-md">
@@ -55,8 +56,8 @@ export function ReholdAtSupplier({ booking, disabled, onOpen, onHeld, onPendingC
           </DialogHeader>
           {problem && <p role="alert" className="text-body text-status-critical-text">{problem}</p>}
           <DialogFooter className="gap-2 sm:gap-0">
-            <Button type="button" className="h-11 sm:h-10" variant="outline" disabled={rehold.isPending} onClick={close}>{newPrice ? "Don't hold" : "Cancel"}</Button>
-            <Button type="button" className="h-11 sm:h-10" variant="primary" disabled={rehold.isPending} onClick={() => rehold.mutate(newPrice?.next.amount_minor)}>
+            <Button size="control" type="button" className="h-11 sm:h-10" variant="outline" disabled={rehold.isPending} onClick={close}>{newPrice ? "Don't hold" : "Cancel"}</Button>
+            <Button size="control" type="button" className="h-11 sm:h-10" variant="primary" disabled={rehold.isPending} onClick={() => rehold.mutate(newPrice?.next.amount_minor)}>
               {rehold.isPending ? "Holding…" : newPrice ? `Hold at ${formatMoney(newPrice.next)}` : "Re-hold at SooperFare"}
             </Button>
           </DialogFooter>

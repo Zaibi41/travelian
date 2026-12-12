@@ -4,11 +4,12 @@ import { useEffect, useId, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/admin/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
-import { LoadingCards, Notice } from "@/components/admin/ui/feedback";
-import { FieldShell, Input, Textarea } from "@/components/admin/ui/field";
-import { LabeledSelect } from "@/components/admin/ui/LabeledSelect";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
+import { LoadingCards, Notice } from "@/components/ui/feedback";
+import { FieldShell, Input, Textarea } from "@/components/ui/field";
+import { LabeledSelect } from "@/components/ui/labeled-select";
 import { fetchPaymentAccounts } from "@/lib/admin-bookings/api";
 import { formatMoney } from "@/lib/admin-bookings/format";
 import { PAYMENT_METHOD_LABEL, paisaToInput, receivedAtIso, rupeesToPaisa } from "@/lib/admin-bookings/payments";
@@ -90,7 +91,7 @@ export function SlipReviewDialog({ payment, onClose }: { payment: FinancePayment
           <form id={formId} className="flex flex-col gap-3" onSubmit={event => { event.preventDefault(); submit(); }}>
             <div role="radiogroup" aria-label="Decision" className="flex gap-2">
               {(["confirm", "reject"] as const).map(value => (
-                <Button key={value} type="button" role="radio" aria-checked={mode === value} variant={mode === value ? "secondary" : "outline"} size="sm"
+                <Button key={value} type="button" role="radio" aria-checked={mode === value} variant={mode === value ? "secondary" : "outline"} size="control-sm"
                   onClick={() => setMode(value)}>
                   {value === "confirm" ? "The money arrived" : "Reject the slip"}
                 </Button>
@@ -127,9 +128,9 @@ export function SlipReviewDialog({ payment, onClose }: { payment: FinancePayment
           </form>
         )}
         <DialogFooter className="sticky bottom-0 -mb-1 gap-2 border-t bg-background pt-3">
-          <Button variant="outline" onClick={onClose} disabled={pending}>{awaiting ? "Cancel" : "Close"}</Button>
+          <Button size="control" variant="outline" onClick={onClose} disabled={pending}>{awaiting ? "Cancel" : "Close"}</Button>
           {awaiting && (
-            <Button type="submit" form={formId} variant={mode === "reject" ? "destructive" : "primary"} disabled={pending}>
+            <Button size="control" type="submit" form={formId} variant={mode === "reject" ? "destructive" : "primary"} disabled={pending}>
               {pending ? "Saving…" : mode === "reject" ? "Reject slip" : "Confirm payment"}
             </Button>
           )}

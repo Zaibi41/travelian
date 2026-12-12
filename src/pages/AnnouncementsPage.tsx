@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Megaphone } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/admin/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/admin/ui/dialog";
-import { EmptyState, LoadingCards, Notice, Panel, PanelHeader } from "@/components/admin/ui/feedback";
-import { FieldShell, Input, Textarea } from "@/components/admin/ui/field";
-import { LabeledSelect } from "@/components/admin/ui/LabeledSelect";
-import { Tag } from "@/components/admin/ui/StatusBadge";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
+import { EmptyState, LoadingCards, Notice, Panel, PanelHeader } from "@/components/ui/feedback";
+import { FieldShell, Input, Textarea } from "@/components/ui/field";
+import { LabeledSelect } from "@/components/ui/labeled-select";
+import { Tag } from "@/components/ui/status-badge";
 import {
   ANNOUNCEMENT_MAX_LENGTH, isoToLocalInput, localInputToIso, useAllAnnouncements, useAnnouncementActions, type ManagedAnnouncement,
 } from "@/lib/admin-announcements";
@@ -95,8 +96,8 @@ export default function AnnouncementsPage() {
           </FieldShell>
         </div>
         <div className="flex flex-wrap justify-end gap-2">
-          {editing && <Button variant="outline" onClick={clear} disabled={update.isPending} className="w-full sm:w-auto">Cancel</Button>}
-          <Button variant="primary" onClick={post} disabled={!trimmed || create.isPending || update.isPending} className="w-full sm:w-auto">
+          {editing && <Button size="control" variant="outline" onClick={clear} disabled={update.isPending} className="w-full sm:w-auto">Cancel</Button>}
+          <Button size="control" variant="primary" onClick={post} disabled={!trimmed || create.isPending || update.isPending} className="w-full sm:w-auto">
             {create.isPending ? "Posting…" : update.isPending ? "Saving…" : editing ? "Save changes" : "Post announcement"}
           </Button>
         </div>
@@ -125,13 +126,13 @@ export default function AnnouncementsPage() {
             </div>
             <div className="flex shrink-0 gap-2">
               {item.status !== "ended" && (
-                <Button variant="outline" onClick={() => startEdit(item)} aria-label={`Edit announcement: ${item.message}`} className="flex-1 sm:flex-none">Edit</Button>
+                <Button size="control" variant="outline" onClick={() => startEdit(item)} aria-label={`Edit announcement: ${item.message}`} className="flex-1 sm:flex-none">Edit</Button>
               )}
               {item.status !== "ended" && (
-                <Button variant="outline" onClick={() => endNow(item)} disabled={end.isPending && end.variables === item.id}
+                <Button size="control" variant="outline" onClick={() => endNow(item)} disabled={end.isPending && end.variables === item.id}
                   aria-label={`End announcement: ${item.message}`} className="flex-1 sm:flex-none">End now</Button>
               )}
-              <Button variant="ghost" onClick={() => setConfirmDelete(item)} aria-label={`Delete announcement: ${item.message}`}
+              <Button size="control" variant="ghost" onClick={() => setConfirmDelete(item)} aria-label={`Delete announcement: ${item.message}`}
                 className="flex-1 text-destructive sm:flex-none">Delete</Button>
             </div>
           </Panel>
@@ -146,8 +147,8 @@ export default function AnnouncementsPage() {
           </DialogHeader>
           <p className="text-body text-muted-foreground">It is removed from the top bar and from this list.</p>
           <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setConfirmDelete(null)} disabled={remove.isPending}>Cancel</Button>
-            <Button variant="danger" onClick={() => confirmDelete && deleteNow(confirmDelete)} disabled={remove.isPending}>
+            <Button size="control" variant="outline" onClick={() => setConfirmDelete(null)} disabled={remove.isPending}>Cancel</Button>
+            <Button size="control" variant="danger" onClick={() => confirmDelete && deleteNow(confirmDelete)} disabled={remove.isPending}>
               {remove.isPending ? "Deleting…" : "Delete"}
             </Button>
           </DialogFooter>

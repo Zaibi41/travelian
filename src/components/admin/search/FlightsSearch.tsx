@@ -3,19 +3,20 @@ import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
 import { ChevronDown, Clock, Luggage, Minus, Plus, Trash2, Users, X } from "lucide-react";
-import { AirlineLogo } from "@/components/admin/ui/AirlineLogo";
-import { Button } from "@/components/admin/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/admin/ui/dialog";
-import { Input } from "@/components/admin/ui/field";
+import { AirlineLogo } from "@/components/ui/airline-logo";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
+import { Input } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
-import { StatusBadge } from "@/components/admin/ui/StatusBadge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { DashboardErrorNotice } from "@/components/admin/dashboard/DashboardStates";
-import { LabeledSelect } from "@/components/admin/ui/LabeledSelect";
+import { LabeledSelect } from "@/components/ui/labeled-select";
 import { AirportCombobox } from "@/components/admin/ui/AirportCombobox";
 import { RouteRow, SEARCH_FIELD, SearchSubmitButton } from "@/components/admin/ui/search-form";
-import { DayFirstDateField } from "@/components/admin/ui/DayFirstDateField";
+import { DayFirstDateField } from "@/components/ui/day-first-date-field";
 import { useAirports } from "@/hooks/use-airports";
 import { useFlightFares, type FareRoute } from "@/hooks/use-flight-fares";
 import { formatDay, todayIso } from "@/lib/admin-search/date-display";
@@ -310,7 +311,7 @@ function MultiCityLegs({ legs, draft, onChange, end }: {
               </div>
               {legs.length > MIN_LEGS && (
                 <div className="flex items-end">
-                  <Button type="button" variant="ghost" size="icon" className="h-control w-control" aria-label={`Remove flight ${n}`} title={`Remove flight ${n}`}
+                  <Button type="button" variant="ghost" size="control-icon" className="h-control w-control" aria-label={`Remove flight ${n}`} title={`Remove flight ${n}`}
                     onClick={() => onChange(legs.filter((_, at) => at !== index))}>
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </Button>
@@ -328,7 +329,7 @@ function MultiCityLegs({ legs, draft, onChange, end }: {
       })}
       <div className="admin-search-row">
         <div className="flex items-end">
-          <Button type="button" variant="outline" disabled={legs.length >= MAX_LEGS} title={legs.length >= MAX_LEGS ? `Up to ${MAX_LEGS} flights` : undefined}
+          <Button size="control" type="button" variant="outline" disabled={legs.length >= MAX_LEGS} title={legs.length >= MAX_LEGS ? `Up to ${MAX_LEGS} flights` : undefined}
             onClick={() => onChange([...legs, { from: legs[legs.length - 1]?.to }])}>
             <Plus className="h-4 w-4" aria-hidden="true" />Add flight
           </Button>
@@ -375,7 +376,7 @@ function TravelersPicker({ value, onChange }: { value: FlightSearch; onChange: (
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button type="button" variant="outline" size="sm" aria-label={`Travelers: ${travelersLabel(value)}`} className="gap-1.5">
+        <Button type="button" variant="outline" size="control-sm" aria-label={`Travelers: ${travelersLabel(value)}`} className="gap-1.5">
           <Users className="h-4 w-4 text-muted-foreground" aria-hidden="true" />{travelersLabel(value)}
           <ChevronDown className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
         </Button>
@@ -392,12 +393,12 @@ function TravelersPicker({ value, onChange }: { value: FlightSearch; onChange: (
                   <p className="text-label text-muted-foreground">{row.hint}</p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Button type="button" size="icon" variant="outline" className="h-9 w-9" aria-label={`Fewer ${row.label.toLowerCase()}`}
+                  <Button type="button" size="control-icon" variant="outline" className="h-9 w-9" aria-label={`Fewer ${row.label.toLowerCase()}`}
                     disabled={current <= row.min} onClick={() => onChange({ [row.key]: current - 1, ...(row.key === "adults" && value.infants > current - 1 ? { infants: current - 1 } : {}) })}>
                     <Minus className="h-3.5 w-3.5" />
                   </Button>
                   <span className="w-5 text-center text-body tabular-nums" aria-live="polite">{current}</span>
-                  <Button type="button" size="icon" variant="outline" className="h-9 w-9" aria-label={`More ${row.label.toLowerCase()}`}
+                  <Button type="button" size="control-icon" variant="outline" className="h-9 w-9" aria-label={`More ${row.label.toLowerCase()}`}
                     disabled={current >= max} onClick={() => onChange({ [row.key]: current + 1 })}>
                     <Plus className="h-3.5 w-3.5" />
                   </Button>
@@ -405,7 +406,7 @@ function TravelersPicker({ value, onChange }: { value: FlightSearch; onChange: (
               </div>
             );
           })}
-          <Button type="button" size="sm" className="mt-1" onClick={() => setOpen(false)}>Done</Button>
+          <Button type="button" size="control-sm" className="mt-1" onClick={() => setOpen(false)}>Done</Button>
         </div>
       </PopoverContent>
     </Popover>
@@ -552,7 +553,7 @@ function Results({ data, search, filters, onFilters, renderFareAction, actionNot
                   <span className="truncate">{chip.label}</span><X className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
                 </button>
               ))}
-              <Button type="button" variant="ghost" size="sm" onClick={clearAll}>Clear all</Button>
+              <Button type="button" variant="ghost" size="control-sm" onClick={clearAll}>Clear all</Button>
             </div>
           )}
           {data.journeys.length === 0 && (
@@ -664,7 +665,7 @@ function FlightDetails({ journey, flight, stays }: { journey: JourneyView; fligh
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button type="button" variant="outline" size="sm" className="shrink-0">Flight details</Button>
+        <Button type="button" variant="outline" size="control-sm" className="shrink-0">Flight details</Button>
       </DialogTrigger>
       <DialogContent className="flex max-h-[85vh] w-[calc(100%-2rem)] max-w-lg flex-col gap-3 overflow-hidden">
         <DialogHeader>
@@ -871,7 +872,7 @@ function ItineraryResults({ data, search, renderItineraryAction, actionNotes }: 
             renderItineraryAction={renderItineraryAction} actionNotes={actionNotes} />
         ))}
         {itineraries.length > shown && (
-          <Button type="button" variant="outline" onClick={() => setShown(shown + VISIBLE_ITINERARIES)}>
+          <Button size="control" type="button" variant="outline" onClick={() => setShown(shown + VISIBLE_ITINERARIES)}>
             Show more ({itineraries.length - shown} left)
           </Button>
         )}

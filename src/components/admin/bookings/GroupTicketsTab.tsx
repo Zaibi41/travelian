@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Button } from "@/components/admin/ui/button";
-import { FieldLabel, Input } from "@/components/admin/ui/field";
-import { Notice } from "@/components/admin/ui/feedback";
-import { TABLE } from "@/components/admin/ui/classes";
-import { StatusBadge, Tag } from "@/components/admin/ui/StatusBadge";
+import { Button } from "@/components/ui/button";
+import { FieldLabel, Input } from "@/components/ui/field";
+import { Notice } from "@/components/ui/feedback";
+import { TABLE } from "@/components/ui/classes";
+import { StatusBadge, Tag } from "@/components/ui/status-badge";
 import { GatewayError } from "@/lib/gateway/client";
 import { GROUP_TICKETING_LABEL, recordGroupTickets } from "@/lib/admin-search/group-holds";
 import type { BookingDetail, BookingPassenger } from "@/lib/admin-bookings/types";
@@ -103,7 +103,7 @@ function TicketsForm({ booking, travelers }: { booking: BookingDetail; travelers
       </div>
       {error && <p role="alert" className="text-helper text-status-critical-text">{error}</p>}
       <div>
-        <Button type="submit" variant="primary" disabled={save.isPending || !finalPnr.trim()}>{save.isPending ? "Saving…" : "Save"}</Button>
+        <Button size="control" type="submit" variant="primary" disabled={save.isPending || !finalPnr.trim()}>{save.isPending ? "Saving…" : "Save"}</Button>
       </div>
     </form>
   );

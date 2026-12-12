@@ -6,9 +6,9 @@ import { TabbedAdminPage } from "@/components/admin/TabbedAdminPage";
 import { ReasonDialog } from "@/components/admin/ReasonDialog";
 import { AgencyForm } from "@/components/admin/agencies/AgencyForm";
 import { AgencyTable } from "@/components/admin/agencies/AgencyTable";
-import { Button } from "@/components/admin/ui/button";
-import { EmptyState, LoadingCards, Notice, Panel } from "@/components/admin/ui/feedback";
-import { Input } from "@/components/admin/ui/field";
+import { Button } from "@/components/ui/button";
+import { EmptyState, LoadingCards, Notice, Panel } from "@/components/ui/feedback";
+import { Input } from "@/components/ui/field";
 import { useRole } from "@/contexts/RoleContext";
 import { canEditModule } from "@/lib/admin-modules";
 import { agencyPath, useAgencies, useAgencyActions, type Agency } from "@/lib/admin-agencies";
@@ -61,7 +61,7 @@ function AgencyList({ canEdit }: { canEdit: boolean }) {
     <div className="flex min-w-0 flex-col gap-section-gap">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <SearchBox label="Search agencies" />
-        {canEdit && <Button variant="primary" onClick={() => setAdding(true)}><Plus className="mr-2 h-4 w-4" aria-hidden="true" />Add agency</Button>}
+        {canEdit && <Button size="control" variant="primary" onClick={() => setAdding(true)}><Plus className="mr-2 h-4 w-4" aria-hidden="true" />Add agency</Button>}
       </div>
       {query.isLoading && <LoadingCards count={3} label="Loading agencies" />}
       {query.error && (
@@ -102,8 +102,8 @@ function Requests({ canEdit }: { canEdit: boolean }) {
           </div>
           {canEdit && agency.application_status === "pending_review" && (
             <div className="flex shrink-0 gap-2">
-              <Button variant="primary" onClick={() => setAction({ agency, kind: "approve" })} aria-label={`Approve ${agency.agency_name}`}>Approve</Button>
-              <Button variant="outline" onClick={() => setAction({ agency, kind: "reject" })} aria-label={`Reject ${agency.agency_name}`}>Reject</Button>
+              <Button size="control" variant="primary" onClick={() => setAction({ agency, kind: "approve" })} aria-label={`Approve ${agency.agency_name}`}>Approve</Button>
+              <Button size="control" variant="outline" onClick={() => setAction({ agency, kind: "reject" })} aria-label={`Reject ${agency.agency_name}`}>Reject</Button>
             </div>
           )}
         </Panel>

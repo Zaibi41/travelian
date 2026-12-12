@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeft, Users, X } from "lucide-react";
-import { Button } from "@/components/admin/ui/button";
-import { Checkbox } from "@/components/admin/ui/choice";
-import { FieldLabel, Input } from "@/components/admin/ui/field";
-import { Tag } from "@/components/admin/ui/StatusBadge";
-import { Notice } from "@/components/admin/ui/feedback";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { FieldLabel, Input } from "@/components/ui/field";
+import { Tag } from "@/components/ui/status-badge";
+import { Notice } from "@/components/ui/feedback";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PersonTypeahead } from "@/components/admin/people/PersonTypeahead";
 import { SavedTravelersDialog } from "@/components/admin/people/SavedTravelersDialog";
@@ -209,7 +209,7 @@ function FilledFrom({ person, what, onClear }: { person: PersonSummary; what: st
       <p className="min-w-0 truncate text-body text-foreground" title={fullName(person)}>
         <span className="text-muted-foreground">Filled from {what}: </span><span className="font-semibold">{fullName(person)}</span>
       </p>
-      <Button type="button" variant="ghost" size="sm" onClick={onClear} aria-label={`Clear ${what}`}><X className="h-4 w-4" aria-hidden="true" />Clear</Button>
+      <Button type="button" variant="ghost" size="control-sm" onClick={onClear} aria-label={`Clear ${what}`}><X className="h-4 w-4" aria-hidden="true" />Clear</Button>
     </div>
   );
 }
@@ -409,7 +409,7 @@ export function BookingHoldForm({ formId, counts, canSubmit, onSubmit, errors, d
                 </div>
                 {customerIsAdult1 ? <Tag tone="teal">The customer</Tag> : (
                   // Issue 167: the website's Traveler Details form plus one button that opens the saved travelers in a popup.
-                  <Button type="button" variant="outline" onClick={() => setPickerFor(index)} aria-label={`Saved Travelers, ${label}`}>
+                  <Button size="control" type="button" variant="outline" onClick={() => setPickerFor(index)} aria-label={`Saved Travelers, ${label}`}>
                     <Users className="h-4 w-4" aria-hidden="true" /> Saved Travelers
                   </Button>
                 )}
@@ -529,7 +529,7 @@ export function FarePanel({ title, children, pricing, adminOnly, notice, formId,
       {pricing}
       {adminOnly}
       {notice}
-      <Button type="submit" form={formId} variant="primary" className="w-full" disabled={!canHold || pending}>
+      <Button size="control" type="submit" form={formId} variant="primary" className="w-full" disabled={!canHold || pending}>
         {pending ? (submitLabel ? "Sending…" : "Holding seats…") : (submitLabel ?? "Hold seats")}
       </Button>
       <p className="text-helper text-muted-foreground">{footnote}</p>

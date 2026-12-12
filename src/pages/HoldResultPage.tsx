@@ -1,9 +1,9 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { formatDay } from "@/lib/admin-search/date-display";
 import { toast } from "sonner";
-import { Button } from "@/components/admin/ui/button";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { StatusBadge } from "@/components/admin/ui/StatusBadge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { NotAvailableNotice } from "@/components/admin/bookings/NotAvailable";
 import { useCountdown } from "@/components/admin/search/FlightsSearch";
 import { formatMoney } from "@/lib/admin-bookings/format";
@@ -109,8 +109,8 @@ function Held({ hold }: { hold: HoldView }) {
           </ul>
         )}
         <div className="flex flex-wrap gap-2">
-          <Button asChild variant="primary"><Link to={bookingDetailPath(hold.booking_id)}>View booking</Link></Button>
-          <Button asChild variant="outline"><Link to={SEARCH}>Back to search</Link></Button>
+          <Button size="control" asChild variant="primary"><Link to={bookingDetailPath(hold.booking_id)}>View booking</Link></Button>
+          <Button size="control" asChild variant="outline"><Link to={SEARCH}>Back to search</Link></Button>
         </div>
       </section>
       <People bookingId={hold.booking_id} />
@@ -209,14 +209,14 @@ function Problem({ state }: { state: Extract<HoldResultState, { kind: "problem" 
       </div>
       <div className="flex flex-wrap gap-2">
         {(state.code === "total_unverified" || state.code === "not_saved") && pnr && (
-          <Button type="button" variant="outline" onClick={() => void copyPnr()}>Copy PNR</Button>
+          <Button size="control" type="button" variant="outline" onClick={() => void copyPnr()}>Copy PNR</Button>
         )}
         {state.code === "not_confirmed_hold" && state.draft && (
-          <Button type="button" variant="outline" onClick={() => navigate(`${HOLD_PATH}?mode=${state.mode}`, { state: state.draft })}>Back to the hold form</Button>
+          <Button size="control" type="button" variant="outline" onClick={() => navigate(`${HOLD_PATH}?mode=${state.mode}`, { state: state.draft })}>Back to the hold form</Button>
         )}
         {state.code === "booking_off"
-          ? <Button asChild variant="outline"><Link to={results}>Back to results</Link></Button>
-          : <Button asChild variant="outline"><Link to={SEARCH}>Back to search</Link></Button>}
+          ? <Button size="control" asChild variant="outline"><Link to={results}>Back to results</Link></Button>
+          : <Button size="control" asChild variant="outline"><Link to={SEARCH}>Back to search</Link></Button>}
       </div>
     </section>
   );

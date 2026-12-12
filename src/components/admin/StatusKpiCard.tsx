@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
-import { StatusBadge } from "@/components/admin/ui/StatusBadge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { SEVERITY_LABEL } from "@/lib/admin-dashboard/severity";
 import type { Severity } from "@/lib/admin-dashboard/types";
 

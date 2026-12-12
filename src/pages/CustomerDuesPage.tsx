@@ -1,8 +1,8 @@
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { EmptyState, LoadingCards, Notice } from "@/components/admin/ui/feedback";
-import { Tag } from "@/components/admin/ui/StatusBadge";
-import { TABLE } from "@/components/admin/ui/classes";
+import { EmptyState, LoadingCards, Notice } from "@/components/ui/feedback";
+import { Tag } from "@/components/ui/status-badge";
+import { TABLE } from "@/components/ui/classes";
 import { StatusKpiCard } from "@/components/admin/StatusKpiCard";
 import { FinanceForbidden, FinancePageHeader, isForbidden, moneyOrDash } from "@/components/admin/finance/FinanceShared";
 import { fetchCustomerDues } from "@/lib/finance/ops-api";

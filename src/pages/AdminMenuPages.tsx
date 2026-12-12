@@ -2,7 +2,7 @@
 // tab is `?tab=` in the URL. Tabs a role may not open are left out (src/lib/admin-navigation.tsx, ADMIN_HUB_TABS).
 import type { ReactNode } from "react";
 import { TabbedAdminPage, type AdminTab } from "@/components/admin/TabbedAdminPage";
-import { Notice } from "@/components/admin/ui/feedback";
+import { Notice } from "@/components/ui/feedback";
 import { useRole } from "@/contexts/RoleContext";
 import { hubTabsForRole } from "@/lib/admin-navigation";
 import AdminBookingsPage from "./AdminBookingsPage";
