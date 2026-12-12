@@ -208,12 +208,17 @@ describe("Traveler details and Review (#155)", () => {
     expect(passport).toHaveValue("AB1234567");
   });
 
-  it("has no Gender field: the Title sets it (Mr: Male) and Mrs sets Female (owner, 12 Dec 2026)", () => {
+  it("has no Gender field and no gender help line: the Title sets it (owner, 12 and 13 Dec 2026)", () => {
     renderAt(url());
     expect(document.getElementById("passenger-0-gender")).toBeNull();
-    expect(screen.getByText("Gender set to Male from title")).toBeInTheDocument();
     chooseOption(document.getElementById("passenger-0-title") as HTMLElement, "Mrs");
-    expect(screen.getByText("Gender set to Female from title")).toBeInTheDocument();
+    expect(screen.queryByText(/Gender set to/)).toBeNull();
+  });
+
+  it("shows no age help line when the date of birth fits the fare (owner, 13 Dec 2026)", () => {
+    renderAt(url());
+    fireEvent.change(document.getElementById("passenger-0-dob") as HTMLInputElement, { target: { value: "14031990" } });
+    expect(screen.queryByText(/on the travel date/)).toBeNull();
   });
 
   it("date of birth can be typed DD/MM/YYYY", () => {

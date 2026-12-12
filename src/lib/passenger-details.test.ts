@@ -80,7 +80,7 @@ describe("age on the last travel date (issue #52)", () => {
     const turning12 = { ...child, dob: "2014-12-01" };
     const note = dobFareNote(turning12, "2026-12-10");
     expect(note?.matches).toBe(false);
-    expect(note?.text).toMatch(/^Will be 12 on the travel date \(10 Dec 2026\), that's an Adult fare, not Child\./);
+    expect(note?.text).toBe("Adult age on the travel date, not Child");
     expect(passengerErrors(turning12, "2026-12-10").dob).toBe(note?.text);
     expect(passengerErrors(turning12, "2026-11-30").dob).toBeUndefined();
   });
@@ -89,13 +89,13 @@ describe("age on the last travel date (issue #52)", () => {
     const turning2 = { ...infant, dob: "2024-12-05" };
     expect(passengerErrors(turning2, "2026-12-04").dob).toBeUndefined();
     expect(dobFareNote(turning2, "2026-12-04")?.text).toBe("Will be 1 on the travel date (4 Dec 2026), that's an Infant fare.");
-    expect(passengerErrors(turning2, "2026-12-05").dob).toMatch(/that's a Child fare, not Infant/);
+    expect(passengerErrors(turning2, "2026-12-05").dob).toBe("Child age on the travel date, not Infant");
   });
 
   it("round trip: the age is taken on the return date, not the departure date", () => {
     const turns12OnTrip = { ...child, dob: "2014-12-15" };
     expect(passengerErrors(turns12OnTrip, "2026-12-10").dob).toBeUndefined(); // departure 10 Dec: still 11
-    expect(passengerErrors(turns12OnTrip, "2026-12-20").dob).toMatch(/Will be 12 .*Adult fare/); // return 20 Dec: 12
+    expect(passengerErrors(turns12OnTrip, "2026-12-20").dob).toBe("Adult age on the travel date, not Child"); // return 20 Dec: 12
   });
 
   it("an infant under 1 reads 'under 1'", () => {

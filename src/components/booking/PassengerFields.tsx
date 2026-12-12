@@ -7,7 +7,7 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import { addDaysIso, todayIso } from "@/lib/date-iso";
 import { AlertTriangle } from "lucide-react";
 import {
-  LONG_NAME_WARNING, NAME_LETTERS_ONLY, cnicText, NAME_PATTERN, REQUIRED_DOC_TEXT, TITLE_OPTIONS, cleanPassportNumber, dobCalendarStart, dobFareNote, genderForTitle,
+  LONG_NAME_WARNING, NAME_LETTERS_ONLY, cnicText, NAME_PATTERN, REQUIRED_DOC_TEXT, TITLE_OPTIONS, cleanPassportNumber, dobCalendarStart, genderForTitle,
   nameIsLong, usesPassport, type DocType, type PassengerDetails, type PassengerField,
 } from "@/lib/passenger-details";
 import { cn } from "@/lib/utils";
@@ -86,8 +86,7 @@ export function PassengerFields({ idPrefix, value, onChange, errors = {}, appear
   const thisYear = new Date().getFullYear();
   // Issue #52: the age on the last travel date and its fare type, as soon as the date of birth is picked (a mismatch
   // shows as an error at once, not only after Continue).
-  const dobNote = dobFareNote(value, travelDate);
-  const dobNoteId = `${id("dob")}-note`;
+  // No line under the date of birth (owner, 13 Dec 2026): an age that doesn't fit the fare shows as the field error.
   // Countries: the website's picker (names, the common countries with flags); the admin's full searchable list (all
   // countries, ISO alpha-3 codes). Same field, label and place; countryCode() reads either when the request is built.
   const country = (field: "nationality" | "issuanceCountry", current: string, set: (value: string) => void) => appearance === "admin"
@@ -100,15 +99,14 @@ export function PassengerFields({ idPrefix, value, onChange, errors = {}, appear
         <label htmlFor={id("title")} className={s.label}>{label("Title *", "Title")}</label>
         {/* #155: the title sets the gender (Mr, Mstr: Male; Mrs, Ms, Miss: Female); the gender can still be changed. */}
         <Select value={value.title} onValueChange={title => onChange({ title, gender: genderForTitle(title) || value.gender })}>
-          <SelectTrigger id={id("title")} className={s.control} aria-describedby={site && gender ? `${id("title")}-gender` : undefined}>
+          <SelectTrigger id={id("title")} className={s.control}>
             <SelectValue placeholder="Select title" />
           </SelectTrigger>
           <SelectContent>
             {TITLE_OPTIONS.map(([option, text]) => <SelectItem key={option} value={option}>{text}</SelectItem>)}
           </SelectContent>
         </Select>
-        {/* Website: no Gender field; it follows the title (owner, 12 Dec 2026). */}
-        {site && gender && <p id={`${id("title")}-gender`} className={cn("mt-1", s.helper)}>Gender set to {gender === "male" ? "Male" : "Female"} from title</p>}
+        {/* Website: no Gender field; it follows the title (owner, 12 Dec 2026), with no "Gender set to…" line (owner, 13 Dec 2026). */}
         {error("title")}
         {site && !gender && error("gender")}
       </div>
@@ -152,13 +150,11 @@ export function PassengerFields({ idPrefix, value, onChange, errors = {}, appear
         <label htmlFor={id("dob")} className={s.label}>{label("Date of Birth *", "Date of birth")}</label>
         <div className={s.gap}>
           <DatePickerField id={id("dob")} value={value.dob} onChange={dob => onChange({ dob })} placeholder="Select date of birth"
-            min={`${thisYear - 120}-01-01`} max={today} appearance={appearance} invalid={Boolean(errors.dob) || dobNote?.matches === false}
+            min={`${thisYear - 120}-01-01`} max={today} appearance={appearance} invalid={Boolean(errors.dob)}
             defaultMonth={dobCalendarStart(value.passengerType)} typeable={appearance === "public"}
-            describedBy={errors.dob ? describedBy("dob") : dobNote ? dobNoteId : undefined} />
+            describedBy={describedBy("dob")} />
         </div>
-        {errors.dob ? error("dob") : dobNote && (
-          <p id={dobNoteId} role={dobNote.matches ? undefined : "alert"} className={dobNote.matches ? cn("mt-1", s.helper) : s.error}>{dobNote.text}</p>
-        )}
+        {error("dob")}
       </div>
       {!(site && requiredDoc) && (
       <div className={site ? s.span : s.full || undefined}>
