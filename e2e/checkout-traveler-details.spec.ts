@@ -65,11 +65,10 @@ for (const [width, height] of [[390, 844], [768, 1024], [1440, 900]]) {
     await page.locator("#passenger-0-docNumber").fill("ab 1234567");
     await expect(page.locator("#passenger-0-docNumber")).toHaveValue("AB1234567");
 
-    // No Gender field: the title sets it (owner, 12 Dec 2026).
+    // No Gender field and no "Gender set to…" line: the title sets it (owner, 12 and 13 Dec 2026).
     await expect(page.locator("#passenger-1-gender")).toHaveCount(0);
-    await expect(page.locator("#passenger-1-title-gender")).toHaveText("Gender set to Male from title");
     await chooseTitle(page, 1, "Mrs");
-    await expect(page.locator("#passenger-1-title-gender")).toHaveText("Gender set to Female from title");
+    await expect(page.getByText(/Gender set to/)).toHaveCount(0);
 
     // Date of birth: typed DD/MM/YYYY; the calendar opens about 30 years back for an adult, about 6 for a child.
     await page.locator("#passenger-0-dob").fill("14031990");

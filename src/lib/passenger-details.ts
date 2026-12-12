@@ -145,8 +145,8 @@ export function dobFareNote(passenger: Pick<PassengerDetails, "dob" | "passenger
   const years = age < 1 ? "under 1" : String(age);
   if (kind === passenger.passengerType) return { text: `Will be ${years} on the travel date (${dayText(travelDate)}), that's ${KIND_WORD[kind]} fare.`, matches: true };
   return {
-    text: `Will be ${years} on the travel date (${dayText(travelDate)}), that's ${KIND_WORD[kind]} fare, not ${KIND_NAME[passenger.passengerType]}. `
-      + "Check the date of birth, or search again with the right number of adults, children and infants.",
+    // Short: shown as the field error, on one line where it can (owner, 13 Dec 2026).
+    text: `${KIND_NAME[kind]} age on the travel date, not ${KIND_NAME[passenger.passengerType]}`,
     matches: false,
   };
 }
