@@ -41,11 +41,53 @@ describe("Google Analytics (#20)", () => {
     expect(views.map(e => (e[2] as { page_path: string }).page_path)).toEqual(["/flights-search"]);
   });
 
+  it("is switched off before the address changes to a private page, and stays off in that tab", async () => {
+    vi.stubEnv("VITE_GA_MEASUREMENT_ID", "G-TEST12345");
+    const { trackPageView } = await import("./analytics");
+    const flag = () => (window as unknown as Record<string, unknown>)["ga-disable-G-TEST12345"];
+    trackPageView("/flights-search");
+    expect(flag()).toBe(false);
+    let seen: unknown;
+    const inner = window.history.pushState;
+    window.history.pushState = (...args: Parameters<History["pushState"]>) => { seen = flag(); return inner(...args); };
+    window.history.pushState({}, "", "/my-bookings/view/secret-token"); // the switch is set before anyone sees the change
+    window.history.pushState = inner;
+    expect(flag()).toBe(true);
+    window.history.pushState({}, "", "/flights-search");
+    trackPageView("/flights-search"); // back on a public page: still off in this tab
+    expect(flag()).toBe(true);
+    const views = (window.dataLayer as IArguments[]).map(e => Array.from(e)).filter(e => e[0] === "event");
+    expect(views).toHaveLength(1);
+    expect(JSON.stringify(window.dataLayer)).not.toContain("secret-token");
+    expect(seen).toBe(false);
+  });
+
+  it("a private page opened before GA loads isn't sent when it loads later", async () => {
+    vi.stubEnv("VITE_GA_MEASUREMENT_ID", "G-TEST12345");
+    const { trackPageView } = await import("./analytics");
+    trackPageView("/my-bookings/view/secret-token");
+    trackPageView("/");
+    expect(document.querySelector("script[src*='googletagmanager']")).not.toBeNull();
+    expect(JSON.stringify(window.dataLayer)).not.toContain("secret-token");
+  });
+
   it("sends only known search parameters", async () => {
     vi.stubEnv("VITE_GA_MEASUREMENT_ID", "G-TEST12345");
     const { safeSearch } = await import("./analytics");
     expect(safeSearch("?from=LHE&to=DXB&token=abc&email=a@b.c&ref=TRV-1")).toBe("?from=LHE&to=DXB");
     expect(safeSearch("?token=abc")).toBe("");
+  });
+
+  it("never loads in an automated browser (prerender, Playwright)", async () => {
+    vi.stubEnv("VITE_GA_MEASUREMENT_ID", "G-TEST12345");
+    Object.defineProperty(navigator, "webdriver", { value: true, configurable: true });
+    try {
+      const { trackPageView } = await import("./analytics");
+      trackPageView("/");
+      expect(document.querySelector("script[src*='googletagmanager']")).toBeNull();
+    } finally {
+      Object.defineProperty(navigator, "webdriver", { value: false, configurable: true });
+    }
   });
 
   it("ignores a malformed id", async () => {
