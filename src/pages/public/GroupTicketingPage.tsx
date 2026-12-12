@@ -322,7 +322,7 @@ export default function GroupTicketingPage() {
 
         {/* 6. How It Works Section */}
 
-        <section className="rounded-3xl border border-slate-200 bg-slate-50/70 p-4 sm:p-10 space-y-4 sm:space-y-6">
+        <section className="rounded-3xl border border-line-soft bg-surface-subtle/70 p-4 sm:p-10 space-y-4 sm:space-y-6">
 
           <div className="text-center max-w-xl mx-auto">
 
@@ -338,7 +338,7 @@ export default function GroupTicketingPage() {
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
 
-            <div className="grid grid-cols-[2rem_1fr] items-start gap-x-3 gap-y-1 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:block sm:space-y-2 sm:p-5">
+            <div className="grid grid-cols-[2rem_1fr] items-start gap-x-3 gap-y-1 rounded-2xl border border-line-soft/80 bg-white p-4 shadow-sm sm:block sm:space-y-2 sm:p-5">
 
               <span className="row-span-2 inline-flex h-8 w-8 items-center justify-center rounded-xl bg-primary/10 text-sm font-black text-primary">
 
@@ -356,7 +356,7 @@ export default function GroupTicketingPage() {
 
             </div>
 
-            <div className="grid grid-cols-[2rem_1fr] items-start gap-x-3 gap-y-1 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:block sm:space-y-2 sm:p-5">
+            <div className="grid grid-cols-[2rem_1fr] items-start gap-x-3 gap-y-1 rounded-2xl border border-line-soft/80 bg-white p-4 shadow-sm sm:block sm:space-y-2 sm:p-5">
               <span className="row-span-2 inline-flex h-8 w-8 items-center justify-center rounded-xl bg-primary/10 text-sm font-black text-primary">
                 2
               </span>
@@ -366,7 +366,7 @@ export default function GroupTicketingPage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-[2rem_1fr] items-start gap-x-3 gap-y-1 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:block sm:space-y-2 sm:p-5">
+            <div className="grid grid-cols-[2rem_1fr] items-start gap-x-3 gap-y-1 rounded-2xl border border-line-soft/80 bg-white p-4 shadow-sm sm:block sm:space-y-2 sm:p-5">
               <span className="row-span-2 inline-flex h-8 w-8 items-center justify-center rounded-xl bg-primary/10 text-sm font-black text-primary">
                 3
               </span>
@@ -376,7 +376,7 @@ export default function GroupTicketingPage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-[2rem_1fr] items-start gap-x-3 gap-y-1 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:block sm:space-y-2 sm:p-5">
+            <div className="grid grid-cols-[2rem_1fr] items-start gap-x-3 gap-y-1 rounded-2xl border border-line-soft/80 bg-white p-4 shadow-sm sm:block sm:space-y-2 sm:p-5">
               <span className="row-span-2 inline-flex h-8 w-8 items-center justify-center rounded-xl bg-primary/10 text-sm font-black text-primary">
                 4
               </span>

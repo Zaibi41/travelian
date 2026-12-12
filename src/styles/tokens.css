@@ -127,6 +127,38 @@
   --logo-tile-ink: 222.2 47.4% 11.2%;
   --logo-tile-shadow: 0 6px 18px hsl(222.2 47.4% 11.2% / 0.08);
 
+  /* Public page colours (issue 289): the exact shades these pages used as Tailwind palette or hex values */
+  --surface-subtle: 210 40% 98%; /* #F8FAFC (slate-50) */
+  --surface-sunken: 210 40% 96.1%; /* #F1F5F9 (slate-100) */
+  --line-faint: 210 40% 96.1%; /* #F1F5F9 (slate-100) */
+  --line-soft: 214.3 31.8% 91.4%; /* #E2E8F0 (slate-200) */
+  --ink: 228.6 84% 4.9%; /* #020617 (slate-950) */
+  --ink-deep: 222.2 47.4% 11.2%; /* #0F172A (slate-900) */
+  --ink-heading: 217.2 32.6% 17.5%; /* #1E293B (slate-800) */
+  --ink-emphasis: 215.3 25% 26.7%; /* #334155 (slate-700) */
+  --ink-soft: 215.3 19.3% 34.5%; /* #475569 (slate-600) */
+  --ink-faint: 215.4 16.3% 46.9%; /* #64748B (slate-500) */
+  --included: 161.4 93.5% 30.4%; /* #059669 (emerald-600) */
+  --positive-soft: 151.8 81% 95.9%; /* #ECFDF5 (emerald-50) */
+  --positive-text: 162.9 93.5% 24.3%; /* #047857 (emerald-700) */
+  --alert: 0 84.2% 60.2%; /* #EF4444 (red-500) */
+  --alert-soft: 0 85.7% 97.3%; /* #FEF2F2 (red-50) */
+  --alert-line: 0 93.3% 94.1%; /* #FEE2E2 (red-100) */
+  --alert-text: 0 73.7% 41.8%; /* #B91C1C (red-700) */
+  --highlight: 198.6 88.7% 48.4%; /* #0EA5E9 (sky-500) */
+  --highlight-soft: 204 100% 97.1%; /* #F0F9FF (sky-50) */
+  --group-icon: 221.2 83.2% 53.3%; /* #2563EB (blue-600) */
+  --on-dark-highlight: 45.9 96.7% 64.5%; /* #FCD34D (amber-300) */
+  --on-dark-alert: 0 93.3% 94.1%; /* #FEE2E2 (red-100) */
+  --umrah-navy: 217.2 72.5% 15.7%; /* #0B2145 (#0b2145) */
+  --umrah-cta: 142.1 76.2% 36.3%; /* #16A34A (#16a34a) */
+  --toast-close: 0 93.5% 81.8%; /* #FCA5A5 (red-300) */
+  --toast-close-hover: 0 85.7% 97.3%; /* #FEF2F2 (red-50) */
+  --toast-ring: 0 90.6% 70.8%; /* #F87171 (red-400) */
+  --shadow-showcase: 0 24px 80px hsl(222.2 47.4% 11.2% / 0.09);
+  --shadow-expired: 0 24px 80px hsl(222.2 47.4% 11.2% / 0.14);
+  --shadow-fare-dialog: 0 24px 80px hsl(222.2 47.4% 11.2% / 0.28);
+
   /* ================= Type (Plus Jakarta Sans headings, Inter text: --font-display / --font-body above) ================= */
 
   /* Page title and big numbers 24px, smaller numbers 20px, section headings 18px, body and

@@ -72,17 +72,17 @@ export function UmrahPackageShowcase({ item, detailMode = false }: UmrahPackageS
   const whatsappMessage = getWhatsAppMessage(item);
 
   return (
-    <Card className="overflow-hidden rounded-[22px] border border-slate-200/80 bg-white shadow-[0_24px_80px_rgba(15,23,42,0.09)]">
+    <Card className="overflow-hidden rounded-[22px] border border-line-soft/80 bg-white shadow-[var(--shadow-showcase)]">
       <CardContent className="p-0">
         {detailMode && (
-          <div className="bg-[#0b2145] px-6 py-8 text-center text-white md:px-10">
+          <div className="bg-umrah-navy px-6 py-8 text-center text-white md:px-10">
             <h1 className="text-3xl font-black tracking-tight md:text-5xl">{item.name}</h1>
             <p className="mt-2 text-sm font-medium text-white md:text-base">Carefully managed Umrah packages from Travelian inventory</p>
           </div>
         )}
 
         <div className="grid gap-8 p-5 md:p-8 lg:grid-cols-[minmax(280px,0.82fr)_1.18fr]">
-          <div className="relative min-h-[330px] overflow-hidden rounded-2xl bg-slate-100 shadow-sm">
+          <div className="relative min-h-[330px] overflow-hidden rounded-2xl bg-surface-sunken shadow-sm">
             {item.image ? (
               <img src={item.image} alt={item.name} className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
             ) : (
@@ -90,19 +90,19 @@ export function UmrahPackageShowcase({ item, detailMode = false }: UmrahPackageS
                 <img src="/icons/makkah.png" alt="" className="h-28 w-28 object-contain" loading="lazy" />
               </div>
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/45 via-transparent to-transparent" />
-            <Badge className="absolute left-4 top-4 gap-2 rounded-lg bg-[#0b2145] px-4 py-2 text-white hover:bg-[#0b2145]">
+            <div className="absolute inset-0 bg-gradient-to-t from-ink/45 via-transparent to-transparent" />
+            <Badge className="absolute left-4 top-4 gap-2 rounded-lg bg-umrah-navy px-4 py-2 text-white hover:bg-umrah-navy">
               <ShieldCheck className="h-4 w-4" />
               {packageType} Package
             </Badge>
-            <div className="absolute inset-x-4 bottom-4 rounded-xl bg-[#0b2145]/88 p-4 text-white shadow-lg backdrop-blur">
+            <div className="absolute inset-x-4 bottom-4 rounded-xl bg-umrah-navy/88 p-4 text-white shadow-lg backdrop-blur">
               <p className="flex items-center gap-2 text-sm font-bold"><ShieldCheck className="h-5 w-5" /> Trusted by Thousands</p>
               <p className="mt-1 text-xs text-white">Travel with comfort and peace of mind</p>
             </div>
           </div>
 
           <div className="space-y-5">
-            <h2 className="text-2xl font-black tracking-tight text-slate-950 md:text-4xl">{item.name}</h2>
+            <h2 className="text-2xl font-black tracking-tight text-ink md:text-4xl">{item.name}</h2>
 
             <div className="grid gap-3 sm:grid-cols-3">
               <InfoTile icon={<CalendarDays className="h-5 w-5" />} label="Duration" value={item.duration || "On request"} />
@@ -110,7 +110,7 @@ export function UmrahPackageShowcase({ item, detailMode = false }: UmrahPackageS
               <InfoTile icon={<Tag className="h-5 w-5" />} label="Starting from" value={formatPrice(item.basePrice)} success />
             </div>
 
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50/80">
+            <div className="overflow-hidden rounded-2xl border border-line-soft bg-surface-subtle/80">
               <HotelRow
                 title="Makkah Hotel"
                 name={item.makkahHotel || hotelOption?.makkahHotel || item.hotel || "On request"}
@@ -125,7 +125,7 @@ export function UmrahPackageShowcase({ item, detailMode = false }: UmrahPackageS
               />
             </div>
 
-            <div className="grid grid-cols-2 overflow-hidden rounded-2xl border border-slate-200 bg-white sm:grid-cols-4">
+            <div className="grid grid-cols-2 overflow-hidden rounded-2xl border border-line-soft bg-white sm:grid-cols-4">
               <RoomPrice label="Sharing" price={prices.sharing} />
               <RoomPrice label="Quad" price={prices.quad} />
               <RoomPrice label="Triple" price={prices.triple} />
@@ -136,7 +136,7 @@ export function UmrahPackageShowcase({ item, detailMode = false }: UmrahPackageS
 
         <div className="grid gap-3 px-5 pb-5 md:grid-cols-5 md:px-8">
           {getInclusions(item).map((include) => (
-            <div key={include.label} className="flex min-h-16 items-center justify-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3 text-sm font-bold text-slate-800">
+            <div key={include.label} className="flex min-h-16 items-center justify-center gap-2 rounded-xl border border-line-faint bg-surface-subtle px-3 text-sm font-bold text-ink-heading">
               <Check className="h-5 w-5 text-primary" />
               {include.label}
             </div>
@@ -148,7 +148,7 @@ export function UmrahPackageShowcase({ item, detailMode = false }: UmrahPackageS
             <Link to={detailMode ? bookingPath : `/umrah/${item.packageId}`}>{detailMode ? "Book Now" : "View Details"}</Link>
           </Button>
           <a href={whatsappUrl(whatsappMessage)} target="_blank" rel="noreferrer">
-            <Button size="lg" className="h-14 w-full rounded-xl bg-[#16a34a] text-base font-bold text-white hover:bg-[#15803d]">
+            <Button size="lg" className="h-14 w-full rounded-xl bg-umrah-cta text-base font-bold text-white hover:bg-success">
               <WhatsAppIcon className="mr-2 h-5 w-5" /> Book on WhatsApp
             </Button>
           </a>
@@ -163,11 +163,11 @@ export function UmrahPackageShowcase({ item, detailMode = false }: UmrahPackageS
 
 function InfoTile({ icon, label, value, success = false }: { icon: React.ReactNode; label: string; value: string; success?: boolean }) {
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-slate-100 bg-white p-4 shadow-sm">
-      <div className={success ? "text-emerald-600" : "text-primary"}>{icon}</div>
+    <div className="flex items-center gap-3 rounded-xl border border-line-faint bg-white p-4 shadow-sm">
+      <div className={success ? "text-included" : "text-primary"}>{icon}</div>
       <div>
-        <p className="text-xs font-semibold text-slate-500">{label}</p>
-        <p className="text-sm font-black text-slate-950">{value}</p>
+        <p className="text-xs font-semibold text-ink-faint">{label}</p>
+        <p className="text-sm font-black text-ink">{value}</p>
       </div>
     </div>
   );
@@ -175,14 +175,14 @@ function InfoTile({ icon, label, value, success = false }: { icon: React.ReactNo
 
 function HotelRow({ title, name, detail, icon }: { title: string; name: string; detail: string; icon: string }) {
   return (
-    <div className="grid grid-cols-[54px_1fr] gap-4 border-b border-slate-200 p-4 last:border-b-0">
-      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white shadow-sm ring-1 ring-slate-200/70">
+    <div className="grid grid-cols-[54px_1fr] gap-4 border-b border-line-soft p-4 last:border-b-0">
+      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white shadow-sm ring-1 ring-line-soft/70">
         <img src={icon} alt="" className="h-9 w-9 object-contain" loading="lazy" />
       </div>
       <div>
         <p className="text-xs font-bold text-primary">{title}</p>
-        <p className="text-base font-black text-slate-950 md:text-lg">{name}</p>
-        <p className="text-sm text-slate-500">{detail}</p>
+        <p className="text-base font-black text-ink md:text-lg">{name}</p>
+        <p className="text-sm text-ink-faint">{detail}</p>
       </div>
     </div>
   );
@@ -190,10 +190,10 @@ function HotelRow({ title, name, detail, icon }: { title: string; name: string; 
 
 function RoomPrice({ label, price }: { label: string; price?: number }) {
   return (
-    <div className="border-b border-r border-slate-200 p-4 text-center last:border-r-0 sm:border-b-0">
+    <div className="border-b border-r border-line-soft p-4 text-center last:border-r-0 sm:border-b-0">
       <p className="font-black text-primary">{label}</p>
-      <p className="mt-3 text-xs font-semibold text-slate-500">PKR</p>
-      <p className="text-2xl font-black tracking-tight text-slate-950">{price && price > 0 ? price.toLocaleString() : "On request"}</p>
+      <p className="mt-3 text-xs font-semibold text-ink-faint">PKR</p>
+      <p className="text-2xl font-black tracking-tight text-ink">{price && price > 0 ? price.toLocaleString() : "On request"}</p>
     </div>
   );
 }

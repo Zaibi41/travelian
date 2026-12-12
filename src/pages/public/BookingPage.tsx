@@ -804,7 +804,7 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
         </div>
       </div>
       {isFlight && (ctxSegments.length > 0 || ctxLayovers.length > 0) && (
-        <div className="mb-4 rounded-2xl border bg-slate-50/80 p-3 text-xs text-slate-600">
+        <div className="mb-4 rounded-2xl border bg-surface-subtle/80 p-3 text-xs text-ink-soft">
           {ctxSegments.length > 0 && (
             <div className="space-y-3">
               {ctxSegments.map((segment, index) => (
@@ -835,7 +835,7 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
             </div>
           )}
           {journeys.length > 0 && (
-            <div className="mt-3 space-y-1 border-t pt-3 text-xs font-semibold text-slate-700" data-testid="checkout-journeys">
+            <div className="mt-3 space-y-1 border-t pt-3 text-xs font-semibold text-ink-emphasis" data-testid="checkout-journeys">
               {journeys.map((journey, index) => (
                 <div key={`${journey.label}-${index}`} className="flex flex-wrap items-center justify-between gap-2">
                   {journey.duration

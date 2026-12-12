@@ -753,7 +753,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
   const MealIcon = ({ fare, flight, className }: { fare: DisplayFare; flight: TravelianFlight; className: string }) => {
     const status = mealStatus(fare.meal || flight.meal);
     if (status !== "included") return <UtensilsCrossed aria-hidden="true" className={cn(className, "shrink-0 text-muted-foreground")} />;
-    return <Utensils aria-hidden="true" className={cn(className, "shrink-0 text-emerald-600")} />;
+    return <Utensils aria-hidden="true" className={cn(className, "shrink-0 text-included")} />;
   };
 
   // Shown under a "Baggage" heading: "Check with airline" rather than repeating "Baggage:".
@@ -864,7 +864,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                     </span>
                     <span className="flex min-w-0 flex-col items-start gap-1 text-xs text-muted-foreground">
                       <span className="flex min-w-0 items-start gap-1.5" title={baggageWords(fare, flight)}>
-                        <Luggage aria-hidden="true" className={cn("h-3.5 w-3.5 shrink-0", hasBaggage(fare, flight) ? "text-emerald-600" : "text-muted-foreground opacity-50")} />
+                        <Luggage aria-hidden="true" className={cn("h-3.5 w-3.5 shrink-0", hasBaggage(fare, flight) ? "text-included" : "text-muted-foreground opacity-50")} />
                         <span className="line-clamp-2 break-words" aria-hidden="true">{baggageLabel(fare, flight)}</span>
                         <span className="sr-only">{baggageWords(fare, flight)}</span>
                       </span>
@@ -881,7 +881,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
           <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 px-4 pt-3 text-xs text-muted-foreground sm:px-5">
             <span className="min-w-0 break-words text-sm font-bold text-foreground" title={picked.tier}>{picked.tier}</span>
             <span className="flex min-w-0 items-center gap-1.5" title={baggageWords(picked, flight)}>
-              <Luggage aria-hidden="true" className={cn("h-3.5 w-3.5 shrink-0", hasBaggage(picked, flight) ? "text-emerald-600" : "text-muted-foreground opacity-50")} />
+              <Luggage aria-hidden="true" className={cn("h-3.5 w-3.5 shrink-0", hasBaggage(picked, flight) ? "text-included" : "text-muted-foreground opacity-50")} />
               <span className="break-words" aria-hidden="true">{baggageLabel(picked, flight)}</span>
               <span className="sr-only">{baggageWords(picked, flight)}</span>
             </span>
@@ -1026,7 +1026,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                   </span>
                   <span className="flex min-w-0 flex-col items-start gap-1 text-xs text-muted-foreground">
                     <span className="flex min-w-0 items-start gap-1.5" title={baggageWords(tile, flight)}>
-                      <Luggage aria-hidden="true" className={cn("h-3.5 w-3.5 shrink-0", hasBaggage(tile, flight) ? "text-emerald-600" : "text-muted-foreground opacity-50")} />
+                      <Luggage aria-hidden="true" className={cn("h-3.5 w-3.5 shrink-0", hasBaggage(tile, flight) ? "text-included" : "text-muted-foreground opacity-50")} />
                       <span className="line-clamp-2 break-words" aria-hidden="true">{baggageLabel(tile, flight)}</span>
                       <span className="sr-only">{baggageWords(tile, flight)}</span>
                     </span>
@@ -1992,8 +1992,8 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                     aria-live="off"
                     className={cn(
                       "inline-flex w-fit items-center gap-1.5 whitespace-nowrap text-xs tabular-nums sm:text-sm",
-                      searchExpired ? "rounded-full bg-destructive/25 px-2 py-0.5 font-bold text-red-100"
-                        : apiStatus === "success" && flights.length > 0 ? "text-amber-300" : "text-primary-foreground/80",
+                      searchExpired ? "rounded-full bg-destructive/25 px-2 py-0.5 font-bold text-on-dark-alert"
+                        : apiStatus === "success" && flights.length > 0 ? "text-on-dark-highlight" : "text-primary-foreground/80",
                     )}
                   >
                     <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -2171,19 +2171,19 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
         )}
 
         {searchExpired ? (
-          <Card className="mx-auto max-w-3xl rounded-[28px] border-0 shadow-[0_24px_80px_rgba(15,23,42,0.14)]">
+          <Card className="mx-auto max-w-3xl rounded-[28px] border-0 shadow-[var(--shadow-expired)]">
             <CardContent className="p-8 text-center sm:p-10">
-              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border-4 border-sky-500 text-sky-500">
+              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border-4 border-highlight text-highlight">
                 <TimerReset className="h-8 w-8" />
               </div>
-              <h2 className="mt-7 text-3xl font-black text-slate-800">Search Results Expired</h2>
-              <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-slate-600">
+              <h2 className="mt-7 text-3xl font-black text-ink-heading">Search Results Expired</h2>
+              <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-ink-soft">
                 To ensure you have access to the most up-to-date flight information, please start a new search.
               </p>
               <div className="mt-8 flex flex-wrap justify-center gap-3">
                 <Button
                   size="lg"
-                  className="rounded-full bg-red-500 px-9 text-white hover:bg-red-600"
+                  className="rounded-full bg-alert px-9 text-white hover:bg-destructive"
                   onClick={revalidateSearch}
                 >
                   Search Again
@@ -2287,13 +2287,13 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                                 <CardAirlineNames flight={flight} />
                               </button>
                               {isGroup && (
-                                <Users className="h-3.5 w-3.5 shrink-0 text-blue-600" aria-label="Group" />
+                                <Users className="h-3.5 w-3.5 shrink-0 text-group-icon" aria-label="Group" />
                               )}
                             </div>
                             <div className="mt-0.5 flex flex-wrap items-center gap-1">
                               {/* Refundable/Non-refundable badge */}
                               {flight.refundable !== undefined && (
-                                <Badge variant={flight.refundable ? "outline" : "secondary"} className={cn("rounded-md border-0 text-xs sm:text-xs", flight.refundable ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600")}>
+                                <Badge variant={flight.refundable ? "outline" : "secondary"} className={cn("rounded-md border-0 text-xs sm:text-xs", flight.refundable ? "bg-positive-soft text-positive-text" : "bg-surface-sunken text-ink-soft")}>
                                   {flight.refundable ? "Refundable" : "Non-refundable"}
                                 </Badge>
                               )}
@@ -2420,7 +2420,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                                 </td>
                                 <td className="px-4 py-3 align-middle">
                                   <p className="flex min-w-0 items-center gap-1.5 text-muted-foreground" title={baggageWords(fare, flight)}>
-                                    <Luggage aria-hidden="true" className={cn("h-3.5 w-3.5 shrink-0", hasBaggage(fare, flight) ? "text-emerald-600" : "text-muted-foreground opacity-50")} />
+                                    <Luggage aria-hidden="true" className={cn("h-3.5 w-3.5 shrink-0", hasBaggage(fare, flight) ? "text-included" : "text-muted-foreground opacity-50")} />
                                     <span className="truncate" aria-hidden="true">{baggageLabel(fare, flight)}</span>
                                     <span className="sr-only">{baggageWords(fare, flight)}</span>
                                   </p>
@@ -2453,7 +2453,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                               {/* #217: Baggage and Refund (no Meal; "Meal included" only when served) */}
                               <div className="grid grid-cols-2 items-center gap-3">
                                 <p className="flex min-w-0 items-center gap-2 text-muted-foreground text-xs" title={baggageWords(fare, flight)}>
-                                  <Luggage aria-hidden="true" className={cn("h-4 w-4 shrink-0", hasBaggage(fare, flight) ? "text-emerald-600" : "text-muted-foreground opacity-50")} />
+                                  <Luggage aria-hidden="true" className={cn("h-4 w-4 shrink-0", hasBaggage(fare, flight) ? "text-included" : "text-muted-foreground opacity-50")} />
                                   <span className="truncate" aria-hidden="true">{baggageLabel(fare, flight)}</span>
                                   <span className="sr-only">{baggageWords(fare, flight)}</span>
                                 </p>
@@ -2863,7 +2863,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
       </Dialog>
 
       <Dialog open={!!fareDetails} onOpenChange={(open) => !open && setFareDetails(null)}>
-        <DialogContent className="top-[calc(50%+1.75rem)] flex max-h-[calc(100dvh-7rem)] w-[calc(100vw-1.5rem)] flex-col overflow-hidden border border-primary/10 bg-gradient-to-br from-white via-sky-50/50 to-white p-0 shadow-[0_24px_80px_rgba(15,23,42,0.28)] sm:max-h-[calc(100dvh-8rem)] sm:max-w-2xl md:max-w-3xl">
+        <DialogContent className="top-[calc(50%+1.75rem)] flex max-h-[calc(100dvh-7rem)] w-[calc(100vw-1.5rem)] flex-col overflow-hidden border border-primary/10 bg-gradient-to-br from-white via-highlight-soft/50 to-white p-0 shadow-[var(--shadow-fare-dialog)] sm:max-h-[calc(100dvh-8rem)] sm:max-w-2xl md:max-w-3xl">
           {fareDetails && (
             <>
               <DialogHeader className="sticky top-0 z-10 shrink-0 border-b bg-card px-4 py-3 pr-14 text-left sm:px-5">
@@ -2876,7 +2876,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
               {/* Public: Flight Info only (fare and baggage are on the card already); the admin keeps all three tabs. */}
               {adminMode && (
               <div className="shrink-0 bg-white/60 px-4 pt-3 sm:px-5">
-                <div className="grid grid-cols-3 gap-1 overflow-hidden rounded-xl border border-primary/15 bg-white p-1 text-xs font-bold text-slate-600 shadow-sm">
+                <div className="grid grid-cols-3 gap-1 overflow-hidden rounded-xl border border-primary/15 bg-white p-1 text-xs font-bold text-ink-soft shadow-sm">
                   {([
                     ["flight", "Flight Info"],
                     ["rules", "Fare Rules"],
@@ -2905,7 +2905,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                 )}
 
                 {shownDetailsTab === "rules" && (
-                  <div className="rounded-2xl border border-slate-200 bg-white/90 p-3 shadow-sm">
+                  <div className="rounded-2xl border border-line-soft bg-white/90 p-3 shadow-sm">
                     <div className="space-y-2">
                       {fareRows(fareDetails.flight).map((fare, idx) => {
                         const isOpen = expandedFareRule === fare.tier || (expandedFareRule === null && idx === 0);
@@ -2922,7 +2922,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                           <div key={`${fare.tier}-${fareDetailsTab}`} className="border-b border-dashed pb-2 last:border-b-0 last:pb-0">
                             <button
                               type="button"
-                              className="flex w-full items-center justify-between gap-3 rounded-xl bg-sky-50/70 px-4 py-3 text-left transition-colors hover:bg-primary/5"
+                              className="flex w-full items-center justify-between gap-3 rounded-xl bg-highlight-soft/70 px-4 py-3 text-left transition-colors hover:bg-primary/5"
                               onClick={() => setExpandedFareRule(isOpen && expandedFareRule !== null ? null : fare.tier)}
                             >
                               <span className="truncate font-bold text-primary" title={fare.tier}>{fare.tier}</span>
@@ -2930,7 +2930,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                                 {refund && (
                                 <span className={cn(
                                   "rounded-lg px-2.5 py-1 text-xs font-semibold",
-                                  isNonRefundable ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"
+                                  isNonRefundable ? "bg-alert-soft text-alert-text" : "bg-positive-soft text-positive-text"
                                 )}>
                                   {isNonRefundable ? "Non-Refundable" : "Refundable"}
                                 </span>
@@ -2940,13 +2940,13 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                             </button>
                             {isOpen && (
                               <div className="mx-4 my-3 grid gap-3 text-sm text-muted-foreground sm:grid-cols-2">
-                                <div className="rounded-xl border border-red-100 bg-red-50/50 p-3">
-                                  <p className="mb-1 text-xs font-bold uppercase tracking-wide text-red-500">Cancellation</p>
-                                  <p className="whitespace-pre-line text-sm text-slate-700">{cancellation}</p>
+                                <div className="rounded-xl border border-alert-line bg-alert-soft/50 p-3">
+                                  <p className="mb-1 text-xs font-bold uppercase tracking-wide text-alert">Cancellation</p>
+                                  <p className="whitespace-pre-line text-sm text-ink-emphasis">{cancellation}</p>
                                 </div>
                                 <div className="rounded-xl border border-primary/10 bg-primary/5 p-3">
                                   <p className="mb-1 text-xs font-bold uppercase tracking-wide text-primary">Date Change</p>
-                                  <p className="whitespace-pre-line text-sm text-slate-700">{dateChange}</p>
+                                  <p className="whitespace-pre-line text-sm text-ink-emphasis">{dateChange}</p>
                                 </div>
                               </div>
                             )}
@@ -2960,8 +2960,8 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                 {shownDetailsTab === "baggage" && (
                   // #123: every fare's baggage (hand carry and checked), not only the fare shown first; a round trip
                   // shows each flight's own allowance.
-                  <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" role="table" aria-label="Baggage by fare">
-                    <div role="row" className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] gap-3 border-b bg-slate-50 px-4 py-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                  <div className="overflow-hidden rounded-2xl border border-line-soft bg-white shadow-sm" role="table" aria-label="Baggage by fare">
+                    <div role="row" className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] gap-3 border-b bg-surface-subtle px-4 py-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
                       <span role="columnheader">Fare</span>
                       <span role="columnheader">Hand carry</span>
                       <span role="columnheader">Checked baggage</span>
@@ -2978,12 +2978,12 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                           className={cn("grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] items-start gap-3 px-4 py-3 text-sm", legIndex === 0 && fareIndex > 0 && "border-t")}
                         >
                           <div role="cell" className="min-w-0">
-                            {legIndex === 0 && <p className="truncate font-bold text-slate-950" title={fare.tier}>{fare.tier}</p>}
+                            {legIndex === 0 && <p className="truncate font-bold text-ink" title={fare.tier}>{fare.tier}</p>}
                             {leg.label && <p className="text-xs font-bold uppercase tracking-wide text-primary">{leg.label}</p>}
                             <p className="mt-0.5 text-xs text-muted-foreground">{leg.baggage.detail}</p>
                           </div>
-                          <p role="cell" className="min-w-0 break-words font-semibold text-slate-900">{handCarryText(leg.baggage)}</p>
-                          <p role="cell" className="min-w-0 break-words font-semibold text-slate-900">{checkedText(leg.baggage)}</p>
+                          <p role="cell" className="min-w-0 break-words font-semibold text-ink-deep">{handCarryText(leg.baggage)}</p>
+                          <p role="cell" className="min-w-0 break-words font-semibold text-ink-deep">{checkedText(leg.baggage)}</p>
                         </div>
                       ));
                     })}
@@ -3007,7 +3007,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                   <div className="flex items-center gap-2">
                     <p className="text-lg font-bold text-foreground">{detailsFlight.airline}</p>
                     {(isGroupTicketingProvider(detailsFlight.provider) || detailsFlight.fareBrand === "Group Ticket" || detailsFlight.flightId.startsWith("group-")) && (
-                      <Users className="h-4 w-4 shrink-0 text-blue-600" aria-label="Group" />
+                      <Users className="h-4 w-4 shrink-0 text-group-icon" aria-label="Group" />
                     )}
                   </div>
                   <p className="text-sm text-muted-foreground">{detailsFlight.flightNumber} · {detailsFlight.origin} to {detailsFlight.destination}</p>

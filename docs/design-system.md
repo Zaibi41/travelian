@@ -18,6 +18,9 @@ docs/DESIGN_STANDARD.md). It is being introduced in steps:
 Colours stay separate on purpose: the admin keeps its navy/teal palette and the public site its
 blue (Zohaib, 2026-11-11, confirmed 2026-11-21). Unifying them later is a change to one block.
 The admin keeps its own layout layer (sidebar, dense tables) in `src/styles/theme.css`.
+Public pages that used Tailwind palette or hex colours (group ticketing, flight results, checkout, the Umrah showcase,
+the toast) now use tokens holding the exact same shades (issue 289, "Public page colours" in `tokens.css`): surface,
+line and ink greys, the included/positive greens, the alert reds, highlight blues and the Umrah navy and green.
 
 ## Where things live
 
