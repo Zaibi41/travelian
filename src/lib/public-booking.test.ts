@@ -1,6 +1,9 @@
 import { phoneCodes } from "@/data/phone-codes";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { countryCode, getPublicBooking, searchPublicGroups, toGatewayPassenger, GATEWAY_GROUP_PROVIDER, isPayFastReturn, PublicBookingError } from "./public-booking";
+import { renewSession } from "@/lib/session-renewal";
+
+vi.mock("@/lib/session-renewal", () => ({ renewSession: vi.fn(async () => false) }));
 
 const fetchMock = vi.fn();
 
@@ -72,7 +75,15 @@ describe("public booking client", () => {
       localStorage.setItem("travelian.session.v1", JSON.stringify({ email: "admin@example.invalid", name: "A", createdAt: "", accessToken: "old", expiresAt: Date.now() - 1 }));
       fetchMock.mockReturnValueOnce(json({ data: [] }));
       await searchPublicGroups({});
-      expect(fetchMock.mock.calls[2][1].headers.Authorization).toBeUndefined(); // expired: sent as a guest
+      expect(renewSession).toHaveBeenCalledTimes(1);
+      expect(fetchMock.mock.calls[2][1].headers.Authorization).toBeUndefined(); // expired and not renewed: sent as a guest
+      vi.mocked(renewSession).mockImplementationOnce(async () => {
+        localStorage.setItem("travelian.session.v1", JSON.stringify({ email: "admin@example.invalid", name: "A", createdAt: "", accessToken: "renewed", expiresAt: Date.now() + 3_600_000 }));
+        return true;
+      });
+      fetchMock.mockReturnValueOnce(json({ data: [] }));
+      await searchPublicGroups({});
+      expect(fetchMock.mock.calls[3][1].headers.Authorization).toBe("Bearer renewed"); // expired: renewed first, as the admin does
     } finally {
       localStorage.removeItem("travelian.session.v1");
     }

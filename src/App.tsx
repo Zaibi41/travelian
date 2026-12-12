@@ -22,7 +22,6 @@ import { AboutPage, CareersPage, ContactPage, DealsPage, FaqPage, GroupTicketing
 const AdminLayout = lazy(() => import("@/components/AdminLayout").then(m => ({ default: m.AdminLayout })));
 const PublicHotelsPage = lazy(() => import("./pages/public/PublicHotelsPage"));
 const HotelDetailPage = lazy(() => import("./pages/public/HotelDetailPage"));
-const PaymentTestPage = lazy(() => import("./pages/public/PaymentTestPage"));
 const HotelCheckoutPage = lazy(() => import("./pages/public/HotelCheckoutPage"));
 const PublicFlightsPage = lazy(() => import("./pages/public/PublicFlightsPage"));
 const FlightDetailPage = lazy(() => import("./pages/public/FlightDetailPage"));
@@ -126,7 +125,6 @@ const App = () => (
             <Route path="/my-bookings" element={<PublicLayout><MyBookingsPage /></PublicLayout>} />
             {/* Bank Alfalah sends the customer back here (its order id in the query or the path). */}
             <Route path="/payment/alfalah/*" element={<PublicLayout><AlfalahReturnPage /></PublicLayout>} />
-            <Route path="/payment/test" element={<PublicLayout><PaymentTestPage /></PublicLayout>} />
             <Route path="/find-booking" element={<PublicLayout><FindBookingPage /></PublicLayout>} />
             <Route path="/my-bookings/view/:token" element={<PublicLayout><BookingLinkPage /></PublicLayout>} />
             <Route path="/signin" element={<PublicLayout showFooter={false}><SignInPage /></PublicLayout>} />

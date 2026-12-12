@@ -75,6 +75,5 @@ e2e/system.spec.ts
 e2e/group-passport-issue-date.spec.ts
 e2e/hotel-booking.spec.ts
 e2e/admin-profile-picture.spec.ts
-e2e/payment-test.spec.ts
 e2e/group-fare-trip-type.spec.ts
 e2e/group-full-sectors.spec.ts

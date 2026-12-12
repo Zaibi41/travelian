@@ -1,12 +1,12 @@
 import { useEffect, useId, useState } from "react";
-import { CreditCard, ExternalLink, Mail, Plus, Save, Trash2 } from "lucide-react";
+import { Mail, Plus, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/admin/ui/card";
 import { Button } from "@/components/admin/ui/button";
 import { Switch } from "@/components/admin/ui/choice";
 import { LoadingCards, Notice } from "@/components/admin/ui/feedback";
 import { FieldShell, Input, Textarea } from "@/components/admin/ui/field";
-import { createPaymentTest, sendTestEmail, type PaymentTestCreated, useHotelExchangeRate, useNotificationSettings, useSaveHotelExchangeRate, useSaveNotificationSettings, type HotelExchangeRate, type NotificationSettings, type NotificationSettingsInput } from "@/lib/system";
+import { sendTestEmail, useHotelExchangeRate, useNotificationSettings, useSaveHotelExchangeRate, useSaveNotificationSettings, type HotelExchangeRate, type NotificationSettings, type NotificationSettingsInput } from "@/lib/system";
 
 // System > Settings: who gets staff alerts by email and the safe journey reminder. Stored and used by the gateway.
 export default function SettingsPage() {
@@ -21,7 +21,6 @@ export default function SettingsPage() {
       {settings.error && <Notice tone="critical" title="The settings couldn't be loaded">{settings.error.message}</Notice>}
       {settings.data && <SettingsForm settings={settings.data} />}
       <HotelRateCard />
-      <PaymentTestCard />
     </div>
   );
 }
@@ -180,58 +179,5 @@ function Toggle({ id, label, description, checked, onCheckedChange }: { id: stri
       <div><label htmlFor={id} className="text-body font-medium">{label}</label><p className="text-helper text-muted-foreground">{description}</p></div>
       <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} />
     </div>
-  );
-}
-
-/** PayFast payment test: a Rs 10 booking, marked test, paid on the live website checkout. Nothing is held or booked at a
- *  supplier; the payment shows on the booking like any card payment. */
-function PaymentTestCard() {
-  const [product, setProduct] = useState<"group" | "hotel">("group");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [created, setCreated] = useState<PaymentTestCreated | null>(null);
-  const create = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      setCreated(await createPaymentTest(product));
-    } catch (problem) {
-      setError(problem instanceof Error ? problem.message : "The test booking couldn't be created.");
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <Card>
-      <CardHeader><CardTitle className="text-section">PayFast payment test</CardTitle></CardHeader>
-      <CardContent className="space-y-3">
-        <p className="text-body text-muted-foreground">
-          Makes a Rs 10 test booking and a link to pay it through the live website checkout (plus the card fee). Real money is charged.
-          Nothing is held or booked at an airline, group supplier or hotel.
-        </p>
-        <fieldset className="flex flex-wrap items-center gap-4">
-          <legend className="sr-only">Test booking type</legend>
-          {(["group", "hotel"] as const).map(value => (
-            <label key={value} className="flex min-h-11 cursor-pointer items-center gap-2 text-body">
-              <input type="radio" name="payment-test-product" value={value} checked={product === value} disabled={busy}
-                onChange={() => { setProduct(value); setCreated(null); }} className="h-4 w-4 accent-[hsl(var(--primary))]" />
-              {value === "group" ? "Group booking" : "Hotel booking"}
-            </label>
-          ))}
-          <Button type="button" className="gap-1.5" disabled={busy} onClick={create}>
-            <CreditCard className="h-4 w-4" aria-hidden="true" />{busy ? "Creating…" : "Create Rs 10 test booking"}
-          </Button>
-        </fieldset>
-        {error && <Notice tone="critical">{error}</Notice>}
-        {created && (
-          <div role="status" className="space-y-2 rounded-lg border border-border px-3 py-2 text-body">
-            <p>Test booking <span className="font-mono font-semibold">{created.reference}</span> created. Pay it within 24 hours; keep the link private.</p>
-            <Button asChild variant="outline" size="sm" className="gap-1.5">
-              <a href={created.pay_url} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-4 w-4" aria-hidden="true" />Open payment page</a>
-            </Button>
-          </div>
-        )}
-      </CardContent>
-    </Card>
   );
 }
