@@ -376,6 +376,9 @@ describe("Fare rule and hold time from the results (gateway#227)", () => {
     renderAt(url());
     expect(screen.queryByText(/Refund rule:/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Hold time:/)).not.toBeInTheDocument();
+  });
+});
+
 describe("Group fare with children or infants (gateway#105, owner 12 Dec 2026)", () => {
   it("is booked as a request: the note on Review, and no payment method even when card payment is on", async () => {
     booking.getPaymentMethods.mockResolvedValue({ card: true, bank_transfer: true, jazzcash: false, flights: true });
