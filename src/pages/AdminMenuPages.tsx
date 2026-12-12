@@ -10,7 +10,6 @@ import InternalSearchPage from "./InternalSearchPage";
 import AuditLogPage from "./AuditLogPage";
 import BlogPage from "./BlogPage";
 import CouponsPage from "./CouponsPage";
-import FlightOperationsPage from "./FlightOperationsPage";
 import FlightPricingPage from "./FlightPricingPage";
 import IntegrationsSuppliersPage from "./IntegrationsSuppliersPage";
 import IntegrationsPaymentsPage from "./IntegrationsPaymentsPage";
@@ -41,7 +40,7 @@ function MenuPage({ title, basePath, renderers, actions, paths = {}, activeTab, 
 }
 
 /** Bookings: the register (its product sub-tabs stay in the path), New Booking (/admin/bookings/new, the search) and
- *  Operations (was Flight Operations). Bookings is the default tab. */
+ *  no Operations tab (Flight Operations removed, issue 253). */
 export function BookingsMenuPage({ tab, newBooking = false }: { tab?: string; newBooking?: boolean }) {
   return (
     <MenuPage
@@ -55,7 +54,6 @@ export function BookingsMenuPage({ tab, newBooking = false }: { tab?: string; ne
       renderers={{
         bookings: () => <AdminBookingsPage tab={tab} showTitle={false} />,
         new: () => <InternalSearchPage showTitle={false} />,
-        operations: () => <FlightOperationsPage />,
       }}
     />
   );

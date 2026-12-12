@@ -12,7 +12,7 @@ const REDIRECTS: [string, string][] = [
   ["/admin/group-ticketing", "/admin/integrations?tab=suppliers"],
   ["/admin/hotels", "/admin/integrations?tab=suppliers"],
   ["/admin/search?tab=hotels", "/admin/bookings/new?tab=hotels"],
-  ["/admin/flight-bookings", "/admin/bookings?tab=operations"],
+  ["/admin/flight-bookings", "/admin/bookings"],
   ["/admin/pricing/flights", "/admin/pricing?tab=rules"],
   ["/admin/coupons", "/admin/pricing?tab=promotions"],
   ["/admin/provider-systems", "/admin/integrations?tab=suppliers"],
@@ -81,15 +81,12 @@ test("tabs follow the URL: click, refresh and Back keep the right tab", async ({
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
 });
 
-test("Bookings: tabs New Booking, Bookings, Operations; New Booking opens the search", async ({ page }) => {
+test("Bookings: tabs New Booking and Bookings (no Operations, issue #253); New Booking opens the search", async ({ page }) => {
   await signIn(page);
   await page.goto("/admin/bookings");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bookings");
-  await page.getByRole("navigation", { name: "Bookings" }).first().getByRole("link", { name: "Operations" }).click();
-  await expect(page).toHaveURL(/\/admin\/bookings\?tab=operations$/);
-  await expect(page.getByRole("heading", { level: 2, name: "Flight Operations" })).toBeVisible();
   const tabs = page.getByRole("navigation", { name: "Bookings" }).first();
-  await expect(tabs.getByRole("link")).toHaveText(["New Booking", "Bookings", "Operations"]);
+  await expect(tabs.getByRole("link")).toHaveText(["New Booking", "Bookings"]);
   await expect(tabs.getByRole("link", { name: "Bookings", exact: true })).toHaveAttribute("href", "/admin/bookings");
   await tabs.getByRole("link", { name: "New Booking" }).click();
   await expect(page).toHaveURL(/\/admin\/bookings\/new$/);
@@ -165,7 +162,7 @@ test("clicking Bookings in the menu opens New Booking; the menu stays highlighte
   await menu.click();
   await expect(page).toHaveURL(/\/admin\/bookings\/new$/);
   await expect(page.getByRole("navigation", { name: "Bookings" }).first().getByRole("link", { name: "New Booking" })).toHaveAttribute("aria-current", "page");
-  for (const path of ["/admin/bookings/new", "/admin/bookings", "/admin/bookings?tab=operations"]) {
+  for (const path of ["/admin/bookings/new", "/admin/bookings"]) {
     await page.goto(path);
     await expect(menu, path).toHaveAttribute("data-active", "true");
   }

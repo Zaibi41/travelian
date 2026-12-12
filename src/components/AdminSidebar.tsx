@@ -62,7 +62,7 @@ export function AdminSidebar() {
     [activeItemKey, sections],
   );
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
-  const directCategories = new Set(["Dashboard", "Search", "Flight Bookings", "Requests", "Customers"]);
+  const directCategories = new Set(["Dashboard", "Search", "Requests", "Customers"]);
 
   useEffect(() => {
     const categoryToOpen = activeCategory || sections[0]?.category;
