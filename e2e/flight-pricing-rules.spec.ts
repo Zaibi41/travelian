@@ -206,14 +206,14 @@ for (const width of [390, 768, 1024, 1440]) {
   });
 }
 
-test("a base-fare percentage for a supplier with no base fare says the total is used", async ({ page }) => {
+test("a base-fare percentage for a supplier with no base fare says it adds nothing (#300)", async ({ page }) => {
   const { sent } = await open(page, 1440);
   await page.getByRole("button", { name: "Add rule for Southair" }).click();
   await page.getByRole("combobox", { name: "Type" }).click();
   await page.getByRole("option", { name: "Percentage (%)" }).click();
   await page.getByRole("combobox", { name: "Apply on" }).click();
   await page.getByRole("option", { name: "Base fare" }).click();
-  await expect(page.getByText("Southair doesn't send a base fare, so this percentage is taken from the total fare.")).toBeVisible();
+  await expect(page.getByText("Southair doesn't send a base fare, so a percentage of the base fare adds nothing to its fares.")).toBeVisible();
   await page.getByLabel("% per passenger").fill("5");
   await page.getByRole("button", { name: "Save rule" }).click();
   expect(sent[0]?.body).toMatchObject({ supplier: "southair", kind: "percent", percent_bp: 500, basis: "base" });
