@@ -37,6 +37,30 @@ describe("Group bookings awaiting final PNR (#13)", () => {
     expect(section).toHaveTextContent("1 due within 48 hours");
   });
 
+  it("adds group Ticket Sale Entries (opening the entry), highlights rows due within 48 hours, and shows Supplier only when sent (#298)", async () => {
+    fetchList.mockResolvedValue({ window_hours: 48, total: 2, departs_soon: 1, items: [
+      { booking_id: "TSE-42", kind: "ticket_sale", ticket_sale_number: 42, departure_at: "2026-11-23T18:30:00+05:00", departs_soon: true, route: "LHE-JED",
+        airline_name: "Saudia", flight_number: "SV739", customer_or_agency: "Ali Raza (Karachi Travels)", supplier_name: "SkyPass" },
+      { booking_id: "TRV-GRP-000010", departure_at: "2026-12-20T03:25:00+05:00", departs_soon: false, route: "LHE → JED", supplier_name: "Al Haider" },
+    ] });
+    renderTracker();
+    const section = screen.getByRole("region", { name: "Group bookings awaiting final PNR" });
+    const rows = (await within(section).findAllByRole("row")).slice(1);
+    expect(within(rows[0]).getByRole("link", { name: "TSE-42" })).toHaveAttribute("href", "/admin/finance/ticket-sales?entry=42");
+    expect(within(section).getByRole("columnheader", { name: "Supplier" })).toBeInTheDocument();
+    expect(rows[0]).toHaveTextContent("SkyPass");
+    expect(rows[0].className).toContain("bg-status-critical-soft");
+    expect(rows[1].className).not.toContain("bg-status-critical-soft");
+  });
+
+  it("no Supplier column when the gateway sends no supplier names", async () => {
+    fetchList.mockResolvedValue({ window_hours: 48, total: 1, departs_soon: 0, items: [{ booking_id: "TRV-GRP-000010", departs_soon: false }] });
+    renderTracker();
+    const section = screen.getByRole("region", { name: "Group bookings awaiting final PNR" });
+    await within(section).findAllByRole("row");
+    expect(within(section).queryByRole("columnheader", { name: "Supplier" })).not.toBeInTheDocument();
+  });
+
   it("a real zero shows Fine", async () => {
     fetchList.mockResolvedValue({ window_hours: 48, total: 0, departs_soon: 0, items: [] });
     renderTracker();

@@ -84,6 +84,62 @@ export const voidTicketSale = (saleId: string, reason: string) =>
   gatewayPost("/v1/admin/finance/ticket-sales/{sale_id}/void", { reason },
     { pathParams: { sale_id: saleId }, unavailableMessage: "The entry couldn't be voided right now. Nothing was changed." });
 
+// Group tickets: final PNR, ticket numbers and the ticket PDF; then Send to passenger on WhatsApp (opens WhatsApp with
+// the gateway's message; staff press send). Finance: any entry; other staff: their own (the gateway decides).
+export const recordFinalPnr = (saleId: string, body: PostBody<"/v1/admin/finance/ticket-sales/{sale_id}/final-pnr">) =>
+  gatewayPost("/v1/admin/finance/ticket-sales/{sale_id}/final-pnr", body,
+    { pathParams: { sale_id: saleId }, unavailableMessage: "The final PNR couldn't be saved right now. Nothing was changed." });
+
+const PDF_MAX_BYTES = 10 * 1024 * 1024;
+
+/** Uploads the ticket PDF straight to private storage (a one-time signed POST from the gateway); returns its key. */
+export async function uploadTicketPdf(file: File): Promise<string> {
+  if (file.type !== "application/pdf") throw new Error("Choose a PDF file.");
+  if (file.size > PDF_MAX_BYTES) throw new Error("The ticket PDF must be 10 MB or smaller.");
+  const signed = await gatewayPost("/v1/admin/finance/ticket-sales/ticket-pdf/upload", undefined as never,
+    { unavailableMessage: "Ticket PDF upload isn't available right now." });
+  const form = new FormData();
+  Object.entries(signed.fields).forEach(([key, value]) => form.append(key, value));
+  form.append("file", file);
+  let response: Response;
+  try {
+    response = await fetch(signed.url, { method: "POST", body: form });
+  } catch {
+    throw new Error("The ticket PDF couldn't be uploaded: the storage server couldn't be reached. Check the connection and try again.");
+  }
+  if (!response.ok) throw new Error("The ticket PDF couldn't be uploaded. Try again; if it keeps failing, save without it.");
+  return signed.ticket_pdf_key;
+}
+
+export const fetchTicketPdfLink = (saleId: string) =>
+  gatewayGet("/v1/admin/finance/ticket-sales/{sale_id}/ticket-pdf", undefined,
+    { pathParams: { sale_id: saleId }, unavailableMessage: "The ticket PDF can't be opened right now." });
+
+export const fetchTicketWhatsApp = (saleId: string) =>
+  gatewayGet("/v1/admin/finance/ticket-sales/{sale_id}/whatsapp", undefined,
+    { pathParams: { sale_id: saleId }, unavailableMessage: "The WhatsApp message couldn't be prepared right now." });
+
+// Unpaid to supplier ("Not paid yet"), until Finance marks it paid by bank transfer.
+export type SupplierPayables = GetResponse<"/v1/admin/finance/supplier-payables">;
+
+export const fetchSupplierPayables = (options?: GatewayOptions) =>
+  gatewayGet("/v1/admin/finance/supplier-payables", undefined, { ...options, unavailableMessage: "Unpaid supplier costs couldn't be loaded." });
+
+export const markSupplierPaid = (saleId: string, body: PostBody<"/v1/admin/finance/ticket-sales/{sale_id}/supplier-paid">) =>
+  gatewayPost("/v1/admin/finance/ticket-sales/{sale_id}/supplier-paid", body,
+    { pathParams: { sale_id: saleId }, unavailableMessage: "It couldn't be marked paid right now. Nothing was changed." });
+
+export type SourceType = NonNullable<TicketSale["supplier_type"]>;
+export const SOURCE_TYPE_LABEL: Record<SourceType, string> = {
+  own_airline_id: "Own Airline ID", b2b_partner: "B2B Partner", group_supplier: "Group Supplier",
+};
+export const SUPPLIER_PAYMENT_LABEL: Record<NonNullable<TicketSale["supplier_payment"]>, string> = {
+  balance: "Supplier wallet", bank_transfer: "Bank transfer", unpaid: "Not paid yet",
+};
+export const TICKET_STATUS_LABEL: Record<TicketSale["ticket_status"], string> = {
+  issued: "Issued", on_hold: "On hold", awaiting_final_pnr: "Awaiting final PNR",
+};
+
 // ------------------------------------------------------------------ Supplier Refunds, Customer Dues, accounts
 export const fetchSupplierRefunds = (query: NonNullable<GetQuery<"/v1/admin/finance/supplier-refunds">>, options?: GatewayOptions) =>
   gatewayGet("/v1/admin/finance/supplier-refunds", query, { ...options, unavailableMessage: "Supplier refunds couldn't be loaded." });

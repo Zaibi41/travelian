@@ -11,10 +11,12 @@ import { cn } from "@/lib/utils";
 
 const notShown = (error: unknown) => error instanceof GatewayError && (error.kind === "not_found" || error.kind === "forbidden");
 
-/** Dashboard (#13): every paid group booking still waiting for the supplier's final airline PNR (usually sent about
- *  24 hours before departure), soonest departure first. Each row opens the booking's Tickets tab, where staff record
- *  the final PNR and send it to the passenger. Ignores the date filter. Hidden when the gateway doesn't offer the list
- *  (not deployed yet) or the role may not see it. No supplier names. */
+/** Dashboard (#13): every paid group booking, and every group Ticket Sale Entry (issue 298), still waiting for the supplier's
+ *  final airline PNR (usually sent about 24 hours before departure), soonest departure first. A booking row opens its
+ *  Tickets tab; a Ticket Sale Entry row opens the entry, where staff record the final PNR and send it to the passenger.
+ *  Rows leaving within the window are highlighted. Ignores the date filter. Hidden when the gateway doesn't offer the list
+ *  (not deployed yet) or the role may not see it. The Supplier column shows only when the gateway sends supplier names
+ *  (it sends them only to roles allowed to see them). */
 export function GroupFinalPnrTracker() {
   const list = useQuery({
     queryKey: ["dashboard", "group-bookings-awaiting-final-pnr"],
@@ -26,6 +28,8 @@ export function GroupFinalPnrTracker() {
   const hidden = notShown(list.error);
   if (hidden) return null;
   const data = list.data;
+  const showSupplier = !!data?.items.some(item => item.supplier_name);
+  const columns = ["Departure", "Booking ID", "Route", "Flight", "Customer or agency", ...(showSupplier ? ["Supplier"] : []), "Final PNR"];
   return (
     <section aria-labelledby="dashboard-final-pnr"
       className={cn("flex min-w-0 flex-col gap-2.5 rounded-xl border border-border border-l-[length:var(--status-stripe)] bg-card px-card py-3.5 shadow-card",
@@ -39,7 +43,7 @@ export function GroupFinalPnrTracker() {
           </span>
         ) : <StatusBadge severity="fine">Fine</StatusBadge>)}
       </div>
-      <p className="text-label text-muted-foreground">Paid group bookings until the supplier sends the final airline PNR, soonest departure first.</p>
+      <p className="text-label text-muted-foreground">Paid group bookings and group ticket sales until the supplier sends the final airline PNR, soonest departure first. Highlighted: departing within {data?.window_hours ?? 48} hours.</p>
       {list.isPending ? (
         <Skeleton className="h-20 w-full rounded-md" aria-label="Loading group bookings awaiting final PNR" />
       ) : list.error ? (
@@ -50,24 +54,28 @@ export function GroupFinalPnrTracker() {
         <p className="text-body text-muted-foreground">No paid group booking is waiting for its final PNR.</p>
       ) : (
         <div className="max-h-[24rem] overflow-auto">
-          <table className={cn(TABLE.table, "min-w-[46rem]")}>
+          <table className={cn(TABLE.table, showSupplier ? "min-w-[54rem]" : "min-w-[46rem]")}>
             <thead>
               <tr className={TABLE.headRow}>
-                {["Departure", "Booking ID", "Route", "Flight", "Customer or agency", "Final PNR"].map(column => <th key={column} scope="col" className={TABLE.th}>{column}</th>)}
+                {columns.map(column => <th key={column} scope="col" className={TABLE.th}>{column}</th>)}
               </tr>
             </thead>
             <tbody>
               {data.items.map(item => {
                 const flight = [item.airline_name, item.flight_number].filter(Boolean).join(" ");
                 return (
-                  <tr key={item.booking_id} className={TABLE.row}>
+                  <tr key={item.booking_id} className={cn(TABLE.row, item.departs_soon && "bg-status-critical-soft")}>
                     <td className={cn(TABLE.td, "whitespace-nowrap tabular-nums")}>{item.departure_at ? format(new Date(item.departure_at), "d MMM yyyy, HH:mm") : "Not recorded"}</td>
                     <td className={TABLE.td}>
-                      <Link className="whitespace-nowrap font-semibold text-foreground hover:underline" to={bookingDetailPath(item.booking_id, "tickets")}>{item.booking_id}</Link>
+                      <Link className="whitespace-nowrap font-semibold text-foreground hover:underline"
+                        to={item.kind === "ticket_sale" && item.ticket_sale_number != null ? `/admin/finance/ticket-sales?entry=${item.ticket_sale_number}` : bookingDetailPath(item.booking_id, "tickets")}>
+                        {item.booking_id}
+                      </Link>
                     </td>
                     <td className={cn(TABLE.td, "max-w-[12rem] truncate")} title={item.route ?? undefined}>{item.route ?? "—"}</td>
                     <td className={cn(TABLE.td, "max-w-[12rem] truncate")} title={flight || undefined}>{flight || "—"}</td>
                     <td className={cn(TABLE.td, "max-w-[16rem] truncate")} title={item.customer_or_agency ?? undefined}>{item.customer_or_agency ?? "—"}</td>
+                    {showSupplier && <td className={cn(TABLE.td, "max-w-[10rem] truncate")} title={item.supplier_name ?? undefined}>{item.supplier_name ?? "—"}</td>}
                     <td className={cn(TABLE.td, "whitespace-nowrap")}>
                       {item.departs_soon ? <StatusBadge severity="critical">Due now</StatusBadge> : <StatusBadge severity="action">Awaiting</StatusBadge>}
                     </td>

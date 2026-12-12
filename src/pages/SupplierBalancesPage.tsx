@@ -16,9 +16,10 @@ import { paisaToInput, receivedAtIso, rupeesToPaisa } from "@/lib/admin-bookings
 import { pktDay } from "@/lib/finance/date-range";
 import { refreshSouthair } from "@/lib/finance/api";
 import {
-  LEDGER_KIND, SUPPLIER_STATUS, addSupplier, addSupplierTopUp, fetchSaleOptions, fetchSupplierLedger, fetchSuppliers, roleName,
-  setSupplierOpening, setSupplierThreshold, type SupplierRow,
+  LEDGER_KIND, SUPPLIER_STATUS, addSupplier, addSupplierTopUp, fetchSaleOptions, fetchSupplierLedger, fetchSupplierPayables, fetchSuppliers,
+  markSupplierPaid, roleName, setSupplierOpening, setSupplierThreshold, type SupplierPayables, type SupplierRow,
 } from "@/lib/finance/ops-api";
+import { GatewayError } from "@/lib/gateway/client";
 import { cn } from "@/lib/utils";
 
 // Finance > Supplier Balances. Every figure comes from the gateway; the balance only moves three ways (a top-up, a Ticket
@@ -41,6 +42,7 @@ export default function SupplierBalancesPage() {
         <>
           {suppliers.isPending && <LoadingCards count={2} label="Loading supplier balances" itemClassName="h-48" />}
           {suppliers.error && <Notice tone="critical">{suppliers.error.message}</Notice>}
+          {suppliers.data && <UnpaidToSupplier />}
           {suppliers.data && SECTIONS.map(section => (
             <SupplierSection key={section} section={section} rows={rows.filter(row => row.section === section)} onLedger={setLedgerFor} />
           ))}
@@ -52,12 +54,13 @@ export default function SupplierBalancesPage() {
   );
 }
 
-const SECTIONS = ["api", "direct", "b2b", "hotels"] as const;
+const SECTIONS = ["api", "direct", "b2b", "group", "hotels"] as const;
 type Section = (typeof SECTIONS)[number];
 const SECTION_TEXT: Record<Section, { title: string; hint: string }> = {
   api: { title: "API-integrated", hint: "Flights booked through Travelian's connection to the supplier." },
   direct: { title: "Direct airline IDs", hint: "Booked on the airline's own portal with Travelian's ID; the balance is calculated here." },
-  b2b: { title: "B2B portals", hint: "B2B flight and group ticketing portals not connected by API (for example AeroGlobe); the balance is calculated here." },
+  b2b: { title: "B2B portals", hint: "B2B partners not connected by API (for example AeroGlobe); the balance is calculated here." },
+  group: { title: "Group suppliers", hint: "Group ticket suppliers (for example SkyPass, Al Haider); the wallet balance is calculated here." },
   hotels: { title: "Hotels", hint: "Hotel suppliers. RateHawk is booked by API; its balance is calculated here until its API provides one." },
 };
 
@@ -328,7 +331,7 @@ function AddSupplierDialog({ onClose }: { onClose: () => void }) {
   const id = useId();
   const queryClient = useQueryClient();
   const [name, setName] = useState("");
-  const [section, setSection] = useState<"direct" | "b2b" | "hotels">("direct");
+  const [section, setSection] = useState<"direct" | "b2b" | "group" | "hotels">("direct");
   const [tag, setTag] = useState("none");
   const [threshold, setThreshold] = useState("");
   const [touched, setTouched] = useState(false);
@@ -347,12 +350,12 @@ function AddSupplierDialog({ onClose }: { onClose: () => void }) {
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Add Supplier</DialogTitle>
-          <DialogDescription>A direct airline ID, a B2B or group ticketing portal, or a hotel supplier. Its balance starts when you set the opening balance.</DialogDescription>
+          <DialogDescription>A direct airline ID, a B2B portal, a group supplier or a hotel supplier. Its balance starts when you set the opening balance.</DialogDescription>
         </DialogHeader>
         <form id={id} className="flex flex-col gap-3" onSubmit={event => { event.preventDefault(); setTouched(true); if (!problem) save.mutate(); }}>
           <FieldShell id={`${id}-name`} label="Supplier name"><Input id={`${id}-name`} value={name} maxLength={120} onChange={event => setName(event.target.value)} /></FieldShell>
           <LabeledSelect id={`${id}-type`} label="Type" value={section} onChange={value => setSection(value as typeof section)}
-            options={[{ value: "direct", label: "Direct airline ID" }, { value: "b2b", label: "B2B portal (flights / group ticketing)" }, { value: "hotels", label: "Hotels" }]} />
+            options={[{ value: "direct", label: "Direct airline ID" }, { value: "b2b", label: "B2B portal" }, { value: "group", label: "Group supplier" }, { value: "hotels", label: "Hotels" }]} />
           <LabeledSelect id={`${id}-tag`} label="Settlement (reference only)" value={tag} onChange={setTag}
             options={[{ value: "none", label: "Not set" }, { value: "DTS", label: "DTS" }, { value: "IATA", label: "IATA" }]} />
           <FieldShell id={`${id}-threshold`} label="Low below (Rs, optional)"><Input id={`${id}-threshold`} inputMode="decimal" value={threshold} onChange={event => setThreshold(event.target.value)} /></FieldShell>
@@ -362,6 +365,97 @@ function AddSupplierDialog({ onClose }: { onClose: () => void }) {
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
           <Button type="submit" form={id} variant="primary" disabled={save.isPending}>{save.isPending ? "Adding…" : "Add Supplier"}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Unpaid to supplier: Ticket Sale Entries saved as "Not paid yet", oldest first, until Finance marks each paid by bank
+ *  transfer. The gateway works out the amounts. Hidden if the list isn't offered (older gateway) or not allowed. */
+function UnpaidToSupplier() {
+  const payables = useQuery({ queryKey: ["finance", "supplier-payables"], queryFn: ({ signal }) => fetchSupplierPayables({ signal }) });
+  const [paying, setPaying] = useState<SupplierPayables["items"][number] | null>(null);
+  if (payables.isPending || (payables.error instanceof GatewayError && (payables.error.kind === "forbidden" || payables.error.kind === "not_found"))) return null;
+  const items = payables.data?.items ?? [];
+  return (
+    <section aria-labelledby="suppliers-unpaid"
+      className={cn("min-w-0 space-y-3 rounded-xl border border-border border-l-[length:var(--status-stripe)] bg-card px-card py-3.5 shadow-card",
+        items.length ? "border-l-status-action" : "border-l-status-fine")}>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="suppliers-unpaid" className="text-section font-semibold">Unpaid to supplier</h2>
+        {payables.data && (items.length
+          ? <StatusBadge severity="action">{`${moneyOrDash(payables.data.total)} owed`}</StatusBadge>
+          : <StatusBadge severity="fine">Nothing owed</StatusBadge>)}
+      </div>
+      <p className="text-label text-muted-foreground">Tickets saved as "Not paid yet" on Ticket Sale Entry, until you mark them paid.</p>
+      {payables.error && <Notice tone="critical">{payables.error.message}</Notice>}
+      {items.length > 0 && (
+        <div className={cn(TABLE.wrap, "relative")}>
+          <table className={cn(TABLE.table, "min-w-[44rem]")}>
+            <thead>
+              <tr className={TABLE.headRow}>
+                {["Entry", "Supplier", "Customer", "Route / PNR", "Amount", "Since", ""].map(column => (
+                  <th key={column || "actions"} scope="col" className={cn(TABLE.th, column === "Amount" && "text-right")}>{column || <span className="sr-only">Actions</span>}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {items.map(item => (
+                <tr key={item.sale_id} className={TABLE.row}>
+                  <td className={TABLE.td}><Link className="font-semibold hover:underline" to={`/admin/finance/ticket-sales?entry=${item.number}`}>#{item.number}</Link></td>
+                  <td className={cn(TABLE.td, "max-w-[10rem] truncate")} title={item.supplier_name}>{item.supplier_name}</td>
+                  <td className={cn(TABLE.td, "max-w-[12rem] truncate")} title={item.passenger_name}>{item.passenger_name}</td>
+                  <td className={cn(TABLE.td, "whitespace-nowrap")}>{[item.route, item.pnr].filter(Boolean).join(" · ") || "—"}</td>
+                  <td className={cn(TABLE.td, "whitespace-nowrap text-right font-semibold tabular-nums")}>{moneyOrDash(item.amount)}</td>
+                  <td className={cn(TABLE.td, "whitespace-nowrap text-label text-muted-foreground")}>{formatDateTime(item.since)}</td>
+                  <td className={cn(TABLE.td, "text-right")}>
+                    <Button size="sm" variant="outline" onClick={() => setPaying(item)} aria-label={`Mark entry #${item.number} paid to ${item.supplier_name}`}>Mark paid</Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {paying && <MarkPaidDialog item={paying} onClose={() => setPaying(null)} />}
+    </section>
+  );
+}
+
+function MarkPaidDialog({ item, onClose }: { item: SupplierPayables["items"][number]; onClose: () => void }) {
+  const id = useId();
+  const queryClient = useQueryClient();
+  const options = useQuery({ queryKey: ["finance", "sale-options"], queryFn: ({ signal }) => fetchSaleOptions({ signal }) });
+  const [account, setAccount] = useState("none");
+  const [reference, setReference] = useState("");
+  const [touched, setTouched] = useState(false);
+  const problem = account === "none" ? "Choose the bank account the supplier was paid from." : !reference.trim() ? "Enter the transaction reference." : null;
+  const save = useMutation({
+    mutationFn: () => markSupplierPaid(item.sale_id, { account_id: account, reference: reference.trim() }),
+    onSuccess: () => {
+      toast.success(`Entry #${item.number} marked paid to ${item.supplier_name}.`);
+      void queryClient.invalidateQueries({ queryKey: ["finance"] });
+      onClose();
+    },
+  });
+  return (
+    <Dialog open onOpenChange={open => !open && !save.isPending && onClose()}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Mark entry #{item.number} paid</DialogTitle>
+          <DialogDescription>{moneyOrDash(item.amount)} paid to {item.supplier_name} by bank transfer. It leaves Unpaid to supplier and comes out of the account you choose.</DialogDescription>
+        </DialogHeader>
+        <form id={id} className="flex flex-col gap-3" onSubmit={event => { event.preventDefault(); setTouched(true); if (!problem) save.mutate(); }}>
+          <LabeledSelect id={`${id}-account`} label="Bank account" value={account} onChange={setAccount}
+            options={[{ value: "none", label: options.isPending ? "Loading…" : "Choose the account" }, ...(options.data?.accounts ?? []).map(a => ({ value: a.id, label: a.detail === "personal" ? `${a.name} (personal)` : a.name }))]} />
+          <FieldShell id={`${id}-reference`} label="Transaction reference"><Input id={`${id}-reference`} value={reference} maxLength={120} onChange={event => setReference(event.target.value)} /></FieldShell>
+          {touched && problem && <Notice tone="critical">{problem}</Notice>}
+          {save.error && <Notice tone="critical">{save.error.message}</Notice>}
+        </form>
+        <DialogFooter className="gap-2">
+          <Button variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
+          <Button type="submit" form={id} variant="primary" disabled={save.isPending}>{save.isPending ? "Saving…" : "Mark paid"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
