@@ -54,10 +54,28 @@ describe("public booking client", () => {
     const [request] = fetchMock.mock.calls;
     expect(request[0]).toBe("https://api.example.test/v1/public/group-ticketing/search");
     expect(JSON.parse(request[1].body)).toEqual({ origin: "ISB", destination: null, departure_date: null, adults: 2 });
-    expect(request[1].headers.Authorization).toBeUndefined(); // no login on the public site
+    expect(request[1].headers.Authorization).toBeUndefined(); // a guest: no token
     expect(tickets).toHaveLength(1); // a fare without a price is not offered
     expect(tickets[0]).toMatchObject({ id: "t-1", provider: GATEWAY_GROUP_PROVIDER, fare: 178000, tripType: "round-trip", returnDate: "2026-12-21",
       baggage: "10+20 kg", airlineLogo: "https://api.example.test/v1/logos/abc" });
+  });
+
+  it("sends a signed-in user's token on the group search and booking only (the gateway adds the Rs 10 test fare for a Super Admin)", async () => {
+    localStorage.setItem("travelian.session.v1", JSON.stringify({ email: "admin@example.invalid", name: "A", createdAt: "", accessToken: "tok-1", expiresAt: Date.now() + 60_000 }));
+    try {
+      fetchMock.mockReturnValueOnce(json({ data: [] }));
+      await searchPublicGroups({});
+      expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe("Bearer tok-1");
+      fetchMock.mockReturnValueOnce(json({ detail: "Booking not found.", code: "not_found" }, 404));
+      await getPublicBooking("TRV-G-1", "secret-token").catch(() => undefined);
+      expect(fetchMock.mock.calls[1][1].headers.Authorization).toBeUndefined();
+      localStorage.setItem("travelian.session.v1", JSON.stringify({ email: "admin@example.invalid", name: "A", createdAt: "", accessToken: "old", expiresAt: Date.now() - 1 }));
+      fetchMock.mockReturnValueOnce(json({ data: [] }));
+      await searchPublicGroups({});
+      expect(fetchMock.mock.calls[2][1].headers.Authorization).toBeUndefined(); // expired: sent as a guest
+    } finally {
+      localStorage.removeItem("travelian.session.v1");
+    }
   });
 
   it("opens a booking only with its private token and reports the gateway's message", async () => {
