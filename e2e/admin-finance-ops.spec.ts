@@ -50,6 +50,8 @@ const SALES = { can_confirm: true, items: [
     cost: rs(60_000), sale: rs(62_000), received: rs(2_000), due: rs(60_000), profit: rs(2_000), ticket_status: "issued", state: "pending", submitted_by_role: "staff", submitted_at: "2026-11-25T07:00:00Z" },
   { id: "s2", number: 7, channel: "direct", passenger_name: "Sara Ali", route: "KHI-DXB", pnr: "XY9Z8W", supplier_name: "Fly Dubai",
     cost: rs(45_000), sale: rs(48_500), received: rs(48_500), due: rs(0), profit: rs(3_500), ticket_status: "issued", state: "confirmed", submitted_by_role: "super_admin", submitted_at: "2026-11-24T07:00:00Z" },
+  { id: "s3", number: 6, channel: "direct", passenger_name: "Ayesha Siddiqui", route: "ISB-LHR", pnr: "QW12ER", supplier_id: null, supplier_name: null,
+    cost: rs(150_000), sale: rs(158_000), received: rs(158_000), due: rs(0), profit: rs(8_000), ticket_status: "issued", state: "confirmed", submitted_by_role: "super_admin", submitted_at: "2026-11-23T07:00:00Z" },
 ] };
 const REFUNDS = { pending_count: 2, pending_total: rs(95_000), items: [
   { id: "r1", number: 4, supplier_id: "sooperfare", supplier_name: "Sooperfare", booking_reference: "TRV-1A2B3C", amount: rs(80_000), applied: rs(0), remaining: rs(80_000),
@@ -120,9 +122,22 @@ for (const width of [1440, 1024, 768, 390]) {
     await page.keyboard.press("Escape");
     await expect(drawer).toHaveCount(0);
 
-    for (const section of ["API-integrated", "Direct airline IDs", "B2B portals", "Hotels"]) {
+    for (const section of ["API-integrated", "Direct airline IDs", "B2B / Consolidator portals", "Hotels"]) {
       await expect(page.getByRole("heading", { level: 2, name: section })).toBeVisible();
     }
+    // Edit and Delete (#252): the dialogs fit; a long name doesn't push the buttons out.
+    await page.getByRole("button", { name: `Edit ${LONG}` }).filter({ visible: true }).click();
+    const edit = page.getByRole("dialog");
+    await expect(edit.getByLabel("Supplier name")).toHaveValue(LONG);
+    await expect(edit.getByRole("button", { name: "Save" })).toBeInViewport();
+    await page.screenshot({ ...shot(width, "supplier-edit"), fullPage: false });
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Delete AeroGlobe" }).filter({ visible: true }).click();
+    await expect(page.getByRole("button", { name: "Delete supplier" })).toBeInViewport();
+    await page.screenshot({ ...shot(width, "supplier-delete"), fullPage: false });
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: "Delete South Air" })).toHaveCount(0);
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
 
     await page.goto("/admin/wallet");
     await expect(page.getByText("Held for agencies")).toBeVisible();
@@ -135,6 +150,13 @@ for (const width of [1440, 1024, 768, 390]) {
     await page.getByLabel("Sale price (Rs)").fill("62000");
     await expect(page.getByText("Add Rs 60,000 to Customer Dues until it is received.")).toBeVisible();
     await page.getByRole("radiogroup", { name: "Channel" }).getByRole("radio", { name: "B2B Partner" }).click();
+    await page.getByRole("radiogroup", { name: "Purchased from" }).getByRole("radio", { name: "Travelian — Direct (no platform)" }).click();
+    await expect(page.getByLabel("How you paid the supplier")).toHaveCount(0);
+    await expect(page.getByRole("cell", { name: "Travelian — Direct (no platform)" })).toBeVisible();
+    await page.getByRole("combobox", { name: "Purchased from" }).click();
+    await expect(page.getByRole("option", { name: "Travelian — Direct (no platform)" })).toBeVisible();
+    await page.getByRole("option", { name: "AeroGlobe" }).click();
+    await expect(page).toHaveURL(/platform=aeroglobe/);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await page.screenshot(shot(width, "ticket-sale"));
 

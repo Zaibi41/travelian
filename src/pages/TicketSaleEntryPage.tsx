@@ -17,7 +17,7 @@ import { FinanceForbidden, FinancePageHeader, isForbidden, moneyOrDash } from "@
 import { formatDateTime } from "@/lib/admin-bookings/format";
 import { rupeesToPaisa } from "@/lib/admin-bookings/payments";
 import {
-  CHANNEL_LABEL, SOURCE_TYPE_LABEL, SUPPLIER_PAYMENT_LABEL, TICKET_STATUS_LABEL, confirmTicketSale, correctTicketSale, fetchSaleOptions,
+  CHANNEL_LABEL, NO_PLATFORM, NO_PLATFORM_LABEL, SOURCE_TYPE_LABEL, SUPPLIER_PAYMENT_LABEL, TICKET_STATUS_LABEL, confirmTicketSale, correctTicketSale, fetchSaleOptions,
   fetchTicketPdfLink, fetchTicketSales, fetchTicketWhatsApp, previewTicketSale, previewTicketSaleCorrection, recordFinalPnr, rejectTicketSale,
   roleName, saveTicketSale, uploadTicketPdf, voidTicketSale, type SaleRequest, type SourceType, type TicketSale,
 } from "@/lib/finance/ops-api";
@@ -32,16 +32,19 @@ import { cn } from "@/lib/utils";
 // entry's money reverses it and saves a corrected entry; the gateway decides that and works out what it will do.
 // Purchased from (issue 298): the source type, then the supplier from the supplier list; then how the supplier was paid.
 // Group tickets also need their flight and wait for the final PNR (shown on the Dashboard until it is recorded).
+// Travelian — Direct (no platform) (issue 252): no supplier, nothing deducted; stored as no supplier, like older entries.
 const NONE = "none";
 const SALES_KEY = ["finance", "ticket-sales"];
-const SOURCE_TYPES: SourceType[] = ["own_airline_id", "b2b_partner", "group_supplier"];
+type Source = SourceType | typeof NO_PLATFORM;
+const SOURCES: Source[] = [NO_PLATFORM, "own_airline_id", "b2b_partner", "group_supplier"];
+const sourceLabel = (source: Source) => (source === NO_PLATFORM ? NO_PLATFORM_LABEL : SOURCE_TYPE_LABEL[source]);
 type Payment = NonNullable<SaleRequest["supplier_payment"]>;
 type Status = TicketSale["ticket_status"];
 
 interface PassengerDraft { key: number; name: string; ticket: string; cost: string; sale: string }
 interface Draft {
   channel: SaleRequest["channel"]; partner: string; customer: { id: string | null; name: string } | null; travelDate: string; route: string; pnr: string;
-  sourceType: SourceType | null; supplier: string; payment: Payment; paidFrom: string; paidReference: string;
+  sourceType: Source | null; supplier: string; payment: Payment; paidFrom: string; paidReference: string;
   airline: string; flightNumber: string; departure: string;
   passengers: PassengerDraft[]; received: string; account: string; status: Status; notes: string;
 }
@@ -63,7 +66,7 @@ function fromSale(sale: TicketSale): Draft {
   const people = sale.passengers?.length ? sale.passengers : [{ name: sale.passenger_name, ticket_number: null, cost: sale.cost, sale: sale.sale }];
   return {
     channel: sale.channel, partner: sale.agency_id ?? NONE, customer: { id: sale.customer_person_id ?? null, name: sale.passenger_name },
-    travelDate: sale.travel_date ?? "", route: sale.route ?? "", pnr: sale.pnr ?? "", sourceType: sale.supplier_type ?? null, supplier: sale.supplier_id ?? NONE,
+    travelDate: sale.travel_date ?? "", route: sale.route ?? "", pnr: sale.pnr ?? "", sourceType: sale.supplier_id ? sale.supplier_type ?? null : NO_PLATFORM, supplier: sale.supplier_id ?? NONE,
     payment: sale.supplier_payment ?? "balance", paidFrom: sale.supplier_paid_account_id ?? NONE, paidReference: sale.supplier_paid_reference ?? "",
     airline: sale.airline ?? "", flightNumber: sale.flight_number ?? "", departure: sale.departure_at ? pktLocal(sale.departure_at) : "",
     passengers: people.map(p => passenger({ name: p.name, ticket: p.ticket_number ?? "", cost: rupees(p.cost.amount_minor), sale: rupees(p.sale.amount_minor) })),
@@ -138,7 +141,7 @@ function SaleForm({ editing, onDone }: { editing: TicketSale | null; onDone: () 
     // The first passenger starts as the customer.
     passengers: current.passengers.map((p, index) => (index === 0 && !p.name.trim() ? { ...p, name: customer.name } : p)),
   }));
-  const chooseSource = (sourceType: SourceType) => set({
+  const chooseSource = (sourceType: Source) => set({
     sourceType, supplier: NONE, payment: "balance", paidFrom: NONE, paidReference: "",
     status: sourceType === "group_supplier" ? "awaiting_final_pnr" : "issued",
   });
@@ -165,9 +168,10 @@ function SaleForm({ editing, onDone }: { editing: TicketSale | null; onDone: () 
   const amountError = (text: string) => (paisaOr0(text) === null ? "Enter an amount in rupees." : undefined);
   const problems = preview.data?.problems ?? [];
   const group = draft.sourceType === "group_supplier";
-  const needsSupplier = !editing || !!editing.supplier_id; // entries saved before "Purchased from" was required may stay without one
+  const platform = draft.sourceType && draft.sourceType !== NO_PLATFORM ? draft.sourceType : null; // a supplier's source type
+  const noPurchase = !draft.sourceType || (!!platform && draft.supplier === NONE);
   const missing = !draft.customer ? "Find or add the customer."
-    : needsSupplier && draft.supplier === NONE ? "Choose who the ticket was purchased from."
+    : noPurchase ? "Choose who the ticket was purchased from."
     : draft.passengers.some(p => !p.name.trim()) ? "Enter each passenger's name."
     : draft.passengers.some(p => !p.cost.trim() || !p.sale.trim()) ? "Enter each passenger's cost and sale price."
     : editing && !reason.trim() ? "Say why the entry is being changed." : null;
@@ -224,28 +228,28 @@ function SaleForm({ editing, onDone }: { editing: TicketSale | null; onDone: () 
         <fieldset className="flex min-w-0 flex-col gap-2">
           <legend className="text-label font-medium text-muted-foreground">Purchased from</legend>
           <div role="radiogroup" aria-label="Purchased from" className="flex flex-wrap gap-2">
-            {SOURCE_TYPES.map(value => (
+            {SOURCES.map(value => (
               <Button key={value} type="button" role="radio" aria-checked={draft.sourceType === value} size="control-sm" variant={draft.sourceType === value ? "secondary" : "outline"}
-                onClick={() => chooseSource(value)}>{SOURCE_TYPE_LABEL[value]}</Button>
+                onClick={() => chooseSource(value)}>{sourceLabel(value)}</Button>
             ))}
           </div>
-          {draft.sourceType && (
-            <LabeledSelect id={`${id}-supplier`} label={SOURCE_TYPE_LABEL[draft.sourceType]} value={draft.supplier} onChange={supplier => set({ supplier })}
+          {platform && (
+            <LabeledSelect id={`${id}-supplier`} label={SOURCE_TYPE_LABEL[platform]} value={draft.supplier} onChange={supplier => set({ supplier })}
               options={[{ value: NONE, label: suppliers.length ? "Choose from the list" : "None on the supplier list yet" }, ...suppliers.map(supplier => ({ value: supplier.id, label: supplier.name }))]} />
           )}
-          {touched && needsSupplier && draft.supplier === NONE && <p className="text-label text-status-critical-text">Choose the source type, then who the ticket was purchased from.</p>}
+          {touched && noPurchase && <p className="text-label text-status-critical-text">Choose the source type, then who the ticket was purchased from.</p>}
         </fieldset>
 
-        {draft.sourceType && (
+        {platform && (
           <div className="flex flex-col gap-3">
-            {draft.sourceType === "own_airline_id" ? (
+            {platform === "own_airline_id" ? (
               <p className="text-body text-muted-foreground">Paid from the airline ID's balance: the cost is deducted from it when the entry is saved.</p>
             ) : (
               <LabeledSelect id={`${id}-payment`} label="How you paid the supplier" value={draft.payment} onChange={payment => set({ payment: payment as Payment })}
                 options={(["balance", "bank_transfer", "unpaid"] as const).map(value => ({ value, label: SUPPLIER_PAYMENT_LABEL[value] }))}
                 note={draft.payment === "balance" ? "Deducted from your wallet with this supplier." : draft.payment === "unpaid" ? "Added to Unpaid to supplier until Finance marks it paid." : undefined} />
             )}
-            {draft.sourceType !== "own_airline_id" && draft.payment === "bank_transfer" && (
+            {platform !== "own_airline_id" && draft.payment === "bank_transfer" && (
               <div className="grid gap-3 sm:grid-cols-2">
                 <LabeledSelect id={`${id}-paid-from`} label="Bank account" value={draft.paidFrom} onChange={paidFrom => set({ paidFrom })} options={accountOptions("Choose the account")} />
                 <FieldShell id={`${id}-paid-ref`} label="Transaction reference">
@@ -401,8 +405,13 @@ function SaleState({ sale }: { sale: TicketSale }) {
 function SalesList({ onEdit }: { onEdit: (sale: TicketSale) => void }) {
   const [params, setParams] = useSearchParams();
   const filter = (["pending", "confirmed", "rejected", "voided"] as const).find(value => value === params.get("state")) ?? "all";
+  const platform = params.get("platform") || "all";
   const highlighted = Number(params.get("entry")) || null;
-  const sales = useQuery({ queryKey: [...SALES_KEY, filter], queryFn: ({ signal }) => fetchTicketSales(filter === "all" ? undefined : filter, { signal }) });
+  const suppliers = useQuery({ queryKey: ["finance", "sale-options"], queryFn: ({ signal }) => fetchSaleOptions({ signal }) }).data?.suppliers ?? [];
+  const sales = useQuery({
+    queryKey: [...SALES_KEY, filter, platform],
+    queryFn: ({ signal }) => fetchTicketSales(filter === "all" ? undefined : filter, platform === "all" ? undefined : platform, { signal }),
+  });
   const [rejecting, setRejecting] = useState<TicketSale | null>(null);
   const [voiding, setVoiding] = useState<TicketSale | null>(null);
   const [recording, setRecording] = useState<TicketSale | null>(null);
@@ -414,12 +423,17 @@ function SalesList({ onEdit }: { onEdit: (sale: TicketSale) => void }) {
     onError: error => toast.error(error.message),
   });
   const items = sales.data?.items ?? [];
-  const setFilter = (value: string) => setParams(current => { const next = new URLSearchParams(current); if (value === "all") next.delete("state"); else next.set("state", value); next.delete("entry"); return next; }, { replace: true });
+  const setParam = (key: string) => (value: string) => setParams(current => { const next = new URLSearchParams(current); if (!value || value === "all") next.delete(key); else next.set(key, value); next.delete("entry"); return next; }, { replace: true });
   return (
     <section aria-labelledby="sales-heading" className="space-y-3">
       <PanelHeader id="sales-heading" title={sales.data?.can_confirm ? "Ticket sales" : "Your entries"}
-        action={<LabeledSelect id="sales-state" label="Show" value={filter} onChange={setFilter} triggerClassName="h-control w-44"
-          options={[{ value: "all", label: "All" }, { value: "pending", label: "Waiting for Finance" }, { value: "confirmed", label: "Confirmed" }, { value: "rejected", label: "Rejected" }, { value: "voided", label: "Voided" }]} />} />
+        action={
+          <div className="flex flex-wrap items-end gap-3">
+            <LabeledSelect id="sales-platform" label="Purchased from" value={platform} onChange={setParam("platform")} triggerClassName="h-control w-60 max-w-full"
+              options={[{ value: "all", label: "All" }, { value: NO_PLATFORM, label: NO_PLATFORM_LABEL }, ...suppliers.map(supplier => ({ value: supplier.id, label: supplier.name }))]} />
+            <LabeledSelect id="sales-state" label="Show" value={filter} onChange={setParam("state")} triggerClassName="h-control w-44"
+              options={[{ value: "all", label: "All" }, { value: "pending", label: "Waiting for Finance" }, { value: "confirmed", label: "Confirmed" }, { value: "rejected", label: "Rejected" }, { value: "voided", label: "Voided" }]} />
+          </div>} />
       {sales.isPending && <LoadingCards count={3} label="Loading ticket sales" itemClassName="h-12" />}
       {sales.error && <Notice tone="critical">{sales.error.message}</Notice>}
       {sales.data && items.length === 0 && <EmptyState title="No ticket sales here yet." />}
@@ -451,7 +465,7 @@ function SalesList({ onEdit }: { onEdit: (sale: TicketSale) => void }) {
                     )}
                   </td>
                   <td className={cn(TABLE.td, "max-w-[12rem]")}>
-                    <span className="block truncate" title={sale.supplier_name ?? undefined}>{sale.supplier_name ?? "—"}</span>
+                    {(() => { const name = sale.supplier_name ?? (sale.supplier_id ? "—" : NO_PLATFORM_LABEL); return <span className="block truncate" title={name}>{name}</span>; })()}
                     {sale.supplier_type && <span className="block text-label text-muted-foreground">{SOURCE_TYPE_LABEL[sale.supplier_type]}</span>}
                     <span className="flex flex-wrap gap-1">
                       {sale.ticket_status !== "issued" && <Tag>{TICKET_STATUS_LABEL[sale.ticket_status]}</Tag>}

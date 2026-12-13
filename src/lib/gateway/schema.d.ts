@@ -2275,12 +2275,16 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete Supplier
+         * @description Take a supplier off the list. Suppliers connected by API can't be deleted.
+         */
+        delete: operations["delete_supplier_v1_admin_finance_suppliers__supplier_id__delete"];
         options?: never;
         head?: never;
         /**
          * Update Supplier
-         * @description The low-balance threshold and the DTS / IATA reference tag. The balance itself is never edited here.
+         * @description Name, type, the low-balance threshold and the DTS / IATA reference tag. The balance itself is never edited here.
          */
         patch: operations["update_supplier_v1_admin_finance_suppliers__supplier_id__patch"];
         trace?: never;
@@ -8099,6 +8103,15 @@ export interface components {
             /** Id */
             id: string;
         };
+        /** DeletedSupplier */
+        DeletedSupplier: {
+            /**
+             * Deleted
+             * @description Off Supplier Balances and Purchased from. Its history keeps its name; adding the same name again brings it back with that history.
+             * @default true
+             */
+            deleted: boolean;
+        };
         /** DestinationSuggestRequest */
         DestinationSuggestRequest: {
             /** Query */
@@ -13902,11 +13915,15 @@ export interface components {
         UpdateSupplierRequest: {
             /**
              * Fields
-             * @description Which fields to change (null clears).
+             * @description Which fields to change (null clears the threshold or tag). Name and type can't be changed on a supplier connected by API.
              */
-            fields: ("low_threshold_minor" | "settlement_tag")[];
+            fields: ("name" | "section" | "low_threshold_minor" | "settlement_tag")[];
             /** Low Threshold Minor */
             low_threshold_minor?: number | null;
+            /** Name */
+            name?: string | null;
+            /** Section */
+            section?: ("direct" | "b2b" | "group" | "hotels") | null;
             /** Settlement Tag */
             settlement_tag?: ("DTS" | "IATA") | null;
         };
@@ -20462,6 +20479,65 @@ export interface operations {
             };
         };
     };
+    delete_supplier_v1_admin_finance_suppliers__supplier_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                supplier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletedSupplier"];
+                };
+            };
+            /** @description Not allowed for this role. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description api_supplier. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Database not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     update_supplier_v1_admin_finance_suppliers__supplier_id__patch: {
         parameters: {
             query?: never;
@@ -20696,6 +20772,8 @@ export interface operations {
         parameters: {
             query?: {
                 state?: ("confirmed" | "pending" | "rejected" | "reversed" | "voided") | null;
+                /** @description Purchased from: a supplier id, or none (Travelian — Direct, no platform). */
+                supplier?: string | null;
             };
             header?: never;
             path?: never;

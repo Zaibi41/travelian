@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookText, Plus, RefreshCw } from "lucide-react";
+import { BookText, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -17,8 +17,8 @@ import { paisaToInput, receivedAtIso, rupeesToPaisa } from "@/lib/admin-bookings
 import { pktDay } from "@/lib/finance/date-range";
 import { refreshSouthair } from "@/lib/finance/api";
 import {
-  LEDGER_KIND, SUPPLIER_STATUS, addSupplier, addSupplierTopUp, fetchSaleOptions, fetchSupplierLedger, fetchSupplierPayables, fetchSuppliers,
-  markSupplierPaid, roleName, setSupplierOpening, setSupplierThreshold, type SupplierPayables, type SupplierRow,
+  LEDGER_KIND, SUPPLIER_STATUS, addSupplier, addSupplierTopUp, deleteSupplier, fetchSaleOptions, fetchSupplierLedger, fetchSupplierPayables, fetchSuppliers,
+  markSupplierPaid, roleName, setSupplierOpening, setSupplierThreshold, updateSupplier, type SupplierPayables, type SupplierRow,
 } from "@/lib/finance/ops-api";
 import { GatewayError } from "@/lib/gateway/client";
 import { cn } from "@/lib/utils";
@@ -32,6 +32,8 @@ export default function SupplierBalancesPage() {
   const suppliers = useQuery({ queryKey: KEY, queryFn: ({ signal }) => fetchSuppliers({ signal }) });
   const [ledgerFor, setLedgerFor] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<SupplierRow | null>(null);
+  const [deleting, setDeleting] = useState<SupplierRow | null>(null);
   const rows = suppliers.data?.suppliers ?? [];
   const selected = rows.find(row => row.id === ledgerFor) ?? null;
   return (
@@ -45,12 +47,15 @@ export default function SupplierBalancesPage() {
           {suppliers.error && <Notice tone="critical">{suppliers.error.message}</Notice>}
           {suppliers.data && <UnpaidToSupplier />}
           {suppliers.data && SECTIONS.map(section => (
-            <SupplierSection key={section} section={section} rows={rows.filter(row => row.section === section)} onLedger={setLedgerFor} />
+            <SupplierSection key={section} section={section} rows={rows.filter(row => row.section === section)} onLedger={setLedgerFor}
+              onEdit={setEditing} onDelete={setDeleting} />
           ))}
         </>
       )}
       {selected && <LedgerDrawer supplier={selected} onClose={() => setLedgerFor(null)} />}
       {adding && <AddSupplierDialog onClose={() => setAdding(false)} />}
+      {editing && <AddSupplierDialog supplier={editing} onClose={() => setEditing(null)} />}
+      {deleting && <DeleteSupplierDialog supplier={deleting} onClose={() => setDeleting(null)} />}
     </div>
   );
 }
@@ -60,7 +65,7 @@ type Section = (typeof SECTIONS)[number];
 const SECTION_TEXT: Record<Section, { title: string; hint: string }> = {
   api: { title: "API-integrated", hint: "Flights booked through Travelian's connection to the supplier." },
   direct: { title: "Direct airline IDs", hint: "Booked on the airline's own portal with Travelian's ID; the balance is calculated here." },
-  b2b: { title: "B2B portals", hint: "B2B partners not connected by API (for example AeroGlobe); the balance is calculated here." },
+  b2b: { title: "B2B / Consolidator portals", hint: "B2B partners not connected by API (for example AeroGlobe); the balance is calculated here." },
   group: { title: "Group suppliers", hint: "Group ticket suppliers (for example SkyPass, Al Haider); the wallet balance is calculated here." },
   hotels: { title: "Hotels", hint: "Hotel suppliers. RateHawk is booked by API; its balance is calculated here until its API provides one." },
 };
@@ -80,7 +85,28 @@ function StatusPill({ row }: { row: SupplierRow }) {
   return status.severity ? <StatusBadge severity={status.severity}>{status.label}</StatusBadge> : <Tag>{status.label}</Tag>;
 }
 
-function SupplierSection({ section, rows, onLedger }: { section: Section; rows: SupplierRow[]; onLedger: (id: string) => void }) {
+/** Suppliers connected by API keep their name and type and can't be deleted (the gateway refuses it too). */
+const connected = (row: SupplierRow) => row.section === "api" || row.booking_mode === "api";
+
+function RowActions({ row, card, onLedger, onEdit, onDelete }: {
+  row: SupplierRow; card?: boolean; onLedger: (id: string) => void; onEdit: (row: SupplierRow) => void; onDelete: (row: SupplierRow) => void;
+}) {
+  return (
+    <span className={cn("flex justify-end gap-1", card ? "flex-wrap" : "flex-nowrap")}>
+      <Button variant="outline" size="control-sm" onClick={() => onLedger(row.id)} aria-label={card ? undefined : `${row.name} ledger`}><BookText aria-hidden="true" /> Ledger</Button>
+      <Button variant="outline" size="control-sm" onClick={() => onEdit(row)} aria-label={`Edit ${row.name}`}><Pencil aria-hidden="true" /> Edit</Button>
+      {!connected(row) && (
+        <Button variant="outline" size="control-sm" className="text-status-critical-text" onClick={() => onDelete(row)} aria-label={`Delete ${row.name}`}>
+          <Trash2 aria-hidden="true" /> Delete
+        </Button>
+      )}
+    </span>
+  );
+}
+
+function SupplierSection({ section, rows, onLedger, onEdit, onDelete }: {
+  section: Section; rows: SupplierRow[]; onLedger: (id: string) => void; onEdit: (row: SupplierRow) => void; onDelete: (row: SupplierRow) => void;
+}) {
   const text = SECTION_TEXT[section];
   const headingId = `suppliers-${section}`;
   return (
@@ -108,9 +134,9 @@ function SupplierSection({ section, rows, onLedger }: { section: Section; rows: 
                     <Fact label="Topped up">{moneyOrDash(row.total_topped_up)}</Fact>
                     <Fact label="Deducted">{moneyOrDash(row.total_deducted)}</Fact>
                   </dl>
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-label text-muted-foreground">Updated {formatDateTime(row.last_updated)}</span>
-                    <Button variant="outline" size="control-sm" onClick={() => onLedger(row.id)}><BookText aria-hidden="true" /> Ledger</Button>
+                    <RowActions row={row} card onLedger={onLedger} onEdit={onEdit} onDelete={onDelete} />
                   </div>
                 </Panel>
               </li>
@@ -143,8 +169,8 @@ function SupplierSection({ section, rows, onLedger }: { section: Section; rows: 
                     <td className={TABLE.td}><StatusPill row={row} /></td>
                     <td className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(row.low_threshold)}</td>
                     <td className={cn(TABLE.td, "tabular-nums text-muted-foreground")}>{formatDateTime(row.last_updated)}</td>
-                    <td className={cn(TABLE.td, "text-right")}>
-                      <Button variant="outline" size="control-sm" onClick={() => onLedger(row.id)} aria-label={`${row.name} ledger`}><BookText aria-hidden="true" /> Ledger</Button>
+                    <td className={cn(TABLE.td, "whitespace-nowrap text-right")}>
+                      <RowActions row={row} onLedger={onLedger} onEdit={onEdit} onDelete={onDelete} />
                     </td>
                   </tr>
                 ))}
@@ -328,20 +354,30 @@ function BalanceDialog({ supplier, action, onClose }: { supplier: SupplierRow; a
   );
 }
 
-function AddSupplierDialog({ onClose }: { onClose: () => void }) {
+type ManualSection = "direct" | "b2b" | "group" | "hotels";
+
+/** Add Supplier, or Edit (supplier given): name, type, settlement tag and low-balance threshold. A supplier connected by
+ *  API keeps its name and type. */
+function AddSupplierDialog({ supplier, onClose }: { supplier?: SupplierRow; onClose: () => void }) {
   const id = useId();
   const queryClient = useQueryClient();
-  const [name, setName] = useState("");
-  const [section, setSection] = useState<"direct" | "b2b" | "group" | "hotels">("direct");
-  const [tag, setTag] = useState("none");
-  const [threshold, setThreshold] = useState("");
+  const locked = !!supplier && connected(supplier);
+  const [name, setName] = useState(supplier?.name ?? "");
+  const [section, setSection] = useState<ManualSection>(supplier && supplier.section !== "api" ? supplier.section : "direct");
+  const [tag, setTag] = useState<string>(supplier?.settlement_tag ?? "none");
+  const [threshold, setThreshold] = useState(supplier?.low_threshold ? paisaToInput(supplier.low_threshold.amount_minor) : "");
   const [touched, setTouched] = useState(false);
   const thresholdPaisa = threshold.trim() ? rupeesToPaisa(threshold) : null;
   const problem = name.trim().length < 2 ? "Enter the supplier's name." : threshold.trim() && !thresholdPaisa ? "Enter the threshold in rupees, or leave it empty." : null;
+  const settlementTag = tag === "none" ? null : tag as "DTS" | "IATA";
   const save = useMutation({
-    mutationFn: () => addSupplier({ name: name.trim(), section, settlement_tag: tag === "none" ? null : tag as "DTS" | "IATA", low_threshold_minor: thresholdPaisa }),
-    onSuccess: created => {
-      toast.success(`${created.name} added. Set its opening balance from its ledger.`);
+    mutationFn: () => (supplier
+      ? updateSupplier(supplier.id, locked
+        ? { settlement_tag: settlementTag, low_threshold_minor: thresholdPaisa, fields: ["settlement_tag", "low_threshold_minor"] }
+        : { name: name.trim(), section, settlement_tag: settlementTag, low_threshold_minor: thresholdPaisa, fields: ["name", "section", "settlement_tag", "low_threshold_minor"] })
+      : addSupplier({ name: name.trim(), section, settlement_tag: settlementTag, low_threshold_minor: thresholdPaisa })),
+    onSuccess: saved => {
+      toast.success(supplier ? `${saved.name} saved.` : `${saved.name} added. Set its opening balance from its ledger.`);
       void queryClient.invalidateQueries({ queryKey: ["finance"] });
       onClose();
     },
@@ -350,13 +386,17 @@ function AddSupplierDialog({ onClose }: { onClose: () => void }) {
     <Dialog open onOpenChange={open => !open && !save.isPending && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Add Supplier</DialogTitle>
-          <DialogDescription>A direct airline ID, a B2B portal, a group supplier or a hotel supplier. Its balance starts when you set the opening balance.</DialogDescription>
+          <DialogTitle className="line-clamp-2 break-words pr-8">{supplier ? `Edit ${supplier.name}` : "Add Supplier"}</DialogTitle>
+          <DialogDescription>
+            {!supplier ? "A direct airline ID, a B2B portal, a group supplier or a hotel supplier. Its balance starts when you set the opening balance."
+              : locked ? "Connected by API: its name and type can't be changed. The balance is changed from its ledger."
+              : "The balance and its history don't change here; use the ledger for that."}
+          </DialogDescription>
         </DialogHeader>
         <form id={id} className="flex flex-col gap-3" onSubmit={event => { event.preventDefault(); setTouched(true); if (!problem) save.mutate(); }}>
-          <FieldShell id={`${id}-name`} label="Supplier name"><Input id={`${id}-name`} value={name} maxLength={120} onChange={event => setName(event.target.value)} /></FieldShell>
-          <LabeledSelect id={`${id}-type`} label="Type" value={section} onChange={value => setSection(value as typeof section)}
-            options={[{ value: "direct", label: "Direct airline ID" }, { value: "b2b", label: "B2B portal" }, { value: "group", label: "Group supplier" }, { value: "hotels", label: "Hotels" }]} />
+          <FieldShell id={`${id}-name`} label="Supplier name"><Input id={`${id}-name`} value={name} maxLength={120} disabled={locked} onChange={event => setName(event.target.value)} /></FieldShell>
+          <LabeledSelect id={`${id}-type`} label="Type" value={locked ? "api" : section} onChange={value => { if (value && value !== "api") setSection(value as ManualSection); }} disabled={locked}
+            options={[...(locked ? [{ value: "api", label: "API-integrated" }] : []), { value: "direct", label: "Direct airline ID" }, { value: "b2b", label: "B2B portal" }, { value: "group", label: "Group supplier" }, { value: "hotels", label: "Hotels" }]} />
           <LabeledSelect id={`${id}-tag`} label="Settlement (reference only)" value={tag} onChange={setTag}
             options={[{ value: "none", label: "Not set" }, { value: "DTS", label: "DTS" }, { value: "IATA", label: "IATA" }]} />
           <FieldShell id={`${id}-threshold`} label="Low below (Rs, optional)"><Input id={`${id}-threshold`} inputMode="decimal" value={threshold} onChange={event => setThreshold(event.target.value)} /></FieldShell>
@@ -365,7 +405,39 @@ function AddSupplierDialog({ onClose }: { onClose: () => void }) {
         </form>
         <DialogFooter className="gap-2">
           <Button size="control" variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
-          <Button size="control" type="submit" form={id} variant="primary" disabled={save.isPending}>{save.isPending ? "Adding…" : "Add Supplier"}</Button>
+          <Button size="control" type="submit" form={id} variant="primary" disabled={save.isPending}>
+            {save.isPending ? (supplier ? "Saving…" : "Adding…") : supplier ? "Save" : "Add Supplier"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function DeleteSupplierDialog({ supplier, onClose }: { supplier: SupplierRow; onClose: () => void }) {
+  const queryClient = useQueryClient();
+  const remove = useMutation({
+    mutationFn: () => deleteSupplier(supplier.id),
+    onSuccess: () => {
+      toast.success(`${supplier.name} deleted. Its history is kept.`);
+      void queryClient.invalidateQueries({ queryKey: ["finance"] });
+      onClose();
+    },
+  });
+  return (
+    <Dialog open onOpenChange={open => !open && !remove.isPending && onClose()}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="line-clamp-2 break-words pr-8">Delete {supplier.name}?</DialogTitle>
+          <DialogDescription>
+            It leaves Supplier Balances and the Purchased from list on Ticket Sale Entry. Its ledger, ticket sales, refunds and bookings
+            keep its name and amounts. Adding a supplier with the same name brings it back.
+          </DialogDescription>
+        </DialogHeader>
+        {remove.error && <Notice tone="critical">{remove.error.message}</Notice>}
+        <DialogFooter className="gap-2">
+          <Button size="control" variant="outline" onClick={onClose} disabled={remove.isPending}>Cancel</Button>
+          <Button size="control" variant="destructive" onClick={() => remove.mutate()} disabled={remove.isPending}>{remove.isPending ? "Deleting…" : "Delete supplier"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
