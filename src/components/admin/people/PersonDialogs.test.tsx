@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GatewayError } from "@/lib/gateway/client";
 
@@ -8,26 +9,37 @@ const SAVED = { id: "p-00000001", first_name: "Test", last_name: "Person", date_
   documents: [{ id: "d-1", id_type: "PSPT", document_country: "PAK", document_number: "AB1234567", document_expiry: "2031-01-01", document_validity: "valid" }] };
 const OTHER = { ...SAVED, id: "p-00000002", first_name: "Test", last_name: "Persons", documents: [] };
 
-// The country list (cmdk in a popover) needs these in jsdom.
+// The country list and date pickers (cmdk, popovers) need these in jsdom.
 globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
 Element.prototype.scrollIntoView ??= function scrollIntoView() {};
 
 const createPerson = vi.fn();
+const updatePerson = vi.fn();
+const addDocument = vi.fn();
+const editDocument = vi.fn();
 const mergePerson = vi.fn();
 const searchPeople = vi.fn();
 vi.mock("@/lib/saved-people/api", async importOriginal => ({
   ...(await importOriginal<typeof import("@/lib/saved-people/api")>()),
   createPerson: (...args: unknown[]) => createPerson(...args),
+  updatePerson: (...args: unknown[]) => updatePerson(...args),
+  addDocument: (...args: unknown[]) => addDocument(...args),
+  editDocument: (...args: unknown[]) => editDocument(...args),
   mergePerson: (...args: unknown[]) => mergePerson(...args),
   searchPeople: (...args: unknown[]) => searchPeople(...args),
 }));
 
 import { MergeDialog, PersonFormDialog, createBody, updateBody } from "./PersonDialogs";
+import { documentProblems, documentsDraft, formatCnic, passportNumber } from "./CustomerDocuments";
 
-const wrap = (node: React.ReactNode) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{node}</QueryClientProvider>);
+const wrap = (node: React.ReactNode) => render(
+  <MemoryRouter><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{node}</QueryClientProvider></MemoryRouter>);
 
 beforeEach(() => {
   createPerson.mockReset();
+  updatePerson.mockReset().mockResolvedValue(SAVED);
+  addDocument.mockReset().mockResolvedValue(SAVED);
+  editDocument.mockReset().mockResolvedValue(SAVED);
   mergePerson.mockReset();
   searchPeople.mockReset();
 });
@@ -111,10 +123,20 @@ describe("Nationality (issue 318)", () => {
 describe("request bodies", () => {
   const draft = { title: "MR", first_name: " Test ", last_name: "Person", date_of_birth: "", nationality: "PAK", phone_code: "92", phone: "", email: "" };
 
-  it("create leaves out the country code without a phone and the document without a number", () => {
-    expect(createBody(draft, { id_type: "PSPT", document_country: "PAK", document_number: " ", document_expiry: "", document_issue_date: "" })).toEqual({
-      title: "MR", first_name: "Test", last_name: "Person", date_of_birth: null, nationality: "PAK", phone_code: null, phone: null, email: null, document: null,
+  it("create leaves out the country code without a phone and a document without a number", () => {
+    expect(createBody(draft, documentsDraft())).toEqual({
+      title: "MR", first_name: "Test", last_name: "Person", date_of_birth: null, nationality: "PAK", phone_code: null, phone: null, email: null, documents: [],
     });
+  });
+
+  it("issue 316: the ID card and the passport are sent together; CNIC as digits, passport in capitals; Lifetime has no expiry", () => {
+    const documents = documentsDraft();
+    documents.idCard = { number: "35202-1234567-1", issued: "", expiry: "", lifetime: true };
+    documents.passport = { number: "ab1234567", country: "PAK", issued: "2021-01-01", expiry: "2031-01-01" };
+    expect(createBody(draft, documents).documents).toEqual([
+      { id_type: "NATI", document_country: "PAK", document_number: "3520212345671", document_expiry: null, document_issue_date: null },
+      { id_type: "PSPT", document_country: "PAK", document_number: "AB1234567", document_expiry: "2031-01-01", document_issue_date: "2021-01-01" },
+    ]);
   });
 
   it("edit sends only changed fields; blank or unchanged date of birth and email keep the saved value", () => {
@@ -153,5 +175,84 @@ describe("Merge duplicates", () => {
     fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Same person" } });
     fireEvent.click(screen.getByRole("button", { name: "Merge" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("This person was merged into another record.");
+  });
+});
+
+describe("ID card and passport (issue 316)", () => {
+  const person = { ...SAVED, title: "MR", nationality: "PAK" } as never;
+
+  it("formats a CNIC and keeps a passport to capitals and digits", () => {
+    expect(formatCnic("3520212345671")).toBe("35202-1234567-1");
+    expect(formatCnic("35202")).toBe("35202");
+    expect(passportNumber("ab 12-34567")).toBe("AB1234567");
+  });
+
+  it("a number needs its expiry (or Lifetime for an ID card), after the issue date; a CNIC is 13 digits", () => {
+    const draft = documentsDraft();
+    draft.idCard = { number: "35202-12345", issued: "", expiry: "", lifetime: false };
+    draft.passport = { number: "AB1234567", country: "PAK", issued: "2031-01-01", expiry: "2030-01-01" };
+    expect(documentProblems(draft)).toEqual({
+      idCard: { number: "Enter the 13-digit CNIC or B-Form number.", expiry: "Enter the expiry date, or tick Lifetime." },
+      passport: { expiry: "The expiry date must be after the issue date." },
+    });
+    expect(documentProblems(documentsDraft())).toEqual({ idCard: {}, passport: {} });  // both sections can be left empty
+  });
+
+  it("Add shows both sections with no document type, passport country Pakistan, and saves both in one request", async () => {
+    createPerson.mockResolvedValue({ person: SAVED, outcome: "created" });
+    searchPeople.mockResolvedValue({ results: [] });
+    const onSaved = vi.fn();
+    wrap(<PersonFormDialog open onOpenChange={() => undefined} onSaved={onSaved} />);
+    expect(screen.queryByLabelText("Document type")).toBeNull();
+    expect(screen.getByLabelText("Issuing country")).toHaveTextContent("Pakistan");
+    fireEvent.change(screen.getByLabelText("First name"), { target: { value: "Test" } });
+    fireEvent.change(screen.getByLabelText("Last name"), { target: { value: "Person" } });
+    fireEvent.change(screen.getByLabelText("CNIC / B-Form number"), { target: { value: "3520212345671" } });
+    expect(screen.getByLabelText("CNIC / B-Form number")).toHaveValue("35202-1234567-1");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Enter the expiry date, or tick Lifetime.")).toBeInTheDocument();
+    expect(createPerson).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Lifetime" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(createPerson.mock.calls[0][0].documents).toEqual([
+      { id_type: "NATI", document_country: "PAK", document_number: "3520212345671", document_expiry: null, document_issue_date: null }]);
+  });
+
+  it("a number saved on another customer shows a warning with a link to them", async () => {
+    searchPeople.mockResolvedValue({ results: [{ ...OTHER, documents: [{ id: "d-9", id_type: "NATI", document_country: "PAK", document_number: "35202-1234567-1" }] }] });
+    wrap(<PersonFormDialog open onOpenChange={() => undefined} onSaved={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("CNIC / B-Form number"), { target: { value: "3520212345671" } });
+    const link = await screen.findByRole("link", { name: "Test Persons" });
+    expect(link).toHaveAttribute("href", "/admin/customers/people/p-00000002");
+    expect(screen.getByText(/already saved on/)).toBeInTheDocument();
+  });
+
+  it("an expired document shows a warning", () => {
+    wrap(<PersonFormDialog open person={{ ...SAVED, documents: [{ ...SAVED.documents[0], document_expiry: "2020-01-01" }] } as never}
+      onOpenChange={() => undefined} onSaved={vi.fn()} />);
+    expect(screen.getByText("This passport has expired.")).toBeInTheDocument();
+  });
+
+  it("Edit shows the saved passport, adds an ID card later and leaves the unchanged passport alone", async () => {
+    searchPeople.mockResolvedValue({ results: [] });
+    const onSaved = vi.fn();
+    wrap(<PersonFormDialog open person={person} onOpenChange={() => undefined} onSaved={onSaved} />);
+    expect(screen.getByLabelText("Passport number")).toHaveValue("AB1234567");
+    expect(screen.getByLabelText("CNIC / B-Form number")).toHaveValue("");
+    fireEvent.change(screen.getByLabelText("CNIC / B-Form number"), { target: { value: "3520212345671" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Lifetime" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(addDocument).toHaveBeenCalledWith("p-00000001", expect.objectContaining({ id_type: "NATI", document_number: "3520212345671" }));
+    expect(editDocument).not.toHaveBeenCalled();
+  });
+
+  it("Edit sends a changed passport expiry as an edit of that document", async () => {
+    searchPeople.mockResolvedValue({ results: [] });
+    wrap(<PersonFormDialog open person={person} onOpenChange={() => undefined} onSaved={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("Passport number"), { target: { value: "AB7654321" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(editDocument).toHaveBeenCalledWith("p-00000001", "d-1", expect.objectContaining({ document_number: "AB7654321" })));
   });
 });

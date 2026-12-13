@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { NotAvailableNotice } from "@/components/admin/bookings/NotAvailable";
 import {
+  saveNewDocuments,
   AdminOnlyCost, BookingHoldColumns, BookingHoldForm, BookingHoldLayout, FarePanel, NO_ERRORS, customerCard, fieldErrorMap, money, passengerRequest,
   type BookingValues, type FormErrors,
 } from "@/components/admin/search/BookingHoldForm";
@@ -83,10 +84,12 @@ function FlightHold({ draft, mode, results, onDraft }: { draft: HoldDraft; mode:
     try {
       if (mode === "request" || draft.quote.booking_mode === "request") {
         const sent = await requestFlight(flightHoldRequest(draft, values));
+        await saveNewDocuments(values);
         navigate(HOLD_RESULT_PATH, { state: { kind: "requested", request: sent } });
         return;
       }
       const hold = await holdFlight(flightHoldRequest(draft, values));
+      await saveNewDocuments(values);
       navigate(HOLD_RESULT_PATH, { state: { kind: "held", hold, mode } });
     } catch (error) {
       if (error instanceof GatewayError && error.code && RESULT_CODES.has(error.code)) {

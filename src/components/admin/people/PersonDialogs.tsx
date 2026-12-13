@@ -17,6 +17,9 @@ import {
 } from "@/lib/saved-people/api";
 import { ID_TYPE_LABEL, TITLE_LABEL, fullName, mergeProblem, peopleErrorMessage, saveStateFrom, type SaveState } from "@/lib/saved-people/states";
 import { SavedDocuments } from "./SavedDocuments";
+import {
+  CustomerDocumentFields, documentProblems, documentsDraft, hasProblems, idCardBody, passportBody, savedDocuments, type DocumentsDraft,
+} from "./CustomerDocuments";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { todayIso } from "@/lib/date-iso";
 
@@ -144,12 +147,21 @@ function draftFrom(person?: PersonSummary): PersonDraft {
   };
 }
 
-export function createBody(draft: PersonDraft, document: DocumentDraft | null): PersonCreate {
+/** Issue 316: the ID card and the passport filled in (either, both or neither), saved with the person in one step. */
+export function documentsToSave(documents: DocumentsDraft | null): DocumentInput[] {
+  if (!documents) return [];
+  return [
+    ...(documents.idCard.number.replace(/\D/g, "") ? [idCardBody(documents.idCard)] : []),
+    ...(documents.passport.number.trim() ? [passportBody(documents.passport)] : []),
+  ];
+}
+
+export function createBody(draft: PersonDraft, documents: DocumentsDraft | null): PersonCreate {
   return {
     title: draft.title === NONE ? null : (draft.title as Title), first_name: draft.first_name.trim(), last_name: draft.last_name.trim(),
     date_of_birth: optional(draft.date_of_birth) ?? null, nationality: optional(draft.nationality) ?? null,
     phone_code: draft.phone.trim() ? optional(draft.phone_code) ?? null : null, phone: optional(draft.phone) ?? null,
-    email: optional(draft.email) ?? null, document: document && document.document_number.trim() ? documentBody(document) : null,
+    email: optional(draft.email) ?? null, documents: documentsToSave(documents),
   };
 }
 
@@ -170,6 +182,21 @@ export function updateBody(draft: PersonDraft, person: PersonSummary): PersonUpd
   return body;
 }
 
+const sameDocument = (saved: SavedDocument, body: DocumentInput) =>
+  saved.document_number.replace(/[\s-]/g, "").toUpperCase() === body.document_number && saved.document_country === body.document_country
+  && (saved.document_expiry ?? null) === (body.document_expiry ?? null) && (saved.document_issue_date ?? null) === (body.document_issue_date ?? null);
+
+/** Edit (issue 316): a document filled in for the first time is added; a changed one is edited (a new number replaces it
+ *  for new bookings; past bookings keep theirs). Unchanged ones are left alone. */
+async function saveDocumentChanges(person: PersonSummary, documents: DocumentsDraft) {
+  const saved = savedDocuments(person);
+  for (const body of documentsToSave(documents)) {
+    const current = body.id_type === "NATI" ? saved.idCard : saved.passport;
+    if (!current) await addDocument(person.id, body);
+    else if (!sameDocument(current, body)) await editDocument(person.id, current.id, body);
+  }
+}
+
 export const CREATED_MESSAGE: Record<PersonCreated["outcome"], string> = {
   created: "Person saved.",
   existing: "This person is already saved with that document.",
@@ -185,17 +212,20 @@ export function PersonFormDialog({ open, onOpenChange, person, onSaved }: {
 }) {
   const editing = Boolean(person);
   const [draft, setDraft] = useState<PersonDraft>(() => draftFrom(person));
-  const [document, setDocument] = useState<DocumentDraft>(blankDocument);
+  const [documents, setDocuments] = useState<DocumentsDraft>(() => documentsDraft(person));
+  const [touched, setTouched] = useState(false);
   const [state, setState] = useState<SaveState | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (open) {
       setDraft(draftFrom(person));
-      setDocument(blankDocument());
+      setDocuments(documentsDraft(person));
+      setTouched(false);
       setState(null);
     }
   }, [open, person]);
+  const problems = documentProblems(documents, person);
 
   const set = (patch: Partial<PersonDraft>) => setDraft(current => ({ ...current, ...patch }));
   const id = (name: string) => `person-${name}`;
@@ -205,9 +235,10 @@ export function PersonFormDialog({ open, onOpenChange, person, onSaved }: {
     try {
       if (person) {
         await updatePerson(person.id, updateBody(draft, person));
+        await saveDocumentChanges(person, documents);
         onSaved(person.id, "Changes saved.");
       } else {
-        const body = createBody(draft, document);
+        const body = createBody(draft, documents);
         if (choice && state?.kind === "duplicate") body.duplicate_choice = { choice, person_id: state.person.id };
         const created = await createPerson(body);
         onSaved(created.person.id, CREATED_MESSAGE[created.outcome]);
@@ -234,7 +265,8 @@ export function PersonFormDialog({ open, onOpenChange, person, onSaved }: {
             className="flex min-h-0 flex-col gap-3"
             onSubmit={event => {
               event.preventDefault();
-              if (!missing) void save();
+              setTouched(true);
+              if (!missing && !hasProblems(problems)) void save();
             }}
           >
             <div className={BODY}>
@@ -277,12 +309,7 @@ export function PersonFormDialog({ open, onOpenChange, person, onSaved }: {
                 <Input id={id("email")} type="email" value={draft.email} maxLength={50} placeholder={person?.email ?? undefined}
                   className="h-control text-body" onChange={event => set({ email: event.target.value })} />
               </Field>
-              {!editing && (
-                <fieldset className="flex flex-col gap-2 border-t border-border pt-3">
-                  <legend className="text-body font-semibold text-foreground">Document (optional)</legend>
-                  <DocumentFields prefix="person-document" draft={document} onChange={setDocument} />
-                </fieldset>
-              )}
+              <CustomerDocumentFields draft={documents} onChange={setDocuments} problems={problems} showProblems={touched} personId={person?.id} />
               <ErrorText message={state?.kind === "error" ? state.message : null} />
             </div>
             <DialogFooter className="gap-2">
