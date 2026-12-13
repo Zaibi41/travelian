@@ -191,6 +191,25 @@ describe("Ticket Sale Entry", () => {
       booked_at: "2026-12-12T10:15:00", issued_at: "2026-12-12T11:00:00", ticketing_deadline: null, supplier_booking_ref: "SPA-ZCP" }), expect.anything()));
   });
 
+  it("issue 321: Booked on and Issued on show for every channel and every Purchased from option", async () => {
+    api.fetchSaleOptions.mockResolvedValue({ ...OPTIONS, is_finance: true });
+    api.previewTicketSale.mockResolvedValue({ profit: rs(0), due: rs(0), effects: [], problems: [], confirmed_on_save: true });
+    renderPage(<TicketSaleEntryPage />);
+    const form = await screen.findByRole("form", { name: "Ticket Sale Entry" });
+    const channels = within(form).getByRole("radiogroup", { name: "Channel" });
+    const sources = within(form).getByRole("radiogroup", { name: "Purchased from" });
+    for (const channel of ["Direct Customer", "B2B Partner", "Other / Sub-agent"]) {
+      fireEvent.click(within(channels).getByRole("radio", { name: channel }));
+      for (const source of within(sources).getAllByRole("radio")) {
+        fireEvent.click(source);
+        expect(within(form).getByLabelText("Booked on (PKT)")).toBeInTheDocument();
+        // A Group Supplier ticket starts as Awaiting final PNR: Issued on is asked with the final PNR.
+        if (source.textContent === "Group Supplier") expect(within(form).queryByLabelText("Issued on (PKT)")).not.toBeInTheDocument();
+        else expect(within(form).getByLabelText("Issued on (PKT)")).toBeInTheDocument();
+      }
+    }
+  });
+
   it("#317: the list shows Booked and Issued in Pakistan time, a passed deadline in red words, and filters by issue date in the URL", async () => {
     api.fetchSaleOptions.mockResolvedValue({ ...OPTIONS, is_finance: true });
     api.fetchTicketSales.mockResolvedValue({ can_confirm: true, items: [
