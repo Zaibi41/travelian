@@ -8,6 +8,10 @@ const SAVED = { id: "p-00000001", first_name: "Test", last_name: "Person", date_
   documents: [{ id: "d-1", id_type: "PSPT", document_country: "PAK", document_number: "AB1234567", document_expiry: "2031-01-01", document_validity: "valid" }] };
 const OTHER = { ...SAVED, id: "p-00000002", first_name: "Test", last_name: "Persons", documents: [] };
 
+// The country list (cmdk in a popover) needs these in jsdom.
+globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
+Element.prototype.scrollIntoView ??= function scrollIntoView() {};
+
 const createPerson = vi.fn();
 const mergePerson = vi.fn();
 const searchPeople = vi.fn();
@@ -72,6 +76,35 @@ describe("Add Customer: possible duplicate", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("already saved for a different person");
     expect(screen.queryByRole("region", { name: "Possible duplicate" })).toBeNull();
+  });
+});
+
+describe("Nationality (issue 318)", () => {
+  it("a new customer starts at Pakistan, can be changed, and the next new form starts at Pakistan again", async () => {
+    createPerson.mockResolvedValue({ person: SAVED, outcome: "created" });
+    const { rerender } = wrap(<PersonFormDialog open onOpenChange={() => undefined} onSaved={vi.fn()} />);
+    expect(screen.getByLabelText("Nationality")).toHaveTextContent("Pakistan");
+    fireEvent.click(screen.getByLabelText("Nationality"));
+    fireEvent.click(await screen.findByRole("option", { name: "Türkiye" }));
+    expect(screen.getByLabelText("Nationality")).toHaveTextContent("Türkiye");
+    fireEvent.change(screen.getByLabelText("First name"), { target: { value: "Test" } });
+    fireEvent.change(screen.getByLabelText("Last name"), { target: { value: "Person" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(createPerson).toHaveBeenCalledWith(expect.objectContaining({ nationality: "TUR" })));
+    const client = new QueryClient();
+    rerender(<QueryClientProvider client={client}><PersonFormDialog open={false} onOpenChange={() => undefined} onSaved={vi.fn()} /></QueryClientProvider>);
+    rerender(<QueryClientProvider client={client}><PersonFormDialog open onOpenChange={() => undefined} onSaved={vi.fn()} /></QueryClientProvider>);
+    expect(screen.getByLabelText("Nationality")).toHaveTextContent("Pakistan");
+  });
+
+  it("editing keeps the saved nationality, or none, and never puts in Pakistan", () => {
+    wrap(<PersonFormDialog open person={{ ...SAVED, nationality: "GBR" } as never} onOpenChange={() => undefined} onSaved={vi.fn()} />);
+    expect(screen.getByLabelText("Nationality")).toHaveTextContent("United Kingdom");
+  });
+
+  it("editing a customer with no nationality leaves it empty", () => {
+    wrap(<PersonFormDialog open person={{ ...SAVED, nationality: null } as never} onOpenChange={() => undefined} onSaved={vi.fn()} />);
+    expect(screen.getByLabelText("Nationality")).toHaveTextContent("Choose a country");
   });
 });
 
