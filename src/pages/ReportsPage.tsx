@@ -20,6 +20,7 @@ import {
 } from "@/lib/finance/api";
 import { GatewayError } from "@/lib/gateway/client";
 import { cn } from "@/lib/utils";
+import { ticketSaleEntryPath } from "@/lib/admin-dashboard/links";
 
 // Reports (menu 12; travelian#70): sales and profit per day / week / month, profit by booking, receivables, refunds
 // due, supplier spend, payments by method and account. Every number comes from the gateway, with the same profit
@@ -235,7 +236,7 @@ function SimpleTable({ label, head, rows, empty }: { label: string; head: string
 }
 
 const money = (value?: { amount_minor: number; currency: string } | null) => (value ? formatMoney(value) : "Not known");
-const bookingLink = (reference: string, tab = "") => <Link to={`/admin/bookings/${encodeURIComponent(reference)}${tab}`} className="whitespace-nowrap font-medium text-primary underline-offset-2 hover:underline">{reference}</Link>;
+const bookingLink = (reference: string, tab = "") => <Link to={ticketSaleEntryPath(reference) ?? `/admin/bookings/${encodeURIComponent(reference)}${tab}`} className="whitespace-nowrap font-medium text-primary underline-offset-2 hover:underline">{reference}</Link>;
 
 function PeriodTable({ report }: { report: FinanceReport }) {
   const cost = !!report.totals.profit;
