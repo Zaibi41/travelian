@@ -3,7 +3,7 @@
 // /v1/admin/finance/* and /v1/admin/bookings/{reference}/*. The gateway checks permissions, works out every figure
 // (profit, balances, what an entry will do) and enforces the negative-balance block (D52). This file fetches and sends.
 import {
-  gatewayGet, gatewayPatch, gatewayPost, gatewayPut, type GatewayOptions, type GetQuery, type GetResponse, type PostBody,
+  gatewayDelete, gatewayGet, gatewayPatch, gatewayPost, gatewayPut, type GatewayOptions, type GetQuery, type GetResponse, type PatchBody, type PostBody,
 } from "@/lib/gateway/client";
 
 export type FinanceOverview = GetResponse<"/v1/admin/finance/overview">;
@@ -41,6 +41,14 @@ export const setSupplierThreshold = (supplierId: string, lowThresholdMinor: numb
   gatewayPatch("/v1/admin/finance/suppliers/{supplier_id}", { low_threshold_minor: lowThresholdMinor, fields: ["low_threshold_minor"] },
     supplier(supplierId, { unavailableMessage: "The threshold couldn't be saved right now. Nothing was changed." }));
 
+/** Name, type, settlement tag and low-balance threshold. The gateway refuses a name or type change on a supplier connected by API. */
+export const updateSupplier = (supplierId: string, body: PatchBody<"/v1/admin/finance/suppliers/{supplier_id}">) =>
+  gatewayPatch("/v1/admin/finance/suppliers/{supplier_id}", body, supplier(supplierId, { unavailableMessage: "The supplier couldn't be saved right now. Nothing was changed." }));
+
+/** "deleted" when it was never used; "hidden" when history uses it (kept for that history, gone from the list and Purchased from). */
+export const deleteSupplier = (supplierId: string) =>
+  gatewayDelete("/v1/admin/finance/suppliers/{supplier_id}", supplier(supplierId, { unavailableMessage: "The supplier couldn't be deleted right now. Nothing was changed." }));
+
 export const setSupplierOpening = (supplierId: string, body: PostBody<"/v1/admin/finance/suppliers/{supplier_id}/opening">) =>
   gatewayPost("/v1/admin/finance/suppliers/{supplier_id}/opening", body,
     supplier(supplierId, { unavailableMessage: "The opening balance couldn't be saved right now. Nothing was saved." }));
@@ -59,8 +67,15 @@ export const previewTicketSale = (body: SaleRequest, options?: GatewayOptions) =
 export const saveTicketSale = (body: SaleRequest) =>
   gatewayPost("/v1/admin/finance/ticket-sales", body, { unavailableMessage: "The sale couldn't be saved right now. Nothing was saved." });
 
-export const fetchTicketSales = (state?: NonNullable<GetQuery<"/v1/admin/finance/ticket-sales">>["state"], options?: GatewayOptions) =>
-  gatewayGet("/v1/admin/finance/ticket-sales", state ? { state } : undefined, { ...options, unavailableMessage: "Ticket sales couldn't be loaded." });
+type SalesQuery = NonNullable<GetQuery<"/v1/admin/finance/ticket-sales">>;
+/** supplier: a supplier id, or NO_PLATFORM for entries with none (Travelian — Direct). */
+export const fetchTicketSales = (state?: SalesQuery["state"], supplier?: string, options?: GatewayOptions) =>
+  gatewayGet("/v1/admin/finance/ticket-sales", state || supplier ? { ...(state ? { state } : {}), ...(supplier ? { supplier } : {}) } : undefined,
+    { ...options, unavailableMessage: "Ticket sales couldn't be loaded." });
+
+/** "Purchased from" with no supplier: nothing is deducted (the old "None"; stored the same way, so older entries show it too). */
+export const NO_PLATFORM = "none";
+export const NO_PLATFORM_LABEL = "Travelian — Direct (no platform)";
 
 export const confirmTicketSale = (saleId: string) =>
   gatewayPost("/v1/admin/finance/ticket-sales/{sale_id}/confirm", undefined as never,

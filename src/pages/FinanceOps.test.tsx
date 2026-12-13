@@ -8,7 +8,7 @@ import { GatewayError } from "@/lib/gateway/client";
 const api = vi.hoisted(() => ({
   fetchSuppliers: vi.fn(), fetchSupplierLedger: vi.fn(), fetchSaleOptions: vi.fn(), previewTicketSale: vi.fn(), saveTicketSale: vi.fn(),
   fetchTicketSales: vi.fn(), previewTicketSaleCorrection: vi.fn(), correctTicketSale: vi.fn(), voidTicketSale: vi.fn(), fetchFinanceOverview: vi.fn(), fetchCustomerDues: vi.fn(), fetchSupplierRefunds: vi.fn(), applySupplierRefund: vi.fn(),
-  fetchSupplierPayables: vi.fn(), markSupplierPaid: vi.fn(), recordFinalPnr: vi.fn(), uploadTicketPdf: vi.fn(), fetchTicketWhatsApp: vi.fn(),
+  fetchSupplierPayables: vi.fn(), markSupplierPaid: vi.fn(), updateSupplier: vi.fn(), deleteSupplier: vi.fn(), recordFinalPnr: vi.fn(), uploadTicketPdf: vi.fn(), fetchTicketWhatsApp: vi.fn(),
 }));
 vi.mock("@/lib/finance/ops-api", async (original) => ({ ...(await original<object>()), ...api }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -71,6 +71,36 @@ describe("Supplier Balances", () => {
     expect(within(rows[1]).getByRole("link", { name: "Ticket Sale Entry #7" })).toHaveAttribute("href", "/admin/finance/ticket-sales?entry=7");
   });
 
+  it("Edit and Delete a supplier (#252); one connected by API keeps its name and type and has no Delete", async () => {
+    api.updateSupplier.mockResolvedValue({ ...SUPPLIERS.suppliers[2], name: "AirSial Lahore" });
+    api.deleteSupplier.mockResolvedValue({ outcome: "hidden" });
+    renderPage(<SupplierBalancesPage />);
+    const direct = await screen.findByRole("region", { name: "Direct airline IDs" });
+    expect(screen.getByRole("heading", { name: "B2B / Consolidator portals" })).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "API-integrated" })).queryAllByRole("button", { name: /^Delete/ })).toHaveLength(0);
+    fireEvent.click(within(direct).getAllByRole("button", { name: "Edit AirSial" })[0]);
+    const name = await screen.findByLabelText("Supplier name");
+    expect(name).toHaveValue("AirSial");
+    fireEvent.change(name, { target: { value: "AirSial Lahore" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(api.updateSupplier).toHaveBeenCalledWith("airsial", {
+      name: "AirSial Lahore", section: "direct", settlement_tag: null, low_threshold_minor: 2_000_000, fields: ["name", "section", "settlement_tag", "low_threshold_minor"] }));
+    fireEvent.click(within(direct).getAllByRole("button", { name: "Delete AirSial" })[0]);
+    expect(await screen.findByRole("heading", { name: "Delete AirSial?" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Delete supplier" }));
+    await waitFor(() => expect(api.deleteSupplier).toHaveBeenCalledWith("airsial"));
+  });
+
+  it("an API-connected supplier's Edit changes only the tag and threshold", async () => {
+    api.updateSupplier.mockResolvedValue(SUPPLIERS.suppliers[0]);
+    renderPage(<SupplierBalancesPage />);
+    const region = await screen.findByRole("region", { name: "API-integrated" });
+    fireEvent.click(within(region).getAllByRole("button", { name: "Edit South Air" })[0]);
+    expect(await screen.findByLabelText("Supplier name")).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(api.updateSupplier).toHaveBeenCalledWith("southair", { settlement_tag: null, low_threshold_minor: null, fields: ["settlement_tag", "low_threshold_minor"] }));
+  });
+
   it("no permission", async () => {
     api.fetchSuppliers.mockRejectedValueOnce(new GatewayError("forbidden", "Needs Finance.", 403));
     renderPage(<SupplierBalancesPage />);
@@ -120,6 +150,31 @@ describe("Ticket Sale Entry", () => {
     payment_account_id: "a1", payment_account: "UBL Business", ticket_status: "issued", state: "confirmed", submitted_at: "2026-11-25T13:57:00Z",
     submitted_by_role: "super_admin",
   };
+
+  it("Travelian — Direct (no platform) (#252): no supplier list, nothing to pay; saved as no supplier", async () => {
+    api.fetchSaleOptions.mockResolvedValue({ ...OPTIONS, is_finance: true });
+    api.previewTicketSale.mockResolvedValue({ profit: rs(0), due: rs(0), effects: [], problems: [], confirmed_on_save: true });
+    renderPage(<TicketSaleEntryPage />);
+    const source = await screen.findByRole("radiogroup", { name: "Purchased from" });
+    const direct = within(source).getByRole("radio", { name: "Travelian — Direct (no platform)" });
+    expect(direct).toHaveAttribute("aria-checked", "false"); // not the default: staff choose
+    fireEvent.click(direct);
+    expect(screen.queryByLabelText("How you paid the supplier")).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: /Own Airline ID|B2B Partner|Group Supplier/ })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Cost (Rs)"), { target: { value: "100" } });
+    await waitFor(() => expect(api.previewTicketSale).toHaveBeenLastCalledWith(expect.objectContaining({ supplier_id: null, supplier_payment: null }), expect.anything()));
+    fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
+    expect(await screen.findByText("Find or add the customer.")).toBeInTheDocument(); // not "Choose who…": the choice is made
+  });
+
+  it("an entry with no supplier shows Travelian — Direct, and the list filters by Purchased from in the URL", async () => {
+    api.fetchSaleOptions.mockResolvedValue({ ...OPTIONS, is_finance: true });
+    api.fetchTicketSales.mockResolvedValue({ items: [{ ...SALE, supplier_id: null, supplier_name: null, supplier_type: null, supplier_payment: null }], can_confirm: true });
+    renderPage(<TicketSaleEntryPage />, "/?platform=none");
+    const table = await screen.findByRole("table");
+    expect(within(table).getByText("Travelian — Direct (no platform)")).toBeInTheDocument();
+    expect(api.fetchTicketSales).toHaveBeenCalledWith(undefined, "none", expect.anything());
+  });
 
   it("hides Edit and Void unless the gateway says this user can edit", async () => {
     api.fetchSaleOptions.mockResolvedValue({ ...OPTIONS, is_finance: true });
