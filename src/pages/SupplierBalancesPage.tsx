@@ -92,7 +92,7 @@ function RowActions({ row, card, onLedger, onEdit, onDelete }: {
   row: SupplierRow; card?: boolean; onLedger: (id: string) => void; onEdit: (row: SupplierRow) => void; onDelete: (row: SupplierRow) => void;
 }) {
   return (
-    <span className="flex flex-wrap justify-end gap-1">
+    <span className={cn("flex justify-end gap-1", card ? "flex-wrap" : "flex-nowrap")}>
       <Button variant="outline" size="control-sm" onClick={() => onLedger(row.id)} aria-label={card ? undefined : `${row.name} ledger`}><BookText aria-hidden="true" /> Ledger</Button>
       <Button variant="outline" size="control-sm" onClick={() => onEdit(row)} aria-label={`Edit ${row.name}`}><Pencil aria-hidden="true" /> Edit</Button>
       {!connected(row) && (
@@ -386,7 +386,7 @@ function AddSupplierDialog({ supplier, onClose }: { supplier?: SupplierRow; onCl
     <Dialog open onOpenChange={open => !open && !save.isPending && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{supplier ? `Edit ${supplier.name}` : "Add Supplier"}</DialogTitle>
+          <DialogTitle className="line-clamp-2 break-words pr-8">{supplier ? `Edit ${supplier.name}` : "Add Supplier"}</DialogTitle>
           <DialogDescription>
             {!supplier ? "A direct airline ID, a B2B portal, a group supplier or a hotel supplier. Its balance starts when you set the opening balance."
               : locked ? "Connected by API: its name and type can't be changed. The balance is changed from its ledger."
@@ -428,7 +428,7 @@ function DeleteSupplierDialog({ supplier, onClose }: { supplier: SupplierRow; on
     <Dialog open onOpenChange={open => !open && !remove.isPending && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Delete {supplier.name}?</DialogTitle>
+          <DialogTitle className="line-clamp-2 break-words pr-8">Delete {supplier.name}?</DialogTitle>
           <DialogDescription>
             It leaves Supplier Balances and the Purchased from list on Ticket Sale Entry. Its ledger, ticket sales, refunds and bookings
             keep its name and amounts. Adding a supplier with the same name brings it back.

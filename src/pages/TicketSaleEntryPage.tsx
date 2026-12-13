@@ -465,9 +465,7 @@ function SalesList({ onEdit }: { onEdit: (sale: TicketSale) => void }) {
                     )}
                   </td>
                   <td className={cn(TABLE.td, "max-w-[12rem]")}>
-                    {sale.supplier_id
-                      ? <span className="block truncate" title={sale.supplier_name ?? undefined}>{sale.supplier_name ?? "—"}</span>
-                      : <span className="block truncate" title={NO_PLATFORM_LABEL}>{NO_PLATFORM_LABEL}</span>}
+                    {(() => { const name = sale.supplier_name ?? (sale.supplier_id ? "—" : NO_PLATFORM_LABEL); return <span className="block truncate" title={name}>{name}</span>; })()}
                     {sale.supplier_type && <span className="block text-label text-muted-foreground">{SOURCE_TYPE_LABEL[sale.supplier_type]}</span>}
                     <span className="flex flex-wrap gap-1">
                       {sale.ticket_status !== "issued" && <Tag>{TICKET_STATUS_LABEL[sale.ticket_status]}</Tag>}
