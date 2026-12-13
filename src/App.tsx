@@ -55,6 +55,7 @@ const AccountsLedgersPage = lazy(() => import("./pages/AccountsLedgersPage"));
 const FinanceOverviewPage = lazy(() => import("./pages/FinanceOverviewPage"));
 const SupplierBalancesPage = lazy(() => import("./pages/SupplierBalancesPage"));
 const TicketSaleEntryPage = lazy(() => import("./pages/TicketSaleEntryPage"));
+const ExpensesPage = lazy(() => import("./pages/ExpensesPage"));
 const SupplierRefundsPage = lazy(() => import("./pages/SupplierRefundsPage"));
 const CustomerDuesPage = lazy(() => import("./pages/CustomerDuesPage"));
 const ReconciliationPage = lazy(() => import("./pages/ReconciliationPage"));
@@ -186,6 +187,7 @@ const App = () => (
             <Route path="/admin/finance" element={<AdminLayout><FinanceOverviewPage /></AdminLayout>} />
             <Route path="/admin/finance/supplier-balances" element={<AdminLayout><SupplierBalancesPage /></AdminLayout>} />
             <Route path="/admin/finance/ticket-sales" element={<AdminLayout><TicketSaleEntryPage /></AdminLayout>} />
+            <Route path="/admin/finance/expenses" element={<AdminLayout><ExpensesPage /></AdminLayout>} />
             <Route path="/admin/finance/supplier-refunds" element={<AdminLayout><SupplierRefundsPage /></AdminLayout>} />
             <Route path="/admin/finance/customer-dues" element={<AdminLayout><CustomerDuesPage /></AdminLayout>} />
             <Route path="/admin/customers" element={<AdminLayout><CustomersTravelersPage /></AdminLayout>} />

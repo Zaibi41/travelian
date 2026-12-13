@@ -6,6 +6,7 @@ e2e/admin-booking-payments.spec.ts
 e2e/admin-booking-rehold.spec.ts
 e2e/admin-bookings-group.spec.ts
 e2e/admin-customers.spec.ts
+e2e/admin-expenses.spec.ts
 e2e/admin-finance-ops.spec.ts
 e2e/admin-flights-results.spec.ts
 e2e/admin-flights-search.spec.ts
