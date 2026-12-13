@@ -68,6 +68,12 @@ function loadSettings(): NotifSettings {
   return defaultSettings;
 }
 
+/** A ticketing deadline alert (issue 317) opens its Ticket Sale Entry ("TSE-12"); every other alert opens its booking. */
+const alertPath = (kind: string, reference: string) => {
+  const entry = kind === "ticket_deadline" ? /^TSE-(\d+)$/.exec(reference)?.[1] : undefined;
+  return entry ? `/admin/finance/ticket-sales?entry=${entry}` : bookingDetailPath(reference);
+};
+
 export default function NotificationsPage() {
   const { notifications, markNotificationRead, markAllRead } = useAdmin();
   const alerts = useBookingAlerts();
@@ -143,7 +149,7 @@ export default function NotificationsPage() {
                         {alert.urgent && <span className="shrink-0 rounded bg-destructive px-1.5 text-label font-semibold uppercase text-destructive-foreground">Urgent</span>}
                         {/* The alert's reference is the booking ID the detail page is keyed by. */}
                         {alert.reference ? (
-                          <Link to={bookingDetailPath(alert.reference)} className={`min-w-0 truncate font-semibold hover:underline ${alert.urgent ? "text-status-critical-text" : "text-teal"}`}>{alert.title}</Link>
+                          <Link to={alertPath(alert.kind, alert.reference)} className={`min-w-0 truncate font-semibold hover:underline ${alert.urgent ? "text-status-critical-text" : "text-teal"}`}>{alert.title}</Link>
                         ) : (
                           <span className="min-w-0 truncate font-semibold text-foreground">{alert.title}</span>
                         )}

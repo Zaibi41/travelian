@@ -2465,7 +2465,7 @@ export interface paths {
         /**
          * List Sales
          * @description Finance sees every entry; other staff see only the ones they submitted. Voided entries are listed only with
-         *     state=voided (stored as "deleted").
+         *     state=voided (stored as "deleted"). issued_from / issued_to: only entries issued in those days (travelian#317).
          */
         get: operations["list_sales_v1_admin_finance_ticket_sales_get"];
         put?: never;
@@ -7824,6 +7824,11 @@ export interface components {
             /** Airline */
             airline?: string | null;
             /**
+             * Booked At
+             * @description Booked on (required). Without a time zone: Pakistan time. Not in the future.
+             */
+            booked_at?: string | null;
+            /**
              * Channel
              * @enum {string}
              */
@@ -7843,6 +7848,11 @@ export interface components {
             departure_at?: string | null;
             /** Flight Number */
             flight_number?: string | null;
+            /**
+             * Issued At
+             * @description Issued on: required when ticket_status is issued (ignored otherwise); not earlier than booked_at, not in the future. Without a time zone: Pakistan time.
+             */
+            issued_at?: string | null;
             /** Notes */
             notes?: string | null;
             /** Passenger Name */
@@ -7874,6 +7884,11 @@ export interface components {
              * @default 0
              */
             sale_minor: number;
+            /**
+             * Supplier Booking Ref
+             * @description The supplier's own booking reference, e.g. SPA-ZCP.
+             */
+            supplier_booking_ref?: string | null;
             /** Supplier Id */
             supplier_id?: string | null;
             /**
@@ -7897,6 +7912,11 @@ export interface components {
              * @enum {string}
              */
             ticket_status: "issued" | "on_hold" | "awaiting_final_pnr";
+            /**
+             * Ticketing Deadline
+             * @description Required when ticket_status is on_hold (ignored otherwise). Staff are alerted 2 hours before it. Without a time zone: Pakistan time.
+             */
+            ticketing_deadline?: string | null;
             /** Travel Date */
             travel_date?: string | null;
         };
@@ -8580,6 +8600,11 @@ export interface components {
         FinalPnrRequest: {
             /** Final Pnr */
             final_pnr: string;
+            /**
+             * Issued At
+             * @description When the ticket was issued (travelian#317): required when the entry is awaiting its final PNR (it becomes Issued). Without a time zone: Pakistan time.
+             */
+            issued_at?: string | null;
             /**
              * Ticket Pdf Key
              * @description From /ticket-pdf/upload, once the PDF is uploaded.
@@ -12621,6 +12646,11 @@ export interface components {
             /** Airline */
             airline?: string | null;
             /**
+             * Booked At
+             * @description Booked on (required). Without a time zone: Pakistan time. Not in the future.
+             */
+            booked_at?: string | null;
+            /**
              * Channel
              * @enum {string}
              */
@@ -12640,6 +12670,11 @@ export interface components {
             departure_at?: string | null;
             /** Flight Number */
             flight_number?: string | null;
+            /**
+             * Issued At
+             * @description Issued on: required when ticket_status is issued (ignored otherwise); not earlier than booked_at, not in the future. Without a time zone: Pakistan time.
+             */
+            issued_at?: string | null;
             /** Notes */
             notes?: string | null;
             /** Passenger Name */
@@ -12666,6 +12701,11 @@ export interface components {
              * @default 0
              */
             sale_minor: number;
+            /**
+             * Supplier Booking Ref
+             * @description The supplier's own booking reference, e.g. SPA-ZCP.
+             */
+            supplier_booking_ref?: string | null;
             /** Supplier Id */
             supplier_id?: string | null;
             /**
@@ -12689,6 +12729,11 @@ export interface components {
              * @enum {string}
              */
             ticket_status: "issued" | "on_hold" | "awaiting_final_pnr";
+            /**
+             * Ticketing Deadline
+             * @description Required when ticket_status is on_hold (ignored otherwise). Staff are alerted 2 hours before it. Without a time zone: Pakistan time.
+             */
+            ticketing_deadline?: string | null;
             /** Travel Date */
             travel_date?: string | null;
         };
@@ -12700,6 +12745,11 @@ export interface components {
             agency_name?: string | null;
             /** Airline */
             airline?: string | null;
+            /**
+             * Booked At
+             * @description Booked on. submitted_at is the system's own Entry created time.
+             */
+            booked_at?: string | null;
             /**
              * Channel
              * @enum {string}
@@ -12739,6 +12789,11 @@ export interface components {
             has_ticket_pdf: boolean;
             /** Id */
             id: string;
+            /**
+             * Issued At
+             * @description Issued on (Issued tickets).
+             */
+            issued_at?: string | null;
             /** Notes */
             notes?: string | null;
             /** Number */
@@ -12777,6 +12832,8 @@ export interface components {
             submitted_at: string;
             /** Submitted By Role */
             submitted_by_role?: string | null;
+            /** Supplier Booking Ref */
+            supplier_booking_ref?: string | null;
             /** Supplier Id */
             supplier_id?: string | null;
             /** Supplier Name */
@@ -12801,6 +12858,11 @@ export interface components {
              * @enum {string}
              */
             ticket_status: "issued" | "on_hold" | "awaiting_final_pnr";
+            /**
+             * Ticketing Deadline
+             * @description On-hold tickets: the ticketing deadline.
+             */
+            ticketing_deadline?: string | null;
             /** Travel Date */
             travel_date?: string | null;
         };
@@ -21334,6 +21396,10 @@ export interface operations {
                 state?: ("confirmed" | "pending" | "rejected" | "reversed" | "voided") | null;
                 /** @description Purchased from: a supplier id, or none (Travelian — Direct, no platform). */
                 supplier?: string | null;
+                /** @description Issued on or after this day (Pakistan time). */
+                issued_from?: string | null;
+                /** @description Issued on or before this day (Pakistan time). */
+                issued_to?: string | null;
             };
             header?: never;
             path?: never;

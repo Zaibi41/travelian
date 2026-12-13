@@ -47,9 +47,14 @@ const PREVIEW = { profit: rs(2_000), due: rs(60_000), problems: [], confirmed_on
   "Add Rs 2,000 to UBL Business (sales received).", "Add Rs 60,000 to Customer Dues until it is received.", "Profit: Rs 2,000." ] };
 const SALES = { can_confirm: true, items: [
   { id: "s1", number: 8, channel: "b2b", agency_name: OPTIONS.partners[0].name, passenger_name: "Muhammad Azam Khan Niazi", route: "LHE-JED", pnr: "ABC123", supplier_name: "AirSial",
-    cost: rs(60_000), sale: rs(62_000), received: rs(2_000), due: rs(60_000), profit: rs(2_000), ticket_status: "issued", state: "pending", submitted_by_role: "staff", submitted_at: "2026-11-25T07:00:00Z" },
+    cost: rs(60_000), sale: rs(62_000), received: rs(2_000), due: rs(60_000), profit: rs(2_000), ticket_status: "issued", state: "pending", submitted_by_role: "staff", submitted_at: "2026-11-25T07:00:00Z",
+    booked_at: "2026-11-24T05:10:00Z", issued_at: "2026-11-24T06:45:00Z", supplier_booking_ref: "SPA-ZCP-2026-LHE-JED-0042" },
   { id: "s2", number: 7, channel: "direct", passenger_name: "Sara Ali", route: "KHI-DXB", pnr: "XY9Z8W", supplier_name: "Fly Dubai",
-    cost: rs(45_000), sale: rs(48_500), received: rs(48_500), due: rs(0), profit: rs(3_500), ticket_status: "issued", state: "confirmed", submitted_by_role: "super_admin", submitted_at: "2026-11-24T07:00:00Z" },
+    cost: rs(45_000), sale: rs(48_500), received: rs(48_500), due: rs(0), profit: rs(3_500), ticket_status: "issued", state: "confirmed", submitted_by_role: "super_admin", submitted_at: "2026-11-24T07:00:00Z",
+    booked_at: "2026-11-23T09:00:00Z", issued_at: "2026-11-23T09:20:00Z" },
+  { id: "s4", number: 9, channel: "direct", passenger_name: "Bilal Ahmed", route: "ISB-DXB", pnr: "HLD456", supplier_name: "AirSial",
+    cost: rs(52_000), sale: rs(55_000), received: rs(0), due: rs(55_000), profit: rs(3_000), ticket_status: "on_hold", state: "confirmed", submitted_by_role: "staff",
+    submitted_at: "2026-11-25T08:00:00Z", booked_at: "2026-11-25T07:40:00Z", ticketing_deadline: "2026-11-26T07:40:00Z" },
   { id: "s3", number: 6, channel: "direct", passenger_name: "Ayesha Siddiqui", route: "ISB-LHR", pnr: "QW12ER", supplier_id: null, supplier_name: null,
     cost: rs(150_000), sale: rs(158_000), received: rs(158_000), due: rs(0), profit: rs(8_000), ticket_status: "issued", state: "confirmed", submitted_by_role: "super_admin", submitted_at: "2026-11-23T07:00:00Z" },
 ] };
@@ -153,6 +158,11 @@ for (const width of [1440, 1024, 768, 390]) {
     await page.getByRole("radiogroup", { name: "Purchased from" }).getByRole("radio", { name: "Travelian — Direct (no platform)" }).click();
     await expect(page.getByLabel("How you paid the supplier")).toHaveCount(0);
     await expect(page.getByRole("cell", { name: "Travelian — Direct (no platform)" })).toBeVisible();
+    // #317: Booked / Issued (PKT), a passed ticketing deadline in words, and the issue-date filter.
+    await expect(page.getByText("Deadline passed")).toBeVisible();
+    await expect(page.getByLabel("Booked on (PKT)")).toBeVisible();
+    await page.getByLabel("Issued from").fill("2026-11-01");
+    await expect(page).toHaveURL(/issued_from=2026-11-01/);
     await page.getByRole("combobox", { name: "Purchased from" }).click();
     await expect(page.getByRole("option", { name: "Travelian — Direct (no platform)" })).toBeVisible();
     await page.getByRole("option", { name: "AeroGlobe" }).click();
