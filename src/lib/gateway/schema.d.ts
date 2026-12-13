@@ -12994,6 +12994,11 @@ export interface components {
             /** Date Of Birth */
             date_of_birth?: string | null;
             document?: components["schemas"]["DocumentInput"] | null;
+            /**
+             * Documents
+             * @description Issue 316: the ID card and the passport together (one of each type at most), saved in one step. Instead of document.
+             */
+            documents?: components["schemas"]["DocumentInput"][] | null;
             /** @description Send after a possible_duplicate answer. */
             duplicate_choice?: components["schemas"]["DuplicateChoice"] | null;
             /** Email */

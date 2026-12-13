@@ -13,7 +13,7 @@ import { PassengerFields } from "@/components/booking/PassengerFields";
 import { GroupBookingSteps } from "./GroupBookingSteps";
 import { DEFAULT_COUNTRY_CODE } from "@/data/countries";
 import type { GatewayFieldError } from "@/lib/gateway/client";
-import type { PersonSummary } from "@/lib/saved-people/api";
+import { addDocument, type DocumentInput, type PersonSummary } from "@/lib/saved-people/api";
 import { fullName } from "@/lib/saved-people/states";
 import { formatMoney } from "@/lib/admin-bookings/format";
 import { countryCode } from "@/lib/public-booking";
@@ -118,6 +118,30 @@ export const shownDetails = (index: number, traveler: BookingTraveler, customer:
     ? { ...traveler.details, firstName: customer.first_name, lastName: customer.last_name,
       docType: customer.id_type === "NATI" ? "cnic" : "passport", docNumber: customer.document_number }
     : traveler.details;
+
+/** Issue 316: a document typed on the booking for a picked saved customer who didn't have one of that type (a passport for
+ *  an international trip, a CNIC for a domestic one) is added to their profile once the booking is made. Never blocks the
+ *  booking: a document the gateway refuses (e.g. saved on someone else) is left unsaved. */
+export async function saveNewDocuments({ customer, travelers }: Pick<BookingValues, "customer" | "travelers">) {
+  const keyOf = (idType: string, number: string) => `${idType}:${number.replace(/[^A-Za-z0-9]/g, "").toUpperCase()}`;
+  const adds: Promise<unknown>[] = [];
+  travelers.forEach((traveler, index) => {
+    const person = traveler.picked ?? (index === 0 && customer.alsoAdult1 ? customer.saved : null);
+    if (!person) return;
+    const details = shownDetails(index, traveler, customer);
+    const passport = usesPassport(details);
+    const number = details.docNumber.replace(passport ? /[^A-Za-z0-9]/g : /\D/g, "").toUpperCase();
+    const idType = passport ? "PSPT" : "NATI";
+    if (!number || (person.documents ?? []).some(d => keyOf(d.id_type, d.document_number) === keyOf(idType, number))) return;
+    if ((person.documents ?? []).some(d => d.id_type === idType)) return;  // a different number of a type they have: edited on their page
+    const country = passport ? countryCode(details.issuanceCountry) : "PAK";
+    if (!country || (passport && !details.expiryDate)) return;
+    const body: DocumentInput = { id_type: idType, document_country: country, document_number: number,
+      document_expiry: passport ? details.expiryDate || null : null, document_issue_date: passport ? details.issueDate || null : null };
+    adds.push(Promise.resolve().then(() => addDocument(person.id, body)).catch(() => null));
+  });
+  await Promise.all(adds);
+}
 
 /** The form's labels for the gateway's field names (the website's words), so messages say "Last Name is required". */
 const FIELD_LABELS: Record<string, string> = {

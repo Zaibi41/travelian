@@ -6,6 +6,7 @@ import { Notice } from "@/components/ui/feedback";
 import { Checkbox } from "@/components/ui/checkbox";
 import { NotAvailableNotice } from "@/components/admin/bookings/NotAvailable";
 import {
+  saveNewDocuments,
   AdminOnlyCost, BookingHoldColumns, BookingHoldForm, BookingHoldLayout, FarePanel, NO_ERRORS, customerCard, fieldErrorMap, money, passengerRequest,
   passengerText, type BookingValues, type FormErrors,
 } from "@/components/admin/search/BookingHoldForm";
@@ -59,6 +60,7 @@ export default function GroupHoldPage() {
     setErrors(NO_ERRORS);
     try {
       const view = await holdGroupSeats(groupHoldRequest(ticketId, values, termsAcknowledged));
+      await saveNewDocuments(values);
       navigate(groupHeldPath(view.booking_id), { state: view });
     } catch (error) {
       setErrors({

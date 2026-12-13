@@ -167,3 +167,38 @@ test("opens with the 50 most recent people, before any search", async ({ page })
   expect(asked[0].searchParams.get("q")).toBeNull();
   expect(asked[0].searchParams.get("limit")).toBe("50");
 });
+
+// Issue 316: the ID card and the passport together; the popup scrolls inside, with Save always in view.
+for (const width of [390, 768, 1024, 1440]) {
+  test(`Add Customer takes an ID card and a passport, Save stays in view at ${width}px`, async ({ page }) => {
+    const posts = await open(page, width, "/admin/customers");
+    await page.getByRole("button", { name: "Add Customer" }).click();
+    const dialog = page.getByRole("dialog", { name: "Add Customer" });
+    await expect(dialog.getByLabel("Document type")).toHaveCount(0);
+    await dialog.getByLabel("First name").fill(LONG.first_name.slice(0, 25));
+    await dialog.getByLabel("Last name").fill(LONG.last_name.slice(0, 25));
+    await dialog.getByLabel("CNIC / B-Form number").fill("3520212345671");
+    await expect(dialog.getByLabel("CNIC / B-Form number")).toHaveValue("35202-1234567-1");
+    await dialog.getByRole("checkbox", { name: "Lifetime" }).click();
+    await dialog.getByLabel("Passport number").fill("ab1234567");
+    await expect(dialog.getByLabel("Passport number")).toHaveValue("AB1234567");
+    await expect(dialog.getByLabel("Issuing country")).toContainText("Pakistan");
+    const save = dialog.getByRole("button", { name: "Save" });
+    await expect(save).toBeInViewport();
+    expect(await dialog.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(0);
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/add-customer-${width}.png` });
+    await save.click();  // the passport has no expiry yet: the form says so and sends nothing
+    await expect(dialog.getByText("Enter the expiry date.", { exact: true })).toBeVisible();
+    expect(posts.filter(r => r.url().endsWith("/v1/admin/customers"))).toHaveLength(0);
+  });
+}
+
+test("Edit Customer shows both saved documents", async ({ page }) => {
+  await open(page, 1440, "/admin/customers/people/p-00000001");
+  await page.getByRole("button", { name: /^Edit/ }).first().click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("CNIC / B-Form number")).toHaveValue("35202-1234567-1");
+  await expect(dialog.getByRole("checkbox", { name: "Lifetime" })).toBeChecked();
+  await expect(dialog.getByLabel("Passport number")).toHaveValue("AB1234567");
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/edit-customer-1440.png` });
+});
