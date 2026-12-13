@@ -56,8 +56,8 @@ function Section({ title, total, totalLabel, rows, onEdit }: { title: string; to
           <table className={cn(TABLE.table, "min-w-[60rem]")}>
             <thead>
               <tr className={TABLE.headRow}>
-                {["Account", "Account / IBAN", "Opening balance", "Sales received", "Top-ups paid", "Supplier payments", "Current balance", ""].map(column => (
-                  <th key={column || "actions"} scope="col" className={cn(TABLE.th, ["Opening balance", "Sales received", "Top-ups paid", "Supplier payments", "Current balance"].includes(column) && "text-right")}>
+                {["Account", "Account / IBAN", "Opening balance", "Sales received", "Top-ups paid", "Supplier payments", "Expenses", "Current balance", ""].map(column => (
+                  <th key={column || "actions"} scope="col" className={cn(TABLE.th, ["Opening balance", "Sales received", "Top-ups paid", "Supplier payments", "Expenses", "Current balance"].includes(column) && "text-right")}>
                     {column || <span className="sr-only">Actions</span>}
                   </th>
                 ))}
@@ -75,6 +75,7 @@ function Section({ title, total, totalLabel, rows, onEdit }: { title: string; to
                   <td className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(account.sales_received)}</td>
                   <td className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(account.top_ups_paid)}</td>
                   <td className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(account.supplier_payments)}</td>
+                  <td className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(account.expenses)}</td>
                   <td className={cn(TABLE.td, "whitespace-nowrap text-right font-semibold tabular-nums")}>{moneyOrDash(account.current_balance)}</td>
                   <td className={cn(TABLE.td, "text-right")}><Button size="control-sm" variant="outline" onClick={() => onEdit(account)} aria-label={`Edit ${account.label} balance`}>Edit</Button></td>
                 </tr>

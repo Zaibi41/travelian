@@ -1468,6 +1468,111 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/finance/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Expenses
+         * @description Expenses, newest first. Voided ones are listed only with state=voided.
+         */
+        get: operations["list_expenses_v1_admin_finance_expenses_get"];
+        put?: never;
+        /**
+         * Record Expense
+         * @description Record an expense; the account's balance goes down by it.
+         */
+        post: operations["record_expense_v1_admin_finance_expenses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/finance/expenses/receipt/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Expense Receipt Upload
+         * @description A one-time signed POST (10 minutes) to upload a receipt (PDF or image, at most 10 MB) to private storage. Only this user
+         *     can then attach it, to one expense, within a day.
+         */
+        post: operations["expense_receipt_upload_v1_admin_finance_expenses_receipt_upload_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/finance/expenses/{expense_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Correct Expense
+         * @description Super Admin: change an expense in place, with a reason. A new receipt replaces the old one; none keeps it.
+         */
+        put: operations["correct_expense_v1_admin_finance_expenses__expense_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/finance/expenses/{expense_id}/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Expense Receipt Link
+         * @description A link to the receipt, valid for 5 minutes.
+         */
+        get: operations["expense_receipt_link_v1_admin_finance_expenses__expense_id__receipt_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/finance/expenses/{expense_id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Void Expense
+         * @description Super Admin: void an expense with a reason. It no longer counts in the account's balance.
+         */
+        post: operations["void_expense_v1_admin_finance_expenses__expense_id__void_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/finance/overview": {
         parameters: {
             query?: never;
@@ -6135,6 +6240,8 @@ export interface components {
             /** Bank Name */
             bank_name?: string | null;
             current_balance: components["schemas"]["BookingMoney"];
+            /** @description Finance > Expenses paid from it (not voided). */
+            expenses?: components["schemas"]["BookingMoney"] | null;
             /** Iban */
             iban?: string | null;
             /** Id */
@@ -8231,6 +8338,129 @@ export interface components {
             items: components["schemas"]["ErrorEvent"][];
             /** Total */
             total: number;
+        };
+        /** ExpenseCorrection */
+        ExpenseCorrection: {
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "salaries" | "rent" | "utilities" | "software" | "marketing" | "legal" | "other";
+            /** Note */
+            note?: string | null;
+            /**
+             * Payment Account Id
+             * @description The account it was paid from (Accounts & Ledgers).
+             */
+            payment_account_id: string;
+            /**
+             * Reason
+             * @description Why it is being changed (kept in the audit log).
+             */
+            reason: string;
+            /**
+             * Receipt Key
+             * @description From /expenses/receipt/upload, once the file is uploaded.
+             */
+            receipt_key?: string | null;
+            /**
+             * Spent On
+             * Format: date
+             */
+            spent_on: string;
+        };
+        /** ExpenseList */
+        ExpenseList: {
+            /**
+             * Can Edit
+             * @description Edit and Void: Super Admin only (the gateway refuses anyone else).
+             */
+            can_edit: boolean;
+            /** Items */
+            items: components["schemas"]["ExpenseView"][];
+            /** @description Sum of the listed expenses. */
+            total: components["schemas"]["BookingMoney"];
+        };
+        /** ExpenseRequest */
+        ExpenseRequest: {
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "salaries" | "rent" | "utilities" | "software" | "marketing" | "legal" | "other";
+            /** Note */
+            note?: string | null;
+            /**
+             * Payment Account Id
+             * @description The account it was paid from (Accounts & Ledgers).
+             */
+            payment_account_id: string;
+            /**
+             * Receipt Key
+             * @description From /expenses/receipt/upload, once the file is uploaded.
+             */
+            receipt_key?: string | null;
+            /**
+             * Spent On
+             * Format: date
+             */
+            spent_on: string;
+        };
+        /** ExpenseView */
+        ExpenseView: {
+            amount: components["schemas"]["BookingMoney"];
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "salaries" | "rent" | "utilities" | "software" | "marketing" | "legal" | "other";
+            /**
+             * Has Receipt
+             * @default false
+             */
+            has_receipt: boolean;
+            /** Id */
+            id: string;
+            /** Note */
+            note?: string | null;
+            /** Number */
+            number: number;
+            /** Payment Account */
+            payment_account?: string | null;
+            /** Payment Account Id */
+            payment_account_id: string;
+            /** Payment Account Ownership */
+            payment_account_ownership?: ("business" | "personal") | null;
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+            /**
+             * Recorded By
+             * @description Name of the user who recorded it.
+             */
+            recorded_by?: string | null;
+            /** Recorded By Role */
+            recorded_by_role?: string | null;
+            /**
+             * Spent On
+             * Format: date
+             */
+            spent_on: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "active" | "voided";
+            /** Void Reason */
+            void_reason?: string | null;
+            /** Voided At */
+            voided_at?: string | null;
         };
         /** FarePerPassenger */
         FarePerPassenger: {
@@ -11746,6 +11976,27 @@ export interface components {
              * @default []
              */
             children_ages: number[];
+        };
+        /** ReceiptUpload */
+        ReceiptUpload: {
+            /** Fields */
+            fields: {
+                [key: string]: string;
+            };
+            /** Max Bytes */
+            max_bytes: number;
+            /** Receipt Key */
+            receipt_key: string;
+            /** Url */
+            url: string;
+        };
+        /** ReceiptUploadRequest */
+        ReceiptUploadRequest: {
+            /**
+             * Content Type
+             * @enum {string}
+             */
+            content_type: "application/pdf" | "image/jpeg" | "image/png" | "image/webp";
         };
         /** ReceivableRow */
         ReceivableRow: {
@@ -18239,6 +18490,315 @@ export interface operations {
             };
             /** @description Not allowed for this role. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Database not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_expenses_v1_admin_finance_expenses_get: {
+        parameters: {
+            query?: {
+                state?: "active" | "voided";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseList"];
+                };
+            };
+            /** @description Not allowed for this role. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Database not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    record_expense_v1_admin_finance_expenses_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpenseRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseView"];
+                };
+            };
+            /** @description Not allowed for this role. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Database not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    expense_receipt_upload_v1_admin_finance_expenses_receipt_upload_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiptUploadRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptUpload"];
+                };
+            };
+            /** @description Not allowed for this role. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    correct_expense_v1_admin_finance_expenses__expense_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                expense_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpenseCorrection"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseView"];
+                };
+            };
+            /** @description Not allowed for this role. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Database not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    expense_receipt_link_v1_admin_finance_expenses__expense_id__receipt_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                expense_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkView"];
+                };
+            };
+            /** @description Not allowed for this role. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Database not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    void_expense_v1_admin_finance_expenses__expense_id__void_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                expense_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseView"];
+                };
+            };
+            /** @description Not allowed for this role. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Content */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

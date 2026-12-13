@@ -76,7 +76,7 @@ test("Finance in the sidebar: the D50 order, Accounts & Ledgers active on this p
   await expect(page.getByText("No 1Link account is set up yet.")).toBeVisible();
   const links = (await page.getByRole("link").filter({ visible: true }).allInnerTexts()).map(text => text.trim());
   const at = links.indexOf("Supplier Balances");
-  expect(links.slice(at, at + 8)).toEqual(["Supplier Balances", "Ticket Sale Entry", "Accounts & Ledgers", "Wallets", "Payments", "Reconciliation",
+  expect(links.slice(at, at + 9)).toEqual(["Supplier Balances", "Ticket Sale Entry", "Expenses", "Accounts & Ledgers", "Wallets", "Payments", "Reconciliation",
     "Supplier Refunds", "Customer Dues"]);
   await page.screenshot(shot(1440, "empty"));
 });

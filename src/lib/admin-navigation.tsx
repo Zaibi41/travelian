@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 import {
   BadgePercent,
+  Banknote,
   BarChart3,
   Bell,
   BookOpen,
@@ -163,6 +164,7 @@ export const adminNavigation: AdminNavSection[] = [
       item("Accounts & Ledgers", "/admin/finance/accounts-ledgers", BookOpen, financeAccountRoles),
       item("Supplier Balances", "/admin/finance/supplier-balances", Landmark, financeRoles),
       item("Ticket Sale Entry", "/admin/finance/ticket-sales", Ticket, ticketSaleRoles),
+      item("Expenses", "/admin/finance/expenses", Banknote, financeRoles),
       item("Supplier Refunds", "/admin/finance/supplier-refunds", Undo2, financeRoles),
       item("Customer Dues", "/admin/finance/customer-dues", Hourglass, financeRoles),
     ],
@@ -382,6 +384,7 @@ const internalSidebarMenus: SidebarMenuEntry[] = [
     number: "04", title: "Finance", icon: Wallet, overview: item("Finance", "/admin/finance", Wallet, financeRoles), items: [
       item("Supplier Balances", "/admin/finance/supplier-balances", Landmark, financeRoles),
       item("Ticket Sale Entry", "/admin/finance/ticket-sales", Ticket, ticketSaleRoles),
+      item("Expenses", "/admin/finance/expenses", Banknote, financeRoles),
       item("Accounts & Ledgers", "/admin/finance/accounts-ledgers", BookOpen, financeAccountRoles),
       item("Wallets", "/admin/wallet", Wallet, internalAdminRoles),
       item("Payments", "/admin/payments", CreditCard, [...internalAdminRoles, "staff"]),

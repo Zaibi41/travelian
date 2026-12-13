@@ -134,6 +134,57 @@ export const fetchTicketWhatsApp = (saleId: string) =>
   gatewayGet("/v1/admin/finance/ticket-sales/{sale_id}/whatsapp", undefined,
     { pathParams: { sale_id: saleId }, unavailableMessage: "The WhatsApp message couldn't be prepared right now." });
 
+// ------------------------------------------------------------------ Expenses (#251)
+export type Expense = GetResponse<"/v1/admin/finance/expenses">["items"][number];
+export type ExpenseRequest = PostBody<"/v1/admin/finance/expenses">;
+export type ExpenseCategory = Expense["category"];
+export const EXPENSE_CATEGORIES: { value: ExpenseCategory; label: string }[] = [
+  { value: "salaries", label: "Salaries" }, { value: "rent", label: "Rent" }, { value: "utilities", label: "Utilities" },
+  { value: "software", label: "Software / subscriptions" }, { value: "marketing", label: "Marketing" },
+  { value: "legal", label: "Legal / professional" }, { value: "other", label: "Other" },
+];
+
+export const fetchExpenses = (state: "active" | "voided", options?: GatewayOptions) =>
+  gatewayGet("/v1/admin/finance/expenses", { state }, { ...options, unavailableMessage: "Expenses couldn't be loaded." });
+
+export const recordExpense = (body: ExpenseRequest) =>
+  gatewayPost("/v1/admin/finance/expenses", body, { unavailableMessage: "The expense couldn't be saved right now. Nothing was saved." });
+
+export const correctExpense = (expenseId: string, body: ExpenseRequest & { reason: string }) =>
+  gatewayPut("/v1/admin/finance/expenses/{expense_id}", body,
+    { pathParams: { expense_id: expenseId }, unavailableMessage: "The changes couldn't be saved right now. Nothing was changed." });
+
+export const voidExpense = (expenseId: string, reason: string) =>
+  gatewayPost("/v1/admin/finance/expenses/{expense_id}/void", { reason },
+    { pathParams: { expense_id: expenseId }, unavailableMessage: "The expense couldn't be voided right now. Nothing was changed." });
+
+export const fetchExpenseReceiptLink = (expenseId: string) =>
+  gatewayGet("/v1/admin/finance/expenses/{expense_id}/receipt", undefined,
+    { pathParams: { expense_id: expenseId }, unavailableMessage: "The receipt can't be opened right now." });
+
+const RECEIPT_TYPES = ["application/pdf", "image/jpeg", "image/png", "image/webp"] as const;
+const RECEIPT_MAX_BYTES = 10 * 1024 * 1024;
+
+/** Uploads a receipt (PDF or image) straight to private storage (a one-time signed POST from the gateway); returns its key. */
+export async function uploadExpenseReceipt(file: File): Promise<string> {
+  const type = RECEIPT_TYPES.find(t => t === file.type);
+  if (!type) throw new Error("Choose a PDF, JPG, PNG or WebP file.");
+  if (file.size > RECEIPT_MAX_BYTES) throw new Error("The receipt must be 10 MB or smaller.");
+  const signed = await gatewayPost("/v1/admin/finance/expenses/receipt/upload", { content_type: type },
+    { unavailableMessage: "Receipt upload isn't available right now." });
+  const form = new FormData();
+  Object.entries(signed.fields).forEach(([key, value]) => form.append(key, value));
+  form.append("file", file);
+  let response: Response;
+  try {
+    response = await fetch(signed.url, { method: "POST", body: form });
+  } catch {
+    throw new Error("The receipt couldn't be uploaded: the storage server couldn't be reached. Check the connection and try again.");
+  }
+  if (!response.ok) throw new Error("The receipt couldn't be uploaded. Try again; if it keeps failing, save without it.");
+  return signed.receipt_key;
+}
+
 // Unpaid to supplier ("Not paid yet"), until Finance marks it paid by bank transfer.
 export type SupplierPayables = GetResponse<"/v1/admin/finance/supplier-payables">;
 

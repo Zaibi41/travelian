@@ -36,7 +36,7 @@ describe("internal sidebar: the 11 menus (menu cleanup 2026-11-27)", () => {
 
   it("Finance: the D50 order, Accounts & Ledgers for Super Admin only", () => {
     const finance = (role: UserRole) => getInternalSidebarForRole(role).find((menu) => menu.title === "Finance")?.items.map((item) => item.title) ?? [];
-    expect(finance("super_admin")).toEqual(["Supplier Balances", "Ticket Sale Entry", "Accounts & Ledgers", "Wallets", "Payments", "Reconciliation",
+    expect(finance("super_admin")).toEqual(["Supplier Balances", "Ticket Sale Entry", "Expenses", "Accounts & Ledgers", "Wallets", "Payments", "Reconciliation",
       "Supplier Refunds", "Customer Dues"]);
     for (const role of ALL_ROLES) {
       expect(canAccessAdminPath(role, "/admin/finance/accounts-ledgers"), role).toBe(role === "super_admin");
@@ -199,7 +199,7 @@ describe("Finance: Wallets (#68) and Payments (#69) are built, no Coming soon ta
   it("marks nothing", () => {
     const finance = getInternalSidebarForRole("super_admin").find(menu => menu.title === "Finance")!;
     expect(finance.items.map(item => [item.title, !!item.comingSoon])).toEqual([
-      ["Supplier Balances", false], ["Ticket Sale Entry", false], ["Accounts & Ledgers", false], ["Wallets", false], ["Payments", false],
+      ["Supplier Balances", false], ["Ticket Sale Entry", false], ["Expenses", false], ["Accounts & Ledgers", false], ["Wallets", false], ["Payments", false],
       ["Reconciliation", false], ["Supplier Refunds", false], ["Customer Dues", false],
     ]);
   });
@@ -215,5 +215,7 @@ describe("Finance: Wallets (#68) and Payments (#69) are built, no Coming soon ta
     // The overview's access doesn't open the screens under it.
     expect(canAccessAdminPath("staff", "/admin/finance/reconciliation")).toBe(false);
     expect(canAccessAdminPath("staff", "/admin/finance/ticket-sales")).toBe(true);
+    expect(canAccessAdminPath("staff", "/admin/finance/expenses")).toBe(true); // the gateway refuses staff without Finance
+    expect(canAccessAdminPath("agency_owner", "/admin/finance/expenses")).toBe(false);
   });
 });
