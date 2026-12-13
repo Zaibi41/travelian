@@ -139,7 +139,8 @@ interface PersonDraft {
 function draftFrom(person?: PersonSummary): PersonDraft {
   return {
     title: person?.title ?? NONE, first_name: person?.first_name ?? "", last_name: person?.last_name ?? "", date_of_birth: person?.date_of_birth ?? "",
-    nationality: person?.nationality ?? "", phone_code: person ? "" : "92", phone: "", email: person?.email ?? "",
+    // issue 318: a new customer starts as Pakistani; editing keeps what is saved (even none).
+    nationality: person ? person.nationality ?? "" : "PAK", phone_code: person ? "" : "92", phone: "", email: person?.email ?? "",
   };
 }
 
