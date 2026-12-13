@@ -47,13 +47,15 @@ interface Draft {
   sourceType: Source | null; supplier: string; payment: Payment; paidFrom: string; paidReference: string;
   airline: string; flightNumber: string; departure: string;
   passengers: PassengerDraft[]; received: string; account: string; status: Status; notes: string;
+  /** issue 317: "YYYY-MM-DDTHH:mm" in Pakistan time. */
+  bookedAt: string; issuedAt: string; deadline: string; supplierRef: string;
 }
 let nextKey = 1;
 const passenger = (over: Partial<PassengerDraft> = {}): PassengerDraft => ({ key: nextKey++, name: "", ticket: "", cost: "", sale: "", ...over });
 const blank = (): Draft => ({
   channel: "direct", partner: NONE, customer: null, travelDate: "", route: "", pnr: "", sourceType: null, supplier: NONE, payment: "balance",
   paidFrom: NONE, paidReference: "", airline: "", flightNumber: "", departure: "", passengers: [passenger()], received: "", account: NONE,
-  status: "issued", notes: "",
+  status: "issued", notes: "", bookedAt: "", issuedAt: "", deadline: "", supplierRef: "",
 });
 
 const rupees = (minor: number) => (minor ? String(minor / 100) : "");
@@ -71,8 +73,15 @@ function fromSale(sale: TicketSale): Draft {
     airline: sale.airline ?? "", flightNumber: sale.flight_number ?? "", departure: sale.departure_at ? pktLocal(sale.departure_at) : "",
     passengers: people.map(p => passenger({ name: p.name, ticket: p.ticket_number ?? "", cost: rupees(p.cost.amount_minor), sale: rupees(p.sale.amount_minor) })),
     received: rupees(sale.received.amount_minor), account: sale.payment_account_id ?? NONE, status: sale.ticket_status, notes: sale.notes ?? "",
+    bookedAt: sale.booked_at ? pktLocal(sale.booked_at) : "", issuedAt: sale.issued_at ? pktLocal(sale.issued_at) : "",
+    deadline: sale.ticketing_deadline ? pktLocal(sale.ticketing_deadline) : "", supplierRef: sale.supplier_booking_ref ?? "",
   };
 }
+
+/** Now as "YYYY-MM-DDTHH:mm" in Pakistan time: the latest Booked on / Issued on a datetime field accepts. */
+const nowPkt = () => pktLocal(new Date().toISOString());
+/** A datetime field's value as the gateway reads it (no zone: Pakistan time). */
+const pktValue = (local: string) => (local ? `${local}:00` : null);
 
 /** Rupees typed → paisa; empty or zero → 0; not a rupee amount → null. */
 const paisaOr0 = (text: string) => (!text.trim() || /^\s*0+(\.0{1,2})?\s*$/.test(text) ? 0 : rupeesToPaisa(text));
@@ -95,6 +104,8 @@ function toRequest(draft: Draft): SaleRequest | null {
     // The gateway totals the passengers' costs and sale prices; these two are ignored when passengers are sent.
     cost_minor: 0, sale_minor: 0, passengers: passengers as NonNullable<SaleRequest["passengers"]>,
     received_minor: received, payment_account_id: draft.account === NONE ? null : draft.account, ticket_status: draft.status, notes: draft.notes.trim() || null,
+    booked_at: pktValue(draft.bookedAt), issued_at: draft.status === "issued" ? pktValue(draft.issuedAt) : null,
+    ticketing_deadline: draft.status === "on_hold" ? pktValue(draft.deadline) : null, supplier_booking_ref: draft.supplierRef.trim() || null,
   };
 }
 
@@ -174,6 +185,9 @@ function SaleForm({ editing, onDone }: { editing: TicketSale | null; onDone: () 
     : noPurchase ? "Choose who the ticket was purchased from."
     : draft.passengers.some(p => !p.name.trim()) ? "Enter each passenger's name."
     : draft.passengers.some(p => !p.cost.trim() || !p.sale.trim()) ? "Enter each passenger's cost and sale price."
+    : !draft.bookedAt ? "Enter when the ticket was booked (Booked on)."
+    : draft.status === "issued" && !draft.issuedAt ? "Enter when the ticket was issued (Issued on)."
+    : draft.status === "on_hold" && !draft.deadline ? "Enter the ticketing deadline for the ticket on hold."
     : editing && !reason.trim() ? "Say why the entry is being changed." : null;
   const finance = options.is_finance;
   const submit = () => { setTouched(true); if (request && !missing && !problems.length && !preview.isFetching) save.mutate(); };
@@ -281,6 +295,26 @@ function SaleForm({ editing, onDone }: { editing: TicketSale | null; onDone: () 
         )}
         {/* The select reports "" while its options swap (source type changed): keep the status the source type set. */}
         <LabeledSelect id={`${id}-status`} label="Status" value={draft.status} onChange={status => { if (status) set({ status: status as Status }); }} options={statusOptions} />
+        {/* issue 317: Pakistan time. Issued on only for an issued ticket; the ticketing deadline only for one on hold. */}
+        <div className="grid gap-3 sm:grid-cols-3">
+          <FieldShell id={`${id}-booked`} label="Booked on (PKT)">
+            <Input id={`${id}-booked`} type="datetime-local" value={draft.bookedAt} max={nowPkt()} onChange={event => set({ bookedAt: event.target.value })} />
+          </FieldShell>
+          {draft.status === "issued" && (
+            <FieldShell id={`${id}-issued`} label="Issued on (PKT)">
+              <Input id={`${id}-issued`} type="datetime-local" value={draft.issuedAt} min={draft.bookedAt || undefined} max={nowPkt()}
+                onChange={event => set({ issuedAt: event.target.value })} />
+            </FieldShell>
+          )}
+          {draft.status === "on_hold" && (
+            <FieldShell id={`${id}-deadline`} label="Ticketing deadline (PKT)">
+              <Input id={`${id}-deadline`} type="datetime-local" value={draft.deadline} onChange={event => set({ deadline: event.target.value })} />
+            </FieldShell>
+          )}
+          <FieldShell id={`${id}-supplier-ref`} label="Supplier booking reference (optional)">
+            <Input id={`${id}-supplier-ref`} value={draft.supplierRef} maxLength={40} placeholder="SPA-ZCP" onChange={event => set({ supplierRef: event.target.value })} />
+          </FieldShell>
+        </div>
 
         <fieldset className="flex min-w-0 flex-col gap-3">
           <legend className="text-label font-medium text-muted-foreground">Passengers</legend>
@@ -379,6 +413,26 @@ function SaleForm({ editing, onDone }: { editing: TicketSale | null; onDone: () 
   );
 }
 
+const PKT_FORMAT = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Karachi", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+/** "13 Dec 2026, 14:30" in Pakistan time, wherever the browser is. */
+const pktDateTime = (iso: string) => PKT_FORMAT.format(new Date(iso));
+
+/** issue 317: Booked on and Issued on (or, on hold, the ticketing deadline: red once it has passed). Pakistan time. */
+function SaleDates({ sale }: { sale: TicketSale }) {
+  const passed = sale.ticket_status === "on_hold" && !!sale.ticketing_deadline && new Date(sale.ticketing_deadline) <= new Date();
+  return (
+    <>
+      <span className="block"><span className="text-muted-foreground">Booked </span>{sale.booked_at ? pktDateTime(sale.booked_at) : "—"}</span>
+      {sale.issued_at && <span className="block"><span className="text-muted-foreground">Issued </span>{pktDateTime(sale.issued_at)}</span>}
+      {sale.ticket_status === "on_hold" && sale.ticketing_deadline && (
+        <span className={cn("block", passed && "font-semibold text-status-critical-text")}>
+          <span className={passed ? undefined : "text-muted-foreground"}>{passed ? "Deadline passed " : "Deadline "}</span>{pktDateTime(sale.ticketing_deadline)}
+        </span>
+      )}
+    </>
+  );
+}
+
 const STATE_BADGE: Record<Exclude<TicketSale["state"], "reversed" | "deleted">, { label: string; severity: "fine" | "action" | "critical" }> = {
   confirmed: { label: "Confirmed", severity: "fine" }, pending: { label: "Waiting for Finance", severity: "action" }, rejected: { label: "Rejected", severity: "critical" },
 };
@@ -406,11 +460,14 @@ function SalesList({ onEdit }: { onEdit: (sale: TicketSale) => void }) {
   const [params, setParams] = useSearchParams();
   const filter = (["pending", "confirmed", "rejected", "voided"] as const).find(value => value === params.get("state")) ?? "all";
   const platform = params.get("platform") || "all";
+  const issuedFrom = params.get("issued_from") ?? "";
+  const issuedTo = params.get("issued_to") ?? "";
   const highlighted = Number(params.get("entry")) || null;
   const suppliers = useQuery({ queryKey: ["finance", "sale-options"], queryFn: ({ signal }) => fetchSaleOptions({ signal }) }).data?.suppliers ?? [];
   const sales = useQuery({
-    queryKey: [...SALES_KEY, filter, platform],
-    queryFn: ({ signal }) => fetchTicketSales(filter === "all" ? undefined : filter, platform === "all" ? undefined : platform, { signal }),
+    queryKey: [...SALES_KEY, filter, platform, issuedFrom, issuedTo],
+    queryFn: ({ signal }) => fetchTicketSales(filter === "all" ? undefined : filter, platform === "all" ? undefined : platform,
+      { from: issuedFrom || undefined, to: issuedTo || undefined }, { signal }),
   });
   const [rejecting, setRejecting] = useState<TicketSale | null>(null);
   const [voiding, setVoiding] = useState<TicketSale | null>(null);
@@ -431,6 +488,12 @@ function SalesList({ onEdit }: { onEdit: (sale: TicketSale) => void }) {
           <div className="flex flex-wrap items-end gap-3">
             <LabeledSelect id="sales-platform" label="Purchased from" value={platform} onChange={setParam("platform")} triggerClassName="h-control w-60 max-w-full"
               options={[{ value: "all", label: "All" }, { value: NO_PLATFORM, label: NO_PLATFORM_LABEL }, ...suppliers.map(supplier => ({ value: supplier.id, label: supplier.name }))]} />
+            <FieldShell id="sales-issued-from" label="Issued from">
+              <Input id="sales-issued-from" type="date" className="w-40" value={issuedFrom} max={issuedTo || undefined} onChange={event => setParam("issued_from")(event.target.value)} />
+            </FieldShell>
+            <FieldShell id="sales-issued-to" label="Issued to">
+              <Input id="sales-issued-to" type="date" className="w-40" value={issuedTo} min={issuedFrom || undefined} onChange={event => setParam("issued_to")(event.target.value)} />
+            </FieldShell>
             <LabeledSelect id="sales-state" label="Show" value={filter} onChange={setParam("state")} triggerClassName="h-control w-44"
               options={[{ value: "all", label: "All" }, { value: "pending", label: "Waiting for Finance" }, { value: "confirmed", label: "Confirmed" }, { value: "rejected", label: "Rejected" }, { value: "voided", label: "Voided" }]} />
           </div>} />
@@ -442,7 +505,7 @@ function SalesList({ onEdit }: { onEdit: (sale: TicketSale) => void }) {
           <table className={cn(TABLE.table, "min-w-[72rem]")}>
             <thead>
               <tr className={TABLE.headRow}>
-                {["#", "Customer", "Channel", "Route / PNR", "Purchased from", "Cost", "Sale", "Received", "Profit", "Status", "Logged", ""].map(column => (
+                {["#", "Customer", "Channel", "Route / PNR", "Purchased from", "Cost", "Sale", "Received", "Profit", "Status", "Booked / Issued (PKT)", "Entry created", ""].map(column => (
                   <th key={column || "actions"} scope="col" className={cn(TABLE.th, ["Cost", "Sale", "Received", "Profit"].includes(column) && "text-right")}>{column || <span className="sr-only">Actions</span>}</th>
                 ))}
               </tr>
@@ -458,6 +521,7 @@ function SalesList({ onEdit }: { onEdit: (sale: TicketSale) => void }) {
                   <td className={cn(TABLE.td, "max-w-[10rem] truncate")} title={sale.agency_name ?? undefined}>{sale.agency_name ?? CHANNEL_LABEL[sale.channel]}</td>
                   <td className={cn(TABLE.td, "max-w-[14rem]")}>
                     <span className="block whitespace-nowrap">{[sale.route, sale.final_pnr ?? sale.pnr].filter(Boolean).join(" · ") || "—"}</span>
+                    {sale.supplier_booking_ref && <span className="block truncate text-label text-muted-foreground" title={sale.supplier_booking_ref}>Supplier ref {sale.supplier_booking_ref}</span>}
                     {(sale.flight_number || sale.departure_at) && (
                       <span className="block truncate text-label text-muted-foreground">
                         {[sale.flight_number, sale.departure_at && formatDateTime(sale.departure_at)].filter(Boolean).join(" · ")}
@@ -477,6 +541,7 @@ function SalesList({ onEdit }: { onEdit: (sale: TicketSale) => void }) {
                   <td className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(sale.received)}</td>
                   <td className={cn(TABLE.td, "whitespace-nowrap text-right font-semibold tabular-nums", sale.profit.amount_minor < 0 && "text-status-critical-text")}>{moneyOrDash(sale.profit)}</td>
                   <td className={TABLE.td}><SaleState sale={sale} /></td>
+                  <td className={cn(TABLE.td, "whitespace-nowrap text-label")}><SaleDates sale={sale} /></td>
                   <td className={cn(TABLE.td, "whitespace-nowrap text-label text-muted-foreground")}>{formatDateTime(sale.submitted_at)}<br />{roleName(sale.submitted_by_role)}</td>
                   <td className={cn(TABLE.td, "whitespace-nowrap text-right")}>
                     <span className="flex justify-end gap-1">
@@ -621,15 +686,19 @@ function FinalPnrDialog({ sale, onClose }: { sale: TicketSale; onClose: () => vo
   const queryClient = useQueryClient();
   const passengers = sale.passengers ?? [];
   const [finalPnr, setFinalPnr] = useState(sale.final_pnr ?? "");
+  // issue 317: recording the final PNR issues the ticket, so it needs Issued on (Pakistan time).
+  const becomesIssued = sale.ticket_status === "awaiting_final_pnr";
+  const [issuedAt, setIssuedAt] = useState(sale.issued_at ? pktLocal(sale.issued_at) : "");
   const [tickets, setTickets] = useState<Record<number, string>>(() => Object.fromEntries(passengers.map(p => [p.position, p.ticket_number ?? ""])));
   const [file, setFile] = useState<File | null>(null);
   const [touched, setTouched] = useState(false);
   const problem = !/^[A-Za-z0-9]{5,20}$/.test(finalPnr.trim()) ? "Enter the final PNR (5 to 20 letters and numbers)." : null;
+  const issuedProblem = becomesIssued && !issuedAt ? "Enter when the ticket was issued." : null;
   const save = useMutation({
     mutationFn: async () => {
       const key = file ? await uploadTicketPdf(file) : null;
       return recordFinalPnr(sale.id, {
-        final_pnr: finalPnr.trim().toUpperCase(), ticket_pdf_key: key,
+        final_pnr: finalPnr.trim().toUpperCase(), ticket_pdf_key: key, issued_at: pktValue(issuedAt),
         tickets: passengers.map(p => ({ position: p.position, ticket_number: tickets[p.position]?.trim() || null })),
       });
     },
@@ -650,10 +719,16 @@ function FinalPnrDialog({ sale, onClose }: { sale: TicketSale; onClose: () => vo
             Then send it to the passenger on WhatsApp.
           </DialogDescription>
         </DialogHeader>
-        <form id={id} className="flex min-h-0 flex-col gap-3 overflow-y-auto" onSubmit={event => { event.preventDefault(); setTouched(true); if (!problem) save.mutate(); }}>
+        <form id={id} className="flex min-h-0 flex-col gap-3 overflow-y-auto" onSubmit={event => { event.preventDefault(); setTouched(true); if (!problem && !issuedProblem) save.mutate(); }}>
           <FieldShell id={`${id}-pnr`} label="Final PNR" error={touched && problem ? problem : undefined}>
             <Input id={`${id}-pnr`} value={finalPnr} maxLength={20} onChange={event => setFinalPnr(event.target.value)} />
           </FieldShell>
+          {(becomesIssued || sale.issued_at) && (
+            <FieldShell id={`${id}-issued`} label="Ticket issued on (PKT)" error={touched && issuedProblem ? issuedProblem : undefined}>
+              <Input id={`${id}-issued`} type="datetime-local" value={issuedAt} min={sale.booked_at ? pktLocal(sale.booked_at) : undefined} max={nowPkt()}
+                onChange={event => setIssuedAt(event.target.value)} />
+            </FieldShell>
+          )}
           {passengers.map(p => (
             <FieldShell key={p.position} id={`${id}-t${p.position}`} label={<span className="block truncate" title={p.name}>Ticket number: {p.name}</span>}>
               <Input id={`${id}-t${p.position}`} value={tickets[p.position] ?? ""} maxLength={30} onChange={event => setTickets(current => ({ ...current, [p.position]: event.target.value }))} />

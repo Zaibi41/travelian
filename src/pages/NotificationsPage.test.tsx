@@ -48,6 +48,14 @@ describe("Notifications booking alerts (#54)", () => {
     expect(screen.getByText("booking page /admin/bookings/TRV-ABC123")).toBeInTheDocument();
   });
 
+  it("#317: a ticketing deadline alert opens its Ticket Sale Entry", () => {
+    alerts.items = [alert({ kind: "ticket_deadline", reference: "TSE-12", title: "Ticketing deadline in under 2 hours: Ticket Sale Entry #12",
+      details: { passenger: "Ali Khan", route: "LHE-KHI", pnr: "XY12AB", hold_expires_at: "2026-12-14T10:00:00Z" } })];
+    renderPage();
+    expect(screen.getByRole("link", { name: "Ticketing deadline in under 2 hours: Ticket Sale Entry #12" }))
+      .toHaveAttribute("href", "/admin/finance/ticket-sales?entry=12");
+  });
+
   it("urgent alerts link to the booking too", () => {
     alerts.items = [alert({ urgent: true, title: "Paid, not ticketed: TRV-URG1", reference: "TRV-URG1" })];
     renderPage();

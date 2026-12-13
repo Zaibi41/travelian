@@ -148,7 +148,7 @@ describe("Ticket Sale Entry", () => {
     id: "s1", number: 1, channel: "direct", passenger_name: "Muhammad Azam", customer_person_id: "c1", travel_date: null, route: null, pnr: null,
     supplier_id: "airsial", supplier_name: "AirSial", supplier_type: "own_airline_id", supplier_payment: "balance", cost: rs(75_000), sale: rs(75_000), received: rs(75_000), due: rs(0), profit: rs(0),
     payment_account_id: "a1", payment_account: "UBL Business", ticket_status: "issued", state: "confirmed", submitted_at: "2026-11-25T13:57:00Z",
-    submitted_by_role: "super_admin",
+    submitted_by_role: "super_admin", booked_at: "2026-11-25T05:00:00Z", issued_at: "2026-11-25T07:30:00Z",
   };
 
   it("Travelian — Direct (no platform) (#252): no supplier list, nothing to pay; saved as no supplier", async () => {
@@ -173,7 +173,38 @@ describe("Ticket Sale Entry", () => {
     renderPage(<TicketSaleEntryPage />, "/?platform=none");
     const table = await screen.findByRole("table");
     expect(within(table).getByText("Travelian — Direct (no platform)")).toBeInTheDocument();
-    expect(api.fetchTicketSales).toHaveBeenCalledWith(undefined, "none", expect.anything());
+    expect(api.fetchTicketSales).toHaveBeenCalledWith(undefined, "none", { from: undefined, to: undefined }, expect.anything());
+  });
+
+  it("#317: Booked on is required, Issued on when Issued, the ticketing deadline when On hold; sent in Pakistan time", async () => {
+    api.fetchSaleOptions.mockResolvedValue({ ...OPTIONS, is_finance: true });
+    api.previewTicketSale.mockResolvedValue({ profit: rs(0), due: rs(0), effects: [], problems: [], confirmed_on_save: true });
+    renderPage(<TicketSaleEntryPage />);
+    const form = await screen.findByRole("form", { name: "Ticket Sale Entry" });
+    expect(within(form).getByLabelText("Booked on (PKT)")).toBeInTheDocument();
+    expect(within(form).getByLabelText("Issued on (PKT)")).toBeInTheDocument();
+    expect(within(form).queryByLabelText("Ticketing deadline (PKT)")).not.toBeInTheDocument();
+    fireEvent.change(within(form).getByLabelText("Booked on (PKT)"), { target: { value: "2026-12-12T10:15" } });
+    fireEvent.change(within(form).getByLabelText("Issued on (PKT)"), { target: { value: "2026-12-12T11:00" } });
+    fireEvent.change(within(form).getByLabelText("Supplier booking reference (optional)"), { target: { value: "SPA-ZCP" } });
+    await waitFor(() => expect(api.previewTicketSale).toHaveBeenLastCalledWith(expect.objectContaining({
+      booked_at: "2026-12-12T10:15:00", issued_at: "2026-12-12T11:00:00", ticketing_deadline: null, supplier_booking_ref: "SPA-ZCP" }), expect.anything()));
+  });
+
+  it("#317: the list shows Booked and Issued in Pakistan time, a passed deadline in red words, and filters by issue date in the URL", async () => {
+    api.fetchSaleOptions.mockResolvedValue({ ...OPTIONS, is_finance: true });
+    api.fetchTicketSales.mockResolvedValue({ can_confirm: true, items: [
+      { ...SALE, supplier_booking_ref: "SPA-ZCP" },
+      { ...SALE, id: "s2", number: 2, ticket_status: "on_hold", issued_at: null, ticketing_deadline: "2026-12-01T10:00:00Z" },
+    ] });
+    renderPage(<TicketSaleEntryPage />, "/?issued_from=2026-11-01&issued_to=2026-11-30");
+    const table = await screen.findByRole("table");
+    expect(within(table).getAllByText("25 Nov 2026, 10:00").length).toBeGreaterThan(0); // 05:00 UTC = 10:00 PKT
+    expect(within(table).getByText("25 Nov 2026, 12:30")).toBeInTheDocument();
+    expect(within(table).getByText("Deadline passed")).toBeInTheDocument();
+    expect(within(table).getByText("Supplier ref SPA-ZCP")).toBeInTheDocument();
+    expect(api.fetchTicketSales).toHaveBeenCalledWith(undefined, undefined, { from: "2026-11-01", to: "2026-11-30" }, expect.anything());
+    expect(screen.getByLabelText("Issued from")).toHaveValue("2026-11-01");
   });
 
   it("hides Edit and Void unless the gateway says this user can edit", async () => {
@@ -263,7 +294,7 @@ describe("Ticket Sale Entry", () => {
   });
 
   it("records the final PNR and ticket numbers, then offers WhatsApp", async () => {
-    const GROUP = { ...SALE, id: "g1", number: 5, supplier_id: "skypass", supplier_name: "SkyPass", supplier_type: "group_supplier", ticket_status: "awaiting_final_pnr",
+    const GROUP = { ...SALE, id: "g1", number: 5, supplier_id: "skypass", supplier_name: "SkyPass", supplier_type: "group_supplier", ticket_status: "awaiting_final_pnr", issued_at: null,
       route: "LHE-JED", pnr: "GRP123", flight_number: "SV739", departure_at: "2026-12-20T09:30:00Z",
       passengers: [{ position: 1, name: "Muhammad Azam", cost: rs(60_000), sale: rs(65_000) }, { position: 2, name: "Ayesha Azam", cost: rs(60_000), sale: rs(65_000) }] };
     api.fetchSaleOptions.mockResolvedValue({ ...OPTIONS, is_finance: true });
@@ -280,8 +311,12 @@ describe("Ticket Sale Entry", () => {
     fireEvent.change(within(dialog).getByLabelText("Final PNR"), { target: { value: "x7k9pq" } });
     fireEvent.change(within(dialog).getByLabelText("Ticket number: Ayesha Azam"), { target: { value: "2142222222222" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Save final PNR" }));
+    expect(await within(dialog).findByText("Enter when the ticket was issued.")).toBeInTheDocument(); // #317: it becomes Issued
+    expect(api.recordFinalPnr).not.toHaveBeenCalled();
+    fireEvent.change(within(dialog).getByLabelText("Ticket issued on (PKT)"), { target: { value: "2026-12-10T14:30" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save final PNR" }));
     await waitFor(() => expect(api.recordFinalPnr).toHaveBeenCalledWith("g1", {
-      final_pnr: "X7K9PQ", ticket_pdf_key: null, tickets: [{ position: 1, ticket_number: null }, { position: 2, ticket_number: "2142222222222" }] }));
+      final_pnr: "X7K9PQ", ticket_pdf_key: null, issued_at: "2026-12-10T14:30:00", tickets: [{ position: 1, ticket_number: null }, { position: 2, ticket_number: "2142222222222" }] }));
     expect(api.uploadTicketPdf).not.toHaveBeenCalled();
   });
 

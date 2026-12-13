@@ -68,10 +68,13 @@ export const saveTicketSale = (body: SaleRequest) =>
   gatewayPost("/v1/admin/finance/ticket-sales", body, { unavailableMessage: "The sale couldn't be saved right now. Nothing was saved." });
 
 type SalesQuery = NonNullable<GetQuery<"/v1/admin/finance/ticket-sales">>;
-/** supplier: a supplier id, or NO_PLATFORM for entries with none (Travelian — Direct). */
-export const fetchTicketSales = (state?: SalesQuery["state"], supplier?: string, options?: GatewayOptions) =>
-  gatewayGet("/v1/admin/finance/ticket-sales", state || supplier ? { ...(state ? { state } : {}), ...(supplier ? { supplier } : {}) } : undefined,
-    { ...options, unavailableMessage: "Ticket sales couldn't be loaded." });
+/** supplier: a supplier id, or NO_PLATFORM for entries with none (Travelian — Direct). issued: only entries issued on
+ *  those days (YYYY-MM-DD, Pakistan time; #317). */
+export const fetchTicketSales = (state?: SalesQuery["state"], supplier?: string, issued: { from?: string; to?: string } = {}, options?: GatewayOptions) => {
+  const query: SalesQuery = { ...(state ? { state } : {}), ...(supplier ? { supplier } : {}), ...(issued.from ? { issued_from: issued.from } : {}),
+    ...(issued.to ? { issued_to: issued.to } : {}) };
+  return gatewayGet("/v1/admin/finance/ticket-sales", Object.keys(query).length ? query : undefined, { ...options, unavailableMessage: "Ticket sales couldn't be loaded." });
+};
 
 /** "Purchased from" with no supplier: nothing is deducted (the old "None"; stored the same way, so older entries show it too). */
 export const NO_PLATFORM = "none";
