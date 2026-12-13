@@ -73,7 +73,7 @@ describe("Supplier Balances", () => {
 
   it("Edit and Delete a supplier (#252); one connected by API keeps its name and type and has no Delete", async () => {
     api.updateSupplier.mockResolvedValue({ ...SUPPLIERS.suppliers[2], name: "AirSial Lahore" });
-    api.deleteSupplier.mockResolvedValue({ outcome: "hidden" });
+    api.deleteSupplier.mockResolvedValue({ deleted: true });
     renderPage(<SupplierBalancesPage />);
     const direct = await screen.findByRole("region", { name: "Direct airline IDs" });
     expect(screen.getByRole("heading", { name: "B2B / Consolidator portals" })).toBeInTheDocument();

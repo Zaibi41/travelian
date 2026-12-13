@@ -8106,11 +8106,11 @@ export interface components {
         /** DeletedSupplier */
         DeletedSupplier: {
             /**
-             * Outcome
-             * @description deleted: never used, removed. hidden: used by history (ledger, ticket sales, refunds, bookings), so it is kept for that history but leaves Supplier Balances and Purchased from.
-             * @enum {string}
+             * Deleted
+             * @description Off Supplier Balances and Purchased from. Its history keeps its name; adding the same name again brings it back with that history.
+             * @default true
              */
-            outcome: "deleted" | "hidden";
+            deleted: boolean;
         };
         /** DestinationSuggestRequest */
         DestinationSuggestRequest: {

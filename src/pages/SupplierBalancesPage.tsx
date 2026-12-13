@@ -418,8 +418,8 @@ function DeleteSupplierDialog({ supplier, onClose }: { supplier: SupplierRow; on
   const queryClient = useQueryClient();
   const remove = useMutation({
     mutationFn: () => deleteSupplier(supplier.id),
-    onSuccess: ({ outcome }) => {
-      toast.success(outcome === "deleted" ? `${supplier.name} deleted.` : `${supplier.name} removed from the list. Its history is kept.`);
+    onSuccess: () => {
+      toast.success(`${supplier.name} deleted. Its history is kept.`);
       void queryClient.invalidateQueries({ queryKey: ["finance"] });
       onClose();
     },
@@ -430,8 +430,8 @@ function DeleteSupplierDialog({ supplier, onClose }: { supplier: SupplierRow; on
         <DialogHeader>
           <DialogTitle>Delete {supplier.name}?</DialogTitle>
           <DialogDescription>
-            It leaves Supplier Balances and the Purchased from list on Ticket Sale Entry. If it has a ledger, ticket sales, refunds or
-            bookings, those keep its name and amounts. This can't be undone here.
+            It leaves Supplier Balances and the Purchased from list on Ticket Sale Entry. Its ledger, ticket sales, refunds and bookings
+            keep its name and amounts. Adding a supplier with the same name brings it back.
           </DialogDescription>
         </DialogHeader>
         {remove.error && <Notice tone="critical">{remove.error.message}</Notice>}

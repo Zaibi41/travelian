@@ -45,7 +45,7 @@ export const setSupplierThreshold = (supplierId: string, lowThresholdMinor: numb
 export const updateSupplier = (supplierId: string, body: PatchBody<"/v1/admin/finance/suppliers/{supplier_id}">) =>
   gatewayPatch("/v1/admin/finance/suppliers/{supplier_id}", body, supplier(supplierId, { unavailableMessage: "The supplier couldn't be saved right now. Nothing was changed." }));
 
-/** "deleted" when it was never used; "hidden" when history uses it (kept for that history, gone from the list and Purchased from). */
+/** Off Supplier Balances and Purchased from; its history keeps its name. Adding the same name again brings it back. */
 export const deleteSupplier = (supplierId: string) =>
   gatewayDelete("/v1/admin/finance/suppliers/{supplier_id}", supplier(supplierId, { unavailableMessage: "The supplier couldn't be deleted right now. Nothing was changed." }));
 
