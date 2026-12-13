@@ -73,6 +73,9 @@ describe("card links: only to lists whose counts match", () => {
   it("opens the row's booking", () => {
     expect(attentionRowHref({ booking_id: "b 1", reference: "TR7K2P", type: "hold_expiring" })).toBe("/admin/bookings/b%201");
   });
+  it("opens a Ticket Sale Entry on Ticket Sale Entry (issue 320)", () => {
+    expect(attentionRowHref({ booking_id: "TSE-12", reference: "ABC123", type: "payment_pending" })).toBe("/admin/finance/ticket-sales?entry=12");
+  });
 });
 
 describe("gateway client", () => {

@@ -37,6 +37,12 @@ export function needsActionLinks(query: DashboardQuery) {
 }
 
 /** A row opens its booking. */
+/** A Ticket Sale Entry counted with the bookings ("TSE-12", issue 320) opens on Ticket Sale Entry; null for a booking. */
+export function ticketSaleEntryPath(reference: string) {
+  const entry = /^TSE-(\d+)$/.exec(reference)?.[1];
+  return entry ? `/admin/finance/ticket-sales?entry=${entry}` : null;
+}
+
 export function attentionRowHref(item: AttentionItem) {
-  return bookingDetailPath(item.booking_id);
+  return ticketSaleEntryPath(item.booking_id) ?? bookingDetailPath(item.booking_id);
 }
