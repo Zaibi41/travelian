@@ -43,7 +43,7 @@ describe("group ticketing search helpers", () => {
     expect(rows.map(row => row.id)).toEqual(["t2", "t1", "t3"]);
     expect(Object.keys(rows[0]).sort()).toEqual(["airline", "arrivalTime", "baggage", "canHold", "departureDate", "departureTime", "flightNumber", "id", "logoUrl",
       "holdUnavailableReason", "meal", "price", "returnLeg", "seatsLeft", "sector", "source", "stock",
-      "childPrice", "infantPrice", "partyTotal", "onlyAdultFares"].sort());
+      "childPrice", "infantPrice", "partyTotal", "onlyAdultFares", "legs"].sort());
     expect(rows[0]).toMatchObject({ logoUrl: "/v1/logos/abc", price: { amount_minor: 9_975_000, currency: "PKR" }, baggage: { short: "20 kg checked" }, returnLeg: null });
     expect(rows[2]).toMatchObject({ airline: "PIA", baggage: { short: "Baggage: check with airline", known: false } });
     const twoWay = resultRows([{ id: "g3", sector: "ISB - JED", tickets: [ticket("t4", {

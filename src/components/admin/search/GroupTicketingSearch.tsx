@@ -6,7 +6,7 @@ import { useFareCalendars } from "@/hooks/use-flight-fares";
 import { gatewayGet } from "@/lib/gateway/client";
 import { useQuery } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
-import { Compass } from "lucide-react";
+import { Compass, Share2 } from "lucide-react";
 import { Input } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DashboardErrorNotice } from "@/components/admin/dashboard/DashboardStates";
@@ -22,6 +22,8 @@ import { GatewayError, gatewayAssetUrl } from "@/lib/gateway/client";
 import { GROUP_FARE_NOTICE, GROUP_FARE_REFUND } from "@/lib/group-fare-terms";
 import { Notice } from "@/components/ui/feedback";
 import { Button } from "@/components/ui/button";
+import { groupShareMessage, whatsappShareUrl } from "@/lib/admin-search/share";
+import { useSiteContact } from "@/lib/site-switches";
 import { formatMoney } from "@/lib/admin-bookings/format";
 import { groupHoldFormPath } from "@/lib/admin-search/group-holds";
 import {
@@ -71,6 +73,7 @@ function departure(value?: string | null) {
 // otherwise widen the page at 390px).
 export function GroupTicketingSearch() {
   const navigate = useNavigate();
+  const contact = useSiteContact(); // Travelian's WhatsApp number for the Share message (issue 331)
   const [params, setParams] = useSearchParams();
   const search = parseGroupSearch(params);
   const [draft, setDraft] = useState<GroupSearch>(search);
@@ -320,13 +323,21 @@ export function GroupTicketingSearch() {
                           )}
                         </td>
                         <td className="px-2.5 py-2 text-right align-top">
-                          <Button type="button" variant="primary" size="control-sm" disabled={!row.canHold || withKids}
-                            title={withKids ? KIDS_HOLD_REASON : row.canHold ? undefined : row.holdUnavailableReason ?? HOLD_OFF_REASON}
-                            aria-label={`Hold seats, ${row.airline ?? "group fare"} ${departure(row.departureDate)}`}
-                            aria-describedby={row.canHold && !withKids ? undefined : `hold-off-${row.id}`}
-                            onClick={() => navigate(groupHoldFormPath(row.id, search))}>
-                            Hold seats
+                          <div className="flex flex-wrap justify-end gap-1.5">
+                            <Button type="button" variant="primary" size="control-sm" disabled={!row.canHold || withKids}
+                              title={withKids ? KIDS_HOLD_REASON : row.canHold ? undefined : row.holdUnavailableReason ?? HOLD_OFF_REASON}
+                              aria-label={`Hold seats, ${row.airline ?? "group fare"} ${departure(row.departureDate)}`}
+                              aria-describedby={row.canHold && !withKids ? undefined : `hold-off-${row.id}`}
+                              onClick={() => navigate(groupHoldFormPath(row.id, search))}>
+                              Hold seats
                           </Button>
+                            <Button asChild size="control-sm" variant="outline">
+                              <a href={whatsappShareUrl(groupShareMessage(row, contact.phone))} target="_blank" rel="noopener noreferrer"
+                                aria-label={`Share ${row.airline ?? "group fare"} ${departure(row.departureDate)} on WhatsApp`} title="Send the fare details and price on WhatsApp">
+                                <Share2 className="h-3.5 w-3.5" aria-hidden="true" />Share
+                              </a>
+                            </Button>
+                          </div>
                           {(!row.canHold || withKids) && <span id={`hold-off-${row.id}`} className="mt-1 block max-w-[10rem] text-left text-table text-muted-foreground sm:ml-auto">{withKids ? KIDS_HOLD_REASON : row.holdUnavailableReason ?? HOLD_OFF_REASON}</span>}
                         </td>
                       </tr>

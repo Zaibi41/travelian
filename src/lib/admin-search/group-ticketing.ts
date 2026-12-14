@@ -141,6 +141,18 @@ export interface GroupResultLeg {
   meal?: "Yes" | "No" | null;
 }
 
+/** One flight of a fare, for the WhatsApp share message (issue 331). */
+export interface GroupShareLeg {
+  direction: "outbound" | "return";
+  flightNumber?: string | null;
+  origin?: string | null;
+  destination?: string | null;
+  departureDate?: string | null;
+  departureTime?: string | null;
+  arrivalDate?: string | null;
+  arrivalTime?: string | null;
+}
+
 export interface GroupResultRow {
   id: string;
   departureDate?: string | null;
@@ -164,6 +176,8 @@ export interface GroupResultRow {
   arrivalTime?: string | null;
   /** The return flight, when the provider sends one. */
   returnLeg?: GroupResultLeg | null;
+  /** Every flight (connecting and return too), each with its own date, time and route; for Share only. */
+  legs: GroupShareLeg[];
   stock?: "supplier" | "owned";
   canHold: boolean;
   /** The gateway's reason when Hold seats is off (provider can't hold, no price from the provider, ...). */
@@ -210,6 +224,11 @@ export function resultRows(groups: GroupInventory[], airline?: string): GroupRes
           departureDate: back.departure_date, departureTime: back.departure_time, arrivalTime: legs.filter(leg => leg.direction === "return").at(-1)?.arrival_time ?? null,
           baggage: ticketBaggage(back), meal: back.meal ?? null,
         } : null,
+        legs: legs.map(leg => ({
+          direction: leg.direction === "return" ? "return" as const : "outbound" as const,
+          flightNumber: leg.flight_number, origin: leg.origin, destination: leg.destination,
+          departureDate: leg.departure_date, departureTime: leg.departure_time, arrivalDate: leg.arrival_date, arrivalTime: leg.arrival_time,
+        })),
         stock: ticket.stock,
         canHold: Boolean(ticket.can_hold),
         holdUnavailableReason: ticket.hold_unavailable_reason ?? null,
