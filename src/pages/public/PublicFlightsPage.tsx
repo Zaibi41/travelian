@@ -13,6 +13,8 @@ import { ArrowRight, Plane, Search, Wifi, Coffee, ArrowLeftRight, Shield, Luggag
 import { Link, useSearchParams } from "react-router-dom";
 import { format, addDays, parseISO, startOfDay } from "date-fns";
 import { GroupFareCalendar } from "@/components/GroupFareCalendar";
+import { FlightDateBar } from "@/components/FlightDateBar";
+import { flightDateBarDays } from "@/lib/flight-date-bar";
 import { useFlightFares } from "@/hooks/use-flight-fares";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
@@ -1244,16 +1246,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
   }, filtered[0]) : null;
 
   // Seven bookable dates. Past travel dates are never shown as search options.
-  const dateFlexDays = useMemo(() => {
-    const today = startOfLocalDay(new Date());
-    const selected = startOfLocalDay(departDate);
-    const daysFromToday = Math.max(0, Math.floor((selected.getTime() - today.getTime()) / 86400000));
-    const start = selected <= today ? today : addDays(selected, -Math.min(3, daysFromToday));
-    return Array.from({ length: 7 }, (_, i) => {
-      const d = addDays(start, i);
-      return { date: d };
-    });
-  }, [departDate]);
+  const dateFlexDays = useMemo(() => flightDateBarDays(departDate), [departDate]);
 
   // B24 / D46: the date strip reads the gateway's fare calendar (one call, asked again while the gateway checks the
   // missing dates itself) instead of running a live search per date, which used up the public search limit (429s).
@@ -2024,27 +2017,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
       {/* Date flexibility row with centered "See Price" subtitle */}
       <div className="bg-card border-b">
         <div className={cn(adminMode ? "px-4 md:px-6" : "travelian-container")}>
-          <div className="flex items-center justify-center gap-1.5 py-3 overflow-x-auto scrollbar-hide">
-            {dateFlexDays.map((day, i) => (
-              <button
-                key={i}
-                onClick={() => {
-                  tryDate(day.date);
-                }}
-                className={cn(
-                  "flex flex-col items-center px-4 py-2 rounded-xl text-xs font-medium transition-all min-w-[100px] shrink-0",
-                  !anyDate && formatDateOnly(day.date) === formatDateOnly(departDate)
-                    ? "bg-primary text-primary-foreground shadow-sm"
-                    : "text-muted-foreground hover:bg-muted/50",
-                )}
-              >
-                <span>{format(day.date, "EEE, MMM d")}</span>
-                <span className={cn("text-xs mt-0.5", !anyDate && formatDateOnly(day.date) === formatDateOnly(departDate) ? "text-primary-foreground" : "text-muted-foreground")}>
-                  {dateFareLabel(day.date)}
-                </span>
-              </button>
-            ))}
-          </div>
+          <FlightDateBar days={dateFlexDays} selected={anyDate ? null : departDate} label={dateFareLabel} onPick={tryDate} />
         </div>
       </div>
 

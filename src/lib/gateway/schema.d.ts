@@ -5404,8 +5404,9 @@ export interface paths {
         put?: never;
         /**
          * Flight Calendar
-         * @description Admin Search > Flights date picker: the same fare calendar as the website (lowest real selling price per adult
-         *     per date; unknown dates have no price and a few are checked in the background; ask again while `pending`).
+         * @description Admin Search > Flights date picker and date price bar: the website's fare calendar (lowest real selling price per
+         *     adult per date; unknown dates have no price and a few are checked in the background; ask again while `pending`),
+         *     priced for the signed-in user's pricing channel and, for roles that may see supplier names, the chosen provider.
          *     The website's call is rate-limited by IP; this one is for signed-in staff.
          */
         post: operations["flight_calendar_v1_live_ticketing_flights_calendar_post"];
@@ -6402,6 +6403,34 @@ export interface components {
             section: "direct" | "b2b" | "group" | "hotels";
             /** Settlement Tag */
             settlement_tag?: ("DTS" | "IATA") | null;
+        };
+        /** AdminFlightCalendarQuery */
+        AdminFlightCalendarQuery: {
+            /**
+             * Adults
+             * @default 1
+             */
+            adults: number;
+            /**
+             * Cabin
+             * @default economy
+             * @enum {string}
+             */
+            cabin: "economy" | "premium_economy" | "business" | "first";
+            /** Destination */
+            destination: string;
+            /** Origin */
+            origin: string;
+            /**
+             * Provider
+             * @description Only fares of this provider (a name from the search's `providers`). Used only for roles that may see supplier names; others always get all providers.
+             */
+            provider?: string | null;
+            /**
+             * Start
+             * @description First day (default today). The gateway checks unknown days from here.
+             */
+            start?: string | null;
         };
         /** AdminOverview */
         AdminOverview: {
@@ -30427,7 +30456,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["FlightCalendarQuery"];
+                "application/json": components["schemas"]["AdminFlightCalendarQuery"];
             };
         };
         responses: {
