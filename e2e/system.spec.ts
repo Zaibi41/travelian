@@ -37,6 +37,7 @@ async function open(page: Page, path: string, { width = 1440, emailReady = true 
     if (at === "/v1/admin/system/errors") return route.fulfill({ json: { items: ERRORS, total: 2 } });
     if (at.endsWith("/run")) jobs = jobs.map(job => job.id === "supplier_balances" ? { ...job, ok: true, message: null } : job) as typeof JOBS;
     if (at.startsWith("/v1/admin/system/jobs")) return route.fulfill({ json: { jobs, failed: 1 } });
+    if (at === "/v1/admin/airline-ticket-name-rules") return route.fulfill({ json: { rules: [], can_edit: true } });  // issue 333: a card on Settings
     if (at === "/v1/admin/finance/audit-log") return route.fulfill({ json: { entries: [], total: 0, names: {}, people: [] } });
     return route.fulfill({ json: {} });
   });
