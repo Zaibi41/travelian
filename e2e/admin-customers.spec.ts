@@ -202,3 +202,26 @@ test("Edit Customer shows both saved documents", async ({ page }) => {
   await expect(dialog.getByLabel("Passport number")).toHaveValue("AB1234567");
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/edit-customer-1440.png` });
 });
+
+// Issue 333: "Passport has only one name" on Add Customer: one name is enough; the optional fields show; Save stays in view.
+for (const width of [390, 768, 1024, 1440]) {
+  test(`Add Customer with Passport has only one name, Save stays in view at ${width}px`, async ({ page }) => {
+    const posts = await open(page, width, "/admin/customers");
+    await page.getByRole("button", { name: "Add Customer" }).click();
+    const dialog = page.getByRole("dialog", { name: "Add Customer" });
+    await expect(dialog.getByLabel("Father's or husband's name (optional)")).toHaveCount(0);
+    await dialog.getByLabel("First name").fill("Aqsa");
+    await expect(dialog.getByRole("button", { name: "Save" })).toBeDisabled();  // both names are still needed
+    await dialog.getByRole("checkbox", { name: "Passport has only one name" }).click();
+    await expect(dialog.getByRole("button", { name: "Save" })).toBeEnabled();
+    await dialog.getByLabel("Father's or husband's name (optional)").fill("Muhammad Abdullah Rehman Rehmanullah Khan Durrani");
+    await dialog.getByLabel("Other names shown in the passport (optional)").fill("Aqsa Bibi");
+    await dialog.getByLabel("Name note (optional)").fill("The passport shows one name only");
+    expect(await dialog.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(0);
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/single-name-${width}.png` });
+    await expect(dialog.getByRole("button", { name: "Save" })).toBeInViewport();
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect.poll(() => posts.filter(r => r.url().endsWith("/v1/admin/customers")).length).toBe(1);
+    expect(posts.find(r => r.url().endsWith("/v1/admin/customers"))!.postDataJSON()).toMatchObject({ first_name: "Aqsa", last_name: "", passport_single_name: true });
+  });
+}

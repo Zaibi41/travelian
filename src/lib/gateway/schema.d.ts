@@ -294,6 +294,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/airline-ticket-name-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Rules */
+        get: operations["list_rules_v1_admin_airline_ticket_name_rules_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/airline-ticket-name-rules/{airline_code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Rule
+         * @description Add the airline's rule, or change it.
+         */
+        put: operations["save_rule_v1_admin_airline_ticket_name_rules__airline_code__put"];
+        post?: never;
+        /** Delete Rule */
+        delete: operations["delete_rule_v1_admin_airline_ticket_name_rules__airline_code__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/announcements": {
         parameters: {
             query?: never;
@@ -5481,6 +5519,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/live-ticketing/flights/ticket-names": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Ticket Names */
+        post: operations["preview_ticket_names_v1_live_ticketing_flights_ticket_names_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/logos/{logo_id}": {
         parameters: {
             query?: never;
@@ -6746,6 +6801,21 @@ export interface components {
              */
             low?: boolean | null;
             low_threshold?: components["schemas"]["BookingMoney"] | null;
+        };
+        /** AirlineTicketName */
+        AirlineTicketName: {
+            /** Airline Code */
+            airline_code: string;
+            /** Airline Name */
+            airline_name?: string | null;
+            /** Checked On */
+            checked_on?: string | null;
+            /** Rule Found */
+            rule_found: boolean;
+            /** Source */
+            source?: string | null;
+            /** Ticket Name */
+            ticket_name?: string | null;
         };
         /** AnnouncementList */
         AnnouncementList: {
@@ -9535,6 +9605,11 @@ export interface components {
              * @default true
              */
             save_for_next_time: boolean;
+            /**
+             * Single Name
+             * @description Set by the gateway from a saved person whose passport has only one name (the field holding it); refused when sent with typed details. The ticket name is made from each airline's rule when booking.
+             */
+            single_name?: ("first_name" | "last_name") | null;
             /** Title */
             title?: ("MR" | "MRS" | "MISS" | "MASTER") | null;
             /**
@@ -10227,6 +10302,11 @@ export interface components {
              * @default true
              */
             save_for_next_time: boolean;
+            /**
+             * Single Name
+             * @description Set by the gateway from a saved person whose passport has only one name (the field holding it); refused when sent with typed details. The ticket name is made from each airline's rule when booking.
+             */
+            single_name?: ("first_name" | "last_name") | null;
             /** Title */
             title?: ("MR" | "MRS" | "MISS" | "MASTER") | null;
             /**
@@ -10263,6 +10343,12 @@ export interface components {
             passengers: components["schemas"]["HoldPassenger"][];
             /** Quote Id */
             quote_id: string;
+            /**
+             * Ticket Names Confirmed
+             * @description Required (true) when a passenger's passport has only one name: staff confirmed the ticket names shown by POST /flights/ticket-names. Without it nothing is booked (ticket_names_not_confirmed).
+             * @default false
+             */
+            ticket_names_confirmed: boolean;
         };
         /** HoldView */
         HoldView: {
@@ -11450,6 +11536,30 @@ export interface components {
             /** Ticket Number */
             ticket_number?: string | null;
         };
+        /** PassengerTicketName */
+        PassengerTicketName: {
+            /** Airlines */
+            airlines: components["schemas"]["AirlineTicketName"][];
+            /**
+             * Message
+             * @description Why booking stops (no_rule, differs): confirm with the airline or supplier.
+             */
+            message?: string | null;
+            /** Passport Name */
+            passport_name: string;
+            /** Position */
+            position: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "no_rule" | "differs";
+            /**
+             * Ticket Name
+             * @description The final ticket name, when every airline's rule gives the same.
+             */
+            ticket_name?: string | null;
+        };
         /** PassengerView */
         PassengerView: {
             cost: components["schemas"]["BookingMoney"];
@@ -11651,6 +11761,21 @@ export interface components {
              * @enum {string}
              */
             content_type: "image/png" | "image/jpeg" | "image/webp";
+        };
+        /** PreviewPassenger */
+        PreviewPassenger: {
+            /**
+             * Position
+             * @description The passenger's place in the hold request, from 0.
+             */
+            position: number;
+            /** Title */
+            title?: ("MR" | "MRS" | "MISS" | "MASTER") | null;
+            /**
+             * Traveler Id
+             * @description The saved person; the gateway reads the passport name from it.
+             */
+            traveler_id: string;
         };
         /**
          * ProductResults
@@ -13087,12 +13212,40 @@ export interface components {
             duplicate_choice?: components["schemas"]["DuplicateChoice"] | null;
             /** Email */
             email?: string | null;
-            /** First Name */
+            /**
+             * Father Husband Name
+             * @description Optional. Never used on a ticket unless the airline's rule allows it.
+             */
+            father_husband_name?: string | null;
+            /**
+             * First Name
+             * @description Required unless passport_single_name and the one name is the last name.
+             * @default
+             */
             first_name: string;
-            /** Last Name */
+            /**
+             * Last Name
+             * @description Required unless passport_single_name and the one name is the first name.
+             * @default
+             */
             last_name: string;
+            /**
+             * Name Note
+             * @description Optional.
+             */
+            name_note?: string | null;
             /** Nationality */
             nationality?: string | null;
+            /**
+             * Other Names
+             * @description Optional: other names shown in the passport.
+             */
+            other_names?: string | null;
+            /**
+             * Passport Single Name
+             * @description "Passport has only one name": that name is required, the other is not.
+             */
+            passport_single_name?: boolean | null;
             /** Phone */
             phone?: string | null;
             /** Phone Code */
@@ -13137,6 +13290,8 @@ export interface components {
             documents: components["schemas"]["SavedDocument"][];
             /** Email */
             email?: string | null;
+            /** Father Husband Name */
+            father_husband_name?: string | null;
             /** First Name */
             first_name: string;
             /** Id */
@@ -13152,8 +13307,21 @@ export interface components {
             match?: ("document" | "contact" | "name") | null;
             /** Merged Into Id */
             merged_into_id?: string | null;
+            /** Name Note */
+            name_note?: string | null;
             /** Nationality */
             nationality?: string | null;
+            /**
+             * Other Names
+             * @description Other names shown in the passport.
+             */
+            other_names?: string | null;
+            /**
+             * Passport Single Name
+             * @description Passport has only one name: saved as it is in first_name or last_name; the other is empty.
+             * @default false
+             */
+            passport_single_name: boolean;
             /**
              * Phone
              * @description With country code, e.g. +92 3001234567.
@@ -13209,6 +13377,8 @@ export interface components {
             documents: components["schemas"]["SavedDocument"][];
             /** Email */
             email?: string | null;
+            /** Father Husband Name */
+            father_husband_name?: string | null;
             /** First Name */
             first_name: string;
             /** Id */
@@ -13222,8 +13392,21 @@ export interface components {
              * @description Search only: what matched.
              */
             match?: ("document" | "contact" | "name") | null;
+            /** Name Note */
+            name_note?: string | null;
             /** Nationality */
             nationality?: string | null;
+            /**
+             * Other Names
+             * @description Other names shown in the passport.
+             */
+            other_names?: string | null;
+            /**
+             * Passport Single Name
+             * @description Passport has only one name: saved as it is in first_name or last_name; the other is empty.
+             * @default false
+             */
+            passport_single_name: boolean;
             /**
              * Phone
              * @description With country code, e.g. +92 3001234567.
@@ -13238,12 +13421,20 @@ export interface components {
             date_of_birth?: string | null;
             /** Email */
             email?: string | null;
+            /** Father Husband Name */
+            father_husband_name?: string | null;
             /** First Name */
             first_name?: string | null;
             /** Last Name */
             last_name?: string | null;
+            /** Name Note */
+            name_note?: string | null;
             /** Nationality */
             nationality?: string | null;
+            /** Other Names */
+            other_names?: string | null;
+            /** Passport Single Name */
+            passport_single_name?: boolean | null;
             /** Phone */
             phone?: string | null;
             /** Phone Code */
@@ -14178,6 +14369,79 @@ export interface components {
             message: string;
             /** Sent */
             sent: boolean;
+        };
+        /** TicketNamePreview */
+        TicketNamePreview: {
+            /**
+             * Can Continue
+             * @description False while any passenger has no rule or the airlines differ: nothing can be booked.
+             */
+            can_continue: boolean;
+            /** Passengers */
+            passengers: components["schemas"]["PassengerTicketName"][];
+            /**
+             * Warnings
+             * @description e.g. the UAE warning for a single-name passenger.
+             */
+            warnings?: string[];
+        };
+        /** TicketNamePreviewRequest */
+        TicketNamePreviewRequest: {
+            /** Passengers */
+            passengers: components["schemas"]["PreviewPassenger"][];
+            /** Quote Id */
+            quote_id: string;
+        };
+        /** TicketNameRule */
+        TicketNameRule: {
+            /** Airline Code */
+            airline_code: string;
+            /** Airline Name */
+            airline_name: string;
+            /**
+             * Checked On
+             * Format: date
+             * @description The date the rule was checked.
+             */
+            checked_on: string;
+            /**
+             * Filler
+             * @description FNU: the passport name is the surname and FNU the given name (Aqsa -> AQSA/FNU). LNU: the passport name is the given name and LNU the surname.
+             * @enum {string}
+             */
+            filler: "FNU" | "LNU";
+            /**
+             * Source
+             * @description Where the rule comes from (the airline, the supplier, or a written confirmation).
+             */
+            source: string;
+        };
+        /** TicketNameRuleInput */
+        TicketNameRuleInput: {
+            /** Airline Name */
+            airline_name: string;
+            /**
+             * Checked On
+             * Format: date
+             */
+            checked_on: string;
+            /**
+             * Filler
+             * @enum {string}
+             */
+            filler: "FNU" | "LNU";
+            /** Source */
+            source: string;
+        };
+        /** TicketNameRuleList */
+        TicketNameRuleList: {
+            /**
+             * Can Edit
+             * @description The caller may add, change and delete rules (manage people).
+             */
+            can_edit: boolean;
+            /** Rules */
+            rules: components["schemas"]["TicketNameRule"][];
         };
         /** TicketNumber */
         TicketNumber: {
@@ -15303,6 +15567,137 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_rules_v1_admin_airline_ticket_name_rules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketNameRuleList"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not back office, or missing the manage people permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    save_rule_v1_admin_airline_ticket_name_rules__airline_code__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                airline_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TicketNameRuleInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketNameRule"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not back office, or missing the manage people permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Checked date in the future. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_rule_v1_admin_airline_ticket_name_rules__airline_code__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                airline_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not back office, or missing the manage people permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No rule for this airline. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -30712,6 +31107,60 @@ export interface operations {
             };
             /** @description Role may not search. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_ticket_names_v1_live_ticketing_flights_ticket_names_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TicketNamePreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketNamePreview"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Quote expired or saved person not found. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

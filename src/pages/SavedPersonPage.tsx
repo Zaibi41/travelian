@@ -106,6 +106,11 @@ export default function SavedPersonPage() {
             ["Phone", data.phone ?? "—"],
             ["Email", data.email ?? "—"],
             ["Last booking", formatDateTime(data.last_booking_at)],
+            // Issue 333: shown only for a passport with one name.
+            ...(data.passport_single_name ? [["Passport has only one name", "Yes"]] : []),
+            ...(data.father_husband_name ? [["Father's or husband's name", data.father_husband_name]] : []),
+            ...(data.other_names ? [["Other names shown in the passport", data.other_names]] : []),
+            ...(data.name_note ? [["Name note", data.name_note]] : []),
           ].map(([label, value]) => (
             <div key={label} className="flex min-w-0 flex-col">
               <dt className="text-label text-muted-foreground">{label}</dt>
