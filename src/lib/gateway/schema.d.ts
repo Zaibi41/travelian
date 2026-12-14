@@ -162,7 +162,12 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Change Profile
+         * @description Super Admin only (checked in the store): name, contact person, email, phone and city. Wallet, bookings, users and
+         *     sub-agencies are untouched. Each changed field is audited with its old and new value.
+         */
+        patch: operations["change_profile_v1_admin_agencies__agency_id__profile_patch"];
         trace?: never;
     };
     "/v1/admin/agencies/{agency_id}/reactivate": {
@@ -6514,6 +6519,27 @@ export interface components {
             reason: string | null;
             /** Revision */
             revision: number;
+        };
+        /**
+         * AgencyProfileChange
+         * @description Super Admin edit of the Profile tab. Send every field; fields left as they are aren't audited.
+         */
+        AgencyProfileChange: {
+            /** Agency Name */
+            agency_name: string;
+            /** City */
+            city?: string | null;
+            /**
+             * Contact Email
+             * Format: email
+             */
+            contact_email: string;
+            /** Contact Name */
+            contact_name: string;
+            /** Contact Phone */
+            contact_phone: string;
+            /** Expected Revision */
+            expected_revision: number;
         };
         /** AgencyUpdate */
         AgencyUpdate: {
@@ -14907,6 +14933,41 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_profile_v1_admin_agencies__agency_id__profile_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agency_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgencyProfileChange"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

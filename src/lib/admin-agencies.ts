@@ -1,11 +1,12 @@
 // Agencies menu: agencies, sub-agencies, website sign-ups (Pending requests) and each agency's people. The gateway
 // stores them, decides who may change what (Super Admin and Admin, and the Agencies module) and audits every change.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { gatewayGet, gatewayPost, gatewayPut } from "@/lib/gateway/client";
+import { gatewayGet, gatewayPatch, gatewayPost, gatewayPut } from "@/lib/gateway/client";
 import type { components } from "@/lib/gateway/schema";
 
 export type Agency = components["schemas"]["AgencyView"];
 export type AgencyCreate = components["schemas"]["AgencyCreate"];
+export type AgencyProfileChange = components["schemas"]["AgencyProfileChange"];
 export type AgencyUser = components["schemas"]["AgencyUser"];
 
 const KEY = ["agencies"];
@@ -42,6 +43,12 @@ export function useAgencyActions() {
     setCity: useMutation({
       mutationFn: ({ agency, city }: { agency: Agency; city: string }) =>
         gatewayPut("/v1/admin/agencies/{agency_id}/city", { city: city || null, expected_revision: agency.revision }, path(agency)),
+      onSuccess: refresh,
+    }),
+    // Super Admin only; the gateway refuses anyone else.
+    editProfile: useMutation({
+      mutationFn: ({ agency, change }: { agency: Agency; change: Omit<AgencyProfileChange, "expected_revision"> }) =>
+        gatewayPatch("/v1/admin/agencies/{agency_id}/profile", { ...change, expected_revision: agency.revision }, path(agency)),
       onSuccess: refresh,
     }),
     review: useMutation({

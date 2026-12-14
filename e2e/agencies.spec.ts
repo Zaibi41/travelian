@@ -136,3 +136,27 @@ for (const width of [390, 768, 1024, 1440]) {
     await docsShot(page, `agency-${width}`);
   });
 }
+
+test("Super Admin edits the agency profile: Edit profile, Save changes, Cancel", async ({ page }) => {
+  const sent = await open(page, "/admin/agencies/a1");
+  await expect(page.getByRole("button", { name: "Save city" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Edit profile" }).click();
+  await page.getByLabel("Agency name").fill("Green Line Travels");
+  await page.getByLabel("Phone").fill("0333 1112222");
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("button", { name: "Edit profile" })).toBeVisible();
+  expect(sent.filter(call => call.method === "PATCH")).toHaveLength(0);
+  await page.getByRole("button", { name: "Edit profile" }).click();
+  await page.getByLabel("Email").fill("not-an-email");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Enter a valid email address.")).toBeVisible();
+  await page.getByLabel("Email").fill("sana@greenline.pk");
+  await page.getByLabel("Agency name").fill("Green Line Travels");
+  await page.getByLabel("Phone").fill("0333 1112222");
+  await page.getByLabel("Contact person").fill("Sana Khan");
+  await page.getByLabel("City").fill("Karachi");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect.poll(() => sent.find(call => call.method === "PATCH")?.body).toEqual({
+    agency_name: "Green Line Travels", contact_name: "Sana Khan", contact_email: "sana@greenline.pk", contact_phone: "+923331112222",
+    city: "Karachi", expected_revision: 1 });
+});
