@@ -203,7 +203,7 @@ export function GroupTicketingSearch() {
               />
             </div>
             <div data-size="date" className="flex min-w-0 flex-col gap-1">
-              <FieldLabel htmlFor="group-date">Departure Date <span className="font-normal text-muted-foreground">· optional</span></FieldLabel>
+              <div className="flex items-baseline gap-1"><FieldLabel htmlFor="group-date">Departure Date</FieldLabel><span className="text-label font-normal text-muted-foreground">· optional</span></div>
               <DayFirstDateField id="group-date" variant="search" calendarTitle="Select departure date" placeholder="All departure dates" min={todayIso()} value={draft.date} onChange={date => setDraft({ ...draft, date })}
                 fares={draftSector ? draftCalendar : undefined} />
             </div>
