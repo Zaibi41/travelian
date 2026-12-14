@@ -58,7 +58,7 @@ describe("calendar fares load early", () => {
     expect(fetch).not.toHaveBeenCalled(); // still inside the pause
     await wait(100);
     expect(fetch).toHaveBeenCalledTimes(1);
-    expect(fetch).toHaveBeenCalledWith("KHI", "ISB", 1, "economy", expect.any(AbortSignal), undefined);
+    expect(fetch).toHaveBeenCalledWith("KHI", "ISB", 1, "economy", expect.any(AbortSignal), undefined, undefined);
     // Already loaded when the calendar opens: prices, colours with labels, and the cheapest in the legend.
     openCalendar();
     expect(screen.getByText("Cheapest Rs 18,500")).toBeInTheDocument();
@@ -99,7 +99,7 @@ describe("calendar fares load early", () => {
     type("To", "LHE");
     expect(signals[0].aborted).toBe(true);
     await wait(FARE_DEBOUNCE_MS);
-    expect(fetch).toHaveBeenLastCalledWith("KHI", "LHE", 1, "economy", expect.any(AbortSignal), undefined);
+    expect(fetch).toHaveBeenLastCalledWith("KHI", "LHE", 1, "economy", expect.any(AbortSignal), undefined, undefined);
     await act(async () => first.resolve({ days: DAYS, pending: false })); // the old answer arrives late
     openCalendar();
     expect(screen.getByText("Cheapest Rs 40,000")).toBeInTheDocument();

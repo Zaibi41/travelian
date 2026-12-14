@@ -5,8 +5,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { FlightSearchView } from "@/lib/admin-search/flights";
 import { filterFlights, DEFAULT_FILTERS, parseFlightSearch, writeFlightSearch, isCompleteFlightSearch, baggageOptions, priceBands } from "@/lib/admin-search/flights";
 
-const gateway = vi.hoisted(() => ({ search: vi.fn() }));
-vi.mock("@/lib/admin-search/flights", async importOriginal => ({ ...(await importOriginal<object>()), searchFlights: gateway.search }));
+const gateway = vi.hoisted(() => ({ search: vi.fn(), calendar: vi.fn() }));
+vi.mock("@/lib/admin-search/flights", async importOriginal => ({ ...(await importOriginal<object>()), searchFlights: gateway.search, adminFlightCalendar: gateway.calendar }));
 
 import { FlightsSearch } from "./FlightsSearch";
 // These searches use fixed November 2026 dates; "today" is pinned before them (a date that has passed is dropped).
@@ -46,7 +46,10 @@ const renderAt = (url: string) =>
   );
 
 describe("admin Flights search", () => {
-  beforeEach(() => gateway.search.mockReset().mockResolvedValue(STAFF));
+  beforeEach(() => {
+    gateway.search.mockReset().mockResolvedValue(STAFF);
+    gateway.calendar.mockReset().mockResolvedValue({ pending: false, days: [] });
+  });
 
   it("searches from the URL and shows flight cards with fare rows, cheapest first", async () => {
     renderAt("/admin/bookings/new?tab=flights&from=KHI&to=MUX&date=2026-11-27");
@@ -498,5 +501,58 @@ describe("admin Flights search, multi-city", () => {
     expect(add).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Remove flight 4" }));
     expect(screen.queryByRole("group", { name: "Flight 4" })).not.toBeInTheDocument();
+  });
+});
+
+
+describe("date price bar above the results (issue 329)", () => {
+  beforeEach(() => {
+    gateway.search.mockReset().mockResolvedValue(STAFF);
+    gateway.calendar.mockReset().mockResolvedValue({
+      pending: false,
+      days: [{ date: "2026-11-25", checked: true, available: true, lowest_price: rs(350) }, { date: "2026-11-26", checked: true, available: false },
+        { date: "2026-11-27", checked: true, available: true, lowest_price: rs(999) }, { date: "2026-11-28", checked: true, available: true, lowest_price: rs(410) }],
+    });
+  });
+
+  it("shows 7 dates around the searched one with the gateway's lowest fares, 'Check fares' without a price, and the results' cheapest for the selected date", async () => {
+    renderAt("/admin/bookings/new?tab=flights&from=KHI&to=MUX&date=2026-11-27");
+    const bar = await screen.findByRole("region", { name: "Fares by date" });
+    const buttons = within(bar).getAllByRole("button");
+    expect(buttons.map(button => button.textContent?.slice(0, 11))).toEqual(["Tue, Nov 24", "Wed, Nov 25", "Thu, Nov 26", "Fri, Nov 27", "Sat, Nov 28", "Sun, Nov 29", "Mon, Nov 30"]);
+    expect(buttons[3]).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => expect(buttons[1]).toHaveTextContent("Rs 350"));
+    expect(buttons[2]).toHaveTextContent("Check fares");
+    expect(buttons[3]).toHaveTextContent("Rs 306");  // the cheapest fare below, not the calendar's older Rs 999
+    expect(gateway.calendar).toHaveBeenCalledWith("KHI", "MUX", 1, "economy", expect.anything(), "2026-11-24", undefined);
+  });
+
+  it("shows a loading state while fares are fetched", async () => {
+    gateway.calendar.mockReturnValue(new Promise(() => {}));
+    renderAt("/admin/bookings/new?tab=flights&from=KHI&to=MUX&date=2026-11-27");
+    const bar = await screen.findByRole("region", { name: "Fares by date" });
+    expect(bar.querySelector("[aria-busy='true']")).not.toBeNull();
+    expect(within(bar).getAllByText("Loading fare").length).toBeGreaterThan(0);
+  });
+
+  it("does not offer past dates", async () => {
+    renderAt("/admin/bookings/new?tab=flights&from=KHI&to=MUX&date=2026-11-02");
+    const bar = await screen.findByRole("region", { name: "Fares by date" });
+    expect(within(bar).getAllByRole("button")[0]).toHaveTextContent("Nov 1");  // today (pinned 2026-11-01) is first
+    expect(within(bar).getAllByRole("button").some(button => (button as HTMLButtonElement).disabled)).toBe(false);
+  });
+
+  it("clicking a date searches that date and updates the Departure date field", async () => {
+    renderAt("/admin/bookings/new?tab=flights&from=KHI&to=MUX&date=2026-11-27");
+    const bar = await screen.findByRole("region", { name: "Fares by date" });
+    fireEvent.click(within(bar).getByRole("button", { name: /Sat, Nov 28/ }));
+    await waitFor(() => expect(gateway.search).toHaveBeenLastCalledWith(expect.objectContaining({ from: "KHI", to: "MUX", date: "2026-11-28", adults: 1 }), expect.anything()));
+    expect(screen.getByLabelText("Departure date")).toHaveValue("28 Nov 2026");
+  });
+
+  it("is not shown for multi-city", async () => {
+    renderAt("/admin/bookings/new?tab=flights&trip=multicity&legs=KHI-LHE-2026-11-27,LHE-DXB-2026-11-29");
+    await screen.findByRole("button", { name: "Search flights" });
+    expect(screen.queryByRole("region", { name: "Fares by date" })).not.toBeInTheDocument();
   });
 });

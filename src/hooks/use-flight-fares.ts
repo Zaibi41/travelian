@@ -83,9 +83,9 @@ export function useCalendarFares(key: string | null | undefined, load: (signal: 
 }
 
 /** start: the first date (default today); the gateway checks unknown dates from there. */
-export interface FareRoute { from: string; to: string; adults: number; cabin: string; start?: string }
+export interface FareRoute { from: string; to: string; adults: number; cabin: string; start?: string; provider?: string }
 
-type CalendarFetch = (origin: string, destination: string, adults: number, cabin: string, signal?: AbortSignal, start?: string) =>
+type CalendarFetch = (origin: string, destination: string, adults: number, cabin: string, signal?: AbortSignal, start?: string, provider?: string) =>
   Promise<{ days: CalendarDay[]; pending: boolean }>;
 
 export const isFareRouteReady = (route?: FareRoute) =>
@@ -97,11 +97,12 @@ export const isFareRouteReady = (route?: FareRoute) =>
  *  default; admin Search passes its signed-in one (same calendar). */
 export function useFlightFares(enabled: boolean, route?: FareRoute, fetch: CalendarFetch = publicFlightCalendar) {
   const ready = isFareRouteReady(route);
-  const key = enabled && ready ? `${route!.from}-${route!.to}-${route!.adults}-${route!.cabin}-${route!.start ?? ""}` : null;
+  const key = enabled && ready ? `${route!.from}-${route!.to}-${route!.adults}-${route!.cabin}-${route!.start ?? ""}${route!.provider ? `|${route!.provider}` : ""}` : null;
   // The request is built from the key, so it always matches the route the key stands for.
   const get = useFareCalendars([key], (wanted, signal) => {
-    const [from, to, adults, cabin, ...start] = wanted.split("-");
-    return fetch(from, to, Number(adults), cabin, signal, start.join("-") || undefined);
+    const [path, ...provider] = wanted.split("|"); // admin: the provider's name comes last
+    const [from, to, adults, cabin, ...start] = path.split("-");
+    return fetch(from, to, Number(adults), cabin, signal, start.join("-") || undefined, provider.join("|") || undefined);
   });
   return { ...get(key), ready };
 }
