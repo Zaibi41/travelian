@@ -293,6 +293,53 @@ describe("Ticket Sale Entry", () => {
     expect(api.saveTicketSale).not.toHaveBeenCalled();
   });
 
+  const PNR = { ...SALE, pnr: "9YCGCD", route: "LHE-MCT", cost: rs(155_000), sale: rs(160_000), amounts: "total" as const, passengers: [
+    { position: 1, name: "Muhammad Azam", ticket_number: null, cost: rs(51_668), sale: rs(53_334) },
+    { position: 2, name: "Ayesha Azam", ticket_number: null, cost: rs(51_666), sale: rs(53_333) },
+    { position: 3, name: "Ali Azam", ticket_number: null, cost: rs(51_666), sale: rs(53_333) }] };
+
+  it("issue 314: Total for PNR takes one total cost and sale price and the gateway splits them", async () => {
+    api.fetchSaleOptions.mockResolvedValue({ ...OPTIONS, is_finance: true });
+    api.previewTicketSale.mockResolvedValue({ cost: rs(155_000), sale: rs(160_000), profit: rs(5_000), due: rs(15_000), effects: [], problems: [], confirmed_on_save: true });
+    renderPage(<TicketSaleEntryPage />);
+    const form = await screen.findByRole("form", { name: "Ticket Sale Entry" });
+    expect(within(form).queryByRole("radiogroup", { name: "Amounts" })).not.toBeInTheDocument(); // one passenger: priced on its row
+    fireEvent.click(within(form).getByRole("button", { name: "Add passenger" }));
+    fireEvent.click(within(form).getByRole("button", { name: "Add passenger" }));
+    const amounts = within(form).getByRole("radiogroup", { name: "Amounts" });
+    expect(within(amounts).getByRole("radio", { name: "Per passenger" })).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(within(amounts).getByRole("radio", { name: "Total for PNR" }));
+    expect(within(form).queryByLabelText("Cost (Rs)")).not.toBeInTheDocument();
+    expect(within(form).getByText(/Split equally across the 3 passengers/)).toBeInTheDocument();
+    fireEvent.change(within(form).getByLabelText("Total cost for the PNR (Rs)"), { target: { value: "155000" } });
+    fireEvent.change(within(form).getByLabelText("Total sale price for the PNR (Rs)"), { target: { value: "160000" } });
+    fireEvent.change(within(form).getByLabelText("Amount received (Rs)"), { target: { value: "145000" } });
+    await waitFor(() => expect(api.previewTicketSale).toHaveBeenLastCalledWith(expect.objectContaining({
+      amounts: "total", cost_minor: 15_500_000, sale_minor: 16_000_000, received_minor: 14_500_000,
+      passengers: [0, 1, 2].map(() => expect.objectContaining({ cost_minor: 0, sale_minor: 0 })) }), expect.anything()));
+    expect(await within(form).findByText("Rs 15,000")).toBeInTheDocument(); // still due, from the gateway
+    expect(within(form).getByText("Rs 5,000")).toBeInTheDocument();
+  });
+
+  it("issue 314: an entry saved as Total for PNR is edited as the totals; a missing amount names the passengers", async () => {
+    api.fetchSaleOptions.mockResolvedValue({ ...OPTIONS, is_finance: true });
+    api.fetchTicketSales.mockResolvedValue({ items: [PNR], can_confirm: true, can_edit: true });
+    api.previewTicketSaleCorrection.mockResolvedValue({ profit: rs(5_000), due: rs(0), problems: [], confirmed_on_save: true, effects: [] });
+    renderPage(<TicketSaleEntryPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Edit entry #1" }));
+    const form = await screen.findByRole("form", { name: "Edit Ticket Sale Entry #1" });
+    expect(within(form).getByRole("radio", { name: "Total for PNR" })).toHaveAttribute("aria-checked", "true");
+    expect(within(form).getByLabelText("Total cost for the PNR (Rs)")).toHaveValue("155000");
+    // Per passenger: the split amounts on each row; empty ones are named.
+    fireEvent.click(within(form).getByRole("radio", { name: "Per passenger" }));
+    fireEvent.change(within(within(form).getByRole("group", { name: "Passenger 2" })).getByLabelText("Cost (Rs)"), { target: { value: "" } });
+    fireEvent.change(within(within(form).getByRole("group", { name: "Passenger 3" })).getByLabelText("Sale price (Rs)"), { target: { value: "" } });
+    fireEvent.change(within(form).getByLabelText("Reason for the change"), { target: { value: "Fares differ" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Save changes" }));
+    expect(await within(form).findByText("Enter the cost and sale price for Ayesha Azam and Ali Azam.")).toBeInTheDocument();
+    expect(api.correctTicketSale).not.toHaveBeenCalled();
+  });
+
   it("a group supplier asks for the group reference and flight and defaults to Awaiting final PNR", async () => {
     api.fetchSaleOptions.mockResolvedValue({ ...OPTIONS, is_finance: true });
     api.previewTicketSale.mockResolvedValue({ profit: rs(0), due: rs(0), effects: [], problems: [], confirmed_on_save: true });

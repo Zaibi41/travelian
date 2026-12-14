@@ -169,6 +169,17 @@ for (const width of [1440, 1024, 768, 390]) {
     await expect(page).toHaveURL(/platform=aeroglobe/);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await page.screenshot(shot(width, "ticket-sale"));
+    // Issue 314: Total for PNR on a 3-passenger PNR: the totals replace the per-passenger amounts and the form still fits.
+    await page.getByRole("button", { name: "Add passenger" }).click();
+    await page.getByRole("button", { name: "Add passenger" }).click();
+    await page.getByRole("radiogroup", { name: "Amounts" }).getByRole("radio", { name: "Total for PNR" }).click();
+    await expect(page.getByLabel("Cost (Rs)")).toHaveCount(0);
+    await page.getByLabel("Total cost for the PNR (Rs)").fill("155000");
+    await page.getByLabel("Total sale price for the PNR (Rs)").fill("160000");
+    await expect(page.getByText("Split equally across the 3 passengers; any rounding difference goes to Passenger 1.")).toBeVisible();
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await page.getByRole("radiogroup", { name: "Amounts" }).scrollIntoViewIfNeeded();
+    await page.screenshot({ ...shot(width, "ticket-sale-pnr-total"), fullPage: false });
 
     await page.goto("/admin/finance/supplier-refunds");
     await expect(page.getByText("Pending refunds")).toBeVisible();

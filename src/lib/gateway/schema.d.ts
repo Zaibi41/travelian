@@ -7824,6 +7824,13 @@ export interface components {
             /** Airline */
             airline?: string | null;
             /**
+             * Amounts
+             * @description Issue 314. per_passenger: each passenger's cost and sale price. total (Total for PNR): cost_minor and sale_minor are the PNR's totals; the gateway splits each equally across the passengers in whole rupees, the rest to Passenger 1, and the passengers' own amounts are ignored.
+             * @default per_passenger
+             * @enum {string}
+             */
+            amounts: "per_passenger" | "total";
+            /**
              * Booked At
              * @description Booked on (required). Without a time zone: Pakistan time. Not in the future.
              */
@@ -7835,7 +7842,7 @@ export interface components {
             channel: "direct" | "b2b" | "other";
             /**
              * Cost Minor
-             * @description Ignored when passengers are sent: the gateway totals them.
+             * @description Ignored when passengers are sent per passenger: the gateway totals them. With amounts=total: the PNR's total cost.
              * @default 0
              */
             cost_minor: number;
@@ -7880,7 +7887,7 @@ export interface components {
             route?: string | null;
             /**
              * Sale Minor
-             * @description Ignored when passengers are sent: the gateway totals them.
+             * @description Ignored when passengers are sent per passenger: the gateway totals them. With amounts=total: the PNR's total sale price.
              * @default 0
              */
             sale_minor: number;
@@ -12646,6 +12653,13 @@ export interface components {
             /** Airline */
             airline?: string | null;
             /**
+             * Amounts
+             * @description Issue 314. per_passenger: each passenger's cost and sale price. total (Total for PNR): cost_minor and sale_minor are the PNR's totals; the gateway splits each equally across the passengers in whole rupees, the rest to Passenger 1, and the passengers' own amounts are ignored.
+             * @default per_passenger
+             * @enum {string}
+             */
+            amounts: "per_passenger" | "total";
+            /**
              * Booked At
              * @description Booked on (required). Without a time zone: Pakistan time. Not in the future.
              */
@@ -12657,7 +12671,7 @@ export interface components {
             channel: "direct" | "b2b" | "other";
             /**
              * Cost Minor
-             * @description Ignored when passengers are sent: the gateway totals them.
+             * @description Ignored when passengers are sent per passenger: the gateway totals them. With amounts=total: the PNR's total cost.
              * @default 0
              */
             cost_minor: number;
@@ -12697,7 +12711,7 @@ export interface components {
             route?: string | null;
             /**
              * Sale Minor
-             * @description Ignored when passengers are sent: the gateway totals them.
+             * @description Ignored when passengers are sent per passenger: the gateway totals them. With amounts=total: the PNR's total sale price.
              * @default 0
              */
             sale_minor: number;
@@ -12745,6 +12759,13 @@ export interface components {
             agency_name?: string | null;
             /** Airline */
             airline?: string | null;
+            /**
+             * Amounts
+             * @description total: the passengers' amounts are a Total for PNR split (issue 314), so the form shows the two totals again.
+             * @default per_passenger
+             * @enum {string}
+             */
+            amounts: "per_passenger" | "total";
             /**
              * Booked At
              * @description Booked on. submitted_at is the system's own Entry created time.

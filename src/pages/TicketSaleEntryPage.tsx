@@ -41,12 +41,15 @@ const sourceLabel = (source: Source) => (source === NO_PLATFORM ? NO_PLATFORM_LA
 type Payment = NonNullable<SaleRequest["supplier_payment"]>;
 type Status = TicketSale["ticket_status"];
 
+type Amounts = NonNullable<SaleRequest["amounts"]>;
 interface PassengerDraft { key: number; name: string; ticket: string; cost: string; sale: string }
 interface Draft {
   channel: SaleRequest["channel"]; partner: string; customer: { id: string | null; name: string } | null; travelDate: string; route: string; pnr: string;
   sourceType: Source | null; supplier: string; payment: Payment; paidFrom: string; paidReference: string;
   airline: string; flightNumber: string; departure: string;
   passengers: PassengerDraft[]; received: string; account: string; status: Status; notes: string;
+  /** issue 314: several passengers priced each (per_passenger) or as one Total for PNR (the gateway splits it). */
+  amounts: Amounts; totalCost: string; totalSale: string;
   /** issue 317: "YYYY-MM-DDTHH:mm" in Pakistan time. */
   bookedAt: string; issuedAt: string; deadline: string; supplierRef: string;
 }
@@ -55,7 +58,7 @@ const passenger = (over: Partial<PassengerDraft> = {}): PassengerDraft => ({ key
 const blank = (): Draft => ({
   channel: "direct", partner: NONE, customer: null, travelDate: "", route: "", pnr: "", sourceType: null, supplier: NONE, payment: "balance",
   paidFrom: NONE, paidReference: "", airline: "", flightNumber: "", departure: "", passengers: [passenger()], received: "", account: NONE,
-  status: "issued", notes: "", bookedAt: "", issuedAt: "", deadline: "", supplierRef: "",
+  status: "issued", notes: "", bookedAt: "", issuedAt: "", deadline: "", supplierRef: "", amounts: "per_passenger", totalCost: "", totalSale: "",
 });
 
 const rupees = (minor: number) => (minor ? String(minor / 100) : "");
@@ -75,6 +78,8 @@ function fromSale(sale: TicketSale): Draft {
     received: rupees(sale.received.amount_minor), account: sale.payment_account_id ?? NONE, status: sale.ticket_status, notes: sale.notes ?? "",
     bookedAt: sale.booked_at ? pktLocal(sale.booked_at) : "", issuedAt: sale.issued_at ? pktLocal(sale.issued_at) : "",
     deadline: sale.ticketing_deadline ? pktLocal(sale.ticketing_deadline) : "", supplierRef: sale.supplier_booking_ref ?? "",
+    amounts: sale.amounts === "total" && people.length > 1 ? "total" : "per_passenger",
+    totalCost: rupees(sale.cost.amount_minor), totalSale: rupees(sale.sale.amount_minor),
   };
 }
 
@@ -86,10 +91,28 @@ const pktValue = (local: string) => (local ? `${local}:00` : null);
 /** Rupees typed → paisa; empty or zero → 0; not a rupee amount → null. */
 const paisaOr0 = (text: string) => (!text.trim() || /^\s*0+(\.0{1,2})?\s*$/.test(text) ? 0 : rupeesToPaisa(text));
 
+/** issue 314: the passengers whose cost or sale price is still empty, by name or position. */
+function amountsMissing(draft: Draft): string | null {
+  if (pnrTotal(draft)) return null;
+  const several = draft.passengers.length > 1;
+  const names = draft.passengers.flatMap((p, index) => (!p.cost.trim() || !p.sale.trim()
+    ? [p.name.trim() || (several ? `Passenger ${index + 1}` : "the passenger")] : []));
+  if (!names.length) return null;
+  const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  return `Enter the cost and sale price for ${list}.`;
+}
+
+/** Total for PNR applies with more than one passenger; one passenger is always priced on its own row. */
+const pnrTotal = (draft: Draft) => draft.amounts === "total" && draft.passengers.length > 1;
+
 function toRequest(draft: Draft): SaleRequest | null {
   const received = paisaOr0(draft.received);
-  const passengers = draft.passengers.map(p => ({ name: p.name.trim(), ticket_number: p.ticket.trim() || null, cost_minor: paisaOr0(p.cost), sale_minor: paisaOr0(p.sale) }));
-  if (received === null || passengers.some(p => p.cost_minor === null || p.sale_minor === null)) return null;
+  const total = pnrTotal(draft);
+  const passengers = draft.passengers.map(p => ({ name: p.name.trim(), ticket_number: p.ticket.trim() || null,
+    cost_minor: total ? 0 : paisaOr0(p.cost), sale_minor: total ? 0 : paisaOr0(p.sale) }));
+  const totalCost = total ? paisaOr0(draft.totalCost) : 0;
+  const totalSale = total ? paisaOr0(draft.totalSale) : 0;
+  if (received === null || totalCost === null || totalSale === null || passengers.some(p => p.cost_minor === null || p.sale_minor === null)) return null;
   const group = draft.sourceType === "group_supplier";
   const supplier = draft.supplier === NONE ? null : draft.supplier;
   const payment: Payment = draft.sourceType === "own_airline_id" ? "balance" : draft.payment;
@@ -101,8 +124,8 @@ function toRequest(draft: Draft): SaleRequest | null {
     supplier_paid_reference: payment === "bank_transfer" ? draft.paidReference.trim() || null : null,
     airline: group ? draft.airline.trim() || null : null, flight_number: group ? draft.flightNumber.trim().toUpperCase() || null : null,
     departure_at: group && draft.departure ? `${draft.departure}:00` : null,
-    // The gateway totals the passengers' costs and sale prices; these two are ignored when passengers are sent.
-    cost_minor: 0, sale_minor: 0, passengers: passengers as NonNullable<SaleRequest["passengers"]>,
+    // Per passenger: the gateway totals the passengers' amounts. Total for PNR: these are the totals and the gateway splits them.
+    amounts: total ? "total" : "per_passenger", cost_minor: totalCost, sale_minor: totalSale, passengers: passengers as NonNullable<SaleRequest["passengers"]>,
     received_minor: received, payment_account_id: draft.account === NONE ? null : draft.account, ticket_status: draft.status, notes: draft.notes.trim() || null,
     booked_at: pktValue(draft.bookedAt), issued_at: draft.status === "issued" ? pktValue(draft.issuedAt) : null,
     ticketing_deadline: draft.status === "on_hold" ? pktValue(draft.deadline) : null, supplier_booking_ref: draft.supplierRef.trim() || null,
@@ -152,6 +175,20 @@ function SaleForm({ editing, onDone }: { editing: TicketSale | null; onDone: () 
     // The first passenger starts as the customer.
     passengers: current.passengers.map((p, index) => (index === 0 && !p.name.trim() ? { ...p, name: customer.name } : p)),
   }));
+  /** issue 314: switching to Total for PNR starts from the totals the gateway worked out, if any; switching back keeps each row. */
+  const chooseAmounts = (amounts: Amounts) => setDraft(current => ({
+    ...current, amounts,
+    ...(amounts === "total" && !current.totalCost.trim() && !current.totalSale.trim() && preview.data?.cost && preview.data?.sale
+      ? { totalCost: rupees(preview.data.cost.amount_minor), totalSale: rupees(preview.data.sale.amount_minor) } : {}),
+  }));
+  /** Down to one passenger on a Total for PNR: the totals become that passenger's amounts. */
+  const removePassenger = (key: number) => setDraft(current => {
+    const passengers = current.passengers.filter(other => other.key !== key);
+    if (passengers.length === 1 && current.amounts === "total") {
+      return { ...current, amounts: "per_passenger", passengers: [{ ...passengers[0], cost: current.totalCost, sale: current.totalSale }] };
+    }
+    return { ...current, passengers };
+  });
   const chooseSource = (sourceType: Source) => set({
     sourceType, supplier: NONE, payment: "balance", paidFrom: NONE, paidReference: "",
     status: sourceType === "group_supplier" ? "awaiting_final_pnr" : "issued",
@@ -184,7 +221,8 @@ function SaleForm({ editing, onDone }: { editing: TicketSale | null; onDone: () 
   const missing = !draft.customer ? "Find or add the customer."
     : noPurchase ? "Choose who the ticket was purchased from."
     : draft.passengers.some(p => !p.name.trim()) ? "Enter each passenger's name."
-    : draft.passengers.some(p => !p.cost.trim() || !p.sale.trim()) ? "Enter each passenger's cost and sale price."
+    : pnrTotal(draft) && (!draft.totalCost.trim() || !draft.totalSale.trim()) ? "Enter the total cost and sale price for the PNR."
+    : amountsMissing(draft) ? amountsMissing(draft)
     : !draft.bookedAt ? "Enter when the ticket was booked (Booked on)."
     : draft.status === "issued" && !draft.issuedAt ? "Enter when the ticket was issued (Issued on)."
     : draft.status === "on_hold" && !draft.deadline ? "Enter the ticketing deadline for the ticket on hold."
@@ -196,6 +234,7 @@ function SaleForm({ editing, onDone }: { editing: TicketSale | null; onDone: () 
   const statusOptions = (group ? ["awaiting_final_pnr", "on_hold", ...(draft.status === "issued" ? ["issued"] : [])] : ["issued", "on_hold"])
     .map(value => ({ value, label: value === "on_hold" ? "On hold (nothing paid to the supplier)" : TICKET_STATUS_LABEL[value as Status] }));
   const several = draft.passengers.length > 1;
+  const total = pnrTotal(draft);
   return (
     <form ref={formRef} id={id} aria-label={editing ? `Edit Ticket Sale Entry #${editing.number}` : "Ticket Sale Entry"} className="scroll-mt-20 grid gap-card-gap lg:grid-cols-[minmax(0,1fr)_22rem]" onSubmit={event => { event.preventDefault(); submit(); }}>
       <Panel className="flex flex-col gap-4">
@@ -318,26 +357,53 @@ function SaleForm({ editing, onDone }: { editing: TicketSale | null; onDone: () 
 
         <fieldset className="flex min-w-0 flex-col gap-3">
           <legend className="text-label font-medium text-muted-foreground">Passengers</legend>
+          {several && (
+            <div role="radiogroup" aria-label="Amounts" className="flex flex-wrap gap-2">
+              {(["per_passenger", "total"] as const).map(value => (
+                <Button key={value} type="button" role="radio" aria-checked={draft.amounts === value} size="control-sm"
+                  variant={draft.amounts === value ? "secondary" : "outline"} onClick={() => chooseAmounts(value)}>
+                  {value === "total" ? "Total for PNR" : "Per passenger"}
+                </Button>
+              ))}
+            </div>
+          )}
           {draft.passengers.map((p, index) => (
-            <div key={p.key} role="group" aria-label={`Passenger ${index + 1}`} className={cn("grid items-end gap-3 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]", several && "rounded-md border border-border p-3 sm:border-0 sm:p-0")}>
+            <div key={p.key} role="group" aria-label={`Passenger ${index + 1}`} className={cn("grid items-end gap-3",
+              total ? "sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1.2fr)_auto]" : "sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]",
+              several && "rounded-md border border-border p-3 sm:border-0 sm:p-0")}>
               <FieldShell id={`${id}-p${p.key}-name`} label={several ? `Passenger ${index + 1}` : "Passenger"}>
                 <Input id={`${id}-p${p.key}-name`} value={p.name} maxLength={160} onChange={event => setPassenger(p.key, { name: event.target.value })} />
               </FieldShell>
               <FieldShell id={`${id}-p${p.key}-ticket`} label="Ticket number">
                 <Input id={`${id}-p${p.key}-ticket`} value={p.ticket} maxLength={30} onChange={event => setPassenger(p.key, { ticket: event.target.value })} />
               </FieldShell>
-              <FieldShell id={`${id}-p${p.key}-cost`} label="Cost (Rs)" error={amountError(p.cost)}>
-                <Input id={`${id}-p${p.key}-cost`} inputMode="decimal" value={p.cost} onChange={event => setPassenger(p.key, { cost: event.target.value })} />
-              </FieldShell>
-              <FieldShell id={`${id}-p${p.key}-sale`} label="Sale price (Rs)" error={amountError(p.sale)}>
-                <Input id={`${id}-p${p.key}-sale`} inputMode="decimal" value={p.sale} onChange={event => setPassenger(p.key, { sale: event.target.value })} />
-              </FieldShell>
+              {!total && (
+                <>
+                  <FieldShell id={`${id}-p${p.key}-cost`} label="Cost (Rs)" error={amountError(p.cost)}>
+                    <Input id={`${id}-p${p.key}-cost`} inputMode="decimal" value={p.cost} onChange={event => setPassenger(p.key, { cost: event.target.value })} />
+                  </FieldShell>
+                  <FieldShell id={`${id}-p${p.key}-sale`} label="Sale price (Rs)" error={amountError(p.sale)}>
+                    <Input id={`${id}-p${p.key}-sale`} inputMode="decimal" value={p.sale} onChange={event => setPassenger(p.key, { sale: event.target.value })} />
+                  </FieldShell>
+                </>
+              )}
               {several ? (
                 <Button type="button" variant="ghost" size="control-icon" className="text-status-critical-text" aria-label={`Remove passenger ${index + 1}`}
-                  onClick={() => set({ passengers: draft.passengers.filter(other => other.key !== p.key) })}><Trash2 aria-hidden="true" /></Button>
+                  onClick={() => removePassenger(p.key)}><Trash2 aria-hidden="true" /></Button>
               ) : <span className="hidden w-control sm:block" aria-hidden="true" />}
             </div>
           ))}
+          {total && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <FieldShell id={`${id}-total-cost`} label="Total cost for the PNR (Rs)" error={amountError(draft.totalCost)}>
+                <Input id={`${id}-total-cost`} inputMode="decimal" value={draft.totalCost} onChange={event => set({ totalCost: event.target.value })} />
+              </FieldShell>
+              <FieldShell id={`${id}-total-sale`} label="Total sale price for the PNR (Rs)" error={amountError(draft.totalSale)}>
+                <Input id={`${id}-total-sale`} inputMode="decimal" value={draft.totalSale} onChange={event => set({ totalSale: event.target.value })} />
+              </FieldShell>
+              <p className="text-label text-muted-foreground sm:col-span-2">Split equally across the {draft.passengers.length} passengers; any rounding difference goes to Passenger 1.</p>
+            </div>
+          )}
           <div>
             <Button type="button" variant="outline" size="control-sm" disabled={draft.passengers.length >= 30} onClick={() => set({ passengers: [...draft.passengers, passenger()] })}>
               <Plus aria-hidden="true" /> Add passenger
