@@ -8565,6 +8565,8 @@ export interface components {
             meal?: string | null;
             /** Name */
             name: string;
+            /** @description Issue 328: only when a pricing rule discounts this fare: what total_price would be without the discount. Show it struck through. */
+            original_total?: components["schemas"]["FlightMoney"] | null;
             /**
              * Passenger Prices
              * @description The total's breakdown per passenger type (count and selling price each). Sent with total_price.
@@ -8577,6 +8579,8 @@ export interface components {
              * @description Whether the supplier says this fare can be refunded (fees may apply). Omitted when it doesn't say; `refund` holds the rule's own words.
              */
             refundable?: boolean | null;
+            /** @description Issue 328: original_total less total_price (Save Rs X). Sent with original_total. */
+            saving?: components["schemas"]["FlightMoney"] | null;
             /** @description Per adult. Omitted when no markup is configured or the supplier sent no total. */
             selling_price?: components["schemas"]["FlightMoney"] | null;
             /**
@@ -10804,6 +10808,8 @@ export interface components {
              * @description The fare name, e.g. 'Value'; 'Value + Flexi' when the flights' fares differ.
              */
             name: string;
+            /** @description Issue 328: only when a pricing rule discounts this fare: what total_price would be without the discount. Show it struck through. */
+            original_total?: components["schemas"]["FlightMoney"] | null;
             /** Passenger Prices */
             passenger_prices?: components["schemas"]["PassengerPrice"][] | null;
             /**
@@ -10811,6 +10817,8 @@ export interface components {
              * @description True only when every flight's fare can be refunded; omitted when a fare doesn't say.
              */
             refundable?: boolean | null;
+            /** @description Issue 328: original_total less total_price (Save Rs X). Sent with original_total. */
+            saving?: components["schemas"]["FlightMoney"] | null;
             /** @description Per adult, all flights. */
             selling_price?: components["schemas"]["FlightMoney"] | null;
             /**
