@@ -33,6 +33,7 @@ import { formatDateOnly, parseDateOnly } from "@/lib/date-only";
 import { GroupFareCalendar } from "@/components/GroupFareCalendar";
 import { useCalendarFares, type FareState } from "@/hooks/use-flight-fares";
 import { useOpenSignal } from "@/hooks/use-open-signal";
+import { TravelersClassPicker, type TravelersValue } from "@/components/public/TravelersClassPicker";
 
 import { publicGroupCalendar, searchPublicGroups } from "@/lib/public-booking";
 
@@ -62,6 +63,11 @@ export interface GroupTicketingSearchValues {
 
   /** The sector picked from the list, as flown (e.g. "ISB-MCT-RUH"): the results show that route's fares only. */
   route?: string;
+
+  /** Travelers (issue 330): 1 adult by default; the same dropdown as the Flights tab. */
+  adults?: number;
+  children?: number;
+  infants?: number;
 
 }
 
@@ -220,6 +226,12 @@ export function GroupTicketingSearchBar({
   const [toSignal, setToSignal] = useState(0);
   const [dateSignal, setDateSignal] = useState(0);
 
+  const [travelers, setTravelers] = useState<TravelersValue>({
+    adults: initialValues?.adults ?? 1, children: initialValues?.children ?? 0, infants: initialValues?.infants ?? 0, cabin: "Economy",
+  });
+  const travelerCount = travelers.adults + travelers.children + travelers.infants;
+  const partyValues = { adults: travelers.adults, children: travelers.children, infants: travelers.infants };
+
   const [sectors, setSectors] = useState<AvailableSector[]>(initialSectors || []);
   // The sector picked from the list (its route as flown); it applies while From and To are still its own.
   const [picked, setPicked] = useState<{ sector: string; from: string; to: string } | null>(() =>
@@ -236,6 +248,10 @@ export function GroupTicketingSearchBar({
     setDateFrom(parseDateOnly(initialValues?.dateFrom));
 
   }, [initialValues?.from, initialValues?.to, initialValues?.dateFrom]);
+
+  useEffect(() => {
+    setTravelers((current) => ({ ...current, adults: initialValues?.adults ?? 1, children: initialValues?.children ?? 0, infants: initialValues?.infants ?? 0 }));
+  }, [initialValues?.adults, initialValues?.children, initialValues?.infants]);
 
 
 
@@ -270,8 +286,8 @@ export function GroupTicketingSearchBar({
   // B7: the fare calendar for the chosen sector, shown in the date picker (real supplier prices only, D33).
 
   // #55: starts once From and To are both set (debounced; a change aborts the old request); kept only for this route.
-  const fares = useCalendarFares(/^[A-Z]{3}$/.test(fromValue) && /^[A-Z]{3}$/.test(toValue) ? `${fromValue}-${toValue}` : null,
-    (signal) => publicGroupCalendar(fromValue, toValue, 1, signal));
+  const fares = useCalendarFares(/^[A-Z]{3}$/.test(fromValue) && /^[A-Z]{3}$/.test(toValue) ? `${fromValue}-${toValue}-${travelerCount}` : null,
+    (signal) => publicGroupCalendar(fromValue, toValue, travelerCount, signal));
 
 
 
@@ -280,6 +296,8 @@ export function GroupTicketingSearchBar({
   const handleSearch = () => {
 
     onSearch({
+
+      ...partyValues,
 
       ...(pickedRoute ? { route: pickedRoute } : {}),
 
@@ -312,6 +330,8 @@ export function GroupTicketingSearchBar({
 
       onSearch({
 
+        ...partyValues,
+
         from: undefined,
 
         to: undefined,
@@ -338,6 +358,8 @@ export function GroupTicketingSearchBar({
       if (!hasAvailableSectors) return;
 
       onSearch({
+
+        ...partyValues,
 
         from: found.from,
 
@@ -494,6 +516,11 @@ export function GroupTicketingSearchBar({
       )}
 
 
+
+      {/* Travelers: the Flights tab's dropdown (Adults, Children, Infants), on its own line above the fields (issue 330). */}
+      <div className="flex">
+        <TravelersClassPicker value={travelers} onChange={setTravelers} variant="segmented" mode="travelers" className="w-auto" />
+      </div>
 
       {/* Main Search Inputs */}
 

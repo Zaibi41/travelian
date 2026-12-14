@@ -97,7 +97,7 @@ describe("Search (internal roles)", () => {
     expect(gateway.search).toHaveBeenCalledWith(expect.objectContaining({ from: "LHE", to: "DMM", date: "2026-11-13", adults: 2 }), expect.anything());
     expect(document.body.textContent).not.toMatch(/Quote|Owned|Supplier|dhillu|skypass/i);
     expect(screen.queryByRole("button", { name: /^(Book|Quote)/ })).not.toBeInTheDocument();   // (the fare notice says "after booking")
-    expect(await screen.findByRole("button", { name: /LHE → DMM \(2\)/ })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /^LHE → DMM$/ })).toBeInTheDocument();
   });
 
   it("Hold seats opens the traveler details page with the fare, sector and adults from the search", async () => {

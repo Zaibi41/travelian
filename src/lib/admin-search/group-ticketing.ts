@@ -7,6 +7,7 @@ import { todayIso } from "@/lib/admin-search/date-display";
 import { gatewayGet, gatewayPost, type GatewayOptions } from "@/lib/gateway/client";
 import { groupBaggageText, type BaggageText } from "@/lib/baggage";
 import type { components } from "@/lib/gateway/schema";
+import { extractAvailableSectors, groupTicketRoute, type AvailableSector, type GroupTicket as RouteTicket } from "@/lib/group-ticketing";
 
 export type GroupInventory = components["schemas"]["GroupView"];
 export type GroupTicket = components["schemas"]["GroupTicketView"];
@@ -35,7 +36,33 @@ export interface GroupSearch {
   /** gateway issue 105: priced where the supplier prices them; holds stay adults only. */
   children?: number;
   infants?: number;
-  airline?: string;
+  /** A sector picked from the list, as flown (e.g. "ISB-MCT-RUH"); applies while From and To are still its own (issue 330). */
+  route?: string;
+}
+
+/** The most travelers in one search, adults + children + infants: the same as the Flights Travelers dropdown. */
+export const MAX_GROUP_TRAVELERS = 9;
+export const groupTravelerCount = (search: Pick<GroupSearch, "adults" | "children" | "infants">) =>
+  search.adults + (search.children ?? 0) + (search.infants ?? 0);
+
+/** The ticket in the website's shape, so the sector list and routes are worked out exactly as on the website. */
+function routeTicket(group: GroupInventory, ticket: GroupInventory["tickets"][number]): RouteTicket {
+  const legs = ticket.legs ?? [];
+  return {
+    id: ticket.id,
+    sector: ticket.sector ?? group.sector,
+    tripType: legs.some(leg => leg.direction === "return") ? "round-trip" : "one-way",
+    departureDate: ticket.departure_date ?? undefined,
+    itinerary: legs.map((leg, index) => ({
+      sequence: index + 1, origin: leg.origin ?? undefined, destination: leg.destination ?? undefined,
+      direction: leg.direction === "return" ? "return" as const : "outbound" as const,
+    })),
+  } as RouteTicket;
+}
+
+/** Every route as flown, most departures first: the same list as the website's Group Ticketing search. */
+export function inventorySectors(groups: GroupInventory[]): AvailableSector[] {
+  return extractAvailableSectors(groups.flatMap(group => group.tickets.map(ticket => routeTicket(group, ticket))));
 }
 
 /** Any one of From, To and date is enough; the empty ones are sent as null. */
@@ -95,28 +122,31 @@ export function parseGroupSearch(params: URLSearchParams): GroupSearch {
   const adults = Number(params.get("adults"));
   const count = (key: string, max: number) => { const n = Number(params.get(key)); return Number.isInteger(n) && n > 0 && n <= max ? n : undefined; };
   const adultsSafe = Number.isInteger(adults) && adults >= 1 && adults <= 9 ? adults : 1;
+  // Never more than 9 travelers in all; infants at most one per adult.
+  const childrenSafe = Math.min(count("children", 8) ?? 0, MAX_GROUP_TRAVELERS - adultsSafe) || undefined;
+  const infantsSafe = Math.min(count("infants", 9) ?? 0, adultsSafe, MAX_GROUP_TRAVELERS - adultsSafe - (childrenSafe ?? 0)) || undefined;
   return {
     from: code("from"),
     to: code("to"),
     // A date that has passed (old or shared link) is dropped, so the form asks for a new one.
     date: DATE.test(date) && date >= todayIso() ? date : undefined,
     adults: adultsSafe,
-    children: count("children", 8),
-    infants: Math.min(count("infants", 9) ?? 0, adultsSafe) || undefined,
-    airline: params.get("airline")?.trim() || undefined,
+    children: childrenSafe,
+    infants: infantsSafe,
+    route: code("from") && code("to") ? params.get("route")?.trim().toUpperCase() || undefined : undefined,
   };
 }
 
 export function writeGroupSearch(params: URLSearchParams, search: GroupSearch): URLSearchParams {
   const next = new URLSearchParams(params);
-  for (const key of ["from", "to", "date", "adults", "children", "infants", "airline"]) next.delete(key);
+  for (const key of ["from", "to", "date", "adults", "children", "infants", "airline", "route"]) next.delete(key);
   if (search.from) next.set("from", search.from);
   if (search.to) next.set("to", search.to);
   if (search.date) next.set("date", search.date);
   if (search.adults !== 1) next.set("adults", String(search.adults));
   if (search.children) next.set("children", String(search.children));
   if (search.infants) next.set("infants", String(search.infants));
-  if (search.airline) next.set("airline", search.airline);
+  if (search.route && search.from && search.to) next.set("route", search.route);
   return next;
 }
 
@@ -178,10 +208,10 @@ function flightNumbers(legs: { flight_number?: string | null }[]) {
   return numbers.length > 1 ? numbers.join(" / ") : undefined;
 }
 
-/** One row per departure, filtered by airline (display filter), earliest first. */
-export function resultRows(groups: GroupInventory[], airline?: string): GroupResultRow[] {
+/** One row per departure, only the picked sector's route when there is one, cheapest first. */
+export function resultRows(groups: GroupInventory[], route?: string): GroupResultRow[] {
   return groups
-    .flatMap(group => group.tickets.map(ticket => {
+    .flatMap(group => group.tickets.filter(ticket => !route || groupTicketRoute(routeTicket(group, ticket)).join("-") === route).map(ticket => {
       const legs = ticket.legs ?? [];
       const back = legs.find(leg => leg.direction === "return");
       const outbound = legs.filter(leg => leg.direction !== "return");
@@ -216,7 +246,6 @@ export function resultRows(groups: GroupInventory[], airline?: string): GroupRes
         source: sourceLine(ticket.group_source),
       };
     }))
-    .filter(row => !airline || row.airline === airline)
     // Lowest fare first (no price last), then departure date, then airline.
     .sort((a, b) => (a.price?.amount_minor ?? Number.MAX_SAFE_INTEGER) - (b.price?.amount_minor ?? Number.MAX_SAFE_INTEGER)
       || (a.departureDate ?? "").localeCompare(b.departureDate ?? "") || (a.airline ?? "").localeCompare(b.airline ?? ""));
