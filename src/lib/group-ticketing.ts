@@ -462,10 +462,24 @@ export interface GroupTicketSearchParams {
   to?: string;
   /** A sector picked from the list whose route is more than its origin and destination, e.g. "ISB-MCT-RUH". */
   route?: string;
+  /** Travelers searched (issue 330): carried into the results and the booking form. */
+  adults?: number;
+  children?: number;
+  infants?: number;
+}
+
+/** Travelers from the URL: 1 to 9 in all (as the Flights Travelers dropdown), infants at most one per adult. */
+export function travelersFromParams(get: (key: string) => string | null | undefined) {
+  const count = (key: string) => { const n = Number(get(key)); return Number.isInteger(n) && n > 0 ? n : 0; };
+  const adults = Math.min(9, Math.max(1, count("adults")));
+  const children = Math.min(9 - adults, count("children"));
+  const infants = Math.min(adults, 9 - adults - children, count("infants"));
+  return { adults, children, infants };
 }
 
 export function parseGroupTicketSearchParams(searchParams: URLSearchParams): GroupTicketSearchParams {
   return {
+    ...travelersFromParams((key) => searchParams.get(key)),
     dateFrom: searchParams.get("dateFrom") || searchParams.get("date") || undefined,
     from: searchParams.get("from") || undefined,
     to: searchParams.get("to") || undefined,
@@ -483,14 +497,17 @@ export function buildGroupTicketSearchParams(values: GroupTicketSearchParams): U
 
 
 /** The group results: the Flights results page in group-fares mode (date optional: every upcoming fare on the route). */
-export function groupResultsPath(values: { from?: string; to?: string; dateFrom?: string; route?: string }) {
+export function groupResultsPath(values: { from?: string; to?: string; dateFrom?: string; route?: string; adults?: number; children?: number; infants?: number }) {
   const query = new URLSearchParams();
   if (values.from) query.set("from", values.from.toUpperCase());
   if (values.to) query.set("to", values.to.toUpperCase());
   // A sector picked from the list (e.g. ISB-MCT-RUH): the results show that route's fares only.
   if (values.route && values.from && values.to) query.set("route", values.route.toUpperCase());
   if (values.dateFrom) query.set("depart", values.dateFrom);
-  query.set("adults", "1");
+  const travelers = travelersFromParams((key) => String(values[key as "adults" | "children" | "infants"] ?? ""));
+  query.set("adults", String(travelers.adults));
+  if (travelers.children) query.set("children", String(travelers.children));
+  if (travelers.infants) query.set("infants", String(travelers.infants));
   return `/group-ticketing/results?${query.toString()}`;
 }
 

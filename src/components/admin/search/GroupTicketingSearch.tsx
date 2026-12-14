@@ -7,9 +7,9 @@ import { gatewayGet } from "@/lib/gateway/client";
 import { useQuery } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
 import { Compass } from "lucide-react";
-import { Input } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DashboardErrorNotice } from "@/components/admin/dashboard/DashboardStates";
+import { GroupTravelersPicker } from "@/components/admin/search/GroupTravelersPicker";
 import { LabeledSelect } from "@/components/ui/labeled-select";
 import { DayFirstDateField } from "@/components/ui/day-first-date-field";
 import { FieldLabel, RouteRow, SEARCH_FIELD, SearchSubmitButton } from "@/components/admin/ui/search-form";
@@ -25,11 +25,13 @@ import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/admin-bookings/format";
 import { groupHoldFormPath } from "@/lib/admin-search/group-holds";
 import {
-  fetchGroupInventory, inventoryOptions, isCompleteSearch, parseGroupSearch, resultRows, searchGroupFares, writeGroupSearch,
+  fetchGroupInventory, groupTravelerCount, inventoryOptions, inventorySectors, isCompleteSearch, parseGroupSearch, resultRows, searchGroupFares, writeGroupSearch,
   type GroupResultRow, type GroupSearch,
 } from "@/lib/admin-search/group-ticketing";
 
 const ANY = "any";
+/** The sector a search is on: its picked route as flown, else From-To ("" when either is empty). */
+const sectorKey = (search: GroupSearch) => search.route ?? (search.from && search.to ? `${search.from}-${search.to}` : "");
 /** Shown under a disabled Hold seats when the gateway gave no reason of its own. */
 const HOLD_OFF_REASON = "Holding isn't available for this provider";
 /** gateway issue 105 (owner, 12 Dec 2026): holds stay adults only; children and infants are confirmed with the supplier. */
@@ -98,31 +100,33 @@ export function GroupTicketingSearch() {
   // form shows that sector. When both are the same sector, one request serves both.
   const sectorChosen = Boolean(search.from && search.to);
   const draftSector = Boolean(draft.from && draft.to);
-  const calendarKey = (from?: string, to?: string) => (from && to ? `${from}-${to}-${search.adults}` : null);
-  const searchKey = calendarKey(search.from, search.to);
-  const draftKey = calendarKey(draft.from, draft.to);
+  const calendarKey = (from: string | undefined, to: string | undefined, party: GroupSearch) => (from && to ? `${from}-${to}-${groupTravelerCount(party)}` : null);
+  const searchKey = calendarKey(search.from, search.to, search);
+  const draftKey = calendarKey(draft.from, draft.to, draft);
   const fareCalendar = useFareCalendars([searchKey, draftKey], (key, signal) => {
-    const [origin, destination, adults] = key.split("-");
-    return gatewayGet("/v1/group-ticketing/calendar", { origin, destination, adults: Number(adults) }, { signal }) as Promise<{ days: CalendarDay[] }>;
+    const [origin, destination, travelers] = key.split("-");
+    // Seats needed: every traveler (the gateway leaves out dates with fewer seats left).
+    return gatewayGet("/v1/group-ticketing/calendar", { origin, destination, adults: Number(travelers) }, { signal }) as Promise<{ days: CalendarDay[] }>;
   });
   const calendar = fareCalendar(searchKey);
   const draftCalendar = fareCalendar(draftKey);
 
   const options = inventoryOptions(inventory.data?.data ?? []);
+  // The sectors as the website lists them: every route as flown (ISB → MCT → RUH is its own sector), no fare counts.
+  const sectors = inventorySectors(inventory.data?.data ?? []);
   const airports = (side: "from" | "to") => [...new Set(options.sectors.map(sector => sector[side]))].sort();
-  // Suggested routes: real sectors only, the 4 with the most departures (inventoryOptions sorts by count).
-  const suggested = options.sectors.slice(0, 4);
+  // The first 4 sectors (most departures) as buttons, all of them in the All sectors list, as on the website.
+  const suggested = sectors.slice(0, 4);
   const commit = (next: GroupSearch) => setParams(writeGroupSearch(params, next), { replace: true });
-  const rows = results.data ? resultRows(results.data.data, search.airline) : [];
+  const rows = results.data ? resultRows(results.data.data, search.route) : [];
   const withKids = Boolean(search.children || search.infants);
   const canSearch = isCompleteSearch(draft);
 
   return (
     <div className="flex min-w-0 flex-col gap-section-gap">
       <section aria-label="Search group fares" className="flex flex-col gap-3 rounded-xl border border-border bg-card px-card py-3.5 shadow-card">
-        {/* Row 1: Suggested routes (the 4 sectors with most departures), then Select available sector,
-            Airline and Adults (moved up from the field row so that row matches the public site:
-            From, swap, To, date, search). */}
+        {/* Row 1 (as the website): Available sectors (the first 4 as buttons), the All sectors list and the Travelers
+            dropdown (issue 330). The field row below: From, swap, To, Departure Date, search. */}
         <div className="flex flex-wrap items-end gap-3">
           {inventory.error ? (
             <div className="min-w-0 flex-[1_1_20rem]"><DashboardErrorNotice message={errorMessage(inventory.error)} /></div>
@@ -134,24 +138,24 @@ export function GroupTicketingSearch() {
                   {suggested.length > 0 && (
                     <>
                       <span className="flex items-center gap-1.5 whitespace-nowrap text-label font-medium text-muted-foreground">
-                        <Compass className="h-4 w-4" aria-hidden="true" /> Suggested routes:
+                        <Compass className="h-4 w-4" aria-hidden="true" /> Available sectors:
                       </span>
                       {suggested.map(sector => {
-                        const selected = draft.from === sector.from && draft.to === sector.to;
+                        const selected = sectorKey(draft) === sector.sector;
                         return (
                           <Chip
-                            key={`${sector.from}-${sector.to}`}
+                            key={sector.sector}
                             data-route-chip
                             pressed={selected}
-                            onClick={() => setDraft({ ...draft, from: sector.from, to: sector.to })}
+                            onClick={() => setDraft({ ...draft, from: sector.from, to: sector.to, route: sector.sector })}
                           >
-                            {sector.from} → {sector.to} <span className="font-normal opacity-80">({sector.count})</span>
+                            {sector.label}
                           </Chip>
                         );
                       })}
                     </>
                   )}
-                  {inventory.data && options.sectors.length === 0 && (
+                  {inventory.data && sectors.length === 0 && (
                     <p className="text-body text-muted-foreground">No group sectors are available right now.</p>
                   )}
                 </div>
@@ -160,45 +164,21 @@ export function GroupTicketingSearch() {
                 <LabeledSelect
                   id="group-sector"
                   label="Select available sector"
-                  value={draft.from && draft.to && options.sectors.some(sector => sector.from === draft.from && sector.to === draft.to) ? `${draft.from}-${draft.to}` : ANY}
+                  value={sectors.some(sector => sector.sector === sectorKey(draft)) ? sectorKey(draft) : ANY}
                   options={[
-                    { value: ANY, label: "All available sectors" },
-                    ...options.sectors.map(sector => ({ value: `${sector.from}-${sector.to}`, label: `${sector.from} → ${sector.to} (${sector.count})` })),
+                    { value: ANY, label: "All sectors" },
+                    ...sectors.map(sector => ({ value: sector.sector, label: sector.label })),
                   ]}
                   onChange={value => {
-                    const [from, to] = value === ANY ? [undefined, undefined] : value.split("-");
-                    setDraft({ ...draft, from, to });
+                    const picked = sectors.find(sector => sector.sector === value);
+                    setDraft({ ...draft, from: picked?.from, to: picked?.to, route: picked?.sector });
                   }}
                 />
               </div>
             </>
           )}
-          <div className="w-full min-w-0 sm:w-44">
-            <LabeledSelect id="group-airline" label="Airline" value={draft.airline ?? ANY}
-              options={[{ value: ANY, label: "All airlines" }, ...options.airlines.map(airline => ({ value: airline, label: airline }))]}
-              onChange={value => setDraft({ ...draft, airline: value === ANY ? undefined : value })} />
-          </div>
-          <div className="flex w-full min-w-0 flex-col gap-1 sm:w-24">
-            <FieldLabel htmlFor="group-adults">Adults</FieldLabel>
-            <Input id="group-adults" form="group-search-form" type="number" min={1} max={9} value={draft.adults}
-              onChange={event => {
-                const adults = Math.min(9, Math.max(1, Number(event.target.value) || 1));
-                setDraft({ ...draft, adults, infants: draft.infants ? Math.min(draft.infants, adults) || undefined : undefined });
-              }}
-              className="bg-card" />
-          </div>
-          {/* gateway issue 105: children (2-11) and infants (under 2) are priced where the supplier prices them. */}
-          <div className="flex w-full min-w-0 flex-col gap-1 sm:w-24">
-            <FieldLabel htmlFor="group-children">Children</FieldLabel>
-            <Input id="group-children" form="group-search-form" type="number" min={0} max={8} value={draft.children ?? 0}
-              onChange={event => setDraft({ ...draft, children: Math.min(8, Math.max(0, Number(event.target.value) || 0)) || undefined })}
-              className="bg-card" />
-          </div>
-          <div className="flex w-full min-w-0 flex-col gap-1 sm:w-24">
-            <FieldLabel htmlFor="group-infants">Infants</FieldLabel>
-            <Input id="group-infants" form="group-search-form" type="number" min={0} max={draft.adults} value={draft.infants ?? 0}
-              onChange={event => setDraft({ ...draft, infants: Math.min(draft.adults, Math.max(0, Number(event.target.value) || 0)) || undefined })}
-              className="bg-card" />
+          <div className="w-full min-w-0 sm:w-auto">
+            <GroupTravelersPicker value={draft} onChange={party => setDraft({ ...draft, ...party })} />
           </div>
         </div>
 
@@ -216,15 +196,15 @@ export function GroupTicketingSearch() {
             <div data-size="route" className="min-w-0">
               <RouteRow
                 from={<SectorAirportSelect id="group-from" label="From" placeholder="Origin" icon="departure" codes={airports("from")} value={draft.from}
-                  onChange={from => setDraft({ ...draft, from })} />}
+                  onChange={from => setDraft({ ...draft, from, route: undefined })} />}
                 to={<SectorAirportSelect id="group-to" label="To" placeholder="Destination" icon="arrival" codes={airports("to")} value={draft.to}
-                  onChange={to => setDraft({ ...draft, to })} />}
-                onSwap={() => setDraft({ ...draft, from: draft.to, to: draft.from })}
+                  onChange={to => setDraft({ ...draft, to, route: undefined })} />}
+                onSwap={() => setDraft({ ...draft, from: draft.to, to: draft.from, route: undefined })}
               />
             </div>
             <div data-size="date" className="flex min-w-0 flex-col gap-1">
-              <FieldLabel htmlFor="group-date">Departure Date</FieldLabel>
-              <DayFirstDateField id="group-date" variant="search" calendarTitle="Select departure date" min={todayIso()} value={draft.date} onChange={date => setDraft({ ...draft, date })}
+              <div className="flex items-baseline gap-1"><FieldLabel htmlFor="group-date">Departure Date</FieldLabel><span className="text-label font-normal text-muted-foreground">· optional</span></div>
+              <DayFirstDateField id="group-date" variant="search" calendarTitle="Select departure date" placeholder="All departure dates" min={todayIso()} value={draft.date} onChange={date => setDraft({ ...draft, date })}
                 fares={draftSector ? draftCalendar : undefined} />
             </div>
             <div data-size="submit"><SearchSubmitButton label="Search group fares" disabled={!canSearch} /></div>

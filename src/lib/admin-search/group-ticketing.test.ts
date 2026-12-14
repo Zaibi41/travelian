@@ -38,7 +38,7 @@ describe("group ticketing search helpers", () => {
     expect(ticketBaggage({ baggage: "20", hand_carry: "7", baggage_label: "7+20 kg", baggage_detail: "7 kg hand carry + 20 kg checked" }).detail)
       .toBe("7 kg hand carry + 20 kg checked");
   });
-  it("builds rows with the listing price, logo, flight number, meal and the return leg, earliest first, with an airline filter", () => {
+  it("builds rows with the listing price, logo, flight number, meal and the return leg, earliest first, with a sector route filter", () => {
     const rows = resultRows(GROUPS);
     expect(rows.map(row => row.id)).toEqual(["t2", "t1", "t3"]);
     expect(Object.keys(rows[0]).sort()).toEqual(["airline", "arrivalTime", "baggage", "canHold", "departureDate", "departureTime", "flightNumber", "id", "logoUrl",
@@ -53,7 +53,7 @@ describe("group ticketing search helpers", () => {
     })] }] as unknown as GroupInventory[])[0];
     expect(twoWay).toMatchObject({ flightNumber: "9P700", meal: "No", baggage: { short: "7+20 kg" }, canHold: true, stock: "supplier",
       returnLeg: { flightNumber: "9P701", route: "JED - ISB", departureTime: "11:05", baggage: { short: "10+30 kg", detail: "10 kg hand carry + 30 kg checked" }, meal: "No" } });
-    expect(resultRows(GROUPS, "Serene Air").map(row => row.id)).toEqual(["t2"]);
+    expect(resultRows(GROUPS, "KHI-JED").map(row => row.id)).toEqual(["t3"]);
   });
   it("Source line from the gateway's group_source; none when the gateway leaves it out (no supplier access)", () => {
     const source = { provider: "dhillu_sahi", provider_name: "Dhillu & Sahi", supplier_pnr: "41SDS4", supplier_group_id: "3056", supplier_ticket_id: "10817" };
@@ -118,9 +118,9 @@ describe("group ticketing search helpers", () => {
   });
 
   it("keeps the search in the URL", () => {
-    const search = parseGroupSearch(new URLSearchParams("tab=group-ticketing&from=lhe&to=DMM&date=2026-11-13&adults=3&airline=PIA"));
-    expect(search).toEqual({ from: "LHE", to: "DMM", date: "2026-11-13", adults: 3, airline: "PIA" });
-    expect(writeGroupSearch(new URLSearchParams("tab=group-ticketing"), search).toString()).toBe("tab=group-ticketing&from=LHE&to=DMM&date=2026-11-13&adults=3&airline=PIA");
+    const search = parseGroupSearch(new URLSearchParams("tab=group-ticketing&from=lhe&to=DMM&date=2026-11-13&adults=3&route=LHE-DMM"));
+    expect(search).toMatchObject({ from: "LHE", to: "DMM", date: "2026-11-13", adults: 3, route: "LHE-DMM" });
+    expect(writeGroupSearch(new URLSearchParams("tab=group-ticketing"), search).toString()).toBe("tab=group-ticketing&from=LHE&to=DMM&date=2026-11-13&adults=3&route=LHE-DMM");
     expect(parseGroupSearch(new URLSearchParams("from=LAHORE&date=13-11-2026&adults=40"))).toEqual({ adults: 1 });
   });
 
