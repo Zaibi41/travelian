@@ -29,7 +29,7 @@ vi.mock("@/lib/saved-people/api", async importOriginal => ({
   searchPeople: (...args: unknown[]) => searchPeople(...args),
 }));
 
-import { MergeDialog, PersonFormDialog, createBody, updateBody } from "./PersonDialogs";
+import { MergeDialog, PersonFormDialog, createBody, namesComplete, updateBody } from "./PersonDialogs";
 import { documentProblems, documentsDraft, formatCnic, passportNumber } from "./CustomerDocuments";
 
 const wrap = (node: React.ReactNode) => render(
@@ -109,6 +109,21 @@ describe("Nationality (issue 318)", () => {
     expect(screen.getByLabelText("Nationality")).toHaveTextContent("Pakistan");
   });
 
+  it("issue 333: ticking Passport has only one name needs just one name and shows the optional fields; unticked, both are needed", async () => {
+    createPerson.mockResolvedValue({ person: SAVED, outcome: "created" });
+    wrap(<PersonFormDialog open onOpenChange={() => undefined} onSaved={vi.fn()} />);
+    expect(screen.queryByLabelText("Father's or husband's name (optional)")).toBeNull();
+    fireEvent.change(screen.getByLabelText("First name"), { target: { value: "Aqsa" } });
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Passport has only one name" }));
+    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+    fireEvent.change(screen.getByLabelText("Father's or husband's name (optional)"), { target: { value: "Ahmed" } });
+    expect(screen.getByLabelText("Other names shown in the passport (optional)")).toBeInTheDocument();
+    expect(screen.getByLabelText("Name note (optional)")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(createPerson).toHaveBeenCalledWith(expect.objectContaining({ first_name: "Aqsa", last_name: "", passport_single_name: true, father_husband_name: "Ahmed" })));
+  });
+
   it("editing keeps the saved nationality, or none, and never puts in Pakistan", () => {
     wrap(<PersonFormDialog open person={{ ...SAVED, nationality: "GBR" } as never} onOpenChange={() => undefined} onSaved={vi.fn()} />);
     expect(screen.getByLabelText("Nationality")).toHaveTextContent("United Kingdom");
@@ -121,7 +136,8 @@ describe("Nationality (issue 318)", () => {
 });
 
 describe("request bodies", () => {
-  const draft = { title: "MR", first_name: " Test ", last_name: "Person", date_of_birth: "", nationality: "PAK", phone_code: "92", phone: "", email: "" };
+  const draft = { title: "MR", first_name: " Test ", last_name: "Person", date_of_birth: "", nationality: "PAK", phone_code: "92", phone: "", email: "",
+    passport_single_name: false, father_husband_name: "", other_names: "", name_note: "" };
 
   it("create leaves out the country code without a phone and a document without a number", () => {
     expect(createBody(draft, documentsDraft())).toEqual({
@@ -137,6 +153,23 @@ describe("request bodies", () => {
       { id_type: "NATI", document_country: "PAK", document_number: "3520212345671", document_expiry: null, document_issue_date: null },
       { id_type: "PSPT", document_country: "PAK", document_number: "AB1234567", document_expiry: "2031-01-01", document_issue_date: "2021-01-01" },
     ]);
+  });
+
+  it("issue 333: a passport with one name sends that name as it is, with the optional extras; both-name customers send none of it", () => {
+    const body = createBody({ ...draft, first_name: " Aqsa ", last_name: "", passport_single_name: true, father_husband_name: " Ahmed ", other_names: "", name_note: "Mononym" }, documentsDraft());
+    expect(body).toMatchObject({ first_name: "Aqsa", last_name: "", passport_single_name: true, father_husband_name: "Ahmed", other_names: null, name_note: "Mononym" });
+    expect(JSON.stringify(body)).not.toMatch(/FNU|LNU/);
+    expect(Object.keys(createBody(draft, documentsDraft()))).not.toContain("passport_single_name");
+  });
+
+  it("issue 333: names are complete with both, or with exactly one when the passport has only one name", () => {
+    const names = (first_name: string, last_name: string, passport_single_name: boolean) => namesComplete({ first_name, last_name, passport_single_name });
+    expect(names("Aqsa", "Bibi", false)).toBe(true);
+    expect(names("Aqsa", "", false)).toBe(false);
+    expect(names("Aqsa", "", true)).toBe(true);
+    expect(names("", "Aqsa", true)).toBe(true);
+    expect(names("", "", true)).toBe(false);
+    expect(names("Aqsa", "Bibi", true)).toBe(false);
   });
 
   it("edit sends only changed fields; blank or unchanged date of birth and email keep the saved value", () => {

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { LoadingCards, Notice } from "@/components/ui/feedback";
 import { FieldShell, Input, Textarea } from "@/components/ui/field";
+import { TicketNameRulesCard } from "@/components/admin/people/TicketNameRules";
 import { sendTestEmail, useHotelExchangeRate, useNotificationSettings, useSaveHotelExchangeRate, useSaveNotificationSettings, type HotelExchangeRate, type NotificationSettings, type NotificationSettingsInput } from "@/lib/system";
 
 // System > Settings: who gets staff alerts by email and the safe journey reminder. Stored and used by the gateway.
@@ -21,6 +22,7 @@ export default function SettingsPage() {
       {settings.error && <Notice tone="critical" title="The settings couldn't be loaded">{settings.error.message}</Notice>}
       {settings.data && <SettingsForm settings={settings.data} />}
       <HotelRateCard />
+      <TicketNameRulesCard />
     </div>
   );
 }

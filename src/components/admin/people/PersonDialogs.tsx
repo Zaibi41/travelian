@@ -5,6 +5,7 @@ import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/field";
@@ -137,6 +138,11 @@ interface PersonDraft {
   phone_code: string;
   phone: string;
   email: string;
+  /** Issue 333: "Passport has only one name": that name is required in one of the two fields, the other stays empty. */
+  passport_single_name: boolean;
+  father_husband_name: string;
+  other_names: string;
+  name_note: string;
 }
 
 function draftFrom(person?: PersonSummary): PersonDraft {
@@ -144,8 +150,14 @@ function draftFrom(person?: PersonSummary): PersonDraft {
     title: person?.title ?? NONE, first_name: person?.first_name ?? "", last_name: person?.last_name ?? "", date_of_birth: person?.date_of_birth ?? "",
     // issue 318: a new customer starts as Pakistani; editing keeps what is saved (even none).
     nationality: person ? person.nationality ?? "" : "PAK", phone_code: person ? "" : "92", phone: "", email: person?.email ?? "",
+    passport_single_name: person?.passport_single_name ?? false, father_husband_name: person?.father_husband_name ?? "",
+    other_names: person?.other_names ?? "", name_note: person?.name_note ?? "",
   };
 }
+
+/** Both names, or (Passport has only one name) exactly one of them. */
+export const namesComplete = (draft: Pick<PersonDraft, "first_name" | "last_name" | "passport_single_name">) =>
+  draft.passport_single_name ? Boolean(draft.first_name.trim()) !== Boolean(draft.last_name.trim()) : Boolean(draft.first_name.trim() && draft.last_name.trim());
 
 /** Issue 316: the ID card and the passport filled in (either, both or neither), saved with the person in one step. */
 export function documentsToSave(documents: DocumentsDraft | null): DocumentInput[] {
@@ -162,6 +174,10 @@ export function createBody(draft: PersonDraft, documents: DocumentsDraft | null)
     date_of_birth: optional(draft.date_of_birth) ?? null, nationality: optional(draft.nationality) ?? null,
     phone_code: draft.phone.trim() ? optional(draft.phone_code) ?? null : null, phone: optional(draft.phone) ?? null,
     email: optional(draft.email) ?? null, documents: documentsToSave(documents),
+    ...(draft.passport_single_name ? {
+      passport_single_name: true, father_husband_name: optional(draft.father_husband_name) ?? null,
+      other_names: optional(draft.other_names) ?? null, name_note: optional(draft.name_note) ?? null,
+    } : {}),
   };
 }
 
@@ -172,6 +188,12 @@ export function updateBody(draft: PersonDraft, person: PersonSummary): PersonUpd
   if (title !== (person.title ?? null)) body.title = title;
   if (draft.first_name.trim() !== person.first_name) body.first_name = draft.first_name.trim();
   if (draft.last_name.trim() !== person.last_name) body.last_name = draft.last_name.trim();
+  if (draft.passport_single_name !== Boolean(person.passport_single_name)) body.passport_single_name = draft.passport_single_name;
+  if (draft.passport_single_name) {
+    for (const key of ["father_husband_name", "other_names", "name_note"] as const) {
+      if ((optional(draft[key]) ?? null) !== (person[key] ?? null)) body[key] = optional(draft[key]) ?? null;
+    }
+  }
   if ((optional(draft.nationality) ?? null) !== (person.nationality ?? null)) body.nationality = optional(draft.nationality) ?? null;
   if (optional(draft.date_of_birth) && draft.date_of_birth !== person.date_of_birth) body.date_of_birth = draft.date_of_birth;
   if (optional(draft.phone)) {
@@ -250,7 +272,8 @@ export function PersonFormDialog({ open, onOpenChange, person, onSaved }: {
     }
   }
 
-  const missing = !draft.first_name.trim() || !draft.last_name.trim();
+  const missing = !namesComplete(draft);
+  const single = draft.passport_single_name;
   return (
     <Dialog open={open} onOpenChange={next => !busy && onOpenChange(next)}>
       <DialogContent className={DIALOG}>
@@ -281,12 +304,30 @@ export function PersonFormDialog({ open, onOpenChange, person, onSaved }: {
                   </Select>
                 </Field>
                 <Field id={id("first")} label="First name">
-                  <Input id={id("first")} value={draft.first_name} maxLength={25} required className="h-control text-body" onChange={event => set({ first_name: event.target.value })} />
+                  <Input id={id("first")} value={draft.first_name} maxLength={25} required={!single} className="h-control text-body" onChange={event => set({ first_name: event.target.value })} />
                 </Field>
                 <Field id={id("last")} label="Last name">
-                  <Input id={id("last")} value={draft.last_name} maxLength={25} required className="h-control text-body" onChange={event => set({ last_name: event.target.value })} />
+                  <Input id={id("last")} value={draft.last_name} maxLength={25} required={!single} className="h-control text-body" onChange={event => set({ last_name: event.target.value })} />
                 </Field>
               </div>
+              <label className="flex items-center gap-2 text-body text-foreground">
+                <Checkbox checked={single} onCheckedChange={checked => set({ passport_single_name: checked === true })} />
+                Passport has only one name
+              </label>
+              {single && (
+                <>
+                  <p className="text-helper text-muted-foreground">Enter that name in one of the two fields and leave the other empty. It is saved as it is on the passport.</p>
+                  <Field id={id("father-husband")} label="Father's or husband's name (optional)">
+                    <Input id={id("father-husband")} value={draft.father_husband_name} maxLength={64} className="h-control text-body" onChange={event => set({ father_husband_name: event.target.value })} />
+                  </Field>
+                  <Field id={id("other-names")} label="Other names shown in the passport (optional)">
+                    <Input id={id("other-names")} value={draft.other_names} maxLength={128} className="h-control text-body" onChange={event => set({ other_names: event.target.value })} />
+                  </Field>
+                  <Field id={id("name-note")} label="Name note (optional)">
+                    <Input id={id("name-note")} value={draft.name_note} maxLength={200} className="h-control text-body" onChange={event => set({ name_note: event.target.value })} />
+                  </Field>
+                </>
+              )}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Field id={id("dob")} label="Date of birth">
                   <DatePickerField id={id("dob")} appearance="admin" value={draft.date_of_birth} max={todayIso()} placeholder="Select date of birth" onChange={value => set({ date_of_birth: value ?? "" })} />
