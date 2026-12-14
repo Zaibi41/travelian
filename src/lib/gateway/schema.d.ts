@@ -162,7 +162,12 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Change Profile
+         * @description Super Admin only (checked in the store): name, contact person, email, phone and city. Wallet, bookings, users and
+         *     sub-agencies are untouched. Each changed field is audited with its old and new value.
+         */
+        patch: operations["change_profile_v1_admin_agencies__agency_id__profile_patch"];
         trace?: never;
     };
     "/v1/admin/agencies/{agency_id}/reactivate": {
@@ -5404,8 +5409,9 @@ export interface paths {
         put?: never;
         /**
          * Flight Calendar
-         * @description Admin Search > Flights date picker: the same fare calendar as the website (lowest real selling price per adult
-         *     per date; unknown dates have no price and a few are checked in the background; ask again while `pending`).
+         * @description Admin Search > Flights date picker and date price bar: the website's fare calendar (lowest real selling price per
+         *     adult per date; unknown dates have no price and a few are checked in the background; ask again while `pending`),
+         *     priced for the signed-in user's pricing channel and, for roles that may see supplier names, the chosen provider.
          *     The website's call is rate-limited by IP; this one is for signed-in staff.
          */
         post: operations["flight_calendar_v1_live_ticketing_flights_calendar_post"];
@@ -6403,6 +6409,34 @@ export interface components {
             /** Settlement Tag */
             settlement_tag?: ("DTS" | "IATA") | null;
         };
+        /** AdminFlightCalendarQuery */
+        AdminFlightCalendarQuery: {
+            /**
+             * Adults
+             * @default 1
+             */
+            adults: number;
+            /**
+             * Cabin
+             * @default economy
+             * @enum {string}
+             */
+            cabin: "economy" | "premium_economy" | "business" | "first";
+            /** Destination */
+            destination: string;
+            /** Origin */
+            origin: string;
+            /**
+             * Provider
+             * @description Only fares of this provider (a name from the search's `providers`). Used only for roles that may see supplier names; others always get all providers.
+             */
+            provider?: string | null;
+            /**
+             * Start
+             * @description First day (default today). The gateway checks unknown days from here.
+             */
+            start?: string | null;
+        };
         /** AdminOverview */
         AdminOverview: {
             /** Active Agencies */
@@ -6514,6 +6548,27 @@ export interface components {
             reason: string | null;
             /** Revision */
             revision: number;
+        };
+        /**
+         * AgencyProfileChange
+         * @description Super Admin edit of the Profile tab. Send every field; fields left as they are aren't audited.
+         */
+        AgencyProfileChange: {
+            /** Agency Name */
+            agency_name: string;
+            /** City */
+            city?: string | null;
+            /**
+             * Contact Email
+             * Format: email
+             */
+            contact_email: string;
+            /** Contact Name */
+            contact_name: string;
+            /** Contact Phone */
+            contact_phone: string;
+            /** Expected Revision */
+            expected_revision: number;
         };
         /** AgencyUpdate */
         AgencyUpdate: {
@@ -8565,6 +8620,8 @@ export interface components {
             meal?: string | null;
             /** Name */
             name: string;
+            /** @description Issue 328: only when a pricing rule discounts this fare: what total_price would be without the discount. Show it struck through. */
+            original_total?: components["schemas"]["FlightMoney"] | null;
             /**
              * Passenger Prices
              * @description The total's breakdown per passenger type (count and selling price each). Sent with total_price.
@@ -8577,6 +8634,8 @@ export interface components {
              * @description Whether the supplier says this fare can be refunded (fees may apply). Omitted when it doesn't say; `refund` holds the rule's own words.
              */
             refundable?: boolean | null;
+            /** @description Issue 328: original_total less total_price (Save Rs X). Sent with original_total. */
+            saving?: components["schemas"]["FlightMoney"] | null;
             /** @description Per adult. Omitted when no markup is configured or the supplier sent no total. */
             selling_price?: components["schemas"]["FlightMoney"] | null;
             /**
@@ -10804,6 +10863,8 @@ export interface components {
              * @description The fare name, e.g. 'Value'; 'Value + Flexi' when the flights' fares differ.
              */
             name: string;
+            /** @description Issue 328: only when a pricing rule discounts this fare: what total_price would be without the discount. Show it struck through. */
+            original_total?: components["schemas"]["FlightMoney"] | null;
             /** Passenger Prices */
             passenger_prices?: components["schemas"]["PassengerPrice"][] | null;
             /**
@@ -10811,6 +10872,8 @@ export interface components {
              * @description True only when every flight's fare can be refunded; omitted when a fare doesn't say.
              */
             refundable?: boolean | null;
+            /** @description Issue 328: original_total less total_price (Save Rs X). Sent with original_total. */
+            saving?: components["schemas"]["FlightMoney"] | null;
             /** @description Per adult, all flights. */
             selling_price?: components["schemas"]["FlightMoney"] | null;
             /**
@@ -14899,6 +14962,41 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_profile_v1_admin_agencies__agency_id__profile_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agency_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgencyProfileChange"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -30427,7 +30525,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["FlightCalendarQuery"];
+                "application/json": components["schemas"]["AdminFlightCalendarQuery"];
             };
         };
         responses: {

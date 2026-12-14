@@ -107,6 +107,9 @@ export interface FareOption {
    *  (the supplier's own base fare). Missing when the supplier sent no base fare: show the total only, never an estimate. */
   allTravelersBase?: number;
   allTravelersTaxes?: number;
+  /** Issue 328: how much a discount takes off allTravelersTotal, in rupees, as the gateway sent it (only when a discount
+   *  applies). Results show the total without it struck through and "Save Rs X". */
+  saving?: number;
 }
 
 /** One direction's fare inside a round-trip fare pair. */
@@ -295,6 +298,8 @@ interface GatewayFare {
   /** The supplier's hold time, in its own words ("1 hours for domestic"), when it sends one (gateway#227). */
   time_limit?: string;
   total_price?: GatewayMoney; passenger_prices?: GatewayPassengerPrice[]; base_total?: GatewayMoney; taxes_total?: GatewayMoney;
+  /** Issue 328: only when a discount applies: total_price without it, and the difference. */
+  original_total?: GatewayMoney; saving?: GatewayMoney;
 }
 /** One flight of a connection; layover_minutes: time on the ground at `origin` before it (left out for the first). */
 interface GatewaySegment {
@@ -310,7 +315,7 @@ interface GatewayJourney { direction: "outbound" | "return"; origin: string; des
 /** Multi-city: one fare per flight, booked together; prices are for the whole trip. */
 interface GatewayItineraryFare {
   id: string; fare_ids: string[]; name: string; refundable?: boolean | null; selling_price?: GatewayMoney; total_price?: GatewayMoney;
-  passenger_prices?: GatewayPassengerPrice[]; base_total?: GatewayMoney; taxes_total?: GatewayMoney;
+  passenger_prices?: GatewayPassengerPrice[]; base_total?: GatewayMoney; taxes_total?: GatewayMoney; saving?: GatewayMoney;
   legs: { name: string; baggage?: string; baggage_detail?: string; refund?: string; refundable?: boolean | null; selling_price?: GatewayMoney; total_price?: GatewayMoney }[];
 }
 interface GatewayItinerary { id: string; flights: GatewayFlight[]; fares: GatewayItineraryFare[] }
@@ -351,7 +356,9 @@ const travelerCount = (fare: GatewayFare) => (fare.passenger_prices || []).reduc
 /** The gateway's total for all travelers (#113): one fare's, or a round trip's outbound and return totals together. */
 function allTravelersTotal(fare: GatewayFare, extra?: GatewayFare) {
   if (!fare.total_price || (extra && !extra.total_price)) return {};
-  return { allTravelersTotal: rupees(fare.total_price) + rupees(extra?.total_price), travelerCount: travelerCount(fare), ...baseSplit([fare, extra]) };
+  const saving = rupees(fare.saving) + rupees(extra?.saving);
+  return { allTravelersTotal: rupees(fare.total_price) + rupees(extra?.total_price), travelerCount: travelerCount(fare), ...baseSplit([fare, extra]),
+    ...(saving > 0 ? { saving } : {}) };
 }
 
 /** #300: the gateway's base fare / taxes split, only when it sent one for every fare (else none: total only). */
@@ -526,7 +533,8 @@ export function gatewayItineraryOffers(view: GatewaySearchView, cabin: string, l
         refundable: fare.refundable,
         legBags: bags.map((bag, index) => ({ label: label(index), bags: bag.short, bagsDetail: bag.detail })),
         gatewayFareIds: fare.fare_ids,
-        ...(fare.total_price ? { allTravelersTotal: rupees(fare.total_price), travelerCount: (fare.passenger_prices || []).reduce((sum, row) => sum + row.count, 0), ...baseSplit([fare]) } : {}),
+        ...(fare.total_price ? { allTravelersTotal: rupees(fare.total_price), travelerCount: (fare.passenger_prices || []).reduce((sum, row) => sum + row.count, 0), ...baseSplit([fare]),
+          ...(rupees(fare.saving) > 0 ? { saving: rupees(fare.saving) } : {}) } : {}),
       };
     };
     const options = fares.map(toOption).sort((a, b) => a.price.total - b.price.total);

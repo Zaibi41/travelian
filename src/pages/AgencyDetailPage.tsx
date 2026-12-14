@@ -48,7 +48,7 @@ export default function AgencyDetailPage() {
       <TabbedAdminPage title={agency.agency_name} label="Agency" basePath={agencyPath(agency.agency_id)}
         actions={<Tag tone={agency.agency_status === "active" ? "teal" : "neutral"}>{approved ? STATUS_LABEL[agency.agency_status] : APPLICATION_LABEL[agency.application_status]}</Tag>}
         tabs={[
-          { id: "profile", label: "Profile", render: () => <Profile agency={agency} canEdit={canEdit} /> },
+          { id: "profile", label: "Profile", render: () => <Profile agency={agency} canEdit={canEdit} isSuperAdmin={currentRole === "super_admin"} /> },
           { id: "users", label: "Users", render: () => <Users agency={agency} canEdit={canEdit && approved} /> },
           ...(agency.parent_agency_id ? [] : [{ id: "sub-agencies", label: "Sub-agencies", render: () => <SubAgencies agency={agency} canEdit={canEdit && approved} /> }]),
           { id: "wallet", label: "Wallet", render: () => <Wallet agency={agency} /> },
@@ -62,7 +62,62 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
   return <div className="min-w-0"><dt className="text-label text-muted-foreground">{label}</dt><dd className="mt-0.5 break-words text-body text-foreground">{children}</dd></div>;
 }
 
-function Profile({ agency, canEdit }: { agency: Agency; canEdit: boolean }) {
+const PROFILE_FIELDS = [
+  ["agency_name", "Agency name", "text", 200], ["contact_name", "Contact person", "text", 200],
+  ["contact_email", "Email", "email", 254], ["contact_phone", "Phone", "tel", 20], ["city", "City", "text", 100],
+] as const;
+type ProfileKey = (typeof PROFILE_FIELDS)[number][0];
+
+// Super Admin edits name, contact person, email, phone and city; the gateway checks the formats, the duplicates and the role.
+function ProfileEditor({ agency, onClose }: { agency: Agency; onClose: () => void }) {
+  const { editProfile } = useAgencyActions();
+  const [form, setForm] = useState<Record<ProfileKey, string>>({
+    agency_name: agency.agency_name, contact_name: agency.contact_name ?? "", contact_email: agency.contact_email ?? "",
+    contact_phone: agency.contact_phone ?? "", city: agency.city ?? "",
+  });
+  const [errors, setErrors] = useState<Partial<Record<ProfileKey | "form", string>>>({});
+  const save = async () => {
+    const phone = form.contact_phone.replace(/[\s()-]/g, "").replace(/^0(?=3)/, "+92");
+    const found: typeof errors = {};
+    if (!form.agency_name.trim()) found.agency_name = "Enter the agency's name.";
+    if (!form.contact_name.trim()) found.contact_name = "Enter the contact person's name.";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contact_email.trim())) found.contact_email = "Enter a valid email address.";
+    if (!/^\+[1-9][0-9]{7,14}$/.test(phone)) found.contact_phone = "Enter the number with country code, like +92 300 1234567.";
+    setErrors(found);
+    if (Object.keys(found).length) return;
+    try {
+      await editProfile.mutateAsync({
+        agency, change: { agency_name: form.agency_name.trim(), contact_name: form.contact_name.trim(), contact_email: form.contact_email.trim(), contact_phone: phone, city: form.city.trim() || null },
+      });
+      toast.success("Agency details saved.");
+      onClose();
+    } catch (cause) {
+      setErrors({ form: cause instanceof Error ? cause.message : "Nothing was saved. Try again." });
+    }
+  };
+  return (
+    <form noValidate className="flex flex-col gap-4" onSubmit={event => { event.preventDefault(); void save(); }}>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {PROFILE_FIELDS.map(([key, label, type, max]) => (
+          <FieldShell key={key} id={`agency-edit-${key}`} label={label} error={errors[key]}>
+            <Input id={`agency-edit-${key}`} type={type} value={form[key]} maxLength={max} aria-invalid={errors[key] ? true : undefined}
+              aria-describedby={errors[key] ? `agency-edit-${key}-error` : undefined}
+              onChange={event => setForm(current => ({ ...current, [key]: event.target.value }))} />
+          </FieldShell>
+        ))}
+        <Fact label="Since">{formatDateTime(agency.submitted_at)}</Fact>
+      </div>
+      {errors.form && <p role="alert" className="text-body text-destructive">{errors.form}</p>}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" size="control" variant="primary" disabled={editProfile.isPending}>{editProfile.isPending ? "Saving…" : "Save changes"}</Button>
+        <Button type="button" size="control" variant="outline" onClick={onClose} disabled={editProfile.isPending}>Cancel</Button>
+      </div>
+    </form>
+  );
+}
+
+function Profile({ agency, canEdit, isSuperAdmin }: { agency: Agency; canEdit: boolean; isSuperAdmin: boolean }) {
+  const [editing, setEditing] = useState(false);
   const { setCity, review } = useAgencyActions();
   const [city, setCityText] = useState(agency.city ?? "");
   const [error, setError] = useState<string | null>(null);
@@ -80,7 +135,9 @@ function Profile({ agency, canEdit }: { agency: Agency; canEdit: boolean }) {
   return (
     <div className="flex flex-col gap-section-gap">
       <Panel as="section" aria-labelledby="agency-profile" className="flex flex-col gap-4">
-        <PanelHeader id="agency-profile" title="Profile" />
+        <PanelHeader id="agency-profile" title="Profile"
+          action={isSuperAdmin && !editing ? <Button size="control" variant="outline" onClick={() => setEditing(true)}>Edit profile</Button> : undefined} />
+        {editing ? <ProfileEditor agency={agency} onClose={() => setEditing(false)} /> : <>
         <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Fact label="Contact person">{agency.contact_name ?? "—"}</Fact>
           <Fact label="Email">{agency.contact_email ? <a href={`mailto:${agency.contact_email}`} className="text-primary hover:underline">{agency.contact_email}</a> : "—"}</Fact>
@@ -88,13 +145,15 @@ function Profile({ agency, canEdit }: { agency: Agency; canEdit: boolean }) {
           {agency.parent_agency_id && <Fact label="Sub-agency of"><Link to={agencyPath(agency.parent_agency_id)} className="text-primary hover:underline">{agency.parent_agency_name}</Link></Fact>}
           <Fact label="Since">{formatDateTime(agency.submitted_at)}</Fact>
           <Fact label="Approval">{APPLICATION_LABEL[agency.application_status]}</Fact>
+          {isSuperAdmin && <Fact label="City">{agency.city ?? "—"}</Fact>}
         </dl>
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+        {!isSuperAdmin && <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
           <FieldShell id="agency-city" label="City" error={error ?? undefined} className="sm:max-w-xs sm:flex-1">
             <Input id="agency-city" value={city} maxLength={100} disabled={!canEdit} onChange={event => setCityText(event.target.value)} />
           </FieldShell>
           {canEdit && <Button size="control" variant="outline" disabled={city.trim() === (agency.city ?? "") || setCity.isPending} onClick={() => void saveCity()}>{setCity.isPending ? "Saving…" : "Save city"}</Button>}
-        </div>
+        </div>}
+        </>}
       </Panel>
       {canEdit && agency.application_status === "approved" && (
         <Panel as="section" aria-labelledby="agency-access" className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

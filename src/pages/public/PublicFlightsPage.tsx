@@ -13,6 +13,8 @@ import { ArrowRight, Plane, Search, Wifi, Coffee, ArrowLeftRight, Shield, Luggag
 import { Link, useSearchParams } from "react-router-dom";
 import { format, addDays, parseISO, startOfDay } from "date-fns";
 import { GroupFareCalendar } from "@/components/GroupFareCalendar";
+import { FlightDateBar } from "@/components/FlightDateBar";
+import { flightDateBarDays } from "@/lib/flight-date-bar";
 import { useFlightFares } from "@/hooks/use-flight-fares";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
@@ -96,6 +98,8 @@ type DisplayFare = {
   /** #300: the gateway's base fare / taxes split of allTravelersTotal; missing when the supplier sent no base fare. */
   allTravelersBase?: number;
   allTravelersTaxes?: number;
+  /** Issue 328: the gateway's discount on allTravelersTotal, in rupees (only when one applies). */
+  saving?: number;
   meal?: string | null;
   refund?: string | null;
   /** The supplier's own answer for this fare, when it gives one. */
@@ -699,22 +703,35 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
   const farePrice = (fare: DisplayFare, flight: TravelianFlight) => {
     const currency = fare.price.currency || flight.currency;
     const perAdult = formatFare(fare.price.total, currency);
-    if (searchedTravelers <= 1) return { main: perAdult, note: "", secondary: "" };
+    // Issue 328: a discount from the gateway: the price without it ("was") and "Save Rs X", only on the total it applies to.
+    const saving = fare.saving && fare.saving > 0 && fare.allTravelersTotal && fare.allTravelersTotal > 0 ? fare.saving : 0;
+    const discount = (shown: number) => (saving ? { was: formatFare(shown + saving, currency), save: `Save ${formatFare(saving, currency)}` } : {});
+    if (searchedTravelers <= 1) return { main: perAdult, note: "", secondary: "", ...discount(fare.price.total) };
     // gateway#105: no child or infant price from the supplier: never an adult price for them.
     if (fare.onlyAdultFares) return { main: perAdult, note: "per adult", secondary: "Only adult fares are available for this flight" };
     if (fare.allTravelersTotal && fare.allTravelersTotal > 0) {
       const count = fare.travelerCount || searchedTravelers;
-      return { main: formatFare(fare.allTravelersTotal, currency), note: `total for ${count} travelers`, secondary: `${perAdult} per adult` };
+      return { main: formatFare(fare.allTravelersTotal, currency), note: `total for ${count} travelers`, secondary: `${perAdult} per adult`, ...discount(fare.allTravelersTotal) };
     }
     return { main: perAdult, note: "per adult", secondary: "" };
   };
+  /** Issue 328: the price without the discount, struck through, above the price. */
+  const WasPrice = ({ was }: { was?: string }) => (was
+    ? <s className="block max-w-full truncate text-xs text-muted-foreground"><span className="sr-only">Was </span>{was}</s>
+    : null);
+  /** Issue 328: "Save Rs X" under the price, in the success colour (the words carry the meaning). */
+  const SaveLine = ({ save }: { save?: string }) => (save
+    ? <span className="block max-w-full truncate text-xs font-semibold text-success">{save}</span>
+    : null);
   const FarePriceText = ({ fare, flight, className, align = "left" }: { fare: DisplayFare; flight: TravelianFlight; className: string; align?: "left" | "center" | "right" }) => {
     const price = farePrice(fare, flight);
-    const label = [price.main, price.note, price.secondary && `(${price.secondary})`].filter(Boolean).join(" ");
+    const label = [price.was && `Was ${price.was}`, price.main, price.note, price.secondary && `(${price.secondary})`, price.save].filter(Boolean).join(" ");
     return (
       <span className={cn("flex min-w-0 flex-col", align === "center" ? "items-center text-center" : align === "right" ? "items-end text-right" : "items-start text-left")} title={label}>
+        <WasPrice was={price.was} />
         <span className={cn("block max-w-full truncate whitespace-nowrap", className)}>{price.main}</span>
         {price.note && <span className="block max-w-full truncate text-xs font-medium text-muted-foreground">{price.note}</span>}
+        <SaveLine save={price.save} />
         {price.secondary && <span className="block max-w-full truncate text-xs text-muted-foreground">{price.secondary}</span>}
       </span>
     );
@@ -793,6 +810,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
         onlyAdultFares: fare.onlyAdultFares,
         allTravelersBase: fare.allTravelersBase,
         allTravelersTaxes: fare.allTravelersTaxes,
+        saving: fare.saving,
         meal: fare.meal || flight.meal,
         refund: fare.refund,
         refundable: fare.refundable,
@@ -871,7 +889,10 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                       <RefundTag fare={fare} flight={flight} />
                       <MealIncludedTag fare={fare} flight={flight} />
                     </span>
-                    <span className="break-words text-sm font-black text-foreground">{farePrice(fare, flight).main}</span>
+                    <span className="flex min-w-0 flex-col">
+                      <span className="break-words text-sm font-black text-foreground">{farePrice(fare, flight).main}</span>
+                      <SaveLine save={farePrice(fare, flight).save} />
+                    </span>
                   </button>
                 );
               })}
@@ -892,10 +913,12 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
         <div className={cn("flex items-center justify-between gap-3 px-4 py-3 sm:px-5", several ? "border-t bg-muted/30" : "")}>
           <div className="min-w-0" aria-live="polite">
             {several && <p className="line-clamp-2 break-words text-xs text-muted-foreground" title={picked.tier}>{picked.tier}</p>}
+            <WasPrice was={pickedPrice.was} />
             <p className="break-words text-lg font-black leading-tight text-primary sm:text-xl" title={[pickedPrice.main, pickedPrice.note].filter(Boolean).join(" ")}>{pickedPrice.main}</p>
             {(pickedPrice.note || pickedPrice.secondary) && (
               <p className="break-words text-xs text-muted-foreground">{[pickedPrice.note, pickedPrice.secondary && `(${pickedPrice.secondary})`].filter(Boolean).join(" ")}</p>
             )}
+            <SaveLine save={pickedPrice.save} />
           </div>
           <div className="w-36 shrink-0 sm:w-40">
             {searchExpired ? (
@@ -923,6 +946,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
     travelerCount: fare.travelerCount,
     allTravelersBase: fare.allTravelersBase,
     allTravelersTaxes: fare.allTravelersTaxes,
+    saving: fare.saving,
     meal: fare.meal || flight.meal,
     refund: fare.refund,
     refundable: fare.refundable,
@@ -1038,7 +1062,10 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                     <span className="break-words text-sm font-black text-foreground">{sectorPrice(target?.legFares?.[tab], target)}</span>
                   ) : (
                     <span className="flex flex-col">
-                      <span className="break-words text-sm font-black text-foreground">{target ? farePrice(target, flight).main : ""}</span>
+                      <span className="flex min-w-0 flex-col">
+                        <span className="break-words text-sm font-black text-foreground">{target ? farePrice(target, flight).main : ""}</span>
+                        {target && <SaveLine save={farePrice(target, flight).save} />}
+                      </span>
                       <span className="text-xs text-muted-foreground">Trip total</span>
                     </span>
                   )}
@@ -1055,10 +1082,12 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                 {sectorPrice(leg, picked) && <> · {sectorPrice(leg, picked)}</>}
               </p>
             ))}
+            <WasPrice was={pickedPrice.was} />
             <p className="break-words text-lg font-black leading-tight text-primary sm:text-xl" title={[pickedPrice.main, pickedPrice.note].filter(Boolean).join(" ")}>{pickedPrice.main}</p>
             {(pickedPrice.note || pickedPrice.secondary) && (
               <p className="break-words text-xs text-muted-foreground">{[pickedPrice.note, pickedPrice.secondary && `(${pickedPrice.secondary})`].filter(Boolean).join(" ")}</p>
             )}
+            <SaveLine save={pickedPrice.save} />
           </div>
           <div className="w-36 shrink-0 sm:w-40">
             {searchExpired ? (
@@ -1244,16 +1273,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
   }, filtered[0]) : null;
 
   // Seven bookable dates. Past travel dates are never shown as search options.
-  const dateFlexDays = useMemo(() => {
-    const today = startOfLocalDay(new Date());
-    const selected = startOfLocalDay(departDate);
-    const daysFromToday = Math.max(0, Math.floor((selected.getTime() - today.getTime()) / 86400000));
-    const start = selected <= today ? today : addDays(selected, -Math.min(3, daysFromToday));
-    return Array.from({ length: 7 }, (_, i) => {
-      const d = addDays(start, i);
-      return { date: d };
-    });
-  }, [departDate]);
+  const dateFlexDays = useMemo(() => flightDateBarDays(departDate), [departDate]);
 
   // B24 / D46: the date strip reads the gateway's fare calendar (one call, asked again while the gateway checks the
   // missing dates itself) instead of running a live search per date, which used up the public search limit (429s).
@@ -2024,27 +2044,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
       {/* Date flexibility row with centered "See Price" subtitle */}
       <div className="bg-card border-b">
         <div className={cn(adminMode ? "px-4 md:px-6" : "travelian-container")}>
-          <div className="flex items-center justify-center gap-1.5 py-3 overflow-x-auto scrollbar-hide">
-            {dateFlexDays.map((day, i) => (
-              <button
-                key={i}
-                onClick={() => {
-                  tryDate(day.date);
-                }}
-                className={cn(
-                  "flex flex-col items-center px-4 py-2 rounded-xl text-xs font-medium transition-all min-w-[100px] shrink-0",
-                  !anyDate && formatDateOnly(day.date) === formatDateOnly(departDate)
-                    ? "bg-primary text-primary-foreground shadow-sm"
-                    : "text-muted-foreground hover:bg-muted/50",
-                )}
-              >
-                <span>{format(day.date, "EEE, MMM d")}</span>
-                <span className={cn("text-xs mt-0.5", !anyDate && formatDateOnly(day.date) === formatDateOnly(departDate) ? "text-primary-foreground" : "text-muted-foreground")}>
-                  {dateFareLabel(day.date)}
-                </span>
-              </button>
-            ))}
-          </div>
+          <FlightDateBar days={dateFlexDays} selected={anyDate ? null : departDate} label={dateFareLabel} onPick={tryDate} />
         </div>
       </div>
 

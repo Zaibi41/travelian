@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -116,5 +116,54 @@ describe("Group Ticketing results: airline logo", () => {
     renderAt();
     const results = await screen.findByRole("region", { name: "Results" });
     expect(await within(results).findByRole("img", { name: "Unknown Air logo" })).toHaveTextContent(/^QQ$/);
+  });
+});
+
+
+const STOP = [{ direction: "outbound", origin: "ISB", destination: "MCT" }, { direction: "outbound", origin: "MCT", destination: "JED" }];
+
+describe("Group Ticketing search form matches the website (issue 330)", () => {
+  beforeEach(() => {
+    gateway.inventory.mockReset().mockResolvedValue({ data: [{ id: "g1", sector: "LHE - DMM", tickets: [ticket({ id: "a" }), ticket({ id: "b" })] },
+      { id: "g2", sector: "ISB - MCT - JED", tickets: [ticket({ id: "c", sector: "ISB - MCT - JED", legs: STOP })] }] });
+    gateway.search.mockReset().mockResolvedValue(view());
+  });
+
+  it("has Available sectors, an All sectors list, Travelers and an optional date, with no Airline, Adults, Children or Infants boxes", async () => {
+    renderAt("adults=1");
+    expect(await screen.findByText("Available sectors:")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "LHE → DMM" })).toBeInTheDocument(); // no fare counts
+    expect(screen.getByRole("button", { name: "ISB → MCT → JED" })).toBeInTheDocument(); // a stop is its own sector
+    expect(screen.getByText("All sectors")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Travelers: 1 adult" })).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("All departure dates")).toHaveValue("");
+    expect(screen.queryByLabelText("Airline")).not.toBeInTheDocument();
+    for (const name of ["Adults", "Children", "Infants"]) expect(screen.queryByRole("spinbutton", { name })).not.toBeInTheDocument();
+  });
+
+  it("the Travelers dropdown keeps at least 1 adult, at most one infant per adult and 9 in all, and goes with the search", async () => {
+    renderAt("from=LHE&to=DMM&adults=1");
+    fireEvent.click(await screen.findByRole("button", { name: "Travelers: 1 adult" }));
+    expect(screen.getByText("12+ years")).toBeInTheDocument();
+    expect(screen.getByText("2–11 years")).toBeInTheDocument();
+    expect(screen.getByText("Under 2 years")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Fewer adults" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "More infants" }));
+    expect(screen.getByRole("button", { name: "More infants" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "More children" }));
+    for (let i = 0; i < 9; i++) fireEvent.click(screen.getByRole("button", { name: "More adults" }));
+    expect(screen.getByRole("status", { name: "Traveler count" })).toHaveTextContent("9/9");
+    expect(screen.getByRole("button", { name: "More children" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    fireEvent.click(screen.getByRole("button", { name: "Search group fares" }));
+    await vi.waitFor(() => expect(gateway.search).toHaveBeenLastCalledWith(expect.objectContaining({ adults: 7, children: 1, infants: 1 }), expect.anything()));
+  }, 20_000);
+
+  it("a picked sector with a stop shows only that route's fares", async () => {
+    gateway.search.mockResolvedValue({ data: [{ id: "g1", sector: "x", tickets: [
+      ticket({ id: "direct", sector: "ISB - JED" }), ticket({ id: "stop", sector: "ISB - MCT - JED", legs: STOP })] }] });
+    renderAt("from=ISB&to=JED&route=ISB-MCT-JED");
+    const results = await screen.findByRole("region", { name: "Results" });
+    expect(within(results).getAllByRole("row")).toHaveLength(2); // the header and one fare
   });
 });

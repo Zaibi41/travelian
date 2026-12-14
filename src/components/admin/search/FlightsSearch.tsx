@@ -16,6 +16,8 @@ import { DashboardErrorNotice } from "@/components/admin/dashboard/DashboardStat
 import { LabeledSelect } from "@/components/ui/labeled-select";
 import { AirportCombobox } from "@/components/admin/ui/AirportCombobox";
 import { RouteRow, SEARCH_FIELD, SearchSubmitButton } from "@/components/admin/ui/search-form";
+import { FlightDateBar } from "@/components/FlightDateBar";
+import { flightDateBarDays } from "@/lib/flight-date-bar";
 import { DayFirstDateField } from "@/components/ui/day-first-date-field";
 import { useAirports } from "@/hooks/use-airports";
 import { useFlightFares, type FareRoute } from "@/hooks/use-flight-fares";
@@ -29,7 +31,7 @@ import { cn } from "@/lib/utils";
 import {
   DEFAULT_FILTERS, airlineLabel, airlineNames, baggageOptions, fareBaggage, filterFlights, flightAirlines, formatDuration, isCompleteFlightSearch, isRefundable, parseFlightSearch,
   FLIGHT_CABINS, MAX_LEGS, MIN_LEGS, SORT_OPTIONS, tripLegs, adminFlightCalendar, priceBands, searchFlights, stopsLabel, writeFlightSearch, type FlightCabin,
-  type FareView, type FlightSearch, type FlightSearchView, type FlightView, type ItineraryFareView, type ItineraryView, type JourneyView,
+  type FareView, type FlightMoney, type FlightSearch, type FlightSearchView, type FlightView, type ItineraryFareView, type ItineraryView, type JourneyView,
   type ResultFilters, type SearchLeg,
 } from "@/lib/admin-search/flights";
 import { flightStays, stayPlace, stopsBelowLine, type Stay } from "@/lib/admin-search/stays";
@@ -159,6 +161,15 @@ export function FlightsSearch({ renderFareAction, renderItineraryAction, renderB
     setParams(writeFlightSearch(params, next), { replace: true });
   };
 
+  // A date on the price bar: same search with that departure date (a return before it moves to it); the Provider
+  // choice is kept, the other result filters start again. The URL, the Departure date field and the results follow.
+  const pickBarDate = (date: string) => {
+    setFilters({ ...DEFAULT_FILTERS, provider: filters.provider });
+    setParams(writeFlightSearch(params, {
+      ...search, date, returnDate: search.trip === "roundtrip" && search.returnDate && search.returnDate < date ? date : search.returnDate,
+    }), { replace: true });
+  };
+
   return (
     <div className="flex min-w-0 flex-col gap-section-gap">
       <section aria-label="Search flights" className="flex flex-col gap-3 rounded-xl border border-border bg-card px-card py-3.5 shadow-card">
@@ -226,6 +237,10 @@ export function FlightsSearch({ renderFareAction, renderItineraryAction, renderB
         {sameAirport && <p role="alert" className="text-body text-status-critical-text">Origin and destination are the same airport. Choose a different destination.</p>}
       </section>
 
+      {complete && search.trip !== "multicity" && (
+        <FlightPriceBar search={search} provider={filters.provider} results={results.data} onPick={pickBarDate} />
+      )}
+
       {complete && (
         results.error ? (
           <DashboardErrorNotice message={errorMessage(results.error)} />
@@ -249,6 +264,54 @@ export function FlightsSearch({ renderFareAction, renderItineraryAction, renderB
         ) : null
       )}
     </div>
+  );
+}
+
+/** The cheapest fare of the outbound flights in the results (only the chosen provider's when one is picked): the
+ *  gateway's own selling prices, so the selected date shows what the results below show. */
+function cheapestOutbound(data: FlightSearchView | undefined, provider: string): FlightMoney | null {
+  let best: FlightMoney | null = null;
+  for (const journey of data?.journeys ?? []) {
+    if (journey.direction !== "outbound") continue;
+    for (const flight of journey.flights) {
+      for (const fare of flight.fares) {
+        if (!fare.selling_price || (provider !== "any" && fare.supplier !== provider)) continue;
+        if (!best || fare.selling_price.amount_minor < best.amount_minor) best = fare.selling_price;
+      }
+    }
+  }
+  return best;
+}
+
+/** Date price bar above the results (issue 329): 3 dates before and 3 after the searched one with the lowest fare each,
+ *  from the same gateway calendar as the website's bar, priced for this signed-in channel and the chosen provider. A
+ *  date with no known price says "Check fares"; past dates cannot be picked. One-way only has prices (the calendar is
+ *  one-way); a round trip shows the dates, each "Check fares". */
+function FlightPriceBar({ search, provider, results, onPick }: {
+  search: FlightSearch; provider: string; results?: FlightSearchView; onPick: (date: string) => void;
+}) {
+  const selected = parseISO(search.date!);
+  const today = parseISO(todayIso());
+  const days = useMemo(() => flightDateBarDays(selected, today), [search.date, todayIso()]); // eslint-disable-line react-hooks/exhaustive-deps
+  const priced = search.trip === "oneway";
+  const fares = useFlightFares(priced, {
+    from: search.from!, to: search.to!, adults: search.adults, cabin: search.cabin, start: format(days[0].date, "yyyy-MM-dd"),
+    provider: provider === "any" ? undefined : provider,
+  }, adminFlightCalendar);
+  const byDate = useMemo(() => new Map(fares.days.filter(day => day.available && day.lowest_price).map(day => [day.date, day.lowest_price!])), [fares.days]);
+  const fromResults = priced ? cheapestOutbound(results, provider) : null;
+  const moneyOf = (date: Date) => (search.date === format(date, "yyyy-MM-dd") && fromResults ? fromResults : byDate.get(format(date, "yyyy-MM-dd")) ?? null);
+  const label = (date: Date) => {
+    const money = moneyOf(date);
+    return money ? formatMoney({ amount_minor: money.amount_minor, currency: money.currency }) : "Check fares";
+  };
+  // Loading: the fares are being fetched (or the gateway is still checking dates) and this date has no price yet.
+  const loading = priced && (fares.status === "loading" || fares.checking);
+  return (
+    <section aria-label="Fares by date" className="rounded-xl border border-border bg-card px-card shadow-card">
+      <FlightDateBar days={days} selected={selected} label={label} today={today} loading={loading} hasLabel={date => moneyOf(date) !== null}
+        onPick={date => onPick(format(date, "yyyy-MM-dd"))} />
+    </section>
   );
 }
 
