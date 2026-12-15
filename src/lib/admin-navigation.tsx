@@ -380,7 +380,7 @@ export interface SidebarMenuEntry {
 }
 
 /** The menus an agency owner or staff member sees (their own agency's data). */
-const AGENCY_MENUS = ["Dashboard", "Bookings", "Customers", "System"];
+const AGENCY_MENUS = ["Dashboard", "Bookings", "Customers", "Finance", "System"];
 
 const internalSidebarMenus: SidebarMenuEntry[] = [
   { number: "01", title: "Dashboard", icon: LayoutDashboard, items: [item("Dashboard", "/admin", LayoutDashboard, [...INTERNAL_ROLES, ...agencyRoles])] },
@@ -391,6 +391,7 @@ const internalSidebarMenus: SidebarMenuEntry[] = [
   {
     // D50: "Finance" opens the overview; the submenu has no Dashboard entry.
     number: "04", title: "Finance", icon: Wallet, overview: item("Finance", "/admin/finance", Wallet, financeRoles), items: [
+      item("Wallet", "/admin/finance/wallet", Wallet, agencyRoles),
       item("Supplier Balances", "/admin/finance/supplier-balances", Landmark, financeRoles),
       item("Ticket Sale Entry", "/admin/finance/ticket-sales", Ticket, ticketSaleRoles),
       item("Expenses", "/admin/finance/expenses", Banknote, financeRoles),
@@ -448,6 +449,8 @@ function roleCanAccessAdminPath(role: UserRole, pathname: string) {
   // Tabbed menu pages: open when the role may open at least one tab.
   if (ADMIN_HUB_TABS[normalized] && normalized !== "/admin/bookings") return hubTabsForRole(normalized, role).length > 0;
   // Gateway hold and booking pages: back office and agency users (holds are stamped to the agency; hotels and payment are separate).
+  // An agency's own wallet and ledger (the gateway scopes it to the caller's agency).
+  if (normalized === "/admin/finance/wallet") return isAgencyRole(role);
   if (normalized.startsWith("/admin/search/flights/")) return isInternalRole(role) || isAgencyRole(role);
   // New Booking (the old Search page) and its group hold pages: everyone who could open Search.
   if (normalized === "/admin/bookings/new" || normalized.startsWith("/admin/search/")) return allSearchRoles.includes(role);

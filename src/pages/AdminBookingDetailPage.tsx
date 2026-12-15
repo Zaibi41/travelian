@@ -7,6 +7,7 @@ import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } fr
 import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input, Textarea } from "@/components/ui/field";
+import { PayFromWalletCard } from "@/components/admin/agency/PayFromWalletCard";
 import { DashboardErrorNotice } from "@/components/admin/dashboard/DashboardStates";
 import { TabLinks } from "@/components/ui/tab-links";
 import { HoldExpiry } from "@/components/admin/bookings/HoldExpiry";
@@ -104,6 +105,10 @@ export default function AdminBookingDetailPage() {
       {booking.product === "group" && <GroupNoCancelNotice />}
       <TabLinks label="Booking" tabs={visibleTabs.map(entry => ({ to: bookingDetailPath(booking.booking_id, entry.slug), label: entry.label }))} />
       {detail.error && <DashboardErrorNotice message={errorMessage(detail.error)} />}
+      {/* An agency pays what is due on its own held booking from its wallet; the gateway decides and refuses when it can't. */}
+      {tab === "overview" && agency && booking.statuses.booking === "held" && (booking.amount_due?.amount_minor ?? 0) > 0 && booking.amount_due && (
+        <PayFromWalletCard bookingId={booking.booking_id} due={booking.amount_due} />
+      )}
       {tab === "overview" && <EmailNotSentNotice booking={booking} />}
       {tab === "overview" && <Overview booking={booking} />}
       {tab === "overview" && booking.hotel_stay && <HotelStayCard booking={booking} />}
