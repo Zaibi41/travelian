@@ -359,6 +359,11 @@ function hubRoles(basePath: string): UserRole[] {
 
 export const INTERNAL_ROLES: UserRole[] = ["super_admin", "admin", "staff", "qa", "internal_support"];
 
+/** Agency owner and agency staff use the same sidebar design as the internal roles, with their own menus. */
+export function isAgencyRole(role: UserRole) {
+  return role === "agency_owner" || role === "agency_staff";
+}
+
 export function isInternalRole(role: UserRole) {
   return INTERNAL_ROLES.includes(role);
 }
