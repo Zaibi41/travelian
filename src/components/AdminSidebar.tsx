@@ -33,25 +33,17 @@ export function AdminSidebar() {
   const location = useLocation();
   const navigate = useNavigate();
   const { currentRole, modules } = useRole();
-  // Internal and agency roles share one sidebar design (menus, no per-item icons). Internal roles: the 11 menus.
-  // Agency roles: their own menus (same items and access as before). Customer: unchanged sidebar.
-  const agency = isAgencyRole(currentRole);
-  const internal = isInternalRole(currentRole) || agency;
+  // Internal and agency roles share the same menus and design; an agency sees only its own. Customer: unchanged sidebar.
+  const internal = isInternalRole(currentRole) || isAgencyRole(currentRole);
   const { umrah } = useSiteSwitches();
   const sections = useMemo<SidebarSection[]>(
     () => (internal
-      ? (agency
-        ? getNavigationForRole(currentRole, modules).map((section) => ({
-          ...section,
-          category: section.items.length === 1 ? section.items[0].title : section.category,
-          icon: section.items[0]?.icon,
-        }))
-        : getInternalSidebarForRole(currentRole, modules).map((menu) => ({ category: menu.title, items: menu.items, icon: menu.icon, overview: menu.overview })))
+      ? getInternalSidebarForRole(currentRole, modules).map((menu) => ({ category: menu.title, items: menu.items, icon: menu.icon, overview: menu.overview }))
       : getNavigationForRole(currentRole, modules))
       // D39: "Umrah Packages" is hidden with the rest of Umrah until the gateway's switch is on.
       .map((section) => ({ ...section, items: section.items.filter((navItem) => umrah || navItem.url !== UMRAH_ADMIN_PATH) }))
       .filter((section) => section.items.length > 0),
-    [currentRole, internal, agency, umrah, modules],
+    [currentRole, internal, umrah, modules],
   );
   const currentPath = sidebarPathFor(location.pathname);
   const isPathActive = (path: string) =>

@@ -1,11 +1,22 @@
 import { gatewayGet, gatewayGetFile, gatewayPost, gatewayPut, type GatewayOptions } from "@/lib/gateway/client";
-import type { BookingListParams, RecordPaymentBody, ResolveIssuanceBody } from "./types";
+import type { BookingDetail, BookingListParams, RecordPaymentBody, ResolveIssuanceBody } from "./types";
 
-export const fetchBookings = (params: BookingListParams, options?: GatewayOptions) =>
-  gatewayGet("/v1/admin/bookings", params, options);
+/** Agency roles read their own agency's bookings from /v1/agency/bookings; back office reads /v1/admin/bookings. */
+export type BookingsScope = "admin" | "agency";
 
-export const fetchBookingDetail = (bookingId: string, options?: GatewayOptions) =>
-  gatewayGet("/v1/admin/bookings/{booking_id}", undefined, { ...options, pathParams: { booking_id: bookingId } });
+export const fetchBookings = (params: BookingListParams, options?: GatewayOptions, scope: BookingsScope = "admin") => {
+  if (scope === "agency") {
+    const { provider: _provider, agency: _agency, ...own } = params;
+    return gatewayGet("/v1/agency/bookings", own, options);
+  }
+  return gatewayGet("/v1/admin/bookings", params, options);
+};
+
+export const fetchBookingDetail = (bookingId: string, options?: GatewayOptions, scope: BookingsScope = "admin"): Promise<BookingDetail> =>
+  scope === "agency"
+    // The agency detail is an allowlisted subset of the admin detail; the fields it leaves out are optional or flags that read as off.
+    ? gatewayGet("/v1/agency/bookings/{booking_id}", undefined, { ...options, pathParams: { booking_id: bookingId } }) as unknown as Promise<BookingDetail>
+    : gatewayGet("/v1/admin/bookings/{booking_id}", undefined, { ...options, pathParams: { booking_id: bookingId } });
 
 /** The booking's itinerary (Flights and Group Ticketing), fetched with the user's token, then saved as
  *  "<booking reference>.pdf" or, as an image of the same document, "<booking reference>-itinerary.png". The gateway

@@ -4867,6 +4867,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/agency/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Agency Bookings */
+        get: operations["list_agency_bookings_v1_agency_bookings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agency/bookings/{booking_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Agency Booking Detail */
+        get: operations["agency_booking_detail_v1_agency_bookings__booking_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/agency/dashboard/booking-report": {
         parameters: {
             query?: never;
@@ -6639,6 +6673,78 @@ export interface components {
              * Format: date-time
              */
             submitted_at: string;
+        };
+        /** AgencyBookingDetail */
+        AgencyBookingDetail: {
+            amount: components["schemas"]["BookingMoney"];
+            /** @description Total less recorded payments (and less an accepted difference, D57). */
+            amount_due?: components["schemas"]["BookingMoney"] | null;
+            /** @description Sum of recorded payments. */
+            amount_paid?: components["schemas"]["BookingMoney"] | null;
+            /** Booking Id */
+            booking_id: string;
+            /** Created At */
+            created_at?: string | null;
+            /** @description Omitted when no customer was saved. */
+            customer?: components["schemas"]["BookingCustomer"] | null;
+            /** Customer Or Agency */
+            customer_or_agency?: string | null;
+            /** Deadline */
+            deadline?: string | null;
+            fare: components["schemas"]["BookingFare"];
+            /** @description Group bookings: the stored non-refundable, non-changeable acknowledgement. */
+            fare_terms?: components["schemas"]["FareTermsView"] | null;
+            /**
+             * Final Pnr
+             * @description Group bookings: the airline's final PNR, recorded by staff after payment.
+             */
+            final_pnr?: string | null;
+            /**
+             * Group Ticketing Status
+             * @description Group bookings after full payment: Paid – awaiting final PNR, Final PNR received, Ticketed.
+             */
+            group_ticketing_status?: ("awaiting_final_pnr" | "final_pnr_received" | "ticketed") | null;
+            /**
+             * Itinerary
+             * @description The Itinerary tab: the flights as held, in travel order. Omitted when not recorded (bookings held before 14 Nov 2026).
+             */
+            itinerary?: components["schemas"]["BookingSegment"][] | null;
+            /**
+             * Itinerary Available
+             * @description The itinerary PDF / PNG can be downloaded. Group bookings: only once Ticketed.
+             * @default true
+             */
+            itinerary_available: boolean;
+            /**
+             * Passengers
+             * @description The Passengers tab. Omitted when no travelers were saved.
+             */
+            passengers?: components["schemas"]["app__schemas__admin_bookings__BookingPassenger"][] | null;
+            /** Pnr */
+            pnr?: string | null;
+            /**
+             * Product
+             * @enum {string}
+             */
+            product: "flight" | "group" | "hotel" | "umrah";
+            /** Sample */
+            sample: boolean;
+            /** Sample Label */
+            sample_label?: "Imported" | null;
+            /**
+             * Sections Not Available
+             * @description Tabs whose data the gateway doesn't record yet; the page shows them as not available.
+             */
+            sections_not_available: ("itinerary" | "passengers" | "payments" | "tickets" | "servicing" | "audit")[];
+            /**
+             * Source
+             * @default gateway_bookings
+             * @constant
+             */
+            source: "gateway_bookings";
+            statuses: components["schemas"]["BookingStatuses"];
+            /** Updated At */
+            updated_at?: string | null;
         };
         /** AgencyCreate */
         AgencyCreate: {
@@ -29594,6 +29700,114 @@ export interface operations {
                 };
             };
             /** @description Dashboard booking data is not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_agency_bookings_v1_agency_bookings_get: {
+        parameters: {
+            query?: {
+                product?: ("flight" | "group" | "hotel" | "umrah") | null;
+                period?: "all" | "today" | "yesterday" | "last-week" | "last-two-weeks" | "this-month" | "last-month" | "last-three-months" | "last-six-months" | "this-year" | "last-year";
+                date_type?: "created";
+                /** @description Booking ID or PNR. */
+                q?: string | null;
+                booking_status?: ("held" | "pending_payment" | "payment_received" | "confirmed" | "ticket_issued" | "cancelled" | "expired" | "hold_unrecorded" | "requested" | "paid_not_ticketed" | "paid_issuance_pending") | null;
+                payment_status?: ("paid" | "unpaid" | "part_paid") | null;
+                issuance_status?: ("not_issued" | "requested" | "processing" | "issued" | "unknown") | null;
+                /** @description List only the rows this card counts. */
+                card?: ("confirmed" | "on_hold" | "cancelled" | "unpaid" | "expiring_soon" | "awaiting_issuance" | "hold_deadlines" | "payment_pending" | "paid_not_issued" | "unknown_issuance") | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingList"];
+                };
+            };
+            /** @description Caller is not an agency user with an active agency. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Booking data is not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    agency_booking_detail_v1_agency_bookings__booking_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyBookingDetail"];
+                };
+            };
+            /** @description Caller is not an agency user with an active agency. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such booking in this agency. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Booking data is not available. */
             503: {
                 headers: {
                     [name: string]: unknown;

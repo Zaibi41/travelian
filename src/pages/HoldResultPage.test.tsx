@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { BookingDetail } from "@/lib/admin-bookings/types";
 
 const detail = { current: { data: undefined, isPending: true } as Record<string, unknown> };
-vi.mock("@/lib/admin-bookings/use-bookings", () => ({ useBookingDetail: () => detail.current }));
+vi.mock("@/lib/admin-bookings/use-bookings", () => ({ useBookingDetail: () => detail.current, useBookingsScope: () => "admin" }));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
 

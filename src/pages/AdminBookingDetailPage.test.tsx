@@ -8,7 +8,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { HelmetProvider } from "react-helmet-async";
 
 const detail = { current: {} as Record<string, unknown> };
-vi.mock("@/lib/admin-bookings/use-bookings", () => ({ useBookingDetail: () => detail.current }));
+vi.mock("@/lib/admin-bookings/use-bookings", () => ({ useBookingDetail: () => detail.current, useBookingsScope: () => "admin" }));
 const gateway = vi.hoisted(() => ({ setSellingPrice: vi.fn(), downloadItinerary: vi.fn(), correctTraveler: vi.fn(), correctCustomerName: vi.fn(),
   fetchBookingNotes: vi.fn(), addBookingNote: vi.fn() }));
 vi.mock("@/lib/admin-bookings/api", () => ({ setSellingPrice: gateway.setSellingPrice, downloadItinerary: gateway.downloadItinerary,

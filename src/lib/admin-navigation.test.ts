@@ -143,10 +143,10 @@ describe("Bookings register (spec 7)", () => {
     expect(adminPageTitle("staff", "/admin/bookings/flights")).toBe("Bookings");
     expect(adminPageTitle("staff", "/admin/bookings/TRV-1/fare")).toBe("Bookings");
   });
-  it("lets internal roles open sub-menus and booking pages, and nobody else", () => {
+  it("lets internal and agency roles open sub-menus and booking pages, and nobody else", () => {
     for (const role of ALL_ROLES) {
       for (const url of ["/admin/bookings/flights", "/admin/bookings/quotations", "/admin/bookings/TRV-1", "/admin/bookings/TRV-1/audit"]) {
-        expect(canAccessAdminPath(role, url), `${role} ${url}`).toBe(isInternalRole(role));
+        expect(canAccessAdminPath(role, url), `${role} ${url}`).toBe(isInternalRole(role) || role === "agency_owner" || role === "agency_staff");
       }
     }
   });
@@ -157,7 +157,7 @@ describe("Bookings register (spec 7)", () => {
   });
 });
 
-describe("agency and customer sidebars are unchanged", () => {
+describe("agency and customer sidebars", () => {
   it("does not treat them as internal roles", () => {
     expect(ALL_ROLES.filter(isInternalRole)).toEqual(["super_admin", "admin", "staff", "qa", "internal_support"]);
   });
@@ -169,6 +169,21 @@ describe("agency and customer sidebars are unchanged", () => {
     expect(getNavigationForRole("customer").map((section) => section.category)).toEqual([
       "Dashboard", "Search", "Requests", "My Trips", "Wallet & Payments", "Support", "My Account",
     ]);
+  });
+});
+
+describe("agency sidebar is a subset of the super admin sidebar", () => {
+  it("shows only menus the super admin also has, with the same item URLs", () => {
+    const all = getInternalSidebarForRole("super_admin");
+    for (const role of ["agency_owner", "agency_staff"] as const) {
+      const own = getInternalSidebarForRole(role);
+      expect(own.map((menu) => menu.title)).toEqual(["Dashboard", "Bookings", "Customers"]);
+      for (const menu of own) {
+        const parent = all.find((entry) => entry.title === menu.title);
+        expect(parent, `${role} ${menu.title}`).toBeDefined();
+        expect(menu.items.map((entry) => entry.url)).toEqual(parent!.items.map((entry) => entry.url));
+      }
+    }
   });
 });
 
