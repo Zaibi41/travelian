@@ -13,7 +13,7 @@ vi.mock("@/lib/admin-search/flights", async importOriginal => ({
   ...(await importOriginal<object>()), searchFlights: gateway.search, repriceFlights: gateway.reprice,
 }));
 const detail = vi.hoisted(() => ({ current: { data: undefined, isPending: false } as Record<string, unknown> }));
-vi.mock("@/lib/admin-bookings/use-bookings", () => ({ useBookingDetail: () => detail.current }));
+vi.mock("@/lib/admin-bookings/use-bookings", () => ({ useBookingDetail: () => detail.current, useBookingsScope: () => "admin" }));
 
 import { FlightsBooking } from "@/components/admin/search/FlightsBooking";
 import HoldFlightPage from "./HoldFlightPage";

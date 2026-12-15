@@ -14,6 +14,7 @@ vi.mock("@/lib/admin-bookings/use-bookings", () => ({
     list.q = filters.q;
     return list.current;
   },
+  useBookingsScope: () => "admin",
 }));
 
 
@@ -253,10 +254,10 @@ describe("old /admin/requests bookings screen", () => {
     expect(screen.getByText("at /admin/bookings")).toBeInTheDocument();
   });
 
-  it("shows agency roles the menu placeholder, not the old screen", () => {
+  it("sends agency roles to Bookings, like internal roles (their own agency's bookings)", () => {
     role.current = "agency_owner";
     renderRequests();
-    expect(screen.getByRole("heading", { name: "Bookings" })).toBeInTheDocument();
+    expect(screen.getByText("at /admin/bookings")).toBeInTheDocument();
   });
 
   it("#75: a row shows the airline logo with the airline and flight number", () => {

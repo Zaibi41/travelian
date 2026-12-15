@@ -26,7 +26,7 @@ import {
   BOOKING_STATUS_LABEL, ISSUANCE_STATUS_LABEL, PAYMENT_STATUS_LABEL, formatDateTime, formatMoney,
 } from "@/lib/admin-bookings/format";
 import { BOOKINGS_TABS, bookingDetailPath, bookingsTabPath, type BookingsTab } from "@/lib/admin-bookings/tabs";
-import { useBookings } from "@/lib/admin-bookings/use-bookings";
+import { useBookings, useBookingsScope } from "@/lib/admin-bookings/use-bookings";
 import type { BookingCard, BookingList, BookingPeriod } from "@/lib/admin-bookings/types";
 import { CopyPnr } from "@/components/CopyPnr";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -190,6 +190,8 @@ interface FiltersProps {
 function Filters({ filters, data, flights, onChange }: FiltersProps) {
   const [search, setSearch] = useState(filters.q ?? "");
   useEffect(() => setSearch(filters.q ?? ""), [filters.q]);
+  // An agency sees only its own bookings: no Agency filter.
+  const ownAgencyOnly = useBookingsScope() === "agency";
   const providers = data?.filter_options.providers;
   const sourceSelect = providers && providers.length > 0 && (
     <LabeledSelect triggerClassName={SEARCH_FIELD}
@@ -212,6 +214,7 @@ function Filters({ filters, data, flights, onChange }: FiltersProps) {
 
   const anyOption = { value: ANY, label: "Any" };
   const agencies = data?.filter_options.agencies ?? [];
+
   return (
     <section aria-label="Filters" className="flex flex-col gap-3 rounded-xl border border-border bg-card px-card py-3.5 shadow-card">
       <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
@@ -270,13 +273,15 @@ function Filters({ filters, data, flights, onChange }: FiltersProps) {
           onChange={value => onChange({ issuanceStatus: value === ANY ? undefined : (value as BookingsFilters["issuanceStatus"]) })}
         />
         {sourceSelect}
-        <LabeledSelect triggerClassName={SEARCH_FIELD}
-          id="bookings-filter-agency"
-          label="Agency"
-          value={filters.agency ?? ANY}
-          options={[{ value: ANY, label: "All" }, ...agencies]}
-          onChange={value => onChange({ agency: value === ANY ? undefined : value })}
-        />
+        {!ownAgencyOnly && (
+          <LabeledSelect triggerClassName={SEARCH_FIELD}
+            id="bookings-filter-agency"
+            label="Agency"
+            value={filters.agency ?? ANY}
+            options={[{ value: ANY, label: "All" }, ...agencies]}
+            onChange={value => onChange({ agency: value === ANY ? undefined : value })}
+          />
+        )}
       </div>
     </section>
   );

@@ -1,22 +1,22 @@
 import { Navigate, useSearchParams } from "react-router-dom";
 import { useRole } from "@/contexts/RoleContext";
-import { isInternalRole } from "@/lib/admin-navigation";
+import { isAgencyRole, isInternalRole } from "@/lib/admin-navigation";
 import AdminBookingDetailPage from "./AdminBookingDetailPage";
 import { BookingsMenuPage } from "./AdminMenuPages";
 import GroupBookingPage from "./GroupBookingPage";
 import RoadmapPlaceholderPage from "./RoadmapPlaceholderPage";
 
-// The Bookings register is back office only (the gateway refuses other roles).
-// Agency and customer roles keep their existing destinations for these URLs.
+// The Bookings register: back office, and agency owner and staff for their own agency (the gateway scopes it:
+// /v1/agency/bookings, no supplier names, cost, margin or actions). Customer roles keep their existing destinations.
 
 export function BookingsRoute({ tab }: { tab?: string }) {
   const { currentRole } = useRole();
-  return isInternalRole(currentRole) ? <BookingsMenuPage tab={tab} /> : <Navigate to="/admin/flight-bookings?tab=all" replace />;
+  return isInternalRole(currentRole) || isAgencyRole(currentRole) ? <BookingsMenuPage tab={tab} /> : <Navigate to="/admin/flight-bookings?tab=all" replace />;
 }
 
 export function BookingDetailRoute() {
   const { currentRole } = useRole();
-  return isInternalRole(currentRole) ? <AdminBookingDetailPage /> : <Navigate to="/admin" replace />;
+  return isInternalRole(currentRole) || isAgencyRole(currentRole) ? <AdminBookingDetailPage /> : <Navigate to="/admin" replace />;
 }
 
 /** A group hold's booking page (Search > Group Ticketing step 4): back office only. */
@@ -29,10 +29,10 @@ export function GroupBookingRoute() {
 // to any caller. Agency and customer roles get the menu placeholder until the gateway has an agency bookings
 // endpoint (docs/backend-todo.md), so their browsers never request that data.
 
-/** The old /admin/requests bookings screen: replaced by /admin/bookings for internal roles. */
+/** The old /admin/requests bookings screen: replaced by /admin/bookings for internal and agency roles. */
 export function LegacyRequestsRoute() {
   const { currentRole } = useRole();
-  return isInternalRole(currentRole) ? <Navigate to="/admin/bookings" replace /> : <RoadmapPlaceholderPage title="Bookings" />;
+  return isInternalRole(currentRole) || isAgencyRole(currentRole) ? <Navigate to="/admin/bookings" replace /> : <RoadmapPlaceholderPage title="Bookings" />;
 }
 
 const FLIGHT_MENU_BY_TAB: Record<string, string> = { issued: "Invoices", refund: "Refunds" };

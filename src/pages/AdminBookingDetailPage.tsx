@@ -30,7 +30,7 @@ import {
   BOOKING_STATUS_LABEL, ISSUANCE_STATUS_LABEL, PAYMENT_STATUS_LABEL, PRODUCT_LABEL, formatDateTime, formatMoney,
 } from "@/lib/admin-bookings/format";
 import { DETAIL_TABS, bookingDetailPath, type DetailTabSlug } from "@/lib/admin-bookings/tabs";
-import { useBookingDetail } from "@/lib/admin-bookings/use-bookings";
+import { useBookingDetail, useBookingsScope } from "@/lib/admin-bookings/use-bookings";
 import { setSellingPrice } from "@/lib/admin-bookings/api";
 import type { BookingAuditEntry, BookingDetail, BookingPassenger } from "@/lib/admin-bookings/types";
 import { titleText } from "@/lib/passenger-details";
@@ -58,8 +58,11 @@ export default function AdminBookingDetailPage() {
   const { bookingId = "", tab = "overview" } = useParams();
   const detail = useBookingDetail(bookingId);
   const booking = detail.data;
-  const known = DETAIL_TABS.some(entry => entry.slug === tab);
-  const visibleTabs = DETAIL_TABS.filter(entry => entry.slug !== "supplier-payment" || booking?.supplier_payment);
+  // An agency sees its own booking without the staff tabs: payments and audit are back office (the gateway leaves their data out).
+  const agency = useBookingsScope() === "agency";
+  const staffOnlyTab = (slug: string) => agency && ["payments", "audit", "supplier-payment", "servicing"].includes(slug);
+  const known = DETAIL_TABS.some(entry => entry.slug === tab) && !staffOnlyTab(tab);
+  const visibleTabs = DETAIL_TABS.filter(entry => !staffOnlyTab(entry.slug) && (entry.slug !== "supplier-payment" || booking?.supplier_payment));
 
   if (!known) return <Navigate to={bookingDetailPath(bookingId)} replace />;
   if (detail.error && !booking) {
@@ -95,7 +98,7 @@ export default function AdminBookingDetailPage() {
             <StatusBadge severity={booking.group_ticketing_status === "ticketed" ? "fine" : "action"}>{GROUP_TICKETING_LABEL[booking.group_ticketing_status]}</StatusBadge>
           )}
           {/* Hotels have the supplier's voucher on the Hotel stay card instead of a flight itinerary. */}
-          {booking.product !== "hotel" && <DownloadItineraryButton bookingId={booking.booking_id} available={booking.itinerary_available} />}
+          {!agency && booking.product !== "hotel" && <DownloadItineraryButton bookingId={booking.booking_id} available={booking.itinerary_available} />}
         </div>
       </div>
       {booking.product === "group" && <GroupNoCancelNotice />}
@@ -106,7 +109,7 @@ export default function AdminBookingDetailPage() {
       {tab === "overview" && booking.hotel_stay && <HotelStayCard booking={booking} />}
       {tab === "overview" && booking.supplier_booking && <SupplierBookingCard booking={booking} />}
       {/* gateway#89: staff notes (back office; the gateway refuses others). */}
-      {tab === "overview" && !booking.sample && <BookingNotes bookingId={booking.booking_id} />}
+      {tab === "overview" && !agency && !booking.sample && <BookingNotes bookingId={booking.booking_id} />}
       {tab === "fare" && <Fare booking={booking} />}
       {tab === "supplier-payment" && booking.supplier_payment && <SupplierPaymentPanel booking={booking} />}
       {tab === "payments" && <PaymentsAndIssuing booking={booking} />}

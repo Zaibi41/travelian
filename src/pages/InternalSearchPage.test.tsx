@@ -117,9 +117,10 @@ describe("Search (internal roles)", () => {
     expect(gateway.search).not.toHaveBeenCalled();
   });
 
-  it("agency roles keep the existing search", () => {
+  it("agency roles use the same New Booking search as the back office", () => {
     role.current = "agency_owner";
-    renderAt("/admin/bookings/new?tab=flights");
-    expect(screen.getByText("Old public search widget")).toBeInTheDocument();
+    renderAt("/admin/bookings/new?tab=group-ticketing");
+    expect(screen.getByRole("button", { name: "Search group fares" })).toBeInTheDocument();
+    expect(screen.queryByText("Old public search widget")).not.toBeInTheDocument();
   });
 });

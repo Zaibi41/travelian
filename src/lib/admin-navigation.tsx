@@ -311,8 +311,8 @@ export interface AdminHubTab {
 
 export const ADMIN_HUB_TABS: Record<string, AdminHubTab[]> = {
   "/admin/bookings": [
-    { id: "new", label: "New Booking", roles: ["super_admin", "admin", "staff", "qa", "internal_support"] },
-    { id: "bookings", label: "Bookings", roles: ["super_admin", "admin", "staff", "qa", "internal_support"] },
+    { id: "new", label: "New Booking", roles: ["super_admin", "admin", "staff", "qa", "internal_support", ...agencyRoles] },
+    { id: "bookings", label: "Bookings", roles: ["super_admin", "admin", "staff", "qa", "internal_support", ...agencyRoles] },
   ],
   "/admin/pricing": [
     { id: "rules", label: "Rules", roles: platformOwnerRoles },
@@ -352,7 +352,8 @@ function hubRoles(basePath: string): UserRole[] {
 // Internal-role sidebar: exactly the 11 menus, in order (menu cleanup,
 // 2026-11-27; replaced the 14 spec menus of 2026-11-06). Display only: page access still comes from `adminNavigation`
 // via canAccessAdminPath, so every existing link keeps its current access.
-// Agency owner, agency staff and customer sidebars are unchanged.
+// Agency owner and agency staff use the same menus, showing only those whose pages work for an agency (their own agency's data;
+// the others are hidden until their gateway endpoints exist). The customer sidebar is unchanged.
 // Not in this sidebar: Notifications and View Public Site (both in the user menu).
 // Secret Manager and Document Center were retired (2026-11-06).
 // ---------------------------------------------------------------------------
@@ -378,12 +379,15 @@ export interface SidebarMenuEntry {
   overview?: AdminNavItem;
 }
 
+/** The menus an agency owner or staff member sees (their own agency's data). */
+const AGENCY_MENUS = ["Dashboard", "Bookings", "Customers"];
+
 const internalSidebarMenus: SidebarMenuEntry[] = [
-  { number: "01", title: "Dashboard", icon: LayoutDashboard, items: [item("Dashboard", "/admin", LayoutDashboard, INTERNAL_ROLES)] },
+  { number: "01", title: "Dashboard", icon: LayoutDashboard, items: [item("Dashboard", "/admin", LayoutDashboard, [...INTERNAL_ROLES, ...agencyRoles])] },
   // Bookings has the Bookings and Operations tabs and a New Booking button (/admin/bookings/new, the old Search).
   // Clicking Bookings opens New Booking (its first tab); the list stays at /admin/bookings for filters and old links.
-  { number: "02", title: "Bookings", icon: ClipboardCheck, items: [{ ...item("Bookings", "/admin/bookings", ClipboardCheck, INTERNAL_ROLES), opens: "/admin/bookings/new" }] },
-  { number: "03", title: "Customers", icon: Users, items: [item("Customers", "/admin/customers", Users, [...internalAdminRoles, "staff"])] },
+  { number: "02", title: "Bookings", icon: ClipboardCheck, items: [{ ...item("Bookings", "/admin/bookings", ClipboardCheck, [...INTERNAL_ROLES, ...agencyRoles]), opens: "/admin/bookings/new" }] },
+  { number: "03", title: "Customers", icon: Users, items: [item("Customers", "/admin/customers", Users, [...internalAdminRoles, "staff", ...agencyRoles])] },
   {
     // D50: "Finance" opens the overview; the submenu has no Dashboard entry.
     number: "04", title: "Finance", icon: Wallet, overview: item("Finance", "/admin/finance", Wallet, financeRoles), items: [
@@ -418,6 +422,8 @@ export function getInternalSidebarForRole(role: UserRole, modules: ModuleLevels 
   const levels = modulesFor(role, modules);
   const allowed = (navItem: AdminNavItem) => navItem.roles.includes(role) && moduleAllows(levels, navItem.url);
   return internalSidebarMenus
+    // An agency sees only the menus whose pages work for an agency today; the rest return when their gateway endpoints exist.
+    .filter((menu) => !isAgencyRole(role) || AGENCY_MENUS.includes(menu.title))
     .map((menu) => ({
       ...menu,
       items: menu.items.filter(allowed),
@@ -448,8 +454,8 @@ function roleCanAccessAdminPath(role: UserRole, pathname: string) {
   if (normalized === "/admin/flights-search") return allSearchRoles.includes(role);
   if (normalized === "/admin/flight-search") return allSearchRoles.includes(role);
   if (["/admin/bookings", "/admin/bookings/holds", "/admin/tickets"].includes(normalized)) return allSearchRoles.includes(role);
-  // Bookings register sub-menus and Booking detail pages (spec 7): back office only.
-  if (normalized.startsWith("/admin/bookings/")) return isInternalRole(role);
+  // Bookings register sub-menus and Booking detail pages (spec 7): back office, and agency roles (their own agency only).
+  if (normalized.startsWith("/admin/bookings/")) return isInternalRole(role) || isAgencyRole(role);
   if (normalized === "/admin/booking-requests") return allSearchRoles.includes(role);
   // Dashboard → Attention Queue placeholder (spec 2.01); same roles as the Dashboard item.
   if (normalized === "/admin/attention-queue") return ["super_admin", "admin", "staff", "qa", "internal_support"].includes(role);

@@ -33,7 +33,7 @@ describe("agency and customer roles never load the old /content bookings data", 
   });
 
   for (const current of ["agency_owner", "agency_staff", "customer"]) {
-    for (const [url, title] of [["/admin/requests", "Bookings"], ["/admin/flight-bookings?tab=all", "Flight Operations"],
+    for (const [url, title] of [...(current === "customer" ? [["/admin/requests", "Bookings"]] : []), ["/admin/flight-bookings?tab=all", "Flight Operations"],
       ["/admin/flight-bookings?tab=issued", "Invoices"], ["/admin/flight-bookings?tab=refund", "Refunds"]]) {
       it(`${current} at ${url}: placeholder, no /content request, no supplier or cost`, async () => {
         role.current = current;
