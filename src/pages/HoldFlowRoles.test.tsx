@@ -86,8 +86,12 @@ describe("supplier fields in the hold flow follow what the gateway sends", () =>
     expect(document.body).not.toHaveTextContent(SUPPLIER_TEXT);
   });
 
-  it("agency and customer roles can't open the hold pages (the gateway also refuses their holds)", () => {
-    for (const role of ["agency_owner", "agency_staff", "customer"] as const) {
+  it("agency roles open the hold pages (their holds are stamped to their agency); customers can't", () => {
+    for (const role of ["agency_owner", "agency_staff"] as const) {
+      expect(canAccessAdminPath(role, "/admin/search/flights/hold")).toBe(true);
+      expect(canAccessAdminPath(role, "/admin/search/flights/hold/result")).toBe(true);
+    }
+    for (const role of ["customer"] as const) {
       expect(canAccessAdminPath(role, "/admin/search/flights/hold")).toBe(false);
       expect(canAccessAdminPath(role, "/admin/search/flights/hold/result")).toBe(false);
     }

@@ -446,8 +446,8 @@ function roleCanAccessAdminPath(role: UserRole, pathname: string) {
   const normalized = (RENAMED_ADMIN_PATHS[trimmed] ?? trimmed).split("?")[0];
   // Tabbed menu pages: open when the role may open at least one tab.
   if (ADMIN_HUB_TABS[normalized] && normalized !== "/admin/bookings") return hubTabsForRole(normalized, role).length > 0;
-  // Gateway hold and booking pages: back office only (the gateway refuses holds for other roles).
-  if (normalized.startsWith("/admin/search/flights/")) return isInternalRole(role);
+  // Gateway hold and booking pages: back office and agency users (holds are stamped to the agency; hotels and payment are separate).
+  if (normalized.startsWith("/admin/search/flights/")) return isInternalRole(role) || isAgencyRole(role);
   // New Booking (the old Search page) and its group hold pages: everyone who could open Search.
   if (normalized === "/admin/bookings/new" || normalized.startsWith("/admin/search/")) return allSearchRoles.includes(role);
   if (normalized === "/admin/booking") return allSearchRoles.includes(role);
