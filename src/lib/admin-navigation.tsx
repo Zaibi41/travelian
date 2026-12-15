@@ -452,7 +452,7 @@ function roleCanAccessAdminPath(role: UserRole, pathname: string) {
   if (normalized === "/admin/alerts") return ["super_admin", "admin", "staff", "qa", "internal_support"].includes(role);
   // Finance overview (D50): this exact page only; each Finance screen keeps its own roles below.
   if (normalized === "/admin/finance") return financeRoles.includes(role);
-  if (role === "customer" && normalized === "/admin") return true;
+  if (role === "customer" && (normalized === "/admin" || normalized === "/admin/customer")) return true;
   return adminNavigation.some((section) =>
     section.items.some((navItem) => {
       if (!navItem.roles.includes(role)) return false;
