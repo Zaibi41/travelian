@@ -114,6 +114,9 @@ describe("internal sidebar: the 11 menus (menu cleanup 2026-11-27)", () => {
     expect(canAccessAdminPath("admin", "/admin/integrations")).toBe(false);
     expect(canAccessAdminPath("super_admin", "/admin/integrations")).toBe(true);
     expect(canAccessAdminPath("customer", "/admin/system/logs")).toBe(false);
+    expect(canAccessAdminPath("customer", "/admin/customer")).toBe(true);
+    expect(canAccessAdminPath("agency_owner", "/admin/customer")).toBe(false);
+    expect(canAccessAdminPath("staff", "/admin/customer")).toBe(false);
     // Agency owners keep Deals & Promotions and their agency users.
     expect(hubTabsForRole("/admin/pricing", "agency_owner").map((tab) => tab.id)).toEqual(["promotions"]);
     expect(canAccessAdminPath("agency_owner", "/admin/users")).toBe(true);
