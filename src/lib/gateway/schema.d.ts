@@ -4922,6 +4922,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/agency/bookings/{booking_id}/pay-from-wallet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pay From Wallet
+         * @description Pay everything still due on a held booking from the agency wallet.
+         */
+        post: operations["pay_from_wallet_v1_agency_bookings__booking_id__pay_from_wallet_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/agency/dashboard/booking-report": {
         parameters: {
             query?: never;
@@ -4990,6 +5010,23 @@ export interface paths {
         post?: never;
         /** Remove Logo */
         delete: operations["remove_logo_v1_agency_logo_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agency/wallet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Agency Wallet */
+        get: operations["agency_wallet_v1_agency_wallet_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -7773,7 +7810,7 @@ export interface components {
              * Method
              * @enum {string}
              */
-            method: "bank_transfer" | "jazzcash" | "1link" | "payfast" | "alfalah";
+            method: "bank_transfer" | "jazzcash" | "1link" | "payfast" | "alfalah" | "wallet";
             /**
              * Received At
              * Format: date-time
@@ -9037,7 +9074,7 @@ export interface components {
              * Method
              * @enum {string}
              */
-            method: "bank_transfer" | "jazzcash" | "1link" | "payfast" | "alfalah";
+            method: "bank_transfer" | "jazzcash" | "1link" | "payfast" | "alfalah" | "wallet";
             /** Payer Reference */
             payer_reference?: string | null;
             /** @description What the payment cost Travelian. Null = not recorded yet. */
@@ -11271,6 +11308,27 @@ export interface components {
             /** Origin */
             origin: string;
         };
+        /** LedgerEntry */
+        LedgerEntry: {
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Balance Minor */
+            balance_minor: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "deposit" | "adjustment" | "booking_payment";
+            /** Reason */
+            reason?: string | null;
+            /** Reference */
+            reference?: string | null;
+        };
         /** LedgerItemView */
         LedgerItemView: {
             /** @description + adds, - deducts. None for a balance read. */
@@ -11868,7 +11926,7 @@ export interface components {
              * Method
              * @enum {string}
              */
-            method: "bank_transfer" | "jazzcash" | "1link" | "payfast" | "alfalah";
+            method: "bank_transfer" | "jazzcash" | "1link" | "payfast" | "alfalah" | "wallet";
         };
         /** PaymentFeeView */
         PaymentFeeView: {
@@ -14995,6 +15053,15 @@ export interface components {
             /** Reference */
             reference?: string | null;
         };
+        /** WalletPayment */
+        WalletPayment: {
+            /** Amount Minor */
+            amount_minor: number;
+            /** Balance Minor */
+            balance_minor: number;
+            /** Payment Status */
+            payment_status: string;
+        };
         /** WalletThresholdRequest */
         WalletThresholdRequest: {
             /**
@@ -15002,6 +15069,19 @@ export interface components {
              * @description Null removes the alert.
              */
             threshold_minor?: number | null;
+        };
+        /** WalletView */
+        WalletView: {
+            /** Balance Minor */
+            balance_minor: number;
+            /**
+             * Currency
+             * @default PKR
+             * @constant
+             */
+            currency: "PKR";
+            /** Entries */
+            entries: components["schemas"]["LedgerEntry"][];
         };
         /** WhatsAppView */
         WhatsAppView: {
@@ -29922,6 +30002,58 @@ export interface operations {
             };
         };
     };
+    pay_from_wallet_v1_agency_bookings__booking_id__pay_from_wallet_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalletPayment"];
+                };
+            };
+            /** @description Not an agency user with an active agency. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such booking in this agency. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not enough in the wallet, hold expired, nothing due, or booking closed. Nothing was paid. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     agency_booking_report_v1_agency_dashboard_booking_report_get: {
         parameters: {
             query?: {
@@ -30144,6 +30276,40 @@ export interface operations {
             };
             /** @description Not an agency user with an active agency (or, to change it, not the agency owner). */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    agency_wallet_v1_agency_wallet_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalletView"];
+                };
+            };
+            /** @description Not an agency user with an active agency. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Wallets are not set up on the server yet. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
