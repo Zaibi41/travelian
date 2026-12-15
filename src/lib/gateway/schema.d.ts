@@ -4901,6 +4901,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/agency/bookings/{booking_id}/itinerary.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Agency Itinerary
+         * @description The booking's itinerary / e-ticket, printed with the agency's own logo (Travelian's when none is set). Same document and
+         *     rules as the admin one: never a supplier name, cost or profit.
+         */
+        get: operations["agency_itinerary_v1_agency_bookings__booking_id__itinerary_pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/agency/dashboard/booking-report": {
         parameters: {
             query?: never;
@@ -4947,6 +4968,28 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agency/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Logo */
+        get: operations["read_logo_v1_agency_logo_get"];
+        /**
+         * Set Logo
+         * @description The request body is the image file itself (Content-Type image/png or image/jpeg).
+         */
+        put: operations["set_logo_v1_agency_logo_put"];
+        post?: never;
+        /** Remove Logo */
+        delete: operations["remove_logo_v1_agency_logo_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -29816,6 +29859,69 @@ export interface operations {
             };
         };
     };
+    agency_itinerary_v1_agency_bookings__booking_id__itinerary_pdf_get: {
+        parameters: {
+            query?: {
+                format?: "pdf" | "png";
+                fare?: boolean;
+            };
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                    "image/png": unknown;
+                };
+            };
+            /** @description Caller is not an agency user with an active agency. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such booking in this agency. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A group booking that isn't Ticketed yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Booking data is not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     agency_booking_report_v1_agency_dashboard_booking_report_get: {
         parameters: {
             query?: {
@@ -29934,6 +30040,110 @@ export interface operations {
             };
             /** @description Dashboard booking data is not available. */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    read_logo_v1_agency_logo_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": unknown;
+                    "image/png": unknown;
+                };
+            };
+            /** @description Not an agency user with an active agency (or, to change it, not the agency owner). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No logo set. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    set_logo_v1_agency_logo_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not an agency user with an active agency (or, to change it, not the agency owner). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Larger than 512 KB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a PNG or JPEG image. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    remove_logo_v1_agency_logo_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not an agency user with an active agency (or, to change it, not the agency owner). */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

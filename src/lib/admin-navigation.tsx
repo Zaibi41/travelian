@@ -380,7 +380,7 @@ export interface SidebarMenuEntry {
 }
 
 /** The menus an agency owner or staff member sees (their own agency's data). */
-const AGENCY_MENUS = ["Dashboard", "Bookings", "Customers"];
+const AGENCY_MENUS = ["Dashboard", "Bookings", "Customers", "System"];
 
 const internalSidebarMenus: SidebarMenuEntry[] = [
   { number: "01", title: "Dashboard", icon: LayoutDashboard, items: [item("Dashboard", "/admin", LayoutDashboard, [...INTERNAL_ROLES, ...agencyRoles])] },
@@ -411,6 +411,7 @@ const internalSidebarMenus: SidebarMenuEntry[] = [
   {
     number: "11", title: "System", icon: Settings, items: [
       item("Settings", "/admin/system/settings", Settings, internalAdminRoles),
+      item("Agency Profile", "/admin/system/settings", Building2, agencyRoles),
       item("Announcements", "/admin/system/announcements", Megaphone, ["super_admin"]),
       item("Logs", "/admin/system/logs", FileText, hubRoles("/admin/system/logs")),
     ],

@@ -1,0 +1,80 @@
+import { useEffect, useRef, useState } from "react";
+import { ImagePlus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { LoadingCards, Notice } from "@/components/ui/feedback";
+import { useRole } from "@/contexts/RoleContext";
+import { logoFileProblem, useAgencyLogo, useRemoveAgencyLogo, useSaveAgencyLogo } from "@/lib/agency-logo";
+import { GatewayError } from "@/lib/gateway/client";
+
+/** Agency Profile (agency owner and staff): the agency's logo, printed on its own tickets and itineraries. The owner sets or
+ *  removes it; staff only see it. Tickets print Travelian's logo while none is set. */
+export default function AgencyProfilePage() {
+  const { currentRole: role } = useRole();
+  const canChange = role === "agency_owner";
+  const logo = useAgencyLogo();
+  const save = useSaveAgencyLogo();
+  const remove = useRemoveAgencyLogo();
+  const input = useRef<HTMLInputElement>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!logo.data) { setPreview(null); return; }
+    const url = URL.createObjectURL(logo.data);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [logo.data]);
+
+  const message = (error: unknown) => error instanceof GatewayError ? error.message : "The logo couldn't be saved. Try again.";
+  function choose(file: File | undefined) {
+    if (!file) return;
+    const found = logoFileProblem(file);
+    setProblem(found);
+    if (found) return;
+    save.mutate(file, { onSuccess: () => toast.success("Logo saved. It prints on your tickets."), onError: error => setProblem(message(error)) });
+  }
+
+  return (
+    <div className="max-w-3xl space-y-6 animate-fade-in">
+      <div>
+        <h1 className="text-page-title font-bold font-display">Agency Profile</h1>
+        <p className="text-body text-muted-foreground">Your logo is printed on your agency's tickets and itineraries.</p>
+      </div>
+      <Card className="rounded-xl">
+        <CardHeader><CardTitle className="font-display text-section">Agency logo</CardTitle></CardHeader>
+        <CardContent className="space-y-4">
+          {logo.isPending && <LoadingCards count={1} label="Loading the logo" itemClassName="h-24" />}
+          {logo.error && <Notice tone="critical" title="The logo couldn't be loaded">{message(logo.error)}</Notice>}
+          {logo.data !== undefined && (
+            <div className="flex min-h-24 items-center rounded-lg border border-border bg-muted/30 p-4">
+              {preview
+                ? <img src={preview} alt="Your agency logo" className="max-h-20 max-w-full object-contain" />
+                : <p className="text-body text-muted-foreground">No logo yet. Tickets print Travelian's logo.</p>}
+            </div>
+          )}
+          <p className="text-label text-muted-foreground">PNG or JPEG, up to 512 KB and 2000 px on each side. A wide logo on a plain background prints best.</p>
+          {problem && <p role="alert" className="text-body text-destructive">{problem}</p>}
+          {canChange ? (
+            <div className="flex flex-wrap gap-2">
+              <input ref={input} type="file" accept="image/png,image/jpeg" className="sr-only" aria-label="Choose a logo file" tabIndex={-1}
+                onChange={event => { choose(event.target.files?.[0]); event.target.value = ""; }} />
+              <Button type="button" className="gap-1.5" disabled={save.isPending} onClick={() => input.current?.click()}>
+                <ImagePlus className="h-4 w-4" aria-hidden="true" />
+                {save.isPending ? "Saving…" : logo.data ? "Replace logo" : "Upload logo"}
+              </Button>
+              {logo.data && (
+                <Button type="button" variant="outline" className="gap-1.5" disabled={remove.isPending}
+                  onClick={() => remove.mutate(undefined, { onSuccess: () => toast.success("Logo removed. Tickets print Travelian's logo."), onError: error => setProblem(message(error)) })}>
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  {remove.isPending ? "Removing…" : "Remove logo"}
+                </Button>
+              )}
+            </div>
+          ) : <p className="text-body text-muted-foreground">Only the agency owner can change the logo.</p>}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

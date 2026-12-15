@@ -100,7 +100,7 @@ async function errorBody(response: Response): Promise<ErrorBody> {
 
 type Method = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 
-async function send(path: string, init: { method: Method; query?: Record<string, unknown>; body?: unknown; accept?: string }, options: GatewayOptions, renewed = false): Promise<unknown> {
+async function send(path: string, init: { method: Method; query?: Record<string, unknown>; body?: unknown; file?: Blob; accept?: string }, options: GatewayOptions, renewed = false): Promise<unknown> {
   const baseUrl = (options.baseUrl ?? configuredBaseUrl()).replace(/\/+$/, "");
   if (!baseUrl) {
     throw new GatewayError("not_configured", "The admin service address isn't set. Add VITE_TRAVELIAN_GATEWAY_BASE_URL to this environment.");
@@ -120,12 +120,13 @@ async function send(path: string, init: { method: Method; query?: Record<string,
   const url = `${baseUrl}${resolvedPath}${params.size ? `?${params.toString()}` : ""}`;
   const headers: Record<string, string> = { Accept: init.accept ?? "application/json", Authorization: `Bearer ${accessToken}` };
   if (init.body !== undefined) headers["Content-Type"] = "application/json";
+  if (init.file) headers["Content-Type"] = init.file.type;
   let response: Response;
   try {
     response = await (options.fetchImpl ?? fetch)(url, {
       method: init.method,
       headers,
-      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      body: init.file ?? (init.body === undefined ? undefined : JSON.stringify(init.body)),
       signal: options.signal,
     });
   } catch (error) {
@@ -153,7 +154,7 @@ async function send(path: string, init: { method: Method; query?: Record<string,
     const body = await errorBody(response);
     throw new GatewayError("not_found", body.detail ?? "This record wasn't found.", 404, body.code, [], body.extra);
   }
-  if (init.method !== "GET" && [409, 422, 500, 502].includes(response.status)) {
+  if (init.method !== "GET" && [409, 413, 422, 500, 502].includes(response.status)) {
     const body = await errorBody(response);
     const message = body.detail ?? (body.fieldErrors.length ? "Some details need correcting." : `The admin service returned an error (${response.status}).`);
     throw new GatewayError("unavailable", message, response.status, body.code, body.fieldErrors, body.extra);
@@ -214,4 +215,9 @@ export function gatewayPut<P extends PutPath>(path: P, body: PutBody<P>, options
 
 export function gatewayDelete<P extends DeletePath>(path: P, options: GatewayOptions = {}): Promise<DeleteResponse<P>> {
   return send(path, { method: "DELETE" }, options) as Promise<DeleteResponse<P>>;
+}
+
+/** Upload one file as the request body (an image, for example); the gateway checks what it really is. */
+export function gatewayPutFile(path: string, file: Blob, options: GatewayOptions = {}): Promise<void> {
+  return send(path, { method: "PUT", file }, options) as Promise<void>;
 }

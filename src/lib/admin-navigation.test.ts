@@ -177,11 +177,15 @@ describe("agency sidebar is a subset of the super admin sidebar", () => {
     const all = getInternalSidebarForRole("super_admin");
     for (const role of ["agency_owner", "agency_staff"] as const) {
       const own = getInternalSidebarForRole(role);
-      expect(own.map((menu) => menu.title)).toEqual(["Dashboard", "Bookings", "Customers"]);
+      expect(own.map((menu) => menu.title)).toEqual(["Dashboard", "Bookings", "Customers", "System"]);
       for (const menu of own) {
         const parent = all.find((entry) => entry.title === menu.title);
         expect(parent, `${role} ${menu.title}`).toBeDefined();
-        expect(menu.items.map((entry) => entry.url)).toEqual(parent!.items.map((entry) => entry.url));
+        const parentUrls = parent!.items.map((entry) => entry.url);
+        // System: an agency has only Agency Profile (at the same address as the staff Settings).
+        if (menu.title === "System") expect(menu.items.map((entry) => entry.title)).toEqual(["Agency Profile"]);
+        expect(menu.items.every((entry) => parentUrls.includes(entry.url))).toBe(true);
+        if (menu.title !== "System") expect(menu.items.map((entry) => entry.url)).toEqual(parentUrls);
       }
     }
   });

@@ -1,3 +1,5 @@
+import { useRole } from "@/contexts/RoleContext";
+import { isAgencyRole } from "@/lib/admin-navigation";
 import { lazy, Suspense } from "react";
 import { AnalyticsTracker } from "@/components/AnalyticsTracker";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -70,7 +72,10 @@ const CustomersTravelersPage = lazy(() => import("./pages/CustomersTravelersPage
 const SavedPersonPage = lazy(() => import("./pages/SavedPersonPage"));
 const NotificationsPage = lazy(() => import("./pages/NotificationsPage"));
 const AnnouncementsPage = lazy(() => import("./pages/AnnouncementsPage"));
-const SettingsPage = lazy(() => import("./pages/SettingsPage"));
+const StaffSettingsPage = lazy(() => import("./pages/SettingsPage"));
+const AgencyProfilePage = lazy(() => import("./pages/AgencyProfilePage"));
+// System > Settings is the staff settings; an agency's own version of the same address is its Agency Profile.
+const SettingsPage = () => (isAgencyRole(useRole().currentRole) ? <AgencyProfilePage /> : <StaffSettingsPage />);
 const NotFound = lazy(() => import("./pages/NotFound"));
 const BookingsRoute = lazy(() => import("./pages/AdminBookingsRoutes").then(m => ({ default: m.BookingsRoute })));
 const BookingDetailRoute = lazy(() => import("./pages/AdminBookingsRoutes").then(m => ({ default: m.BookingDetailRoute })));
