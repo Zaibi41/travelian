@@ -26,10 +26,10 @@ export default function DashboardPage() {
   const { currentRole } = useRole();
   const [params, setParams] = useSearchParams();
   const query = parseDashboardQuery(params);
-  const { summary, report, attention, filterOptions } = useDashboard(query);
+  const isAgency = currentRole === "agency_owner" || currentRole === "agency_staff";
+  const { summary, report, attention, filterOptions } = useDashboard(query, isAgency ? "agency" : "admin");
 
   const setQuery = (next: DashboardQuery) => setParams(serializeDashboardQuery(next), { replace: true });
-  const isAgency = currentRole === "agency_owner" || currentRole === "agency_staff";
   // Not configured / signed out / forbidden affects every section: show it once.
   const pageError = [summary.error, report.error, attention.error].find(error => error instanceof GatewayError && error.kind !== "unavailable")
     ?? (summary.error && report.error && attention.error ? summary.error : null);
