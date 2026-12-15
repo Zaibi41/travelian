@@ -3,7 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { downloadItinerary } from "@/lib/admin-bookings/api";
+import { downloadItinerary, type BookingsScope } from "@/lib/admin-bookings/api";
 import { GatewayError } from "@/lib/gateway/client";
 
 /** "Download itinerary (PDF)" and "Download PNG" for a booking (Flights and Group Ticketing). Both come from the gateway
@@ -13,9 +13,9 @@ import { GatewayError } from "@/lib/gateway/client";
 /** Shown under the buttons while the gateway says the itinerary isn't available yet (a group booking before Ticketed). */
 export const ITINERARY_NOT_YET = "Available once the tickets are issued (final PNR)";
 
-export function DownloadItineraryButton({ bookingId, available = true }: { bookingId: string; available?: boolean }) {
+export function DownloadItineraryButton({ bookingId, available = true, scope = "admin" }: { bookingId: string; available?: boolean; scope?: BookingsScope }) {
   const [withFare, setWithFare] = useState(true);
-  const download = useMutation({ mutationFn: (format: "pdf" | "png") => downloadItinerary(bookingId, undefined, format, withFare) });
+  const download = useMutation({ mutationFn: (format: "pdf" | "png") => downloadItinerary(bookingId, undefined, format, withFare, scope) });
   const pending = (format: "pdf" | "png") => download.isPending && download.variables === format;
   return (
     <div className="flex min-w-0 flex-col items-start gap-1 sm:items-end">

@@ -98,7 +98,7 @@ export default function AdminBookingDetailPage() {
             <StatusBadge severity={booking.group_ticketing_status === "ticketed" ? "fine" : "action"}>{GROUP_TICKETING_LABEL[booking.group_ticketing_status]}</StatusBadge>
           )}
           {/* Hotels have the supplier's voucher on the Hotel stay card instead of a flight itinerary. */}
-          {!agency && booking.product !== "hotel" && <DownloadItineraryButton bookingId={booking.booking_id} available={booking.itinerary_available} />}
+          {booking.product !== "hotel" && <DownloadItineraryButton scope={agency ? "agency" : "admin"} bookingId={booking.booking_id} available={booking.itinerary_available} />}
         </div>
       </div>
       {booking.product === "group" && <GroupNoCancelNotice />}
