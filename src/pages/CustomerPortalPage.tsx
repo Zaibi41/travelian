@@ -2,6 +2,7 @@ import { CalendarCheck, CreditCard, Gift, Heart, LifeBuoy, User, Wallet } from "
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/EmptyState";
+import TravelPartnerApplication from "@/components/TravelPartnerApplication";
 import { getSession } from "@/lib/auth-session";
 
 const sections = [
@@ -25,6 +26,8 @@ export default function CustomerPortalPage() {
         <h1 className="mt-1 text-page-title font-bold font-display">{session?.name || "Travelian Customer"}</h1>
         <p className="mt-1 text-body text-primary-foreground">{session?.email || "Manage your Travelian account, trips and support requests."}</p>
       </div>
+
+      <TravelPartnerApplication />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {sections.map((item) => (
