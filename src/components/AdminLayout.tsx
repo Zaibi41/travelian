@@ -12,7 +12,7 @@ import { cognitoLogoutUrl } from "@/lib/cognito-auth";
 import { toast } from "sonner";
 import { useLocation } from "react-router-dom";
 import { useRole } from "@/contexts/RoleContext";
-import { adminPageTitle, canAccessAdminPath, isInternalRole, roleLabel } from "@/lib/admin-navigation";
+import { adminPageTitle, canAccessAdminPath, isAgencyRole, isInternalRole, roleLabel } from "@/lib/admin-navigation";
 import { Helmet } from "react-helmet-async";
 import AccessDeniedPage from "@/pages/AccessDeniedPage";
 import { MoveToTopButton } from "@/components/MoveToTopButton";
@@ -202,8 +202,8 @@ function AdminShell({ children }: { children: React.ReactNode }) {
                     <Link to="/admin/notifications"><Bell aria-hidden="true" className="h-4 w-4" /> Notifications {unreadCount > 0 && <span className="ml-auto rounded-full bg-primary/10 px-2 text-helper font-semibold text-primary">{unreadCount} unread</span>}</Link>
                   </DropdownMenuItem>
                 )}
-                {/* Internal roles: moved here from the sidebar. Agency/customer sidebars keep their link. */}
-                {isInternalRole(currentRole) && (
+                {/* Internal and agency roles: moved here from the sidebar. The customer sidebar keeps its link. */}
+                {(isInternalRole(currentRole) || isAgencyRole(currentRole)) && (
                   <DropdownMenuItem asChild className="min-h-10 gap-2 rounded-lg">
                     <Link to="/"><Globe aria-hidden="true" className="h-4 w-4" /> View public site</Link>
                   </DropdownMenuItem>

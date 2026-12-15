@@ -5,7 +5,7 @@ import { NavLink } from "@/components/NavLink";
 import { useRole } from "@/contexts/RoleContext";
 import { useSiteSwitches } from "@/lib/site-switches";
 import { cn } from "@/lib/utils";
-import { getInternalSidebarForRole, getNavigationForRole, isInternalRole, sidebarPathFor, type AdminNavItem } from "@/lib/admin-navigation";
+import { getInternalSidebarForRole, getNavigationForRole, isAgencyRole, isInternalRole, sidebarPathFor, type AdminNavItem } from "@/lib/admin-navigation";
 
 interface SidebarSection {
   category: string;
@@ -33,17 +33,25 @@ export function AdminSidebar() {
   const location = useLocation();
   const navigate = useNavigate();
   const { currentRole, modules } = useRole();
-  // Internal roles: the 14 spec menus. Agency and customer roles: unchanged sidebar.
-  const internal = isInternalRole(currentRole);
+  // Internal and agency roles share one sidebar design (menus, no per-item icons). Internal roles: the 11 menus.
+  // Agency roles: their own menus (same items and access as before). Customer: unchanged sidebar.
+  const agency = isAgencyRole(currentRole);
+  const internal = isInternalRole(currentRole) || agency;
   const { umrah } = useSiteSwitches();
   const sections = useMemo<SidebarSection[]>(
     () => (internal
-      ? getInternalSidebarForRole(currentRole, modules).map((menu) => ({ category: menu.title, items: menu.items, icon: menu.icon, overview: menu.overview }))
+      ? (agency
+        ? getNavigationForRole(currentRole, modules).map((section) => ({
+          ...section,
+          category: section.items.length === 1 ? section.items[0].title : section.category,
+          icon: section.items[0]?.icon,
+        }))
+        : getInternalSidebarForRole(currentRole, modules).map((menu) => ({ category: menu.title, items: menu.items, icon: menu.icon, overview: menu.overview })))
       : getNavigationForRole(currentRole, modules))
       // D39: "Umrah Packages" is hidden with the rest of Umrah until the gateway's switch is on.
       .map((section) => ({ ...section, items: section.items.filter((navItem) => umrah || navItem.url !== UMRAH_ADMIN_PATH) }))
       .filter((section) => section.items.length > 0),
-    [currentRole, internal, umrah, modules],
+    [currentRole, internal, agency, umrah, modules],
   );
   const currentPath = sidebarPathFor(location.pathname);
   const isPathActive = (path: string) =>
