@@ -287,6 +287,9 @@ export const fetchAgencyWallets = (options?: GatewayOptions) =>
 export const fetchAgencyWalletStatement = (agencyId: string, options?: GatewayOptions) =>
   gatewayGet("/v1/admin/finance/agency-wallets/{agency_id}", undefined, agency(agencyId, { ...options, unavailableMessage: "The statement couldn't be loaded." }));
 
+export const fetchAgencyAccountLedger = (agencyId: string, options?: GatewayOptions) =>
+  gatewayGet("/v1/admin/finance/agency-wallets/{agency_id}/ledger", undefined, agency(agencyId, { ...options, unavailableMessage: "The account ledger couldn't be loaded." }));
+
 export const addAgencyWalletEntry = (agencyId: string, body: PostBody<"/v1/admin/finance/agency-wallets/{agency_id}/entries">) =>
   gatewayPost("/v1/admin/finance/agency-wallets/{agency_id}/entries", body, agency(agencyId, { unavailableMessage: "It couldn't be saved right now. Nothing was saved." }));
 

@@ -7,13 +7,18 @@ vi.mock("@/lib/gateway/client", async importOriginal => ({ ...(await importOrigi
 
 import AgencyWalletPage from "./AgencyWalletPage";
 
+const LEDGER = { currency: "PKR", billed_minor: 100_000, paid_minor: 60_000, balance_minor: 40_000, entries: [
+  { at: "2026-12-02T10:00:00Z", kind: "payment", reference: "TRV-1", note: "wallet", debit_minor: 0, credit_minor: 60_000, balance_minor: 40_000 },
+  { at: "2026-12-01T10:00:00Z", kind: "booking", reference: "TRV-1", note: "flight", debit_minor: 100_000, credit_minor: 0, balance_minor: 100_000 },
+] };
+const serve = (wallet: unknown) => api.get.mockImplementation(async (path: string) => (path === "/v1/agency/ledger" ? LEDGER : wallet));
 const renderPage = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><AgencyWalletPage /></QueryClientProvider>);
 
 describe("Agency wallet page", () => {
   beforeEach(() => vi.clearAllMocks());
 
   it("shows the balance and the ledger newest first", async () => {
-    api.get.mockResolvedValue({ currency: "PKR", balance_minor: 300_000, entries: [
+    serve({ currency: "PKR", balance_minor: 300_000, entries: [
       { at: "2026-12-02T10:00:00Z", kind: "booking_payment", amount_minor: -200_000, balance_minor: 300_000, reference: "TRV-1" },
       { at: "2026-12-01T10:00:00Z", kind: "deposit", amount_minor: 500_000, balance_minor: 500_000, reference: "BT-1" },
     ] });
@@ -25,8 +30,19 @@ describe("Agency wallet page", () => {
     expect(rows[1]).toHaveTextContent("Deposit");
   });
 
+  it("shows the complete account ledger with what is owed", async () => {
+    serve({ currency: "PKR", balance_minor: 0, entries: [] });
+    renderPage();
+    expect(await screen.findByRole("heading", { name: "Account ledger" })).toBeInTheDocument();
+    expect(await screen.findByText("Balance owed")).toBeInTheDocument();
+    const table = await screen.findByRole("table", { name: "Account ledger, newest first" });
+    expect(table).toHaveTextContent("Payment");
+    expect(table).toHaveTextContent("Booking");
+    expect(table).not.toHaveTextContent(/profit|margin|supplier/i);
+  });
+
   it("says so when there is nothing yet", async () => {
-    api.get.mockResolvedValue({ currency: "PKR", balance_minor: 0, entries: [] });
+    serve({ currency: "PKR", balance_minor: 0, entries: [] });
     renderPage();
     expect(await screen.findByText(/Travelian adds your deposits here/)).toBeInTheDocument();
   });

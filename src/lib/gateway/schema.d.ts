@@ -1395,6 +1395,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/finance/agency-wallets/{agency_id}/ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Agency Account Ledger
+         * @description One agency's complete account with Travelian (bookings charged, payments, cancellations, refunds) and its wallet
+         *     balance. The same figures the agency sees on its own Ledger.
+         */
+        get: operations["agency_account_ledger_v1_admin_finance_agency_wallets__agency_id__ledger_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/finance/agency-wallets/{agency_id}/low": {
         parameters: {
             query?: never;
@@ -5014,6 +5035,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/agency/ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Agency Account Ledger
+         * @description The agency's complete account with Travelian, newest first: bookings charged, payments, cancellations and refunds,
+         *     with a running balance (what is owed; a minus is owed to the agency). Never cost, margin or supplier data.
+         */
+        get: operations["agency_account_ledger_v1_agency_ledger_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/agency/logo": {
         parameters: {
             query?: never;
@@ -6549,6 +6591,46 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AccountEntry */
+        AccountEntry: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Balance Minor */
+            balance_minor: number;
+            /** Credit Minor */
+            credit_minor: number;
+            /** Debit Minor */
+            debit_minor: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "booking" | "payment" | "cancellation" | "refund";
+            /** Note */
+            note?: string | null;
+            /** Reference */
+            reference: string;
+        };
+        /** AccountLedger */
+        AccountLedger: {
+            /** Balance Minor */
+            balance_minor: number;
+            /** Billed Minor */
+            billed_minor: number;
+            /**
+             * Currency
+             * @default PKR
+             * @constant
+             */
+            currency: "PKR";
+            /** Entries */
+            entries: components["schemas"]["AccountEntry"][];
+            /** Paid Minor */
+            paid_minor: number;
+        };
         /** AccountList */
         AccountList: {
             /** Business */
@@ -6951,6 +7033,43 @@ export interface components {
             /** Revision */
             revision: number;
         };
+        /** AgencyLedgerEntryView */
+        AgencyLedgerEntryView: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** @description Running balance owed by the agency; a minus is owed to the agency. */
+            balance: components["schemas"]["BookingMoney"];
+            /** Booking Reference */
+            booking_reference: string;
+            credit: components["schemas"]["BookingMoney"];
+            debit: components["schemas"]["BookingMoney"];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "booking" | "payment" | "cancellation" | "refund";
+            /** Note */
+            note?: string | null;
+        };
+        /** AgencyLedgerView */
+        AgencyLedgerView: {
+            /** Agency Id */
+            agency_id: string;
+            /** Agency Name */
+            agency_name: string;
+            balance: components["schemas"]["BookingMoney"];
+            billed: components["schemas"]["BookingMoney"];
+            /**
+             * Entries
+             * @description Newest first.
+             */
+            entries: components["schemas"]["AgencyLedgerEntryView"][];
+            paid: components["schemas"]["BookingMoney"];
+            wallet_balance: components["schemas"]["BookingMoney"];
+        };
         /**
          * AgencyProfileChange
          * @description Super Admin edit of the Profile tab. Send every field; fields left as they are aren't audited.
@@ -7101,7 +7220,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "deposit" | "adjustment";
+            kind: "deposit" | "adjustment" | "booking_payment";
             /** Reason */
             reason?: string | null;
             /** Reference */
@@ -19214,6 +19333,58 @@ export interface operations {
             };
         };
     };
+    agency_account_ledger_v1_admin_finance_agency_wallets__agency_id__ledger_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agency_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyLedgerView"];
+                };
+            };
+            /** @description Not allowed for this role. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Database not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     set_agency_wallet_low_v1_admin_finance_agency_wallets__agency_id__low_put: {
         parameters: {
             query?: never;
@@ -30380,6 +30551,33 @@ export interface operations {
             };
             /** @description Dashboard booking data is not available. */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    agency_account_ledger_v1_agency_ledger_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountLedger"];
+                };
+            };
+            /** @description Not an agency user with an active agency. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
