@@ -380,7 +380,7 @@ export interface SidebarMenuEntry {
 }
 
 /** The menus an agency owner or staff member sees (their own agency's data). */
-const AGENCY_MENUS = ["Dashboard", "Bookings", "Customers", "Finance", "Users", "System"];
+const AGENCY_MENUS = ["Dashboard", "Bookings", "Customers", "Finance", "Reports", "Users", "System"];
 
 const internalSidebarMenus: SidebarMenuEntry[] = [
   { number: "01", title: "Dashboard", icon: LayoutDashboard, items: [item("Dashboard", "/admin", LayoutDashboard, [...INTERNAL_ROLES, ...agencyRoles])] },
@@ -407,7 +407,7 @@ const internalSidebarMenus: SidebarMenuEntry[] = [
   { number: "06", title: "Pricing", icon: Tag, items: [item("Pricing", "/admin/pricing", Tag, hubRoles("/admin/pricing"))] },
   { number: "07", title: "Integrations", icon: CloudCog, items: [item("Integrations", "/admin/integrations", CloudCog, hubRoles("/admin/integrations"))] },
   { number: "08", title: "Users", icon: UserCog, items: [item("Users", "/admin/users", UserCog, internalAdminRoles), item("Staff", "/admin/users", UserCog, agencyOwnerRoles)] },
-  { number: "09", title: "Reports", icon: BarChart3, items: [item("Reports", "/admin/reports", BarChart3, [...internalAdminRoles, "staff"])] },
+  { number: "09", title: "Reports", icon: BarChart3, items: [item("Reports", "/admin/reports", BarChart3, [...internalAdminRoles, "staff", ...agencyRoles])] },
   { number: "10", title: "Website", icon: Megaphone, items: [item("Website", "/admin/website", Megaphone, hubRoles("/admin/website"))] },
   {
     number: "11", title: "System", icon: Settings, items: [
