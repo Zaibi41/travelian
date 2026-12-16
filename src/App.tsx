@@ -86,7 +86,10 @@ const ReportsPage = lazy(() => import("./pages/ReportsPage"));
 const RoadmapPlaceholderPage = lazy(() => import("./pages/RoadmapPlaceholderPage"));
 const PricingMenuPage = lazy(() => import("./pages/AdminMenuPages").then(m => ({ default: m.PricingMenuPage })));
 const IntegrationsMenuPage = lazy(() => import("./pages/AdminMenuPages").then(m => ({ default: m.IntegrationsMenuPage })));
-const UsersMenuPage = lazy(() => import("./pages/AdminMenuPages").then(m => ({ default: m.UsersMenuPage })));
+const StaffUsersMenuPage = lazy(() => import("./pages/AdminMenuPages").then(m => ({ default: m.UsersMenuPage })));
+const AgencyStaffPage = lazy(() => import("./pages/AgencyStaffPage"));
+// Users: Travelian's user administration; an agency owner's version of the same address lists and manages the agency's staff.
+const UsersMenuPage = () => (isAgencyRole(useRole().currentRole) ? <AgencyStaffPage /> : <StaffUsersMenuPage />);
 const WebsiteMenuPage = lazy(() => import("./pages/AdminMenuPages").then(m => ({ default: m.WebsiteMenuPage })));
 const LogsMenuPage = lazy(() => import("./pages/AdminMenuPages").then(m => ({ default: m.LogsMenuPage })));
 

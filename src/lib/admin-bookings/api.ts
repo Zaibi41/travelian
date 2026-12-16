@@ -36,6 +36,14 @@ export async function downloadItinerary(bookingId: string, options?: GatewayOpti
   saveFile(file, format === "png" ? `${safe}-itinerary${suffix}.png` : `${safe}${suffix}.pdf`);
 }
 
+/** An agency's sale invoice for one of its own bookings (PDF), saved as "<booking reference>-invoice.pdf". */
+export async function downloadAgencyInvoice(bookingId: string, options?: GatewayOptions) {
+  const file = await gatewayGetFile("/v1/agency/bookings/{booking_id}/invoice.pdf", "application/pdf", {
+    ...options, pathParams: { booking_id: bookingId }, unavailableMessage: "The invoice can't be downloaded right now.",
+  });
+  saveFile(file, `${bookingId.replace(/[^A-Za-z0-9._-]/g, "_")}-invoice.pdf`);
+}
+
 export function saveFile(file: Blob, name: string) {
   const url = URL.createObjectURL(file);
   const link = document.createElement("a");

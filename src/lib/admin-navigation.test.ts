@@ -177,7 +177,7 @@ describe("agency sidebar is a subset of the super admin sidebar", () => {
     const all = getInternalSidebarForRole("super_admin");
     for (const role of ["agency_owner", "agency_staff"] as const) {
       const own = getInternalSidebarForRole(role);
-      expect(own.map((menu) => menu.title)).toEqual(["Dashboard", "Bookings", "Customers", "Finance", "System"]);
+      expect(own.map((menu) => menu.title)).toEqual(role === "agency_owner" ? ["Dashboard", "Bookings", "Customers", "Finance", "Users", "System"] : ["Dashboard", "Bookings", "Customers", "Finance", "System"]);
       for (const menu of own) {
         const parent = all.find((entry) => entry.title === menu.title);
         expect(parent, `${role} ${menu.title}`).toBeDefined();
@@ -185,8 +185,9 @@ describe("agency sidebar is a subset of the super admin sidebar", () => {
         // System: an agency has only Agency Profile (at the same address as the staff Settings).
         if (menu.title === "System") expect(menu.items.map((entry) => entry.title)).toEqual(["Agency Profile"]);
         if (menu.title === "Finance") expect(menu.items.map((entry) => entry.title)).toEqual(["Wallet"]);
-        if (menu.title !== "System" && menu.title !== "Finance") expect(menu.items.every((entry) => parentUrls.includes(entry.url))).toBe(true);
-        if (menu.title !== "System" && menu.title !== "Finance") expect(menu.items.map((entry) => entry.url)).toEqual(parentUrls);
+        if (menu.title === "Users") expect(menu.items.map((entry) => entry.title)).toEqual(["Staff"]);
+        if (!["System", "Finance", "Users"].includes(menu.title)) expect(menu.items.every((entry) => parentUrls.includes(entry.url))).toBe(true);
+        if (!["System", "Finance", "Users"].includes(menu.title)) expect(menu.items.map((entry) => entry.url)).toEqual(parentUrls);
       }
     }
   });
