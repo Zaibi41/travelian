@@ -6,7 +6,8 @@ import { roleForSession } from "@/lib/role-mapping";
 
 interface RoleContextType {
   currentRole: UserRole;
-  setCurrentRole: (role: UserRole) => void;
+  /** manual: a Super Admin trying another role (RoleSwitcher). The sign-in role is only a starting point: the gateway's role replaces it. */
+  setCurrentRole: (role: UserRole, manual?: boolean) => void;
   currentUser: { name: string; email: string; agencyId?: string; agencyName?: string };
   /** The role's module access from the gateway (Users > Roles); null until known, or after a manual role switch. */
   modules: ModuleLevels;
@@ -74,9 +75,10 @@ export function RoleProvider({ children }: { children: ReactNode }) {
   const loadedFor = useRef<string | null>(null);
   const [accessLoading, setAccessLoading] = useState(() => !!getSession()?.accessToken);
   const [accountDisabled, setAccountDisabled] = useState(false);
-  const setCurrentRole = (role: UserRole) => {
-    // A manual switch (Super Admin testing another role) shows that role's static menus only.
-    switched.current = true;
+  const setCurrentRole = (role: UserRole, manual = false) => {
+    // A manual switch (Super Admin testing another role) shows that role's static menus only. The role set at sign-in comes from
+    // the token's groups, which a person added by an agency owner doesn't have: the gateway's answer (/v1/auth/me) must still win.
+    switched.current = manual;
     setModules(null);
     setCurrentRoleState(role);
     try {
