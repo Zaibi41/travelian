@@ -1,3 +1,4 @@
+import { AccountLedgerTable } from "@/components/admin/agency/AccountLedgerTable";
 import { useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -19,7 +20,7 @@ import { formatDateTime } from "@/lib/admin-bookings/format";
 import { paisaToInput, receivedAtIso, rupeesToPaisa } from "@/lib/admin-bookings/payments";
 import { pktDay } from "@/lib/finance/date-range";
 import {
-  addAgencyWalletEntry, fetchAgencyWalletStatement, fetchAgencyWallets, fetchSaleOptions, roleName, setAgencyWalletLow, type AgencyWallet,
+  addAgencyWalletEntry, fetchAgencyAccountLedger, fetchAgencyWalletStatement, fetchAgencyWallets, fetchSaleOptions, roleName, setAgencyWalletLow, type AgencyWallet,
 } from "@/lib/finance/ops-api";
 import { cn } from "@/lib/utils";
 
@@ -261,7 +262,7 @@ function StatementDrawer({ wallet, onClose }: { wallet: AgencyWallet; onClose: (
               <li key={index} className="flex flex-col gap-1 px-3 py-2.5">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                   <span className="flex min-w-0 items-center gap-2">
-                    <Tag>{entry.kind === "deposit" ? "Deposit" : "Adjustment"}</Tag>
+                    <Tag>{entry.kind === "deposit" ? "Deposit" : entry.kind === "booking_payment" ? "Booking payment" : "Adjustment"}</Tag>
                     <span className="min-w-0 truncate text-body" title={entry.reason ?? entry.reference ?? undefined}>{entry.reason ?? entry.reference ?? ""}</span>
                   </span>
                   <span className={cn("whitespace-nowrap font-semibold tabular-nums", entry.amount.amount_minor < 0 && "text-status-critical-text")}>
@@ -269,14 +270,40 @@ function StatementDrawer({ wallet, onClose }: { wallet: AgencyWallet; onClose: (
                   </span>
                 </div>
                 <div className="flex flex-wrap justify-between gap-x-3 text-label text-muted-foreground">
-                  <span>{formatDateTime(entry.at)} · {roleName(entry.by_role)}{entry.account ? ` · into ${entry.account}` : ""}{entry.kind === "adjustment" && entry.reference ? ` · ${entry.reference}` : ""}</span>
+                  <span>{formatDateTime(entry.at)} · {roleName(entry.by_role)}{entry.account ? ` · into ${entry.account}` : ""}{entry.kind !== "deposit" && entry.reference ? ` · ${entry.reference}` : ""}</span>
                   <span className="tabular-nums">Balance {moneyOrDash(entry.balance_after)}</span>
                 </div>
               </li>
             ))}
           </ol>
         )}
+        <AgencyAccountLedger agencyId={wallet.agency_id} name={wallet.agency_name} />
       </div>
     </SideDrawer>
+  );
+}
+
+/** The agency's complete account with Travelian (bookings, payments, cancellations, refunds): the same ledger the agency sees. */
+function AgencyAccountLedger({ agencyId, name }: { agencyId: string; name: string }) {
+  const ledger = useQuery({ queryKey: ["finance", "agency-ledger", agencyId], queryFn: ({ signal }) => fetchAgencyAccountLedger(agencyId, { signal }) });
+  return (
+    <section aria-label={`${name} account ledger`} className="flex flex-col gap-3">
+      <h3 className="font-display text-section font-bold">Account ledger</h3>
+      {ledger.isPending && <LoadingCards count={2} label="Loading account ledger" itemClassName="h-10" />}
+      {ledger.error && <Notice tone="critical">{ledger.error.message}</Notice>}
+      {ledger.data && (
+        <>
+          <dl className="grid grid-cols-3 gap-3">
+            <Fact label="Billed">{moneyOrDash(ledger.data.billed)}</Fact>
+            <Fact label="Paid">{moneyOrDash(ledger.data.paid)}</Fact>
+            <Fact label="Balance owed">{moneyOrDash(ledger.data.balance)}</Fact>
+          </dl>
+          <AccountLedgerTable label={`${name} account ledger, newest first`} rows={ledger.data.entries.map(entry => ({
+            at: entry.at, kind: entry.kind, reference: entry.booking_reference, note: entry.note,
+            debit_minor: entry.debit.amount_minor, credit_minor: entry.credit.amount_minor, balance_minor: entry.balance.amount_minor,
+          }))} />
+        </>
+      )}
+    </section>
   );
 }
