@@ -82,7 +82,10 @@ const BookingsRoute = lazy(() => import("./pages/AdminBookingsRoutes").then(m =>
 const BookingDetailRoute = lazy(() => import("./pages/AdminBookingsRoutes").then(m => ({ default: m.BookingDetailRoute })));
 const LegacyRequestsRoute = lazy(() => import("./pages/AdminBookingsRoutes").then(m => ({ default: m.LegacyRequestsRoute })));
 const GroupBookingRoute = lazy(() => import("./pages/AdminBookingsRoutes").then(m => ({ default: m.GroupBookingRoute })));
-const ReportsPage = lazy(() => import("./pages/ReportsPage"));
+const StaffReportsPage = lazy(() => import("./pages/ReportsPage"));
+const AgencyReportsPage = lazy(() => import("./pages/AgencyReportsPage"));
+// Reports: Travelian's reports; an agency's version of the same address is its own sales report.
+const ReportsPage = () => (isAgencyRole(useRole().currentRole) ? <AgencyReportsPage /> : <StaffReportsPage />);
 const RoadmapPlaceholderPage = lazy(() => import("./pages/RoadmapPlaceholderPage"));
 const PricingMenuPage = lazy(() => import("./pages/AdminMenuPages").then(m => ({ default: m.PricingMenuPage })));
 const IntegrationsMenuPage = lazy(() => import("./pages/AdminMenuPages").then(m => ({ default: m.IntegrationsMenuPage })));

@@ -5036,6 +5036,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/agency/reports/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sales Report */
+        get: operations["sales_report_v1_agency_reports_sales_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/agency/staff": {
         parameters: {
             query?: never;
@@ -13425,6 +13442,47 @@ export interface components {
             ticketing_deadline?: string | null;
             /** Travel Date */
             travel_date?: string | null;
+        };
+        /** SalesReport */
+        SalesReport: {
+            /** Bookings */
+            bookings: number;
+            /** Cancelled */
+            cancelled: number;
+            /**
+             * Currency
+             * @default PKR
+             * @constant
+             */
+            currency: "PKR";
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** Rows */
+            rows: components["schemas"]["SalesRow"][];
+            /** Sold Minor */
+            sold_minor: number;
+        };
+        /** SalesRow */
+        SalesRow: {
+            /** Bookings */
+            bookings: number;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Product */
+            product: string;
+            /** Sold Minor */
+            sold_minor: number;
         };
         /**
          * SaveOutcomeView
@@ -30430,6 +30488,46 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    sales_report_v1_agency_reports_sales_get: {
+        parameters: {
+            query: {
+                date_from: string;
+                date_to: string;
+                product?: ("flight" | "group" | "hotel") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesReport"];
+                };
+            };
+            /** @description Not an agency user with an active agency. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

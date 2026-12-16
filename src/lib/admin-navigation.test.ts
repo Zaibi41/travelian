@@ -177,7 +177,7 @@ describe("agency sidebar is a subset of the super admin sidebar", () => {
     const all = getInternalSidebarForRole("super_admin");
     for (const role of ["agency_owner", "agency_staff"] as const) {
       const own = getInternalSidebarForRole(role);
-      expect(own.map((menu) => menu.title)).toEqual(role === "agency_owner" ? ["Dashboard", "Bookings", "Customers", "Finance", "Users", "System"] : ["Dashboard", "Bookings", "Customers", "Finance", "System"]);
+      expect(own.map((menu) => menu.title)).toEqual(role === "agency_owner" ? ["Dashboard", "Bookings", "Customers", "Finance", "Users", "Reports", "System"] : ["Dashboard", "Bookings", "Customers", "Finance", "Reports", "System"]);
       for (const menu of own) {
         const parent = all.find((entry) => entry.title === menu.title);
         expect(parent, `${role} ${menu.title}`).toBeDefined();
