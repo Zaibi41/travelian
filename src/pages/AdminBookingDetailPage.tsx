@@ -7,6 +7,7 @@ import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } fr
 import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input, Textarea } from "@/components/ui/field";
+import { DownloadInvoiceButton } from "@/components/admin/agency/DownloadInvoiceButton";
 import { PayFromWalletCard } from "@/components/admin/agency/PayFromWalletCard";
 import { DashboardErrorNotice } from "@/components/admin/dashboard/DashboardStates";
 import { TabLinks } from "@/components/ui/tab-links";
@@ -98,6 +99,7 @@ export default function AdminBookingDetailPage() {
           {booking.group_ticketing_status && (
             <StatusBadge severity={booking.group_ticketing_status === "ticketed" ? "fine" : "action"}>{GROUP_TICKETING_LABEL[booking.group_ticketing_status]}</StatusBadge>
           )}
+          {agency && <DownloadInvoiceButton bookingId={booking.booking_id} />}
           {/* Hotels have the supplier's voucher on the Hotel stay card instead of a flight itinerary. */}
           {booking.product !== "hotel" && <DownloadItineraryButton scope={agency ? "agency" : "admin"} bookingId={booking.booking_id} available={booking.itinerary_available} />}
         </div>
