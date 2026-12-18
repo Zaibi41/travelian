@@ -8,6 +8,7 @@ Disallow: /account
 Disallow: /my-bookings
 Disallow: /payment
 Disallow: /find-booking
+Disallow: /quotation
 Disallow: /auth/
 Disallow: /signin
 Disallow: /register
