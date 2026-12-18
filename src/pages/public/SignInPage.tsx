@@ -22,7 +22,7 @@ import { SEO } from "@/components/SEO";
 export default function SignInPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { setCurrentRole } = useRole();
+  const { setCurrentRole, refreshAccess } = useRole();
   const [loading, setLoading] = useState(false);
   const submitting = useRef(false);
   const [errors, setErrors] = useState({ email: "", password: "" });
@@ -49,12 +49,15 @@ export default function SignInPage() {
     } else {
       void submitPendingPartnerApplication(session);
     }
-    if (role) setCurrentRole(role);
+    // The role comes from the gateway (the token's groups don't know an approved Travel Partner or someone added by an
+    // agency owner), so ask for it BEFORE going anywhere: the button keeps spinning, and the person lands once, in the
+    // right place. Only when the gateway can't be read does the token's role stand in.
+    const gatewayRole = await refreshAccess();
+    if (!gatewayRole && role) setCurrentRole(role);
     toast.success("Welcome back");
-    // The admin waits for the gateway's role, then sends customers to their own area; so every sign-in starts at
-    // /admin (the Cognito group alone sent staff added in the admin to the customer area).
     // Only a relative path inside /admin is followed (no other site, //host or javascript:).
-    navigate(safeReturnPath(searchParams.get("redirect")) ?? "/admin", { replace: true });
+    const remembered = safeReturnPath(searchParams.get("redirect"));
+    navigate(remembered ?? (gatewayRole === "customer" ? "/admin/customer" : "/admin"), { replace: true });
   };
 
   const choosePassword = async (event: React.FormEvent<HTMLFormElement>) => {

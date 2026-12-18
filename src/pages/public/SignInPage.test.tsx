@@ -9,7 +9,8 @@ import { completeNewPassword, signInWithPassword } from "@/lib/cognito-auth";
 vi.mock("@/lib/cognito-auth", () => ({ signInWithPassword: vi.fn(), completeNewPassword: vi.fn() }));
 const renewSession = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/session-renewal", () => ({ renewSession: () => renewSession() }));
-vi.mock("@/contexts/RoleContext", () => ({ useRole: () => ({ setCurrentRole: vi.fn() }) }));
+const roles = vi.hoisted(() => ({ refreshAccess: vi.fn(), setCurrentRole: vi.fn() }));
+vi.mock("@/contexts/RoleContext", () => ({ useRole: () => ({ setCurrentRole: roles.setCurrentRole, refreshAccess: roles.refreshAccess }) }));
 const loadMyApplication = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/partner-application", () => ({ submitPendingPartnerApplication: vi.fn().mockResolvedValue(false) }));
 vi.mock("@/lib/gateway/client", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/gateway/client")>()), gatewayGet: () => loadMyApplication() }));
@@ -20,7 +21,7 @@ const fill = () => {
   fireEvent.change(screen.getByLabelText("Password"), { target: { value: "test-password" } });
 };
 
-beforeEach(() => { loadMyApplication.mockReset(); loadMyApplication.mockResolvedValue(null); vi.mocked(signInWithPassword).mockReset(); renewSession.mockReset(); localStorage.clear(); });
+beforeEach(() => { roles.refreshAccess.mockReset(); roles.refreshAccess.mockResolvedValue("super_admin"); roles.setCurrentRole.mockReset(); loadMyApplication.mockReset(); loadMyApplication.mockResolvedValue(null); vi.mocked(signInWithPassword).mockReset(); renewSession.mockReset(); localStorage.clear(); });
 
 describe("Sign In presentation", () => {
   it("shows field errors and focuses the first invalid field without authenticating", () => {
@@ -235,5 +236,50 @@ describe("Travel Partner who is not approved yet", () => {
     loadMyApplication.mockRejectedValue(new Error("down"));
     signInAs(customer);
     expect(await screen.findByText("Landed on /admin")).toBeInTheDocument();
+  });
+});
+
+describe("where sign-in lands, by the gateway's role", () => {
+  const session = { email: "member@example.test", name: "Member", createdAt: "", groups: [] as string[] };
+  const signInTo = () => {
+    vi.mocked(signInWithPassword).mockResolvedValue(session);
+    render(<HelmetProvider><MemoryRouter initialEntries={["/signin"]}><Routes>
+      <Route path="/signin" element={<SignInPage />} />
+      <Route path="/admin" element={<p>Landed on /admin</p>} />
+      <Route path="/admin/customer" element={<p>Landed on /admin/customer</p>} />
+    </Routes></MemoryRouter></HelmetProvider>);
+    fill();
+    fireEvent.click(screen.getByRole("button", { name: "Sign In" }));
+  };
+
+  it("an approved Agency Owner goes straight to /admin, never through the customer area", async () => {
+    roles.refreshAccess.mockResolvedValue("agency_owner");
+    signInTo();
+    expect(await screen.findByText("Landed on /admin")).toBeInTheDocument();
+    expect(screen.queryByText("Landed on /admin/customer")).toBeNull();
+    expect(roles.setCurrentRole).not.toHaveBeenCalled();   // the gateway's role stands; the token's groups don't override it
+  });
+
+  it("a customer goes straight to /admin/customer", async () => {
+    roles.refreshAccess.mockResolvedValue("customer");
+    signInTo();
+    expect(await screen.findByText("Landed on /admin/customer")).toBeInTheDocument();
+  });
+
+  it("the role is asked for before the page changes", async () => {
+    let answer: (role: string) => void = () => undefined;
+    roles.refreshAccess.mockImplementation(() => new Promise(resolve => { answer = resolve; }));
+    signInTo();
+    await waitFor(() => expect(roles.refreshAccess).toHaveBeenCalled());
+    expect(screen.queryByText(/Landed on/)).toBeNull();     // still on the sign-in page while the role is pending
+    answer("agency_staff");
+    expect(await screen.findByText("Landed on /admin")).toBeInTheDocument();
+  });
+
+  it("when the gateway can't be read, the token's role stands in and the person still gets in", async () => {
+    roles.refreshAccess.mockResolvedValue(null);
+    signInTo();
+    expect(await screen.findByText("Landed on /admin")).toBeInTheDocument();
+    expect(roles.setCurrentRole).toHaveBeenCalledWith("customer");
   });
 });
