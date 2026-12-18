@@ -13,7 +13,8 @@ import { GatewayError } from "@/lib/gateway/client";
 import { QuotationsList } from "./QuotationsList";
 import { AcceptDialog } from "./QuotationDialogs";
 import { QuoteDialog } from "@/components/admin/search/QuoteDialog";
-import { QuotesPendingCard } from "@/components/admin/search/QuotesPendingCard";
+import { QuotesPendingCard } from "@/components/admin/dashboard/QuotesPendingCard";
+import { NeedsActionSection } from "@/components/admin/dashboard/NeedsActionSection";
 import type { Quotation } from "@/lib/quotations";
 
 const money = (amount_minor: number) => ({ amount_minor, currency: "PKR" });
@@ -196,4 +197,13 @@ describe("Booking link and Quotes pending card", () => {
     await waitFor(() => expect(gateway.get).toHaveBeenCalledTimes(2));
     expect(screen.queryByText("Quotes pending")).toBeNull();
   });
+
+  it("is on the Dashboard with the other needs-action cards", async () => {
+    gateway.get.mockResolvedValue({ pending: 2 });
+    const needsAction = { pending_issuance: 1, payment_pending: 0, expiring_holds: 0, expiring_window_hours: 2, unknown_issuance: 0 };
+    wrap(<NeedsActionSection data={needsAction as never} loading={false} query={{ period: "all" } as never} />);
+    expect(await screen.findByRole("link", { name: /Quotes pending: 2/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Pending issuance: 1/ })).toBeInTheDocument();
+  });
 });
+

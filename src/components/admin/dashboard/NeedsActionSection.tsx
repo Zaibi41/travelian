@@ -4,6 +4,7 @@ import { needsActionLinks } from "@/lib/admin-dashboard/links";
 import { severityForCount } from "@/lib/admin-dashboard/severity";
 import type { DashboardQuery, NeedsAction } from "@/lib/admin-dashboard/types";
 import { DashboardSection } from "./DashboardSection";
+import { QuotesPendingCard } from "./QuotesPendingCard";
 import { CardGridSkeleton } from "./DashboardStates";
 
 // Unknown issuance (gateway#85): a real zero shows the green fine stripe; any other number is critical (a ticket may exist).
@@ -26,6 +27,8 @@ export function NeedsActionSection({ data, loading, query }: { data?: NeedsActio
           />
           <StatusKpiCard label="Unknown issuance" value={formatCount(data.unknown_issuance)} severity={severityForCount(data.unknown_issuance, "critical")}
             hint="Check with the supplier" to={links.unknownIssuance} />
+          {/* Quotations drafted but not sent or accepted; hidden when the gateway can't count them. Not date-filtered. */}
+          <QuotesPendingCard />
         </div>
       )}
     </DashboardSection>
