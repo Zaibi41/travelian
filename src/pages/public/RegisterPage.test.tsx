@@ -71,7 +71,7 @@ describe("registration presentation", () => {
 
   it("asks a Travel Partner for the mobile number with its country code", async () => {
     renderPage(); fill();
-    fireEvent.change(screen.getByLabelText("Mobile Number"), { target: { value: "0300 0000000" } });
+    fireEvent.change(screen.getByLabelText("Mobile Number"), { target: { value: "300 0000000" } });
     fireEvent.click(screen.getByRole("radio", { name: "Travel Partner" }));
     fireEvent.change(screen.getByLabelText("Agency Name"), { target: { value: "Test Agency" } });
     submit();

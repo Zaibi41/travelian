@@ -51,8 +51,23 @@ describe("partner phone", () => {
   it("is sent as a plus and digits only", () => {
     expect(partnerPhoneForGateway(" +92 (300) 000-0000 ")).toBe("+923000000000");
   });
-  it("needs a country code", () => {
+  it("turns a local or 00 number kept by an earlier sign-up into +92 / +", () => {
+    expect(partnerPhoneForGateway("0300 0000000")).toBe("+923000000000");
+    expect(partnerPhoneForGateway("0092 300 0000000")).toBe("+923000000000");
+  });
+  it("is valid only with a country code once converted", () => {
     expect(isPartnerPhoneValid("+92 300 0000000")).toBe(true);
-    expect(isPartnerPhoneValid("0300 0000000")).toBe(false);
+    expect(isPartnerPhoneValid("0300 0000000")).toBe(true);
+    expect(isPartnerPhoneValid("300 0000000")).toBe(false);
+  });
+  it("sends a kept local number as +92 and never sends one it cannot fix", async () => {
+    vi.mocked(gatewayPost).mockResolvedValue({} as never);
+    rememberPartnerApplication("member@example.test", { ...application, contactPhone: "0300 0000000" });
+    expect(await submitPendingPartnerApplication(member)).toBe(true);
+    expect(gatewayPost).toHaveBeenCalledWith("/v1/agencies/applications", expect.objectContaining({ contact_phone: "+923000000000" }));
+    vi.mocked(gatewayPost).mockClear();
+    rememberPartnerApplication("member@example.test", { ...application, contactPhone: "300 0000000" });
+    expect(await submitPendingPartnerApplication(member)).toBe(false);
+    expect(gatewayPost).not.toHaveBeenCalled();
   });
 });
