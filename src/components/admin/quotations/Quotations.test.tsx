@@ -52,6 +52,15 @@ describe("Quotations list", () => {
     expect(within(accepted).queryByRole("button", { name: /Revise|Accept quotation|as sent/ })).toBeNull();
   });
 
+  it("a group quotation is labelled Group and has no Accept (it is booked from Group Ticketing)", async () => {
+    gateway.get.mockResolvedValue({ total: 1, items: [quotation({ product: "group" })] });
+    wrap(<QuotationsList />);
+    const row = (await screen.findAllByRole("row"))[1];
+    expect(within(row).getByText(/Group · 2026-12-20/)).toBeInTheDocument();
+    expect(within(row).getByRole("button", { name: /Revise quotation/ })).toBeInTheDocument();
+    expect(within(row).queryByRole("button", { name: /Accept quotation/ })).toBeNull();
+  });
+
   it("asks the gateway for the status and search kept in the URL", async () => {
     gateway.get.mockResolvedValue({ total: 0, items: [] });
     wrap(<QuotationsList />, "/admin/bookings/quotations?status=expiring&q=ayesha");

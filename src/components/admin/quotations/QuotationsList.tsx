@@ -32,7 +32,7 @@ function BookingLink({ quotation }: { quotation: Quotation }) {
 }
 
 const routeOf = (quotation: Quotation) => `${quotation.trip.origin} → ${quotation.trip.destination}`;
-const tripLine = (quotation: Quotation) => [quotation.trip.departure_date, quotation.trip.return_date].filter(Boolean).join(" – ");
+const tripLine = (quotation: Quotation) => [quotation.product === "group" ? "Group" : "", [quotation.trip.departure_date, quotation.trip.return_date].filter(Boolean).join(" – ")].filter(Boolean).join(" · ");
 
 /** Bookings > Quotations: the quotations this role may see (an agency its own; back office all), newest first. */
 export function QuotationsList() {
@@ -184,7 +184,8 @@ function Actions({ quotation, onRevise, onAccept, align = "start" }: { quotation
         <Button type="button" size="control-sm" variant="outline" disabled={busy !== null} aria-label={`Revise quotation ${routeOf(quotation)}`}
           onClick={() => onRevise(quotation)}><Pencil className="h-3.5 w-3.5" aria-hidden="true" />Revise</Button>
       )}
-      {quotation.can_change && open && (
+      {/* A group quotation is booked from Group Ticketing: the gateway refuses Accept for it, so it is not offered. */}
+      {quotation.can_change && open && quotation.product !== "group" && (
         <Button type="button" size="control-sm" variant="primary" disabled={busy !== null} aria-label={`Accept quotation ${routeOf(quotation)}`}
           onClick={() => onAccept(quotation)}><Check className="h-3.5 w-3.5" aria-hidden="true" />Accept</Button>
       )}

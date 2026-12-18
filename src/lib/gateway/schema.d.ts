@@ -6553,6 +6553,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/quotations/{token}/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Public Quotation Logo
+         * @description The logo of the agency that made this quotation. Quotes made by Travelian have none.
+         */
+        get: operations["public_quotation_logo_v1_public_quotations__token__logo_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/public/quotations/{token}/pdf": {
         parameters: {
             query?: never;
@@ -12905,6 +12925,17 @@ export interface components {
             expired: boolean;
             /** Flights */
             flights: components["schemas"]["QuoteFlight"][];
+            /**
+             * Logo Url
+             * @description The sending agency's logo (public link), only when the agency has set one. Quotes made by Travelian carry none: the page and PDF use the Travelian logo.
+             */
+            logo_url?: string | null;
+            /**
+             * Product
+             * @default flight
+             * @enum {string}
+             */
+            product: "flight" | "group";
             /** Quoted By */
             quoted_by: string;
             total: components["schemas"]["FlightMoney"];
@@ -12944,13 +12975,36 @@ export interface components {
         };
         /** QuotationCreate */
         QuotationCreate: {
+            /**
+             * Adults
+             * @description Group fares only: the travelers quoted.
+             * @default 1
+             */
+            adults: number;
+            /**
+             * Children
+             * @description Group fares only.
+             * @default 0
+             */
+            children: number;
             /** Customer Name */
             customer_name?: string | null;
             /**
              * Fare Ids
              * @description Outbound fare, then the return fare for a round trip; one per flight for multi-city: the same ids reprice takes.
              */
-            fare_ids: string[];
+            fare_ids?: string[] | null;
+            /**
+             * Group Ticket Id
+             * @description A Group Ticketing fare (its id from the group search), instead of search_id and fare_ids. Priced on the server for adults, children and infants.
+             */
+            group_ticket_id?: string | null;
+            /**
+             * Infants
+             * @description Group fares only; at most one per adult.
+             * @default 0
+             */
+            infants: number;
             /**
              * Markup Minor
              * @description The sender's own markup on the fare, for the whole quotation, in minor units.
@@ -12961,7 +13015,7 @@ export interface components {
              * Search Id
              * @description The flight search the fares come from (admin Search > Flights).
              */
-            search_id: string;
+            search_id?: string | null;
             /**
              * Valid Until
              * @description Default: 24 hours from now. At most 30 days ahead.
@@ -13060,6 +13114,13 @@ export interface components {
             /** Id */
             id: string;
             markup: components["schemas"]["FlightMoney"];
+            /**
+             * Product
+             * @description group: made from a Group Ticketing fare.
+             * @default flight
+             * @enum {string}
+             */
+            product: "flight" | "group";
             /**
              * Quoted By
              * @description The agency's name, or Travelian.
@@ -34523,6 +34584,52 @@ export interface operations {
                 };
             };
             /** @description No such quotation. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    public_quotation_logo_v1_public_quotations__token__logo_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": unknown;
+                    "image/png": unknown;
+                };
+            };
+            /** @description No such quotation, or its sender has no logo. */
             404: {
                 headers: {
                     [name: string]: unknown;
