@@ -40,6 +40,9 @@ export default function SignInPage() {
       if (blocked) {
         clearSession();
         setLoading(false);
+        // Back to the sign-in view (after a first-sign-in password change the password form is showing, and it has no place for this).
+        setChoosing(false);
+        setNewPassword({ first: "", again: "", error: "" });
         setServerError(blocked);
         return;
       }

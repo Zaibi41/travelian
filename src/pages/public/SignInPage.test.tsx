@@ -203,6 +203,23 @@ describe("Travel Partner who is not approved yet", () => {
     expect(localStorage.getItem("travelian.session.v1")).toBeNull();
   });
 
+  it("after choosing a first password, the reason is shown on the sign-in view", async () => {
+    loadMyApplication.mockResolvedValue({ application_status: "pending_review" });
+    vi.mocked(signInWithPassword).mockRejectedValueOnce(Object.assign(new Error("Choose your own password to finish signing in."), { code: "NEW_PASSWORD_REQUIRED" }));
+    vi.mocked(completeNewPassword).mockResolvedValue(customer);
+    render(<HelmetProvider><MemoryRouter initialEntries={["/signin"]}><Routes><Route path="/signin" element={<SignInPage />} /><Route path="/admin" element={<p>Landed on /admin</p>} /></Routes></MemoryRouter></HelmetProvider>);
+    fill();
+    fireEvent.click(screen.getByRole("button", { name: "Sign In" }));
+    expect(await screen.findByText(/Choose your own password to finish signing in\./)).toBeInTheDocument();
+    const passwords = screen.getAllByLabelText(/password/i);
+    fireEvent.change(passwords[0], { target: { value: "Str0ng!password" } });
+    fireEvent.change(passwords[1], { target: { value: "Str0ng!password" } });
+    fireEvent.submit(passwords[0].closest("form")!);
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(/under review/));
+    expect(screen.getByLabelText("Email")).toBeInTheDocument();
+    expect(screen.queryByText("Landed on /admin")).toBeNull();
+  });
+
   it("an approved Agency Owner signs in", async () => {
     loadMyApplication.mockResolvedValue({ application_status: "approved" });
     signInAs(customer);
