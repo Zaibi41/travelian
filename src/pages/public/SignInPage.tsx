@@ -13,6 +13,7 @@ import { PasswordInput } from "@/components/PasswordInput";
 import { AuthAside } from "@/components/public/AuthAside";
 import { EXPIRED_MESSAGE, EXPIRED_REASON, safeReturnPath, signInDecision, type SignInDecision } from "@/lib/auth-guard";
 import { clearSession, getSession, type AuthSession } from "@/lib/auth-session";
+import { submitPendingPartnerApplication } from "@/lib/partner-application";
 import { renewSession } from "@/lib/session-renewal";
 import { SEO } from "@/components/SEO";
 
@@ -32,6 +33,7 @@ export default function SignInPage() {
     const role = roleForSession(session);
     if (role) setCurrentRole(role);
     toast.success("Welcome back");
+    void submitPendingPartnerApplication(session);
     // The admin waits for the gateway's role, then sends customers to their own area; so every sign-in starts at
     // /admin (the Cognito group alone sent staff added in the admin to the customer area).
     // Only a relative path inside /admin is followed (no other site, //host or javascript:).

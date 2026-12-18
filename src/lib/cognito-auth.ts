@@ -52,6 +52,8 @@ type CognitoProfile = {
   family_name?: string;
   "cognito:groups"?: string[];
   "cognito:username"?: string;
+  "custom:agency_name"?: string;
+  "custom:agency_phone"?: string;
 };
 
 function base64Url(bytes: ArrayBuffer | Uint8Array) {
@@ -156,6 +158,9 @@ function sessionFromTokens(tokens: TokenResponse): AuthSession {
     provider: "Cognito",
     createdAt: new Date().toISOString(),
     groups: profile["cognito:groups"] || [],
+    agencyApplication: profile["custom:agency_name"] && profile["custom:agency_phone"]
+      ? { agencyName: profile["custom:agency_name"], contactPhone: profile["custom:agency_phone"] }
+      : undefined,
     idToken: tokens.id_token,
     accessToken: tokens.access_token,
     refreshToken: tokens.refresh_token,
@@ -228,12 +233,23 @@ export async function completeNewPassword(newPassword: string): Promise<AuthSess
   });
 }
 
-export async function signUpWithPassword(email: string, password: string, name: string) {
+/** A Travel Partner's agency details travel with the account as Cognito custom attributes (custom:agency_name,
+ *  custom:agency_phone), so the application can be sent from any browser at first sign-in. Only sent when the pool
+ *  has them (VITE_COGNITO_PARTNER_ATTRIBUTES=true); a pool without them rejects the sign-up. */
+export const partnerAttributesEnabled = () => import.meta.env.VITE_COGNITO_PARTNER_ATTRIBUTES === "true";
+
+export async function signUpWithPassword(email: string, password: string, name: string, partner?: { agencyName: string; contactPhone: string }) {
   const username = email.trim().toLowerCase();
   const attributes = [
     new CognitoUserAttribute({ Name: "email", Value: username }),
     new CognitoUserAttribute({ Name: "name", Value: name.trim() || username.split("@")[0] }),
   ];
+  if (partner && partnerAttributesEnabled()) {
+    attributes.push(
+      new CognitoUserAttribute({ Name: "custom:agency_name", Value: partner.agencyName }),
+      new CognitoUserAttribute({ Name: "custom:agency_phone", Value: partner.contactPhone }),
+    );
+  }
 
   return new Promise<{ UserSub: string; UserConfirmed: boolean }>((resolve, reject) => {
     getUserPool().signUp(username, password, attributes, [], (error, result) => {
