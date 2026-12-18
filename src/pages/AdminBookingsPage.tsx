@@ -299,7 +299,8 @@ interface TableProps {
 const TH = "h-table-header px-2.5 font-semibold text-foreground";
 const TD = "px-2.5 py-2 align-top";
 
-function BookingsTable({ data, loading, flights, filters, onPage, onClearSearch }: TableProps) {
+/** Also the agency page's Bookings tab (an agency's bookings, listed there). */
+export function BookingsTable({ data, loading, flights, filters, onPage, onClearSearch }: TableProps) {
   // Under 768px the wide table hides statuses, amount and the action off-screen; a phone gets one card per booking instead.
   const isMobile = useIsMobile();
   if (loading && !data) {
