@@ -35,6 +35,8 @@ import {
   type ResultFilters, type SearchLeg,
 } from "@/lib/admin-search/flights";
 import { flightStays, stayPlace, stopsBelowLine, type Stay } from "@/lib/admin-search/stays";
+import { RecentFlightSearches } from "@/components/admin/search/RecentFlightSearches";
+import { readRecentFlightSearches, rememberFlightSearch } from "@/lib/admin-search/recent-flight-searches";
 
 const errorMessage = (error: unknown) =>
   error instanceof GatewayError ? error.message : "Flights couldn't be loaded. Try again in a few minutes.";
@@ -156,7 +158,10 @@ export function FlightsSearch({ renderFareAction, renderItineraryAction, renderB
   const providerNames = (results.data?.providers ?? []).map(provider => provider.name);
   const canSearch = isCompleteFlightSearch(draft);
   const sameAirport = Boolean(draft.from && draft.from === draft.to);
+  const [recent, setRecent] = useState(readRecentFlightSearches);
   const commit = (next: FlightSearch) => {
+    rememberFlightSearch(next);
+    setRecent(readRecentFlightSearches());
     setFilters(DEFAULT_FILTERS);
     setParams(writeFlightSearch(params, next), { replace: true });
   };
@@ -236,6 +241,8 @@ export function FlightsSearch({ renderFareAction, renderItineraryAction, renderB
         </form>
         {sameAirport && <p role="alert" className="text-body text-status-critical-text">Origin and destination are the same airport. Choose a different destination.</p>}
       </section>
+
+      <RecentFlightSearches searches={recent} onPick={commit} />
 
       {complete && search.trip !== "multicity" && (
         <FlightPriceBar search={search} provider={filters.provider} results={results.data} onPick={pickBarDate} />
