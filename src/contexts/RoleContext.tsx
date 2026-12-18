@@ -15,6 +15,8 @@ interface RoleContextType {
   accessLoading: boolean;
   /** The gateway refused this person: a Super Admin or Admin disabled the account (Users > Disable). */
   accountDisabled: boolean;
+  /** Asks the gateway for the signed-in user's role again (e.g. a Travel Partner was approved while signed in). Resolves to the role, or null when it couldn't be read. */
+  refreshAccess: () => Promise<UserRole | null>;
 }
 
 const roleUsers: Record<UserRole, { name: string; email: string; agencyId?: string; agencyName?: string }> = {
@@ -87,6 +89,18 @@ export function RoleProvider({ children }: { children: ReactNode }) {
       // Ignore storage failures and keep the in-memory role.
     }
   };
+  const refreshAccess = async (): Promise<UserRole | null> => {
+    try {
+      const access = await loadAccess();
+      if (!switched.current) {
+        setCurrentRoleState(access.role);
+        setModules(access.modules);
+      }
+      return access.role;
+    } catch {
+      return null;
+    }
+  };
   const currentRole = currentRoleState;
   const [session, setSessionState] = useState(getSession);
   useEffect(() => {
@@ -150,7 +164,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
     : fallbackUser;
 
   return (
-    <RoleContext.Provider value={{ currentRole, setCurrentRole, currentUser, modules, accessLoading: accessLoading || accessPending, accountDisabled }}>
+    <RoleContext.Provider value={{ currentRole, setCurrentRole, currentUser, modules, accessLoading: accessLoading || accessPending, accountDisabled, refreshAccess }}>
       {children}
     </RoleContext.Provider>
   );

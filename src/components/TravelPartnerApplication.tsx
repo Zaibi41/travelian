@@ -1,4 +1,6 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
+import { useRole } from "@/contexts/RoleContext";
 import { Building2, Clock, XCircle, CheckCircle2, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,7 +13,7 @@ import { loadMyApplication, submitApplication, type AgencyApplication } from "@/
 const STATUS_TEXT: Record<AgencyApplication["application_status"], { icon: typeof Clock; text: string }> = {
   pending_review: { icon: Clock, text: "Under review. Travelian will enable agency access once it is approved." },
   more_information_required: { icon: AlertCircle, text: "Travelian needs more information. Please contact Travelian." },
-  approved: { icon: CheckCircle2, text: "Approved. Sign out and sign in again to open your agency workspace." },
+  approved: { icon: CheckCircle2, text: "Approved. Opening your agency workspace. If it doesn't open, sign out and sign in again." },
   rejected: { icon: XCircle, text: "Not approved. Please contact Travelian." },
 };
 
@@ -31,6 +33,27 @@ export default function TravelPartnerApplication() {
       .finally(() => { if (active) setLoaded(true); });
     return () => { active = false; };
   }, []);
+
+  const status = application?.application_status;
+  const navigate = useNavigate();
+  const { refreshAccess } = useRole();
+  const refresh = useRef(refreshAccess);
+  refresh.current = refreshAccess;
+  const navigateRef = useRef(navigate);
+  navigateRef.current = navigate;
+  // Still waiting: look again every minute, so an approval made while this person is signed in shows up without a reload.
+  useEffect(() => {
+    if (status !== "pending_review" && status !== "more_information_required") return;
+    const timer = window.setInterval(() => {
+      loadMyApplication().then(result => { if (result) setApplication(result); }).catch(() => undefined);
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, [status]);
+  // Approved while signed in: take the new role from the gateway and open the agency workspace (no sign-out needed).
+  useEffect(() => {
+    if (status !== "approved") return;
+    void refresh.current?.().then(role => { if (role && role !== "customer") navigateRef.current("/admin", { replace: true }); });
+  }, [status]);
 
   if (!loaded || (!application && !registeredAsPartner(session?.email))) return null;
 
