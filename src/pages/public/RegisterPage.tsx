@@ -11,7 +11,7 @@ import { PasswordInput } from "@/components/PasswordInput";
 import { AuthAside } from "@/components/public/AuthAside";
 
 import { rememberAccountRole } from "@/lib/role-mapping";
-import { rememberPartnerApplication } from "@/lib/partner-application";
+import { isPartnerPhoneValid, rememberPartnerApplication } from "@/lib/partner-application";
 import type { UserRole } from "@/data/models";
 import { SEO } from "@/components/SEO";
 
@@ -50,7 +50,7 @@ export default function RegisterPage() {
       const nextErrors: Record<string, string> = {
         fullName: !fullName ? "Enter your full name." : "",
         email: !email ? "Enter your email address." : (formElement.elements.namedItem("email") as HTMLInputElement).validity.typeMismatch ? "Enter a valid email address." : "",
-        mobile: !mobile.trim() ? "Enter your mobile number." : "",
+        mobile: !mobile.trim() ? "Enter your mobile number." : accountType === "partner" && !isPartnerPhoneValid(mobile) ? "Enter your mobile number with the country code, like +92 300 0000000." : "",
         agencyName: accountType === "partner" && !agencyName ? "Enter your agency name." : "",
         password: !password ? "Enter your password." : "",
         confirmPassword: password !== confirmPassword ? "Passwords do not match." : "",

@@ -17,6 +17,14 @@ type Stored = Record<string, PendingPartnerApplication>;
 
 const keyFor = (email: string) => email.trim().toLowerCase();
 
+/** The gateway takes a phone as "+" and digits only (e.g. +923001234567); people type spaces, dashes and brackets. */
+export function partnerPhoneForGateway(value: string): string {
+  const text = value.trim();
+  return (text.startsWith("+") ? "+" : "") + text.replace(/\D/g, "");
+}
+
+export const isPartnerPhoneValid = (value: string) => /^\+[1-9][0-9]{1,14}$/.test(partnerPhoneForGateway(value));
+
 function read(): Stored {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -57,7 +65,7 @@ export async function submitPendingPartnerApplication(session: Pick<AuthSession,
       agency_name: pending.agencyName,
       contact_email: email.trim(),
       contact_name: pending.contactName,
-      contact_phone: pending.contactPhone,
+      contact_phone: partnerPhoneForGateway(pending.contactPhone),
     });
     finish();
     return true;

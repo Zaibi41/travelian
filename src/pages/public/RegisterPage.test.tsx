@@ -10,7 +10,7 @@ import { rememberPartnerApplication } from "@/lib/partner-application";
 
 vi.mock("@/lib/cognito-auth", () => ({ signUpWithPassword: vi.fn(), confirmSignUp: vi.fn() }));
 vi.mock("@/lib/role-mapping", () => ({ rememberAccountRole: vi.fn() }));
-vi.mock("@/lib/partner-application", () => ({ rememberPartnerApplication: vi.fn() }));
+vi.mock("@/lib/partner-application", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/partner-application")>()), rememberPartnerApplication: vi.fn() }));
 beforeEach(() => { vi.clearAllMocks(); vi.mocked(signUpWithPassword).mockReset(); });
 const renderPage = () => render(<HelmetProvider><MemoryRouter><RegisterPage /></MemoryRouter></HelmetProvider>);
 const fill = () => {
@@ -67,6 +67,16 @@ describe("registration presentation", () => {
     submit();
     await waitFor(() => expect(signUpWithPassword).toHaveBeenCalledWith("member@example.test", "test-password", "Test Member", { agencyName: "Test Agency", contactPhone: "+92 300 0000000" }));
     await waitFor(() => expect(rememberPartnerApplication).toHaveBeenCalledWith("member@example.test", { agencyName: "Test Agency", contactName: "Test Member", contactPhone: "+92 300 0000000" }));
+  });
+
+  it("asks a Travel Partner for the mobile number with its country code", async () => {
+    renderPage(); fill();
+    fireEvent.change(screen.getByLabelText("Mobile Number"), { target: { value: "0300 0000000" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Travel Partner" }));
+    fireEvent.change(screen.getByLabelText("Agency Name"), { target: { value: "Test Agency" } });
+    submit();
+    expect(screen.getByText(/with the country code/)).toBeInTheDocument();
+    expect(signUpWithPassword).not.toHaveBeenCalled();
   });
 
   it("does not keep an agency application for a Customer", async () => {
