@@ -41,6 +41,7 @@ const UmrahDetailPage = lazy(() => import("./pages/public/UmrahDetailPage"));
 const MyBookingsPage = lazy(() => import("./pages/public/MyBookingsPage"));
 const FindBookingPage = lazy(() => import("./pages/public/FindBookingPage"));
 const BookingLinkPage = lazy(() => import("./pages/public/BookingLinkPage"));
+const QuotationSharePage = lazy(() => import("./pages/public/QuotationSharePage"));
 const AlfalahReturnPage = lazy(() => import("./pages/public/AlfalahReturnPage"));
 const BlogDetailPage = lazy(() => import("./pages/public/BlogDetailPage"));
 const DestinationPage = lazy(() => import("./pages/public/DestinationPage"));
@@ -140,6 +141,7 @@ const App = () => (
             <Route path="/payment/alfalah/*" element={<PublicLayout><AlfalahReturnPage /></PublicLayout>} />
             <Route path="/find-booking" element={<PublicLayout><FindBookingPage /></PublicLayout>} />
             <Route path="/my-bookings/view/:token" element={<PublicLayout><BookingLinkPage /></PublicLayout>} />
+            <Route path="/quotation/:token" element={<PublicLayout><QuotationSharePage /></PublicLayout>} />
             <Route path="/signin" element={<PublicLayout showFooter={false}><SignInPage /></PublicLayout>} />
             <Route path="/reset-password" element={<PublicLayout showFooter={false}><ResetPasswordPage /></PublicLayout>} />
             <Route path="/register" element={<PublicLayout showFooter={false}><RegisterPage /></PublicLayout>} />
