@@ -104,10 +104,13 @@ function AdminShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!isAuthenticated) return;                       // useAdminSession redirects
+    // Wait for the gateway's role: at sign-in the role starts as "customer", and sending someone to the customer area
+    // before it answers left a newly approved Agency Owner on /admin/customer ("Access Denied").
+    if (accessLoading) return;
     if (currentRole === "customer" && location.pathname === "/admin") {
       navigate("/admin/customer", { replace: true });
     }
-  }, [currentRole, isAuthenticated, location.pathname, location.search, navigate]);
+  }, [accessLoading, currentRole, isAuthenticated, location.pathname, location.search, navigate]);
 
   const openProfileAction = (action: ProfileAction) => {
     toast.dismiss("account-update");

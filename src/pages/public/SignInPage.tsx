@@ -14,6 +14,7 @@ import { AuthAside } from "@/components/public/AuthAside";
 import { EXPIRED_MESSAGE, EXPIRED_REASON, safeReturnPath, signInDecision, type SignInDecision } from "@/lib/auth-guard";
 import { clearSession, getSession, type AuthSession } from "@/lib/auth-session";
 import { submitPendingPartnerApplication } from "@/lib/partner-application";
+import { partnerSignInBlock } from "@/lib/agency-application";
 import { renewSession } from "@/lib/session-renewal";
 import { SEO } from "@/components/SEO";
 
@@ -29,11 +30,27 @@ export default function SignInPage() {
   const [choosing, setChoosing] = useState(false);
   const [newPassword, setNewPassword] = useState({ first: "", again: "", error: "" });
 
-  const finish = (session: AuthSession) => {
+  const finish = async (session: AuthSession) => {
     const role = roleForSession(session);
+    if (role === "customer") {
+      // A Travel Partner whose agency is not approved yet cannot sign in: send the request kept at sign-up first, then
+      // check it. (An approved Agency Owner has no Cognito group yet; the gateway's role is applied after sign-in.)
+      await submitPendingPartnerApplication(session);
+      const blocked = await partnerSignInBlock();
+      if (blocked) {
+        clearSession();
+        setLoading(false);
+        // Back to the sign-in view (after a first-sign-in password change the password form is showing, and it has no place for this).
+        setChoosing(false);
+        setNewPassword({ first: "", again: "", error: "" });
+        setServerError(blocked);
+        return;
+      }
+    } else {
+      void submitPendingPartnerApplication(session);
+    }
     if (role) setCurrentRole(role);
     toast.success("Welcome back");
-    void submitPendingPartnerApplication(session);
     // The admin waits for the gateway's role, then sends customers to their own area; so every sign-in starts at
     // /admin (the Cognito group alone sent staff added in the admin to the customer area).
     // Only a relative path inside /admin is followed (no other site, //host or javascript:).
@@ -46,7 +63,7 @@ export default function SignInPage() {
     if (newPassword.first !== newPassword.again) return setNewPassword(current => ({ ...current, error: "The two passwords don't match." }));
     setLoading(true);
     try {
-      finish(await completeNewPassword(newPassword.first));
+      await finish(await completeNewPassword(newPassword.first));
     } catch (error) {
       setLoading(false);
       setNewPassword(current => ({ ...current, error: error instanceof Error ? error.message : "The password couldn't be set. Try again." }));
@@ -96,7 +113,7 @@ export default function SignInPage() {
     try {
       submitting.current = true;
       setLoading(true);
-      finish(await signInWithPassword(email, password));
+      await finish(await signInWithPassword(email, password));
     } catch (error) {
       setLoading(false);
       if ((error as { code?: string })?.code === "NEW_PASSWORD_REQUIRED") {
