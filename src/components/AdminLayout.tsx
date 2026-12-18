@@ -111,6 +111,10 @@ function AdminShell({ children }: { children: React.ReactNode }) {
     if (currentRole === "customer" && location.pathname === "/admin") {
       navigate("/admin/customer", { replace: true });
     }
+    // An agency can't open the customer portal: a stale link or tab from before it was approved goes to its own dashboard.
+    if (isAgencyRole(currentRole) && location.pathname === "/admin/customer") {
+      navigate("/admin", { replace: true });
+    }
   }, [accessLoading, currentRole, isAuthenticated, location.pathname, location.search, navigate]);
 
   const openProfileAction = (action: ProfileAction) => {

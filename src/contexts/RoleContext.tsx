@@ -141,13 +141,16 @@ export function RoleProvider({ children }: { children: ReactNode }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reload only when the signed-in token changes
   }, [accessToken]);
+  // A new sign-in is loading its role from the gateway from the first render: the effect above only turns accessLoading on
+  // after that render, and in that moment the admin saw the sign-in role ("customer") and sent a new Agency Owner to /admin/customer.
+  const accessPending = !!session?.accessToken && loadedFor.current !== (session.sub || session.email);
   const fallbackUser = roleUsers[currentRole];
   const currentUser = session
     ? { ...fallbackUser, name: session.name || fallbackUser.name, email: session.email || fallbackUser.email }
     : fallbackUser;
 
   return (
-    <RoleContext.Provider value={{ currentRole, setCurrentRole, currentUser, modules, accessLoading, accountDisabled }}>
+    <RoleContext.Provider value={{ currentRole, setCurrentRole, currentUser, modules, accessLoading: accessLoading || accessPending, accountDisabled }}>
       {children}
     </RoleContext.Provider>
   );
