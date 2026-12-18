@@ -13,6 +13,7 @@ import { DashboardErrorNotice } from "@/components/admin/dashboard/DashboardStat
 import { LabeledSelect } from "@/components/ui/labeled-select";
 import { HoldExpiry } from "@/components/admin/bookings/HoldExpiry";
 import { NotAvailableNotice } from "@/components/admin/bookings/NotAvailable";
+import { QuotationsList } from "@/components/admin/quotations/QuotationsList";
 import { PaidChip, SampleDataBadge, StatusChips } from "@/components/admin/bookings/BookingChips";
 import { GatewayError } from "@/lib/gateway/client";
 import { bookingReportPeriods } from "@/lib/booking-report-period";
@@ -51,10 +52,6 @@ const NOT_AVAILABLE: Record<string, { title: string; body: string }> = {
     title: "Inquiries & Requests aren't available yet",
     body: "The gateway doesn't have inquiries or customer requests yet.",
   },
-  quotations: {
-    title: "Quotations aren't available yet",
-    body: "The gateway doesn't have quotations yet.",
-  },
 };
 
 // Bookings (spec 7, mockups bookings-*). Data: travelian-api-gateway only.
@@ -75,6 +72,8 @@ export default function AdminBookingsPage({ tab = "", showTitle = true }: { tab?
         tabs={BOOKINGS_TABS.filter(entry => !entry.hidden).map(entry => ({ to: bookingsTabPath(entry), label: entry.label, icon: TAB_ICONS[entry.slug] }))} />
       {unavailable ? (
         <NotAvailableNotice title={unavailable.title}>{unavailable.body}</NotAvailableNotice>
+      ) : current.slug === "quotations" ? (
+        <QuotationsList />
       ) : (
         <BookingsRegister tab={current} />
       )}
