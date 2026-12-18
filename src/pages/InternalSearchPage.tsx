@@ -2,7 +2,6 @@ import { useSearchParams } from "react-router-dom";
 import { GroupTicketingSearch } from "@/components/admin/search/GroupTicketingSearch";
 import { FlightsBooking } from "@/components/admin/search/FlightsBooking";
 import { HotelsSearch } from "@/components/admin/search/HotelsSearch";
-import { QuotesPendingCard } from "@/components/admin/search/QuotesPendingCard";
 import { SearchProductTabs } from "@/components/admin/ui/search-form";
 import { loadAirports } from "@/lib/admin-search/airports";
 
@@ -32,7 +31,6 @@ export default function InternalSearchPage({ showTitle = true }: { showTitle?: b
     <div className="mx-auto flex w-full min-w-0 max-w-[100rem] flex-col gap-section-gap">
       {showTitle && <h1 className="font-display text-page-title font-bold text-foreground">New Booking</h1>}
       <SearchProductTabs active={active} />
-      <QuotesPendingCard />
       {active === "flights" ? <FlightsBooking /> : active === "hotels" ? <HotelsSearch /> : <GroupTicketingSearch />}
     </div>
   );
