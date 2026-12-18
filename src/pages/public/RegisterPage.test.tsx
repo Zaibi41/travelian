@@ -51,7 +51,8 @@ describe("registration presentation", () => {
     else expect(screen.queryByText(/Travel Partner accounts are reviewed/)).not.toBeInTheDocument();
     submit();
     await waitFor(() => expect(rememberAccountRole).toHaveBeenCalledWith("member@example.test", role));
-    expect(signUpWithPassword).toHaveBeenCalledWith("member@example.test", "test-password", "Test Member");
+    if (label === "Travel Partner") expect(signUpWithPassword).toHaveBeenCalledWith("member@example.test", "test-password", "Test Member", { agencyName: "Test Agency", contactPhone: "+92 300 0000000" });
+    else expect(signUpWithPassword).toHaveBeenCalledWith("member@example.test", "test-password", "Test Member");
   });
 
   it("asks for the agency name only for a Travel Partner, and keeps the application for the first sign-in", async () => {
@@ -64,6 +65,7 @@ describe("registration presentation", () => {
     expect(signUpWithPassword).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText("Agency Name"), { target: { value: "  Test Agency " } });
     submit();
+    await waitFor(() => expect(signUpWithPassword).toHaveBeenCalledWith("member@example.test", "test-password", "Test Member", { agencyName: "Test Agency", contactPhone: "+92 300 0000000" }));
     await waitFor(() => expect(rememberPartnerApplication).toHaveBeenCalledWith("member@example.test", { agencyName: "Test Agency", contactName: "Test Member", contactPhone: "+92 300 0000000" }));
   });
 

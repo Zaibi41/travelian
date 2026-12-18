@@ -15,6 +15,10 @@
   endpoint to the backend to-do list. Do not build a workaround.
 - Check docs/roadmap.md for what is planned next; do not start a later item unless asked.
 
+## AWS CLI
+- Every `aws` command uses the profile `travelian-admin` (`--profile travelian-admin`, region `us-east-1`
+  unless the task says otherwise). Never ask for AWS credentials or say they are missing before trying it.
+
 ## Admin Dashboard Rules (admin area only)
 The rules in the sections below this one, about the public website, apply
 to customer-facing pages. They do not apply to admin screens unless stated.

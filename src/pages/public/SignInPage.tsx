@@ -33,7 +33,7 @@ export default function SignInPage() {
     const role = roleForSession(session);
     if (role) setCurrentRole(role);
     toast.success("Welcome back");
-    void submitPendingPartnerApplication(session.email);
+    void submitPendingPartnerApplication(session);
     // The admin waits for the gateway's role, then sends customers to their own area; so every sign-in starts at
     // /admin (the Cognito group alone sent staff added in the admin to the customer area).
     // Only a relative path inside /admin is followed (no other site, //host or javascript:).

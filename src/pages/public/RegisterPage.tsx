@@ -72,7 +72,8 @@ export default function RegisterPage() {
         setPendingEmail("");
         return;
       }
-      const result = await signUpWithPassword(email, password, fullName);
+      const partnerDetails = accountType === "partner" ? { agencyName, contactPhone: mobile.trim() } : undefined;
+      const result = partnerDetails ? await signUpWithPassword(email, password, fullName, partnerDetails) : await signUpWithPassword(email, password, fullName);
       rememberAccountRole(email, roleForAccountType(accountType));
       if (accountType === "partner") rememberPartnerApplication(email, { agencyName, contactName: fullName.trim(), contactPhone: mobile.trim() });
       if (result.UserConfirmed) {
