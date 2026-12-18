@@ -2913,7 +2913,7 @@ export interface paths {
         /**
          * Sign Profile Picture
          * @description A one-time S3 upload for the signed-in user's own profile picture (PNG, JPEG or WebP, 2 MB at most). Any back-office
-         *     user. The picture is public (a random name under site/profile/); the browser then saves `public_url` on the user's own
+         *     user and any active agency owner or agency staff member (their own picture only; no other upload is opened to them). The picture is public (a random name under site/profile/); the browser then saves `public_url` on the user's own
          *     sign-in account, as it does for the name.
          */
         post: operations["sign_profile_picture_v1_admin_me_picture_upload_post"];
@@ -6615,6 +6615,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/quotations/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Quotations Summary
+         * @description For the Search page's 'Quotes pending' card: quotes drafted but not sent or accepted (and still valid), in the caller's scope
+         *     (an agency's own; back office: all). A real zero is `pending: 0`; when this answers an error, the card has no data.
+         */
+        get: operations["quotations_summary_v1_quotations_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/quotations/{quotation_id}": {
         parameters: {
             query?: never;
@@ -6643,11 +6664,33 @@ export interface paths {
         put?: never;
         /**
          * Accept Quotation
-         * @description The customer said yes: the same flights and fare are searched and repriced now. If the fare changed, nothing is accepted
-         *     until `accept_price_change` is sent. The answer carries a fresh search_id and fare_ids: continue with the existing hold
-         *     (reprice, then booking) using them.
+         * @description The customer said yes: the same flights and fare are searched and repriced now. If the fare changed, it is refused
+         *     until `accept_price_change` is sent. Nothing is saved: the answer carries a fresh search_id and fare_ids to continue with
+         *     the existing hold (reprice, then booking). When the booking exists, record it with POST /quotations/{id}/booking: only then
+         *     is the quotation Accepted.
          */
         post: operations["accept_quotation_v1_quotations__quotation_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/quotations/{quotation_id}/booking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Link Quotation Booking
+         * @description The booking made from this quotation (after accept and the hold): the quotation becomes Accepted and keeps the booking
+         *     reference as `booking_id`. One booking per quotation, once.
+         */
+        post: operations["link_quotation_booking_v1_quotations__quotation_id__booking_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12882,10 +12925,22 @@ export interface components {
              */
             accept_price_change: boolean;
         };
-        /** QuotationAccepted */
+        /**
+         * QuotationAccepted
+         * @description The fare was revalidated; nothing is accepted yet. The quotation becomes Accepted when the booking made from it is recorded
+         *     (POST /quotations/{id}/booking).
+         */
         QuotationAccepted: {
             quotation: components["schemas"]["QuotationView"];
             revalidation: components["schemas"]["Revalidation"];
+        };
+        /** QuotationBooking */
+        QuotationBooking: {
+            /**
+             * Booking Id
+             * @description The reference (TRV-...) of the booking made from this quotation.
+             */
+            booking_id: string;
         };
         /** QuotationCreate */
         QuotationCreate: {
@@ -12944,13 +12999,18 @@ export interface components {
         /** QuotationShare */
         QuotationShare: {
             /**
+             * Page Url
+             * @description Public link to the quotation page on the website (PUBLIC_SITE_URL + /quotation/<token>; no sign-in).
+             */
+            page_url: string;
+            /**
              * Pdf Url
              * @description Public link to the quotation PDF (no sign-in).
              */
             pdf_url: string;
             /**
              * Whatsapp Text
-             * @description Plain text for a WhatsApp message, with the PDF link.
+             * @description Plain text for a WhatsApp message, with the page link and the PDF link.
              */
             whatsapp_text: string;
             /**
@@ -12959,10 +13019,23 @@ export interface components {
              */
             whatsapp_url: string;
         };
+        /** QuotationSummary */
+        QuotationSummary: {
+            /**
+             * Pending
+             * @description Quotes drafted but not sent or accepted, and still valid: for the caller's scope.
+             */
+            pending: number;
+        };
         /** QuotationView */
         QuotationView: {
             /** Accepted At */
             accepted_at?: string | null;
+            /**
+             * Booking Id
+             * @description The booking reference (TRV-...) this quotation became. Set only once a booking made from it is recorded; that is what makes it Accepted.
+             */
+            booking_id?: string | null;
             /**
              * Can Change
              * @description The caller may send, revise and accept it: it was made in the caller's own scope (their agency, or Travelian's own for back office).
@@ -34668,6 +34741,47 @@ export interface operations {
             };
         };
     };
+    quotations_summary_v1_quotations_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationSummary"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use quotations. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Quotations are not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_quotation_v1_quotations__quotation_id__get: {
         parameters: {
             query?: never;
@@ -34776,6 +34890,74 @@ export interface operations {
             };
             /** @description Supplier failed. */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Quotations are not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    link_quotation_booking_v1_quotations__quotation_id__booking_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quotation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuotationBooking"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationView"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use quotations. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such quotation, or no such booking in the caller's scope (booking_not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The quotation already became a booking (already_converted), or the booking already belongs to another quotation (booking_already_linked). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The booking is not a flight booking of these flights (booking_not_matching). */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

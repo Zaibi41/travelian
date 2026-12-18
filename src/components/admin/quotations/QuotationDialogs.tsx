@@ -1,11 +1,13 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
 import { FieldShell, Input } from "@/components/ui/field";
 import { formatDateTime, formatMoney } from "@/lib/admin-bookings/format";
-import { acceptQuotation, markupToMinor, priceChange, quotationError, reviseQuotation, type Money, type Quotation, type QuotationAccepted } from "@/lib/quotations";
+import { HOLD_PATH } from "@/lib/admin-search/hold";
+import { continueQuotationToBooking, markupToMinor, priceChange, quotationError, reviseQuotation, type Money, type Quotation } from "@/lib/quotations";
 
 const routeOf = (quotation: Quotation) => `${quotation.trip.origin} → ${quotation.trip.destination}`;
 const minorToRs = (minor: number) => (minor % 100 === 0 ? String(minor / 100) : (minor / 100).toFixed(2));
@@ -80,26 +82,26 @@ export function ReviseDialog({ quotation, onClose }: { quotation: Quotation; onC
   );
 }
 
-/** Accept: the gateway searches the same flights and fare again. If the price changed, nothing is accepted until the new price is accepted. */
+/** Accept: the gateway searches the same flights and fare again (nothing is saved). If the price changed, nothing goes on until the new
+ *  price is accepted. Then the booking page opens for this fare; the quotation becomes Accepted only once that booking exists. */
 export function AcceptDialog({ quotation, onClose }: { quotation: Quotation; onClose: () => void }) {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [changed, setChanged] = useState<{ quoted: Money; current: Money; total: Money } | null>(null);
-  const [done, setDone] = useState<QuotationAccepted | null>(null);
 
   const accept = async (acceptPriceChange: boolean) => {
     setPending(true);
     setError(null);
     try {
-      setDone(await acceptQuotation(quotation.id, acceptPriceChange));
-      setChanged(null);
+      const draft = await continueQuotationToBooking(quotation, acceptPriceChange);
       void queryClient.invalidateQueries({ queryKey: ["quotations"] });
+      navigate(`${HOLD_PATH}?mode=${draft.mode}`, { state: draft });
     } catch (cause) {
       const change = priceChange(cause);
       if (change) setChanged(change);
-      else setError(quotationError(cause));
-    } finally {
+      else setError(quotationError(cause, "The fare couldn't be checked. Try again in a moment."));
       setPending(false);
     }
   };
@@ -108,32 +110,27 @@ export function AcceptDialog({ quotation, onClose }: { quotation: Quotation; onC
     <Dialog open onOpenChange={open => { if (!open && !pending) onClose(); }}>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{done ? "Quotation accepted" : "Accept quotation"}</DialogTitle>
+          <DialogTitle>Accept quotation</DialogTitle>
           <DialogDescription className="break-words">{routeOf(quotation)}{quotation.customer_name ? ` · ${quotation.customer_name}` : ""}</DialogDescription>
         </DialogHeader>
-        {done ? (
-          <p className="text-body">
-            The fare is confirmed at <span className="font-semibold tabular-nums">{formatMoney(done.revalidation.current_total)}</span> in total.
-          </p>
-        ) : changed ? (
+        {changed ? (
           <div role="alert" className="flex flex-col gap-1 rounded-md border border-status-action/40 bg-status-action-soft px-3 py-2 text-body text-status-action-text">
             <p className="font-semibold">The fare changed since this quotation was made.</p>
             <p className="tabular-nums">Fare: {formatMoney(changed.quoted)} → {formatMoney(changed.current)}</p>
             <p className="tabular-nums">New total with your markup: {formatMoney(changed.total)}</p>
           </div>
         ) : (
-          <p className="text-body text-muted-foreground">The fare is checked with the supplier again before it is accepted. Total now: <span className="font-semibold tabular-nums text-foreground">{formatMoney(quotation.total)}</span>.</p>
+          <p className="text-body text-muted-foreground">
+            The fare is checked with the supplier again, then you enter the traveler details to hold it. The quotation shows Accepted once that booking exists.
+            Total now: <span className="font-semibold tabular-nums text-foreground">{formatMoney(quotation.total)}</span>.
+          </p>
         )}
         {error && <p role="alert" className="text-body text-destructive">{error}</p>}
         <DialogFooter className="gap-2">
-          {done ? <Button type="button" size="control" variant="primary" onClick={onClose}>Done</Button> : (
-            <>
-              <Button type="button" size="control" variant="outline" onClick={onClose} disabled={pending}>Cancel</Button>
-              <Button type="button" size="control" variant="primary" disabled={pending} onClick={() => void accept(Boolean(changed))}>
-                {pending ? "Checking the fare…" : changed ? "Accept the new price" : "Accept"}
-              </Button>
-            </>
-          )}
+          <Button type="button" size="control" variant="outline" onClick={onClose} disabled={pending}>Cancel</Button>
+          <Button type="button" size="control" variant="primary" disabled={pending} onClick={() => void accept(Boolean(changed))}>
+            {pending ? "Checking the fare…" : changed ? "Accept the new price" : "Accept"}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

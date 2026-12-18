@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { NotAvailableNotice } from "@/components/admin/bookings/NotAvailable";
 import {
   saveNewDocuments,
@@ -13,6 +15,7 @@ import { previewTicketNames, type TicketNamePreview } from "@/lib/ticket-names/a
 import { FareConfirmedTimer, FlightFareDetails, fareProviders } from "@/components/admin/search/SelectedFareSummary";
 import { useCountdown } from "@/components/admin/search/FlightsSearch";
 import { GatewayError } from "@/lib/gateway/client";
+import { quotationError, recordQuotationBooking } from "@/lib/quotations";
 import { holdFlight, repriceFlights, requestFlight, writeFlightSearch } from "@/lib/admin-search/flights";
 import { HOLD_RESULT_PATH, fareCheckFailure, type FareCheckState, type HoldDraft, type HoldMode, type HoldRequest } from "@/lib/admin-search/hold";
 
@@ -57,6 +60,7 @@ export default function HoldFlightPage() {
 
 function FlightHold({ draft, mode, results, onDraft }: { draft: HoldDraft; mode: HoldDraft["mode"]; results: string; onDraft: (next: HoldDraft) => void }) {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [errors, setErrors] = useState<FormErrors>(NO_ERRORS);
   const [pending, setPending] = useState(false);
   const [check, setCheck] = useState<FareCheckState | null>(null);
@@ -103,6 +107,17 @@ function FlightHold({ draft, mode, results, onDraft }: { draft: HoldDraft; mode:
       }
       const hold = await holdFlight(flightHoldRequest(draft, values, ticketNamesConfirmed));
       await saveNewDocuments(values);
+      // A fare that came from a quotation: the booking now exists, so it is recorded on the quotation (which becomes Accepted).
+      // The hold stands either way; if the gateway refuses the link its reason is shown.
+      if (draft.quotationId) {
+        try {
+          await recordQuotationBooking(draft.quotationId, hold.booking_id);
+          toast.success("Quotation accepted.");
+        } catch (linkError) {
+          toast.error(`The booking was made, but it could not be recorded on the quotation. ${quotationError(linkError, "Open Quotations and try again.")}`);
+        }
+        void queryClient.invalidateQueries({ queryKey: ["quotations"] });
+      }
       navigate(HOLD_RESULT_PATH, { state: { kind: "held", hold, mode } });
     } catch (error) {
       if (error instanceof GatewayError && error.code && RESULT_CODES.has(error.code)) {

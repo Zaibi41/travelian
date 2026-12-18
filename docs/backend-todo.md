@@ -33,7 +33,6 @@ The previous long-form list (sections 1 to 10) is in git history before 21 Novem
 | Hotel Inventory hotels in the hotel search, D25 (6) | [gateway#98](https://github.com/Zaibi41/travelian-api-gateway/issues/98) |
 | Umrah tab and Umrah sub-menu (4, 6) | [gateway#99](https://github.com/Zaibi41/travelian-api-gateway/issues/99) |
 | Inquiries & Requests sub-menu (4) | [gateway#100](https://github.com/Zaibi41/travelian-api-gateway/issues/100) |
-| Quotes pending card (6); a quotation linked to the booking it becomes (the gateway has no booking column on quotations yet, so Accept only confirms the fare); a customer page for the share link (the PDF link already opens without sign-in) | [gateway#101](https://github.com/Zaibi41/travelian-api-gateway/issues/101) |
 | Fare tab breakdown, spec 19.7 (4) | [gateway#102](https://github.com/Zaibi41/travelian-api-gateway/issues/102) |
 | Supplier payment tab: reference, time sent, confirmation, paid from (4) | [gateway#103](https://github.com/Zaibi41/travelian-api-gateway/issues/103) |
 | Itinerary tab: cabin, holds before 14 Nov 2026 (4) | [gateway#104](https://github.com/Zaibi41/travelian-api-gateway/issues/104) |
