@@ -8,12 +8,16 @@ import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialo
 import { FieldShell, Input } from "@/components/ui/field";
 import { formatDateTime, formatMoney } from "@/lib/admin-bookings/format";
 import {
-  createQuotation, downloadQuotationPdf, markupToMinor, QUOTATIONS_PATH, quotationError, shareOnWhatsApp, type Quotation,
+  createQuotation, downloadQuotationPdf, markupToMinor, QUOTATIONS_PATH, quotationError, shareOnWhatsApp, type Quotation, type QuotationCreate,
 } from "@/lib/quotations";
 
 /** Create quote: the selected fare(s) of a flight search, priced by the gateway for this role, plus the sender's markup.
  *  After it is saved, the quotation can be shared on WhatsApp or downloaded as a PDF from here. */
-export function QuoteDialog({ searchId, fareIds, label, onClose }: { searchId: string; fareIds: string[]; label: string; onClose: () => void }) {
+export type QuoteSource =
+  | { searchId: string; fareIds: string[]; groupTicketId?: undefined; party?: undefined }
+  | { groupTicketId: string; party: { adults: number; children: number; infants: number }; searchId?: undefined; fareIds?: undefined };
+
+export function QuoteDialog({ searchId, fareIds, groupTicketId, party, label, onClose }: QuoteSource & { label: string; onClose: () => void }) {
   const queryClient = useQueryClient();
   const [customer, setCustomer] = useState("");
   const [markup, setMarkup] = useState("");
@@ -38,9 +42,9 @@ export function QuoteDialog({ searchId, fareIds, label, onClose }: { searchId: s
     setError(null);
     try {
       const quotation = await createQuotation({
-        search_id: searchId, fare_ids: fareIds, markup_minor: markupMinor ?? 0,
+        ...(groupTicketId ? { group_ticket_id: groupTicketId, ...party } : { search_id: searchId, fare_ids: fareIds }), markup_minor: markupMinor ?? 0,
         ...(customer.trim() ? { customer_name: customer.trim() } : {}), ...(until ? { valid_until: until.toISOString() } : {}),
-      });
+      } as QuotationCreate);  // the gateway defaults the traveler counts, which only group fares use
       setCreated(quotation);
       void queryClient.invalidateQueries({ queryKey: ["quotations"] });
     } catch (cause) {

@@ -6,7 +6,8 @@ import { useFareCalendars } from "@/hooks/use-flight-fares";
 import { gatewayGet } from "@/lib/gateway/client";
 import { useQuery } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
-import { Compass } from "lucide-react";
+import { Compass, FileText } from "lucide-react";
+import { QuoteDialog } from "@/components/admin/search/QuoteDialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DashboardErrorNotice } from "@/components/admin/dashboard/DashboardStates";
 import { GroupTravelersPicker } from "@/components/admin/search/GroupTravelersPicker";
@@ -75,6 +76,8 @@ export function GroupTicketingSearch() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const search = parseGroupSearch(params);
+  // Create quote: the gateway prices the fare for this role and the travelers searched.
+  const [quote, setQuote] = useState<{ ticketId: string; label: string } | null>(null);
   const [draft, setDraft] = useState<GroupSearch>(search);
   const paramsKey = params.toString();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- re-sync the form when the URL changes
@@ -307,6 +310,12 @@ export function GroupTicketingSearch() {
                             onClick={() => navigate(groupHoldFormPath(row.id, search))}>
                             Hold seats
                           </Button>
+                          <Button type="button" variant="outline" size="control-sm" className="mt-1.5" disabled={withKids ? !row.partyTotal : !row.price}
+                            title={(withKids ? row.partyTotal : row.price) ? "Save this fare as a quotation to share with the customer" : "Price not available"}
+                            aria-label={`Create quote for ${row.airline ?? "group fare"} ${departure(row.departureDate)}`}
+                            onClick={() => setQuote({ ticketId: row.id, label: `${row.airline ?? "Group fare"} · ${departure(row.departureDate)}` })}>
+                            <FileText className="h-3.5 w-3.5" aria-hidden="true" />Create quote
+                          </Button>
                           {(!row.canHold || withKids) && <span id={`hold-off-${row.id}`} className="mt-1 block max-w-[10rem] text-left text-table text-muted-foreground sm:ml-auto">{withKids ? KIDS_HOLD_REASON : row.holdUnavailableReason ?? HOLD_OFF_REASON}</span>}
                         </td>
                       </tr>
@@ -327,6 +336,10 @@ export function GroupTicketingSearch() {
             </>
           )}
         </section>
+      )}
+      {quote && (
+        <QuoteDialog groupTicketId={quote.ticketId} label={quote.label} onClose={() => setQuote(null)}
+          party={{ adults: search.adults, children: search.children ?? 0, infants: search.infants ?? 0 }} />
       )}
     </div>
   );

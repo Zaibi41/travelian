@@ -122,5 +122,31 @@ describe("quotation link requests", () => {
     const { fetchPublicQuotation } = await vi.importActual<typeof import("@/lib/public-quotation")>("@/lib/public-quotation");
     await expect(fetchPublicQuotation("x")).rejects.toMatchObject({ status: 404 });
   });
-});
 
+  it("an agency's logo sits in the header with the agency name as its alt text; a broken image falls back to the name as text", async () => {
+    api.get.mockResolvedValue(quotation({ logo_url: "https://api.example.com/v1/public/quotations/abc123/logo" }));
+    show();
+    const logo = await screen.findByRole("img", { name: "Sigma Travel Pvt Ltd" });
+    expect(logo).toHaveAttribute("src", "https://api.example.com/v1/public/quotations/abc123/logo");
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    fireEvent.error(logo);
+    expect(screen.queryByRole("img", { name: "Sigma Travel Pvt Ltd" })).toBeNull();
+    expect(screen.getAllByText("Sigma Travel Pvt Ltd").length).toBeGreaterThan(0);
+  });
+
+  it("no logo_url (Travelian's own, or an agency without one): no image", async () => {
+    api.get.mockResolvedValue(quotation());
+    show();
+    await screen.findByText("Islamabad → Dubai");
+    expect(screen.queryByRole("img", { name: "Sigma Travel Pvt Ltd" })).toBeNull();
+  });
+
+  it("a group quotation shows its flights without inventing stops, and the non-refundable group note", async () => {
+    api.get.mockResolvedValue(quotation({ product: "group", flights: [flight({ stops: undefined, stop_cities: [], fare_name: undefined, baggage: "7+20 kg" })] }));
+    show();
+    await screen.findByText("Islamabad → Dubai");
+    expect(screen.queryByText(/Non-stop|stop/)).toBeNull();
+    expect(screen.getByText(/Baggage 7\+20 kg/)).toBeInTheDocument();
+    expect(screen.getByText(/Group fares are non-refundable/)).toBeInTheDocument();
+  });
+});

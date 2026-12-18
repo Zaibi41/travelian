@@ -6,6 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // Search > Group Ticketing results: the Source line under each row only when the gateway sent
 // group_source (supplier access). Gateway calls mocked with made-up values.
 const gateway = vi.hoisted(() => ({ inventory: vi.fn(), search: vi.fn() }));
+const quotes = vi.hoisted(() => ({ create: vi.fn() }));
+vi.mock("@/lib/quotations", async importOriginal => ({ ...(await importOriginal<object>()), createQuotation: quotes.create }));
 vi.mock("@/lib/admin-search/group-ticketing", async importOriginal => ({
   ...(await importOriginal<object>()), fetchGroupInventory: gateway.inventory, searchGroupFares: gateway.search,
 }));
@@ -158,5 +160,33 @@ describe("Group Ticketing search form matches the website (issue 330)", () => {
     renderAt("from=ISB&to=JED&route=ISB-MCT-JED");
     const results = await screen.findByRole("region", { name: "Results" });
     expect(within(results).getAllByRole("row")).toHaveLength(2); // the header and one fare
+  });
+});
+
+
+describe("Group Ticketing results: Create quote", () => {
+  beforeEach(() => {
+    gateway.inventory.mockReset().mockResolvedValue({ data: [] });
+    gateway.search.mockReset();
+    quotes.create.mockReset();
+  });
+
+  it("sends the fare's id and the searched travelers, never a price, and then offers WhatsApp and PDF", async () => {
+    gateway.search.mockResolvedValue(view({ party_total: { amount_minor: 24_000_000, currency: "PKR" }, child_selling_price: { amount_minor: 6_000_000, currency: "PKR" } }));
+    quotes.create.mockResolvedValue({ id: "q1", product: "group", total: { amount_minor: 24_500_000, currency: "PKR" }, valid_until: "2099-01-01T10:00:00Z" });
+    renderAt("from=LHE&to=DMM&date=2026-11-20&adults=2&children=1");
+    fireEvent.click(await screen.findByRole("button", { name: /Create quote for Fly Jinnah/ }));
+    fireEvent.change(screen.getByLabelText("Markup (Rs)"), { target: { value: "500" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create quote" }));
+    expect(await screen.findByText("Quotation created")).toBeInTheDocument();
+    expect(quotes.create).toHaveBeenCalledWith({ group_ticket_id: "t1", adults: 2, children: 1, infants: 0, markup_minor: 50_000 });
+    expect(screen.getByRole("button", { name: "Share on WhatsApp" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Download PDF" })).toBeInTheDocument();
+  });
+
+  it("is off when the fare has no price", async () => {
+    gateway.search.mockResolvedValue(view({ selling_price: undefined }));
+    renderAt();
+    expect(await screen.findByRole("button", { name: /Create quote for Fly Jinnah/ })).toBeDisabled();
   });
 });

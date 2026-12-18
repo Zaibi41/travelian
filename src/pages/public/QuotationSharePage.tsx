@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { AirlineLogo } from "@/components/ui/airline-logo";
 import { formatMoney } from "@/lib/admin-bookings/format";
 import { saveFile } from "@/lib/admin-bookings/api";
+import { GROUP_FARE_NOTICE } from "@/lib/group-fare-terms";
 import { fetchPublicQuotation, fetchPublicQuotationPdf, quotationProblemMessage, type PublicQuotation, type QuoteFlight } from "@/lib/public-quotation";
 
 // The page a quotation's share link opens: one quotation, read-only, no sign-in. The gateway decides what a customer sees;
@@ -31,11 +32,11 @@ function people(travelers: PublicQuotation["travelers"]) {
 }
 const flightLabel = (flight: QuoteFlight) => (flight.leg ? `Flight ${flight.leg}` : flight.direction === "return" ? "Return" : "Outbound");
 
-function FlightRow({ flight }: { flight: QuoteFlight }) {
-  const stops = flight.stops ?? flight.stop_cities.length;
+function FlightRow({ flight, group }: { flight: QuoteFlight; group: boolean }) {
+  const stops = group && flight.stops == null ? null : (flight.stops ?? flight.stop_cities.length);
   const details = [
     duration(flight.duration_minutes),
-    stops === 0 ? "Non-stop" : `${stops} ${stops === 1 ? "stop" : "stops"}${flight.stop_cities.length ? ` (${flight.stop_cities.join(", ")})` : ""}`,
+    stops === null ? "" : stops === 0 ? "Non-stop" : `${stops} ${stops === 1 ? "stop" : "stops"}${flight.stop_cities.length ? ` (${flight.stop_cities.join(", ")})` : ""}`,
     flight.fare_name,
     flight.baggage ? `Baggage ${flight.baggage}` : "",
     flight.meal ? `Meal ${flight.meal}` : "",
@@ -69,12 +70,28 @@ function FlightRow({ flight }: { flight: QuoteFlight }) {
   );
 }
 
-function Shell({ children, title = "Fare quotation" }: { children: React.ReactNode; title?: string }) {
+/** The sending agency's logo, when it has one. The box has a fixed size so the page doesn't shift as the image loads; if the image
+ *  can't be loaded the agency's name is shown as text instead. */
+function SenderLogo({ url, name }: { url: string; name: string }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className="flex h-12 w-32 shrink-0 items-center justify-end sm:w-40">
+      {failed
+        ? <span className="min-w-0 truncate text-sm font-semibold text-foreground" title={name}>{name}</span>
+        : <img src={url} alt={name} className="max-h-12 max-w-full object-contain" onError={() => setFailed(true)} />}
+    </div>
+  );
+}
+
+function Shell({ children, title = "Fare quotation", logo }: { children: React.ReactNode; title?: string; logo?: { url: string; name: string } }) {
   return (
     <div className="min-h-screen bg-muted/20">
       <SEO title="Your fare quotation | Travelian" description="A fare quotation shared with you by Travelian." noIndex />
       <div className="mx-auto max-w-3xl space-y-5 px-4 py-8 sm:px-6">
-        <h1 className="font-display text-2xl font-bold text-foreground">{title}</h1>
+        <div className="flex min-w-0 items-center justify-between gap-3">
+          <h1 className="min-w-0 font-display text-2xl font-bold text-foreground">{title}</h1>
+          {logo && <SenderLogo url={logo.url} name={logo.name} />}
+        </div>
         {children}
       </div>
     </div>
@@ -145,7 +162,7 @@ export default function QuotationSharePage() {
       : { Icon: Clock, tone: "border-border bg-card", text: `Valid until ${validUntil}` };
 
   return (
-    <Shell>
+    <Shell logo={quotation.logo_url ? { url: quotation.logo_url, name: quotation.quoted_by } : undefined}>
       <p className="-mt-3 min-w-0 break-words text-muted-foreground">
         From {quotation.quoted_by}{quotation.customer_name ? ` · For ${quotation.customer_name}` : ""}
       </p>
@@ -161,9 +178,10 @@ export default function QuotationSharePage() {
           {[day(quotation.trip.departure_date), quotation.trip.return_date ? `Return ${day(quotation.trip.return_date)}` : "", quotation.trip.cabin, people(quotation.travelers)].filter(Boolean).join(" · ")}
         </p>
         <ul className="mt-4 divide-y divide-border">
-          {quotation.flights.map((flight, index) => <FlightRow key={`${flight.direction}-${flight.leg ?? 0}-${index}`} flight={flight} />)}
+          {quotation.flights.map((flight, index) => <FlightRow key={`${flight.direction}-${flight.leg ?? 0}-${index}`} flight={flight} group={quotation.product === "group"} />)}
         </ul>
       </section>
+      {quotation.product === "group" && <p className="min-w-0 break-words text-sm text-muted-foreground">{GROUP_FARE_NOTICE}</p>}
       <section aria-label="Total" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 shadow-card sm:p-5">
         <div>
           <p className="text-sm text-muted-foreground">Total</p>
