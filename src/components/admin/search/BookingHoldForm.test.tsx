@@ -5,7 +5,9 @@ import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { GatewayError } from "@/lib/gateway/client";
 import type { HoldDraft } from "@/lib/admin-search/hold";
 
-const gateway = vi.hoisted(() => ({ hold: vi.fn(), reprice: vi.fn(), people: vi.fn(), groupTicket: vi.fn() }));
+const gateway = vi.hoisted(() => ({ hold: vi.fn(), reprice: vi.fn(), people: vi.fn(), groupTicket: vi.fn(), record: vi.fn() }));
+vi.mock("@/lib/quotations", async importOriginal => ({ ...(await importOriginal<object>()), recordQuotationBooking: gateway.record }));
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/lib/admin-search/group-holds", async importOriginal => ({ ...(await importOriginal<object>()), fetchGroupTicket: gateway.groupTicket }));
 vi.mock("@/lib/saved-people/api", async importOriginal => ({
   ...(await importOriginal<object>()), searchPeople: gateway.people, searchCustomers: gateway.people, searchTravelers: gateway.people,
@@ -103,6 +105,7 @@ describe("Shared booking form on the Flights hold page", () => {
     gateway.hold.mockReset();
     gateway.reprice.mockReset();
     gateway.people.mockReset();
+    gateway.record.mockReset();
     result.state = null;
   });
 
@@ -241,6 +244,33 @@ describe("Shared booking form on the Flights hold page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Hold seats" }));
     await waitFor(() => expect(gateway.hold).toHaveBeenCalledTimes(2));
     expect(gateway.hold.mock.calls[1][0]).toMatchObject({ quote_id: "q2", confirmed_total: rs(16_000), accept_price_change: true });
+  });
+
+  it("a fare from a quotation records the booking on the quotation once the hold exists", async () => {
+    gateway.hold.mockResolvedValue({ booking_id: "TRV-QQ1234", pnr: "5D8242", selling_total: rs(15_316), label: "UAT test data", warnings: [] });
+    gateway.record.mockResolvedValue({});
+    renderPage({ ...STAFF_DRAFT, quotationId: "quote-1" });
+    fillRequired();
+    fireEvent.click(screen.getByRole("button", { name: "Hold seats" }));
+    await waitFor(() => expect(gateway.record).toHaveBeenCalledWith("quote-1", "TRV-QQ1234"));
+    expect(await screen.findByText("Result page")).toBeInTheDocument();
+    expect(gateway.hold.mock.invocationCallOrder[0]).toBeLessThan(gateway.record.mock.invocationCallOrder[0]);
+  });
+
+  it("a hold that fails is never recorded on the quotation; an ordinary hold records nothing", async () => {
+    gateway.hold.mockRejectedValue(new GatewayError("unavailable", "The hold couldn't be placed.", 502));
+    renderPage({ ...STAFF_DRAFT, quotationId: "quote-1" });
+    fillRequired();
+    fireEvent.click(screen.getByRole("button", { name: "Hold seats" }));
+    await waitFor(() => expect(gateway.hold).toHaveBeenCalledTimes(1));
+    expect(gateway.record).not.toHaveBeenCalled();
+    cleanup();
+    gateway.hold.mockResolvedValue({ booking_id: "TRV-OK1", pnr: "X", selling_total: rs(15_316), label: "UAT test data", warnings: [] });
+    renderPage(STAFF_DRAFT);
+    fillRequired();
+    fireEvent.click(screen.getByRole("button", { name: "Hold seats" }));
+    expect(await screen.findByText("Result page")).toBeInTheDocument();
+    expect(gateway.record).not.toHaveBeenCalled();
   });
 
   it("when Valid for runs out the fare is checked again silently; unchanged keeps the page as it is", async () => {

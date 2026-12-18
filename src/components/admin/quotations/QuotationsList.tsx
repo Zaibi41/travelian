@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Download, Pencil, Search, Send, Share2 } from "lucide-react";
 import { toast } from "sonner";
@@ -13,6 +13,7 @@ import { SEARCH_FIELD } from "@/components/admin/ui/search-form";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { formatDateTime, formatMoney } from "@/lib/admin-bookings/format";
+import { bookingDetailPath } from "@/lib/admin-bookings/tabs";
 import {
   downloadQuotationPdf, listQuotations, QUOTATION_FILTER_LABEL, QUOTATION_FILTERS, QUOTATIONS_PAGE_SIZE, quotationError, sendQuotation,
   shareOnWhatsApp, type Quotation, type QuotationFilter,
@@ -23,6 +24,12 @@ import { AcceptDialog, ReviseDialog } from "./QuotationDialogs";
 const ANY = "all";
 const TH = "h-table-header px-2.5 font-semibold text-foreground";
 const TD = "px-2.5 py-2 align-top";
+
+/** The booking made from an accepted quotation (the gateway sends its reference once it is recorded). */
+function BookingLink({ quotation }: { quotation: Quotation }) {
+  if (!quotation.booking_id) return null;
+  return <Link to={bookingDetailPath(quotation.booking_id)} className="block truncate text-label font-medium text-teal hover:underline" title={`Booking ${quotation.booking_id}`}>Booking {quotation.booking_id}</Link>;
+}
 
 const routeOf = (quotation: Quotation) => `${quotation.trip.origin} → ${quotation.trip.destination}`;
 const tripLine = (quotation: Quotation) => [quotation.trip.departure_date, quotation.trip.return_date].filter(Boolean).join(" – ");
@@ -94,6 +101,7 @@ export function QuotationsList() {
                       <span className="block truncate text-label text-muted-foreground">{tripLine(quotation)}</span></span>
                     <QuotationStatus quotation={quotation} />
                   </div>
+                  <BookingLink quotation={quotation} />
                   <span className="block truncate text-foreground" title={quotation.customer_name ?? undefined}>{quotation.customer_name ?? "—"}</span>
                   <dl className="grid grid-cols-2 gap-x-3 gap-y-1">
                     <div className="flex min-w-0 flex-col"><dt className="text-label text-muted-foreground">Total</dt><dd className="font-semibold tabular-nums text-foreground">{formatMoney(quotation.total)}</dd></div>
@@ -127,7 +135,7 @@ export function QuotationsList() {
                       <td className={cn(TD, "max-w-[10rem]")}><span className="block truncate" title={quotation.quoted_by}>{quotation.quoted_by}</span></td>
                       <td className={cn(TD, "font-semibold tabular-nums")}>{formatMoney(quotation.total)}</td>
                       <td className={cn(TD, "tabular-nums")}>{formatDateTime(quotation.valid_until)}</td>
-                      <td className={TD}><QuotationStatus quotation={quotation} /></td>
+                      <td className={TD}><QuotationStatus quotation={quotation} /><BookingLink quotation={quotation} /></td>
                       <td className={cn(TD, "min-w-[17rem]")}><Actions quotation={quotation} onRevise={setRevising} onAccept={setAccepting} align="end" /></td>
                     </tr>
                   ))}

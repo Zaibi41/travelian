@@ -28,6 +28,8 @@ export interface HoldDraft {
   confirmedAt: string;
   /** The user clicked "Continue at new price" for this quote. */
   acceptPriceChange: boolean;
+  /** Set when the fare comes from a quotation: once the booking exists it is recorded on the quotation (which then becomes Accepted). */
+  quotationId?: string;
 }
 
 /** Fare-check states that need a dialog. "Price unchanged" has none: the booking page opens. */

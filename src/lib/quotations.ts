@@ -4,6 +4,8 @@
 import { gatewayGet, gatewayGetFile, gatewayPost, GatewayError } from "@/lib/gateway/client";
 import { saveFile } from "@/lib/admin-bookings/api";
 import type { components } from "@/lib/gateway/schema";
+import { FLIGHT_CABINS, repriceFlights, type FareView, type FlightSearch, type FlightView, type JourneyView, type RepriceView, type SearchLeg } from "@/lib/admin-search/flights";
+import type { HoldDraft, HoldPick } from "@/lib/admin-search/hold";
 
 export type Quotation = components["schemas"]["QuotationView"];
 export type QuotationList = components["schemas"]["QuotationList"];
@@ -12,6 +14,7 @@ export type QuotationRevise = components["schemas"]["QuotationRevise"];
 export type QuotationAccepted = components["schemas"]["QuotationAccepted"];
 export type QuotationShare = components["schemas"]["QuotationShare"];
 export type Money = components["schemas"]["FlightMoney"];
+export type QuotationRevalidation = components["schemas"]["Revalidation"];
 
 export const QUOTATION_FILTERS = ["draft", "sent", "expiring", "expired", "accepted"] as const;
 export type QuotationFilter = (typeof QUOTATION_FILTERS)[number];
@@ -85,4 +88,55 @@ export function priceChange(error: unknown): { quoted: Money; current: Money; to
   if (!(error instanceof GatewayError) || error.status !== 409 || error.code !== "price_changed") return null;
   const { quoted_fare, current_fare, current_total } = error.extra as Record<string, Money | undefined>;
   return quoted_fare && current_fare && current_total ? { quoted: quoted_fare, current: current_fare, total: current_total } : null;
+}
+
+/** How many quotations are drafted, not sent or accepted, and still valid, in this role's scope (the Search page's Quotes pending
+ *  card). A real zero is 0; an error means no data: the card is then hidden, never shown as 0. */
+export const quotationsPending = (signal?: AbortSignal) =>
+  gatewayGet("/v1/quotations/summary", undefined, { signal, unavailableMessage: "Quotations can't be counted right now." }).then(summary => summary.pending);
+
+/** Records the booking made from a quotation. Only now is the quotation accepted (the gateway checks the booking is this fare). */
+export const recordQuotationBooking = (id: string, bookingId: string) =>
+  gatewayPost("/v1/quotations/{quotation_id}/booking", { booking_id: bookingId }, idOptions(id)) as unknown as Promise<Quotation>;
+
+const isCabin = (value: string): value is FlightSearch["cabin"] => FLIGHT_CABINS.some(cabin => cabin.value === value);
+
+/** What the booking page needs to hold the fare of an accepted-for-booking quotation: the search the gateway just made for it
+ *  (revalidation) repriced, with the flights and fares named as on the quotation. Only the quotation's own facts are shown; every
+ *  amount is the gateway's. The quotation id travels with it so the booking is recorded on the quotation once it exists. */
+export function holdDraftFromQuotation(quotation: Quotation, revalidation: QuotationRevalidation, quote: RepriceView, acceptPriceChange: boolean): HoldDraft {
+  const { trip, flights, travelers } = quotation;
+  if (flights.length === 0 || revalidation.fare_ids.length !== flights.length) {
+    throw new Error("This quotation's fare can't be continued to a booking from here. Search the flight again and book it from the results.");
+  }
+  const picks: HoldPick[] = flights.map((leg, index) => {
+    const fare = { id: revalidation.fare_ids[index], name: leg.fare_name ?? "Fare", booking_mode: quote.booking_mode, baggage: leg.baggage ?? null, meal: leg.meal ?? null } as FareView;
+    const flight = {
+      id: `${quotation.id}-${index}`, airline_code: leg.airline_code, airline_name: leg.airline_name, arrival_local: leg.arrival_local,
+      departure_local: leg.departure_local, duration_minutes: leg.duration_minutes, flight_number: leg.flight_number, fares: [fare],
+      segments: [], stop_cities: leg.stop_cities, stops: leg.stops,
+    } as FlightView;
+    const journey = { direction: leg.direction, origin: leg.origin, destination: leg.destination, flights: [flight] } as JourneyView;
+    return { journey, flight, fare };
+  });
+  const legs: SearchLeg[] = flights.map(leg => ({ from: leg.origin, to: leg.destination, date: leg.departure_local?.slice(0, 10) }));
+  const request: FlightSearch = {
+    trip: trip.multi_city ? "multicity" : trip.return_date ? "roundtrip" : "oneway",
+    ...(trip.multi_city ? { legs } : {}),
+    from: trip.origin, to: trip.destination, date: trip.departure_date, returnDate: trip.return_date ?? undefined,
+    adults: travelers.adults, children: travelers.children, infants: travelers.infants,
+    cabin: isCabin(trip.cabin) ? trip.cabin : "economy",
+  };
+  return {
+    mode: quote.booking_mode === "request" ? "request" : "hold", searchId: revalidation.search_id, request, picks, quote,
+    confirmedAt: new Date().toISOString(), acceptPriceChange: acceptPriceChange || quote.price_changed, quotationId: quotation.id,
+  };
+}
+
+/** Accepting a quotation = the gateway revalidates the fare (nothing is saved), then the fare is repriced for the hold; the caller
+ *  opens the booking page with the returned draft. A price change comes back as the gateway's 409 (see priceChange). */
+export async function continueQuotationToBooking(quotation: Quotation, acceptPriceChange: boolean): Promise<HoldDraft> {
+  const { revalidation } = await acceptQuotation(quotation.id, acceptPriceChange);
+  const quote = await repriceFlights(revalidation.search_id, revalidation.fare_ids);
+  return holdDraftFromQuotation(quotation, revalidation, quote, acceptPriceChange);
 }

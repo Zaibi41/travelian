@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const gateway = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
@@ -13,6 +13,7 @@ import { GatewayError } from "@/lib/gateway/client";
 import { QuotationsList } from "./QuotationsList";
 import { AcceptDialog } from "./QuotationDialogs";
 import { QuoteDialog } from "@/components/admin/search/QuoteDialog";
+import { QuotesPendingCard } from "@/components/admin/search/QuotesPendingCard";
 import type { Quotation } from "@/lib/quotations";
 
 const money = (amount_minor: number) => ({ amount_minor, currency: "PKR" });
@@ -111,19 +112,79 @@ describe("Create quote", () => {
   });
 });
 
+const REVALIDATION = { search_id: "s1", fare_ids: ["f1"], expires_at: "2026-12-18T11:00:00Z", quoted_fare: money(4_500_000), current_fare: money(4_500_000), current_total: money(4_550_000), price_changed: false };
+const REPRICE = { quote_id: "q1", booking_mode: "hold", new_total: money(4_550_000), selling_total: money(4_550_000), price_changed: false, passengers: [{ count: 1 }], expires_at: "2026-12-18T11:00:00Z", booking_enabled: true };
+const LEG = { direction: "outbound", origin: "KHI", destination: "DXB", airline_code: "PK", airline_name: "PIA", flight_number: "PK213", fare_name: "Value", stop_cities: [], departure_local: "2026-12-20T09:00:00", arrival_local: "2026-12-20T11:30:00" };
+
+function HoldProbe() {
+  const here = useLocation();
+  const draft = here.state as { quotationId?: string; searchId?: string; picks?: { fare: { id: string } }[] } | null;
+  return <p>Hold page {draft?.quotationId} {draft?.searchId} {draft?.picks?.map(pick => pick.fare.id).join(",")}</p>;
+}
+const withHold = (ui: React.ReactNode) => wrap(<Routes><Route path="/admin/bookings/quotations" element={ui} /><Route path="/admin/search/flights/hold" element={<HoldProbe />} /></Routes>);
+
 describe("Accept", () => {
-  it("shows the changed price and only accepts it after the person says so", async () => {
+  it("revalidates, then opens the booking page for the fare; nothing is Accepted yet", async () => {
+    gateway.post
+      .mockResolvedValueOnce({ quotation: quotation(), revalidation: REVALIDATION })   // accept = revalidate only
+      .mockResolvedValueOnce(REPRICE);                                                   // reprice for the hold
+    withHold(<AcceptDialog quotation={quotation({ flights: [LEG] as Quotation["flights"] })} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+    expect(await screen.findByText("Hold page 11111111-1111-1111-1111-111111111111 s1 f1")).toBeInTheDocument();
+    expect(gateway.post).toHaveBeenNthCalledWith(1, "/v1/quotations/{quotation_id}/accept", { accept_price_change: false }, expect.anything());
+    expect(gateway.post).toHaveBeenNthCalledWith(2, "/v1/live-ticketing/flights/reprice", { search_id: "s1", fare_ids: ["f1"] }, expect.anything());
+    expect(gateway.post).not.toHaveBeenCalledWith("/v1/quotations/{quotation_id}/booking", expect.anything(), expect.anything());
+    expect(screen.queryByText("Quotation accepted")).toBeNull();
+  });
+
+  it("shows the changed price and only goes on after the person accepts the new price", async () => {
     gateway.post
       .mockRejectedValueOnce(new GatewayError("unavailable", "The fare changed.", 409, "price_changed", [], { quoted_fare: money(4_500_000), current_fare: money(4_700_000), current_total: money(4_750_000) }))
-      .mockResolvedValueOnce({ quotation: quotation({ status: "accepted" }), revalidation: { search_id: "s", fare_ids: ["f"], expires_at: "2026-12-18T11:00:00Z", quoted_fare: money(4_500_000), current_fare: money(4_700_000), price_changed: true, current_total: money(4_750_000) } });
-    wrap(<AcceptDialog quotation={quotation()} onClose={vi.fn()} />);
+      .mockResolvedValueOnce({ quotation: quotation(), revalidation: { ...REVALIDATION, price_changed: true } })
+      .mockResolvedValueOnce({ ...REPRICE, price_changed: true });
+    withHold(<AcceptDialog quotation={quotation({ flights: [LEG] as Quotation["flights"] })} onClose={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Accept" }));
     expect(await screen.findByText("The fare changed since this quotation was made.")).toBeInTheDocument();
     expect(screen.getByText(/Rs 45,000 → Rs 47,000/)).toBeInTheDocument();
     expect(screen.getByText(/New total with your markup: Rs 47,500/)).toBeInTheDocument();
-    expect(gateway.post).toHaveBeenLastCalledWith("/v1/quotations/{quotation_id}/accept", { accept_price_change: false }, expect.anything());
+    expect(gateway.post).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "Accept the new price" }));
-    expect(await screen.findByText("Quotation accepted")).toBeInTheDocument();
-    expect(gateway.post).toHaveBeenLastCalledWith("/v1/quotations/{quotation_id}/accept", { accept_price_change: true }, expect.anything());
+    expect(await screen.findByText(/Hold page/)).toBeInTheDocument();
+    expect(gateway.post).toHaveBeenNthCalledWith(2, "/v1/quotations/{quotation_id}/accept", { accept_price_change: true }, expect.anything());
+  });
+
+  it("shows the gateway's reason when the quotation can't be accepted", async () => {
+    gateway.post.mockRejectedValue(new GatewayError("unavailable", "This quotation has expired.", 409, "expired"));
+    withHold(<AcceptDialog quotation={quotation({ flights: [LEG] as Quotation["flights"] })} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("This quotation has expired.");
+    expect(screen.queryByText(/Hold page/)).toBeNull();
+  });
+});
+
+describe("Booking link and Quotes pending card", () => {
+  it("links an accepted quotation to its booking", async () => {
+    gateway.get.mockResolvedValue({ total: 1, items: [quotation({ status: "accepted", booking_id: "TRV-AB12CD" })] });
+    wrap(<QuotationsList />);
+    const link = await screen.findByRole("link", { name: "Booking TRV-AB12CD" });
+    expect(link.getAttribute("href")).toContain("TRV-AB12CD");
+  });
+
+  it("shows the count with the action stripe and opens the Draft quotations", async () => {
+    gateway.get.mockResolvedValue({ pending: 3 });
+    wrap(<QuotesPendingCard />);
+    const card = await screen.findByRole("link", { name: /Quotes pending: 3/ });
+    expect(card.getAttribute("href")).toBe("/admin/bookings/quotations?status=draft");
+  });
+
+  it("shows a real zero as fine, and hides the card when the count can't be read", async () => {
+    gateway.get.mockResolvedValueOnce({ pending: 0 });
+    const first = wrap(<QuotesPendingCard />);
+    expect(await screen.findByRole("link", { name: /Quotes pending: 0/ })).toBeInTheDocument();
+    first.unmount();
+    gateway.get.mockRejectedValueOnce(new GatewayError("unavailable", "Down.", 503));
+    wrap(<QuotesPendingCard />);
+    await waitFor(() => expect(gateway.get).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText("Quotes pending")).toBeNull();
   });
 });
