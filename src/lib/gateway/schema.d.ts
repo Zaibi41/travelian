@@ -6533,6 +6533,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/quotations/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Public Quotation
+         * @description What the customer is shown. Nothing but the quotation itself: no supplier, cost, margin or internal ids.
+         */
+        get: operations["public_quotation_v1_public_quotations__token__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/quotations/{token}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public Quotation Pdf */
+        get: operations["public_quotation_pdf_v1_public_quotations__token__pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/public/site-config": {
         parameters: {
             query?: never;
@@ -6545,6 +6582,147 @@ export interface paths {
          * @description Switches the website reads at load time, so they change with a server setting and no rebuild.
          */
         get: operations["site_config_v1_public_site_config_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/quotations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Quotations
+         * @description Newest first.
+         */
+        get: operations["list_quotations_v1_quotations_get"];
+        put?: never;
+        /**
+         * Create Quotation
+         * @description Quote the selected fares of a flight search: repriced now with the supplier, priced for the caller's own channel, plus the
+         *     caller's markup. Do it while the search is still valid (15 minutes).
+         */
+        post: operations["create_quotation_v1_quotations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/quotations/{quotation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Quotation */
+        get: operations["get_quotation_v1_quotations__quotation_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/quotations/{quotation_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Quotation
+         * @description The customer said yes: the same flights and fare are searched and repriced now. If the fare changed, nothing is accepted
+         *     until `accept_price_change` is sent. The answer carries a fresh search_id and fare_ids: continue with the existing hold
+         *     (reprice, then booking) using them.
+         */
+        post: operations["accept_quotation_v1_quotations__quotation_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/quotations/{quotation_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Quotation Pdf File */
+        get: operations["quotation_pdf_file_v1_quotations__quotation_id__pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/quotations/{quotation_id}/revise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revise Quotation
+         * @description New markup, valid-until time or customer name, and optionally the fare's current price. It goes back to a draft.
+         */
+        post: operations["revise_quotation_v1_quotations__quotation_id__revise_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/quotations/{quotation_id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Quotation
+         * @description Record that it was sent to the customer (the share link and text are served by /share).
+         */
+        post: operations["send_quotation_v1_quotations__quotation_id__send_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/quotations/{quotation_id}/share": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Share Quotation
+         * @description The WhatsApp message text, the wa.me link for it, and the PDF link.
+         */
+        get: operations["share_quotation_v1_quotations__quotation_id__share_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12674,6 +12852,217 @@ export interface components {
                 [key: string]: string;
             } | null;
         };
+        /** PublicQuotationView */
+        PublicQuotationView: {
+            /** Accepted */
+            accepted: boolean;
+            /** Customer Name */
+            customer_name?: string | null;
+            /** Expired */
+            expired: boolean;
+            /** Flights */
+            flights: components["schemas"]["QuoteFlight"][];
+            /** Quoted By */
+            quoted_by: string;
+            total: components["schemas"]["FlightMoney"];
+            travelers: components["schemas"]["Travelers"];
+            trip: components["schemas"]["Trip"];
+            /**
+             * Valid Until
+             * Format: date-time
+             */
+            valid_until: string;
+        };
+        /** QuotationAccept */
+        QuotationAccept: {
+            /**
+             * Accept Price Change
+             * @description Needed when the fare costs something different now than in the quotation.
+             * @default false
+             */
+            accept_price_change: boolean;
+        };
+        /** QuotationAccepted */
+        QuotationAccepted: {
+            quotation: components["schemas"]["QuotationView"];
+            revalidation: components["schemas"]["Revalidation"];
+        };
+        /** QuotationCreate */
+        QuotationCreate: {
+            /** Customer Name */
+            customer_name?: string | null;
+            /**
+             * Fare Ids
+             * @description Outbound fare, then the return fare for a round trip; one per flight for multi-city: the same ids reprice takes.
+             */
+            fare_ids: string[];
+            /**
+             * Markup Minor
+             * @description The sender's own markup on the fare, for the whole quotation, in minor units.
+             * @default 0
+             */
+            markup_minor: number;
+            /**
+             * Search Id
+             * @description The flight search the fares come from (admin Search > Flights).
+             */
+            search_id: string;
+            /**
+             * Valid Until
+             * @description Default: 24 hours from now. At most 30 days ahead.
+             */
+            valid_until?: string | null;
+        };
+        /** QuotationList */
+        QuotationList: {
+            /** Items */
+            items: components["schemas"]["QuotationView"][];
+            /** Total */
+            total: number;
+        };
+        /** QuotationRevise */
+        QuotationRevise: {
+            /**
+             * Customer Name
+             * @description Send null to clear it.
+             */
+            customer_name?: string | null;
+            /** Markup Minor */
+            markup_minor?: number | null;
+            /**
+             * Refresh Price
+             * @description Take the fare's current price (revalidated with the supplier) instead of the saved one.
+             * @default false
+             */
+            refresh_price: boolean;
+            /**
+             * Valid Until
+             * @description At most 30 days ahead.
+             */
+            valid_until?: string | null;
+        };
+        /** QuotationShare */
+        QuotationShare: {
+            /**
+             * Pdf Url
+             * @description Public link to the quotation PDF (no sign-in).
+             */
+            pdf_url: string;
+            /**
+             * Whatsapp Text
+             * @description Plain text for a WhatsApp message, with the PDF link.
+             */
+            whatsapp_text: string;
+            /**
+             * Whatsapp Url
+             * @description https://wa.me/?text=... for the same text: opens WhatsApp to choose who gets it.
+             */
+            whatsapp_url: string;
+        };
+        /** QuotationView */
+        QuotationView: {
+            /** Accepted At */
+            accepted_at?: string | null;
+            /**
+             * Can Change
+             * @description The caller may send, revise and accept it: it was made in the caller's own scope (their agency, or Travelian's own for back office).
+             */
+            can_change: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Customer Name */
+            customer_name?: string | null;
+            /**
+             * Expiring
+             * @description Not expired, and valid for less than 2 more hours.
+             */
+            expiring: boolean;
+            /** @description The fare as the sender's role is priced for it, when it was quoted. */
+            fare: components["schemas"]["FlightMoney"];
+            /** Flights */
+            flights: components["schemas"]["QuoteFlight"][];
+            /** Id */
+            id: string;
+            markup: components["schemas"]["FlightMoney"];
+            /**
+             * Quoted By
+             * @description The agency's name, or Travelian.
+             */
+            quoted_by: string;
+            /** Revision */
+            revision: number;
+            /** Sent At */
+            sent_at?: string | null;
+            /**
+             * Share Token
+             * @description The key of the public view and PDF; share only with the customer.
+             */
+            share_token: string;
+            /**
+             * Status
+             * @description expired: valid_until has passed and it was not accepted.
+             * @enum {string}
+             */
+            status: "draft" | "sent" | "accepted" | "expired";
+            /** @description fare + markup: what the customer sees. */
+            total: components["schemas"]["FlightMoney"];
+            travelers: components["schemas"]["Travelers"];
+            trip: components["schemas"]["Trip"];
+            /**
+             * Valid Until
+             * Format: date-time
+             */
+            valid_until: string;
+        };
+        /** QuoteFlight */
+        QuoteFlight: {
+            /** Airline Code */
+            airline_code?: string | null;
+            /** Airline Name */
+            airline_name?: string | null;
+            /** Arrival Local */
+            arrival_local?: string | null;
+            /** Baggage */
+            baggage?: string | null;
+            /**
+             * Departure Local
+             * @description Local time at origin, YYYY-MM-DDTHH:MM.
+             */
+            departure_local?: string | null;
+            /** Destination */
+            destination: string;
+            /**
+             * Direction
+             * @default outbound
+             * @enum {string}
+             */
+            direction: "outbound" | "return";
+            /** Duration Minutes */
+            duration_minutes?: number | null;
+            /** Fare Name */
+            fare_name?: string | null;
+            /** Flight Number */
+            flight_number?: string | null;
+            /**
+             * Leg
+             * @description Multi-city: which flight (1, 2, ...).
+             */
+            leg?: number | null;
+            /** Meal */
+            meal?: string | null;
+            /** Origin */
+            origin: string;
+            /**
+             * Stop Cities
+             * @default []
+             */
+            stop_cities: string[];
+            /** Stops */
+            stops?: number | null;
+        };
         /** QuoteRoom */
         QuoteRoom: {
             /** Adults */
@@ -13227,6 +13616,30 @@ export interface components {
              * @description paid, failed, already_paid, already_failed, amount_mismatch, unknown_basket, not_verified, or not_paid (Bank Alfalah: the order isn't paid, yet).
              */
             result: string;
+        };
+        /** Revalidation */
+        Revalidation: {
+            current_fare: components["schemas"]["FlightMoney"];
+            /** @description current_fare + the quotation's markup. */
+            current_total: components["schemas"]["FlightMoney"];
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Fare Ids
+             * @description The same flights and fare, found in the fresh search, in the order reprice takes.
+             */
+            fare_ids: string[];
+            /** Price Changed */
+            price_changed: boolean;
+            quoted_fare: components["schemas"]["FlightMoney"];
+            /**
+             * Search Id
+             * @description A fresh search for the same trip: continue with reprice and the hold using these.
+             */
+            search_id: string;
         };
         /** RoleAccess */
         RoleAccess: {
@@ -15071,6 +15484,36 @@ export interface components {
             reason: string;
             /** Title */
             title?: ("MR" | "MRS" | "MISS" | "MASTER") | null;
+        };
+        /** Travelers */
+        Travelers: {
+            /** Adults */
+            adults: number;
+            /** Children */
+            children: number;
+            /** Infants */
+            infants: number;
+        };
+        /** Trip */
+        Trip: {
+            /** Cabin */
+            cabin: string;
+            /**
+             * Departure Date
+             * Format: date
+             */
+            departure_date: string;
+            /** Destination */
+            destination: string;
+            /**
+             * Multi City
+             * @default false
+             */
+            multi_city: boolean;
+            /** Origin */
+            origin: string;
+            /** Return Date */
+            return_date?: string | null;
         };
         /** UpdatePaymentSettings */
         UpdatePaymentSettings: {
@@ -33986,6 +34429,96 @@ export interface operations {
             };
         };
     };
+    public_quotation_v1_public_quotations__token__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicQuotationView"];
+                };
+            };
+            /** @description No such quotation. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    public_quotation_pdf_v1_public_quotations__token__pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description No such quotation. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     site_config_v1_public_site_config_get: {
         parameters: {
             query?: never;
@@ -34003,6 +34536,481 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SiteConfig"];
                 };
+            };
+        };
+    };
+    list_quotations_v1_quotations_get: {
+        parameters: {
+            query?: {
+                status?: ("draft" | "sent" | "expiring" | "expired" | "accepted") | null;
+                /** @description Customer or agency name. */
+                q?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationList"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use quotations. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Quotations are not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_quotation_v1_quotations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuotationCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationView"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use quotations. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Search expired. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Fare gone or no selling price. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Selection can't be priced, or a bad valid-until time. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Supplier failed; nothing saved. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Quotations are not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_quotation_v1_quotations__quotation_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quotation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationView"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use quotations. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Quotations are not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    accept_quotation_v1_quotations__quotation_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quotation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuotationAccept"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationAccepted"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use quotations. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Expired, already accepted, fare gone, or the fare changed (code price_changed: send accept_price_change to accept the new price). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Supplier failed. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Quotations are not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    quotation_pdf_file_v1_quotations__quotation_id__pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quotation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use quotations. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Quotations are not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    revise_quotation_v1_quotations__quotation_id__revise_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quotation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuotationRevise"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationView"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use quotations. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Already accepted, or the fare is gone. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad valid-until time. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Quotations are not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    send_quotation_v1_quotations__quotation_id__send_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quotation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationView"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use quotations. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Already accepted or expired. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Quotations are not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    share_quotation_v1_quotations__quotation_id__share_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quotation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationShare"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use quotations. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Quotations are not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
