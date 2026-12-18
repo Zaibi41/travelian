@@ -19,6 +19,17 @@ import { renewSession } from "@/lib/session-renewal";
 import { SEO } from "@/components/SEO";
 
 
+/** How long sign-in waits for the gateway (the partner application and the role) before it goes on with the token's role. */
+const GATEWAY_WAIT_MS = 8000;
+
+/** The answer, or `fallback` once `ms` has passed: a gateway that accepts the connection and then stalls must not keep the button spinning. */
+function within<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return new Promise<T>(resolve => {
+    const timer = setTimeout(() => resolve(fallback), Math.max(0, ms));
+    promise.then(value => { clearTimeout(timer); resolve(value); }, () => { clearTimeout(timer); resolve(fallback); });
+  });
+}
+
 export default function SignInPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -32,11 +43,14 @@ export default function SignInPage() {
 
   const finish = async (session: AuthSession) => {
     const role = roleForSession(session);
+    // One shared deadline for everything asked of the gateway below.
+    const deadline = Date.now() + GATEWAY_WAIT_MS;
+    const left = () => deadline - Date.now();
     if (role === "customer") {
       // A Travel Partner whose agency is not approved yet cannot sign in: send the request kept at sign-up first, then
       // check it. (An approved Agency Owner has no Cognito group yet; the gateway's role is applied after sign-in.)
-      await submitPendingPartnerApplication(session);
-      const blocked = await partnerSignInBlock();
+      await within(submitPendingPartnerApplication(session), left(), false);
+      const blocked = await within(partnerSignInBlock(), left(), null);
       if (blocked) {
         clearSession();
         setLoading(false);
@@ -51,8 +65,9 @@ export default function SignInPage() {
     }
     // The role comes from the gateway (the token's groups don't know an approved Travel Partner or someone added by an
     // agency owner), so ask for it BEFORE going anywhere: the button keeps spinning, and the person lands once, in the
-    // right place. Only when the gateway can't be read does the token's role stand in.
-    const gatewayRole = await refreshAccess();
+    // right place. When the gateway can't be read (down, or no answer within the wait), the token's role stands in; the
+    // admin still loads the gateway's role afterwards.
+    const gatewayRole = await within(refreshAccess(), left(), null);
     if (!gatewayRole && role) setCurrentRole(role);
     toast.success("Welcome back");
     // Only a relative path inside /admin is followed (no other site, //host or javascript:).

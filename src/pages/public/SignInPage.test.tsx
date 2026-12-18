@@ -276,6 +276,22 @@ describe("where sign-in lands, by the gateway's role", () => {
     expect(await screen.findByText("Landed on /admin")).toBeInTheDocument();
   });
 
+  it("a gateway that never answers does not keep sign-in waiting: after the wait the token's role stands in", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      roles.refreshAccess.mockImplementation(() => new Promise(() => undefined));
+      loadMyApplication.mockImplementation(() => new Promise(() => undefined));
+      signInTo();
+      await waitFor(() => expect(roles.refreshAccess).not.toHaveBeenCalled());   // still waiting on the partner check first
+      expect(screen.queryByText(/Landed on/)).toBeNull();
+      await act(async () => { await vi.advanceTimersByTimeAsync(8_500); });
+      expect(await screen.findByText("Landed on /admin")).toBeInTheDocument();
+      expect(roles.setCurrentRole).toHaveBeenCalledWith("customer");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("when the gateway can't be read, the token's role stands in and the person still gets in", async () => {
     roles.refreshAccess.mockResolvedValue(null);
     signInTo();
