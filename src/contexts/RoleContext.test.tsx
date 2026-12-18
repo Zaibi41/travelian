@@ -35,4 +35,19 @@ describe("role at sign-in", () => {
     await new Promise(resolve => setTimeout(resolve, 50));
     expect(screen.getByTestId("role")).toHaveTextContent("staff");
   });
+
+  it("a new sign-in is 'loading access' from its very first render, so nothing acts on the sign-in role", async () => {
+    session.current = null;                                   // signed out: the provider is already mounted
+    const seen: boolean[] = [];
+    function Loading() { seen.push(useRole().accessLoading); return null; }
+    gateway.get.mockResolvedValue({ role: "agency_owner", modules: {} });
+    render(<RoleProvider><Probe /><Loading /></RoleProvider>);
+    seen.length = 0;
+    session.current = { accessToken: "token", sub: "s2", email: "agency@x.pk", groups: [] };   // signing in
+    act(() => { window.dispatchEvent(new Event("travelian:session")); });
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.every(Boolean)).toBe(true);                   // never false after the session appeared, until the role arrives
+    await waitFor(() => expect(screen.getByTestId("role")).toHaveTextContent("agency_owner"));
+  });
 });
+
