@@ -8,7 +8,7 @@ import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialo
 import { FieldShell, Input } from "@/components/ui/field";
 import { formatDateTime, formatMoney } from "@/lib/admin-bookings/format";
 import {
-  createQuotation, downloadQuotationPdf, markupToMinor, QUOTATIONS_PATH, quotationError, shareOnWhatsApp, type Quotation,
+  createQuotation, downloadQuotationPdf, markupToMinor, QUOTATIONS_PATH, quotationError, shareOnWhatsApp, type Quotation, type QuotationCreate,
 } from "@/lib/quotations";
 
 /** Create quote: the selected fare(s) of a flight search, priced by the gateway for this role, plus the sender's markup.
@@ -44,7 +44,7 @@ export function QuoteDialog({ searchId, fareIds, groupTicketId, party, label, on
       const quotation = await createQuotation({
         ...(groupTicketId ? { group_ticket_id: groupTicketId, ...party } : { search_id: searchId, fare_ids: fareIds }), markup_minor: markupMinor ?? 0,
         ...(customer.trim() ? { customer_name: customer.trim() } : {}), ...(until ? { valid_until: until.toISOString() } : {}),
-      });
+      } as QuotationCreate);  // the gateway defaults the traveler counts, which only group fares use
       setCreated(quotation);
       void queryClient.invalidateQueries({ queryKey: ["quotations"] });
     } catch (cause) {

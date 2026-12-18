@@ -18,7 +18,7 @@ import type { Quotation } from "@/lib/quotations";
 
 const money = (amount_minor: number) => ({ amount_minor, currency: "PKR" });
 const quotation = (over: Partial<Quotation> = {}): Quotation => ({
-  id: "11111111-1111-1111-1111-111111111111", status: "draft", expiring: false, customer_name: "Ayesha Khan", quoted_by: "Travelian",
+  id: "11111111-1111-1111-1111-111111111111", product: "flight", status: "draft", expiring: false, customer_name: "Ayesha Khan", quoted_by: "Travelian",
   trip: { origin: "KHI", destination: "DXB", departure_date: "2026-12-20", return_date: null, multi_city: false, cabin: "economy" },
   travelers: { adults: 1, children: 0, infants: 0 }, flights: [], fare: money(4_500_000), markup: money(50_000), total: money(4_550_000),
   valid_until: "2026-12-19T10:00:00Z", revision: 1, created_at: "2026-12-18T10:00:00Z", share_token: "t".repeat(24), can_change: true, ...over,
