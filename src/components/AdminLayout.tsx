@@ -22,6 +22,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 
 import { AdminProfileDialog, type ProfileAction } from "@/components/AdminProfileDialog";
 import { useBookingAlerts } from "@/lib/admin-notifications";
+import { AgencyApplicationPopup } from "@/components/admin/AgencyApplicationPopup";
 import { useLiveAnnouncements } from "@/lib/admin-announcements";
 import { AdminAnnouncementTicker } from "@/components/AdminAnnouncementTicker";
 import { PageErrorBoundary } from "@/components/PageErrorBoundary";
@@ -157,6 +158,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
       <title>{`${adminPageTitle(currentRole, location.pathname, modules)} · Travelian Admin`}</title>
       <meta name="robots" content="noindex, nofollow" />
     </Helmet>
+    {isAuthenticated && <AgencyApplicationPopup role={currentRole} />}
     <SidebarProvider>
       <div className="relative flex min-h-svh w-full bg-muted/20">
         <a

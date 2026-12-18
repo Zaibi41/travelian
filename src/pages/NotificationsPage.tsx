@@ -165,6 +165,16 @@ export default function NotificationsPage() {
                         </p>
                         <p className="whitespace-pre-wrap break-words text-foreground">{d.message}</p>
                       </div>
+                    ) : alert.kind === "agency_application" ? (
+                      // A Travel Partner applied: who, how to reach them, and where it is approved.
+                      <div className="flex min-w-0 flex-col gap-1 text-body">
+                        <p className="flex flex-wrap gap-x-3 gap-y-0.5 text-muted-foreground">
+                          {d.contact_name && <span className="min-w-0 break-words text-foreground">{d.contact_name}</span>}
+                          {d.contact_email && <a href={`mailto:${d.contact_email}`} className="break-all text-teal hover:underline">{d.contact_email}</a>}
+                          {d.contact_phone && <a href={`tel:${d.contact_phone.replace(/[^+\d]/g, "")}`} className="text-teal hover:underline">{d.contact_phone}</a>}
+                        </p>
+                        <Link to="/admin/agencies?tab=requests" className="w-fit font-semibold text-teal hover:underline">Review in Pending requests</Link>
+                      </div>
                     ) : (
                       <>
                         <p className="text-body text-muted-foreground">

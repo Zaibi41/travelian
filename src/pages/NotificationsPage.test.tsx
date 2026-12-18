@@ -73,6 +73,16 @@ describe("Notifications booking alerts (#54)", () => {
     expect(screen.queryByText(/No supplier hold|isn't linked to a booking/)).not.toBeInTheDocument();
   });
 
+  it("a Travel Partner application shows who applied and links to Pending requests, never booking lines", () => {
+    alerts.items = [alert({ kind: "agency_application", reference: null, title: "New Travel Partner application: Sigma Travel",
+      details: { agency_name: "Sigma Travel", contact_name: "Muhammad Abbas", contact_email: "abbas@example.com", contact_phone: "+923001234567" } })];
+    renderPage();
+    expect(screen.getByText("New Travel Partner application: Sigma Travel")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "abbas@example.com" })).toHaveAttribute("href", "mailto:abbas@example.com");
+    expect(screen.getByRole("link", { name: "Review in Pending requests" })).toHaveAttribute("href", "/admin/agencies?tab=requests");
+    expect(screen.queryByText(/No supplier hold|isn't linked to a booking/)).not.toBeInTheDocument();
+  });
+
   it("an alert without a booking reference is plain text with a short note", () => {
     alerts.items = [alert({ reference: null, title: "Booking request" })];
     renderPage();
