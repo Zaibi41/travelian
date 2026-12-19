@@ -2,6 +2,7 @@
 // return paths are safe after sign-in, and the sign-in URL that carries them.
 
 import type { AuthSession } from "@/lib/auth-session";
+import { currentPortal, toBrowserPath, toInternalPath } from "@/lib/portal";
 
 export type SessionState = "none" | "expired" | "valid";
 
@@ -29,15 +30,19 @@ export function safeReturnPath(raw: string | null | undefined): string | null {
     return null;
   }
   if (url.origin !== "https://travelian.invalid") return null;
-  if (url.pathname !== "/admin" && !url.pathname.startsWith("/admin/")) return null;
-  return `${url.pathname}${url.search}${url.hash}`;
+  const isAdmin = (path: string) => path === "/admin" || path.startsWith("/admin/");
+  // On b2b and admin the sign-in address carries the short form ("/bookings"), as their address bar does.
+  const pathname = isAdmin(url.pathname) ? url.pathname : toInternalPath(currentPortal(), url.pathname);
+  if (!isAdmin(pathname)) return null;
+  return `${pathname}${url.search}${url.hash}`;
 }
 
 /** /signin?redirect=<page>[&reason=expired] for the page the person asked for. */
 export function signInUrl(returnTo: string, expired = false): string {
   const params = new URLSearchParams();
   const safe = safeReturnPath(returnTo);
-  if (safe) params.set("redirect", safe);
+  // The dashboard is where sign-in goes anyway, so it isn't named.
+  if (safe && safe !== "/admin") params.set("redirect", toBrowserPath(currentPortal(), safe));
   if (expired) params.set("reason", EXPIRED_REASON);
   const query = params.toString();
   return query ? `${SIGN_IN_PATH}?${query}` : SIGN_IN_PATH;
