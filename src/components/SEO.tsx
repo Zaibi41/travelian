@@ -1,4 +1,5 @@
 import { SITE_URL } from "@/lib/site-config";
+import { internalPathname } from "@/lib/portal";
 import { Helmet } from "react-helmet-async";
 import { isPrivatePath } from "@/lib/private-paths";
 
@@ -18,7 +19,7 @@ const SITE_NAME = "Travelian";
 const DEFAULT_IMAGE = "/og-image.png";
 
 export function SEO({ title, description, canonical, image = DEFAULT_IMAGE, type = "website", jsonLd, noIndex: noIndexProp = false, breadcrumbs }: SEOProps) {
-  const pathname = typeof window !== "undefined" ? window.location.pathname : "/";
+  const pathname = internalPathname();
   const noIndex = noIndexProp || isPrivatePath(pathname);
   const fullTitle = title.length > 60 ? title.slice(0, 57) + "..." : title;
   const desc = description.length > 160 ? description.slice(0, 157) + "..." : description;
