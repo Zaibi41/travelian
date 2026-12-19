@@ -33,7 +33,7 @@ export function FlightDateBar({ days, selected, label, onPick, today, loading = 
     box.scrollLeft = Math.max(0, button.offsetLeft - (box.clientWidth - button.offsetWidth) / 2);
   }, [selectedKey]);
   return (
-    <div ref={row} className="flex items-center [justify-content:safe_center] gap-1.5 py-3 overflow-x-auto scrollbar-hide" aria-busy={loading || undefined}>
+    <div ref={row} className="relative flex items-center [justify-content:safe_center] gap-1.5 py-3 overflow-x-auto scrollbar-hide" aria-busy={loading || undefined}>
       {days.map((day, i) => {
         const isSelected = Boolean(selected) && dayKey(day.date) === dayKey(selected!);
         const past = todayKey !== null && dayKey(day.date) < todayKey;
