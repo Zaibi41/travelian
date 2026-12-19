@@ -43,6 +43,6 @@ export function ticketSaleEntryPath(reference: string) {
   return entry ? `/admin/finance/ticket-sales?entry=${entry}` : null;
 }
 
-export function attentionRowHref(item: AttentionItem) {
+export function attentionRowHref<T extends Pick<AttentionItem, "booking_id">>(item: T) {
   return ticketSaleEntryPath(item.booking_id) ?? bookingDetailPath(item.booking_id);
 }

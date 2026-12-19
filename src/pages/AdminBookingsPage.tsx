@@ -27,6 +27,7 @@ import {
   BOOKING_STATUS_LABEL, ISSUANCE_STATUS_LABEL, PAYMENT_STATUS_LABEL, formatDateTime, formatMoney,
 } from "@/lib/admin-bookings/format";
 import { BOOKINGS_TABS, bookingDetailPath, bookingsTabPath, type BookingsTab } from "@/lib/admin-bookings/tabs";
+import { attentionRowHref } from "@/lib/admin-dashboard/links";
 import { useBookings, useBookingsScope } from "@/lib/admin-bookings/use-bookings";
 import type { BookingCard, BookingList, BookingPeriod } from "@/lib/admin-bookings/types";
 import { CopyPnr } from "@/components/CopyPnr";
@@ -99,7 +100,7 @@ function BookingsRegister({ tab }: { tab: BookingsTab }) {
   // reference, open its detail page instead of the list (#54). A search typed on this page uses ?q= and stays a list.
   const legacy = params.get("q") ? undefined : params.get("search")?.trim().toUpperCase();
   const only = legacy && data && !bookings.isPlaceholderData && data.items.length === 1 ? data.items[0] : undefined;
-  if (only && only.booking_id.toUpperCase() === legacy) return <Navigate to={bookingDetailPath(only.booking_id)} replace />;
+  if (only && only.booking_id.toUpperCase() === legacy) return <Navigate to={attentionRowHref(only)} replace />;
 
   return (
     <>
@@ -355,7 +356,7 @@ export function BookingsTable({ data, loading, flights, filters, onPage, onClear
                     )}
                     <span className="flex min-w-0 flex-col">
                     <span className="flex min-w-0 items-center gap-1">
-                    <Link to={bookingDetailPath(item.booking_id)} title={item.pnr ?? item.booking_id}
+                    <Link to={attentionRowHref(item)} title={item.pnr ?? item.booking_id}
                       className="block min-w-0 truncate rounded-sm font-semibold text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1">
                       {item.pnr ?? item.booking_id}
                     </Link>
@@ -393,7 +394,7 @@ export function BookingsTable({ data, loading, flights, filters, onPage, onClear
                   {flights && <td className={`${TD} whitespace-nowrap tabular-nums text-foreground`}><HoldExpiry expiresAt={item.expires_at} statuses={item.statuses} show="left" /></td>}
                   <td className={TD}>
                     <Button asChild variant="outline" size="control-sm">
-                      <Link to={bookingDetailPath(item.booking_id)} aria-label={`${flights ? "Open" : "View"} booking ${item.pnr ?? item.booking_id}`}>
+                      <Link to={attentionRowHref(item)} aria-label={`${flights ? "Open" : "View"} booking ${item.pnr ?? item.booking_id}`}>
                         {flights ? "Open" : "View"}
                       </Link>
                     </Button>
@@ -424,7 +425,7 @@ function BookingCardList({ items, flights, showSource }: { items: BookingList["i
               )}
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="flex min-w-0 items-center gap-1">
-                  <Link to={bookingDetailPath(item.booking_id)} title={item.pnr ?? item.booking_id}
+                  <Link to={attentionRowHref(item)} title={item.pnr ?? item.booking_id}
                     className="block min-w-0 truncate rounded-sm font-semibold text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1">
                     {item.pnr ?? item.booking_id}
                   </Link>
@@ -460,7 +461,7 @@ function BookingCardList({ items, flights, showSource }: { items: BookingList["i
                 </span>
               ) : <span />}
               <Button asChild variant="outline" size="control-sm">
-                <Link to={bookingDetailPath(item.booking_id)} aria-label={`${flights ? "Open" : "View"} booking ${item.pnr ?? item.booking_id}`}>
+                <Link to={attentionRowHref(item)} aria-label={`${flights ? "Open" : "View"} booking ${item.pnr ?? item.booking_id}`}>
                   {flights ? "Open" : "View"}
                 </Link>
               </Button>

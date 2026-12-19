@@ -103,6 +103,15 @@ describe("Bookings register", () => {
     expect(within(table).getByRole("link", { name: "PNR1" })).toHaveAttribute("href", "/admin/bookings/1");
   });
 
+  it("a Ticket Sale Entry row (TSE-N) opens the entry, not a booking page; a booking row still opens its booking (#368)", () => {
+    list.current = ok({ ...ADMIN_LIST, total: 2, items: [row("TSE-12", { pnr: null, provider: null }), row("1")] });
+    renderPage();
+    const rows = screen.getAllByRole("row").slice(1);
+    expect(within(rows[0]).getByRole("link", { name: "TSE-12" })).toHaveAttribute("href", "/admin/finance/ticket-sales?entry=12");
+    expect(within(rows[0]).getByRole("link", { name: /(Open|View) booking TSE-12/ })).toHaveAttribute("href", "/admin/finance/ticket-sales?entry=12");
+    expect(within(rows[1]).getByRole("link", { name: "PNR1" })).toHaveAttribute("href", "/admin/bookings/1");
+  });
+
   it("labels sample rows and truncates long agency names", () => {
     renderPage();
     const rows = screen.getAllByRole("row").slice(1);
