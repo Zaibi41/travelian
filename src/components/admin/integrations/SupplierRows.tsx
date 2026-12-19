@@ -10,7 +10,7 @@ import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialo
 import { Switch } from "@/components/ui/switch";
 import { StatusBadge, Tag } from "@/components/ui/status-badge";
 import { formatDateTime } from "@/lib/admin-bookings/format";
-import { ENVIRONMENT_LABEL, HEALTH, useSupplierActions, type Supplier } from "@/lib/integrations";
+import { ENVIRONMENT_LABEL, HEALTH, STATUS_LABEL, useSupplierActions, type Supplier } from "@/lib/integrations";
 import { cn } from "@/lib/utils";
 
 export function HealthBadge({ health }: { health: Supplier["health"] }) {
@@ -22,6 +22,7 @@ export function HealthBadge({ health }: { health: Supplier["health"] }) {
 export function SupplierRows({ suppliers, ordered }: { suppliers: Supplier[]; ordered: boolean }) {
   const { change, reorder } = useSupplierActions();
   const [turningOff, setTurningOff] = useState<Supplier | null>(null);
+  const [switching, setSwitching] = useState<Supplier | null>(null);
   const isPayment = suppliers[0]?.product === "payments";
 
   const move = (index: number, by: -1 | 1) => {
@@ -40,6 +41,7 @@ export function SupplierRows({ suppliers, ordered }: { suppliers: Supplier[]; or
         {suppliers.map((supplier, index) => (
           <SupplierItem key={supplier.code} supplier={supplier} busy={change.isPending || reorder.isPending}
             onSwitch={on => on ? turnOn(supplier) : setTurningOff(supplier)}
+            onSwitchStatus={isPayment ? undefined : () => setSwitching(supplier)}
             order={ordered && suppliers.length > 1 ? { first: index === 0, last: index === suppliers.length - 1, move: by => move(index, by) } : undefined} />
         ))}
       </ul>
@@ -51,12 +53,25 @@ export function SupplierRows({ suppliers, ordered }: { suppliers: Supplier[]; or
           onConfirm={async () => { await change.mutateAsync({ code: turningOff.code, body: { enabled: false } }); toast.success(`${turningOff.name} is off.`); }}
           onClose={() => setTurningOff(null)} />
       )}
+      {switching && (() => {
+        const status = switching.status === "live" ? "testing" : "live";
+        return (
+          <ConfirmDialog title={`Switch ${switching.name} to ${STATUS_LABEL[status]}?`} confirm={`Switch to ${STATUS_LABEL[status]}`}
+            description={status === "live"
+              ? "Agencies and the website can see its results."
+              : "Only Super Admin and Admin can see its results, labelled Testing. Agencies and the website no longer see them."}
+            onConfirm={async () => { await change.mutateAsync({ code: switching.code, body: { status } }); toast.success(`${switching.name} is ${STATUS_LABEL[status]}.`); }}
+            onClose={() => setSwitching(null)} />
+        );
+      })()}
     </>
   );
 }
 
-function SupplierItem({ supplier, busy, onSwitch, order }: {
+function SupplierItem({ supplier, busy, onSwitch, onSwitchStatus, order }: {
   supplier: Supplier; busy: boolean; onSwitch: (on: boolean) => void;
+  /** Testing / Live; not passed for payment gateways. */
+  onSwitchStatus?: () => void;
   order?: { first: boolean; last: boolean; move: (by: -1 | 1) => void };
 }) {
   const id = useId();
@@ -79,10 +94,21 @@ function SupplierItem({ supplier, busy, onSwitch, order }: {
             <Button variant="ghost" size="control-icon" className="h-11 w-11" disabled={busy || order.last} onClick={() => order.move(1)} aria-label={`Move ${supplier.name} down`}><ArrowDown aria-hidden="true" /></Button>
           </span>
         )}
-        <label className="ml-auto flex min-h-11 items-center gap-2 text-body text-foreground">
-          <Switch checked={supplier.enabled} disabled={busy} onCheckedChange={onSwitch} aria-label={`${supplier.name} on or off`} />
-          <span aria-hidden="true" className="w-7">{supplier.enabled ? "On" : "Off"}</span>
-        </label>
+        {/* The switches wrap together on narrow screens. */}
+        <span className="ml-auto flex items-center gap-x-3">
+          {onSwitchStatus && (
+            <label className="flex min-h-11 items-center gap-2 text-body text-foreground">
+              <Switch checked={supplier.status === "live"} disabled={busy} onCheckedChange={onSwitchStatus} aria-label={`${supplier.name} Testing or Live`} />
+              <span aria-hidden="true" className="w-[4.5rem]">
+                {supplier.status === "testing" ? <StatusBadge severity="action">{STATUS_LABEL.testing}</StatusBadge> : STATUS_LABEL.live}
+              </span>
+            </label>
+          )}
+          <label className="flex min-h-11 items-center gap-2 text-body text-foreground">
+            <Switch checked={supplier.enabled} disabled={busy} onCheckedChange={onSwitch} aria-label={`${supplier.name} on or off`} />
+            <span aria-hidden="true" className="w-7">{supplier.enabled ? "On" : "Off"}</span>
+          </label>
+        </span>
       </div>
       {open && (
         <div id={id} className="space-y-3 border-t border-border bg-muted/30 p-4">

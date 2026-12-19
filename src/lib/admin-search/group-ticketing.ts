@@ -214,6 +214,8 @@ export interface GroupResultRow {
   holdUnavailableReason?: string | null;
   /** "Dhillu & Sahi · PNR 41SDS4 · Group 3056"; only when the gateway sent group_source (supplier access). */
   source: string | null;
+  /** The provider is in Testing; the gateway sends it only to roles that may know (issue 377). */
+  testing?: boolean;
 }
 
 /** "OV522 / OV287" for the flights of one journey, when there is more than one; undefined otherwise. */
@@ -263,6 +265,7 @@ export function resultRows(groups: GroupInventory[], route?: string): GroupResul
         canHold: Boolean(ticket.can_hold),
         holdUnavailableReason: ticket.hold_unavailable_reason ?? null,
         source: sourceLine(ticket.group_source),
+        ...(ticket.testing ? { testing: true } : {}),
       };
     }))
     // Lowest fare first (no price last), then departure date, then airline.

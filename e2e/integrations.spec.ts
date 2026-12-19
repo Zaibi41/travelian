@@ -8,7 +8,7 @@ if (process.env.PLAYWRIGHT_CHANNEL) test.use({ channel: process.env.PLAYWRIGHT_C
 
 const LONG = "Dhillu & Sahi Travel Services International Private Limited of Lahore";
 const row = (code: string, name: string, product: string, priority: number, extra: Record<string, unknown> = {}) => ({
-  code, name, product, priority, configured: true, enabled: true, environment: "live", health: "ok", checked_at: "2026-11-29T09:00:00Z",
+  code, name, product, priority, configured: true, enabled: true, status: "live", environment: "live", health: "ok", checked_at: "2026-11-29T09:00:00Z",
   last_ok_at: "2026-11-29T09:00:00Z", failing_since: null, error: null, secret: "SUPPLIER_USERNAME, SUPPLIER_PASSWORD", public_label: null, category: null, ...extra,
 });
 
@@ -75,6 +75,24 @@ test("Suppliers: compact rows, details, order, and turning one off asks first", 
   await dialog.getByRole("button", { name: "Turn off" }).click();
   await expect(southair).not.toBeChecked();
   expect(sent.at(-1)).toEqual({ method: "PATCH", path: "/v1/admin/suppliers/southair", body: { enabled: false } });
+});
+
+test("Suppliers: Testing / Live asks first; payment gateways have no control", async ({ page }) => {
+  const sent = await open(page, "suppliers");
+  const kyte = page.getByRole("switch", { name: "Kyte Testing or Live" });
+  await expect(kyte).toBeChecked();
+  await kyte.click();
+  const dialog = page.getByRole("dialog", { name: "Switch Kyte to Testing?" });
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(kyte).toBeChecked();
+  expect(sent.filter(call => call.path.startsWith("/v1/admin/suppliers"))).toHaveLength(0);
+  await kyte.click();
+  await dialog.getByRole("button", { name: "Switch to Testing" }).click();
+  await expect(kyte).not.toBeChecked();
+  expect(sent.at(-1)).toEqual({ method: "PATCH", path: "/v1/admin/suppliers/kyte", body: { status: "testing" } });
+  await page.goto("/admin/integrations?tab=payments");
+  await expect(page.getByRole("switch", { name: "PayFast on or off" })).toBeVisible();
+  await expect(page.getByRole("switch", { name: /Testing or Live/ })).toHaveCount(0);
 });
 
 test("Suppliers: environment only through Edit, and a group supplier's public label and category", async ({ page }) => {

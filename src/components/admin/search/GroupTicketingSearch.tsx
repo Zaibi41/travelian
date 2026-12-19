@@ -16,6 +16,7 @@ import { DayFirstDateField } from "@/components/ui/day-first-date-field";
 import { FieldLabel, RouteRow, SEARCH_FIELD, SearchSubmitButton } from "@/components/admin/ui/search-form";
 import { SectorAirportSelect } from "@/components/admin/ui/SectorAirportSelect";
 import { Chip } from "@/components/ui/feedback";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { AirlineLogo } from "@/components/ui/airline-logo";
 import { underBaggageLabel } from "@/lib/baggage";
 import { cn } from "@/lib/utils";
@@ -280,6 +281,7 @@ export function GroupTicketingSearch() {
                             <span className="min-w-0">
                               <span className="block truncate font-semibold text-foreground" title={row.airline ?? undefined}>{row.airline ?? "—"}</span>
                               {row.flightNumber && <span className="block truncate text-label text-muted-foreground">{row.flightNumber}{back?.flightNumber ? ` / ${back.flightNumber}` : ""}</span>}
+                              {row.testing && <StatusBadge severity="action">Testing</StatusBadge>}
                             </span>
                           </span>
                         </td>
