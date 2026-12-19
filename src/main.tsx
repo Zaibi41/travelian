@@ -2,6 +2,7 @@ import { createRoot, hydrateRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
 import { PRERENDERED_PAGE_PRELOADS } from "@/pages/public/prerendered-pages";
+import { currentPortal } from "@/lib/portal";
 
 declare global {
   interface Window {
@@ -16,7 +17,9 @@ const container = document.getElementById("root")!;
 // reuse that HTML (hydrate) instead of drawing the page again. (On any other URL the page's guard
 // script has already emptied #root, and the app renders from scratch.)
 const path = window.location.pathname.replace(/\/+$/, "") || "/";
-const prerendered = container.dataset.prerendered === path && container.hasChildNodes();
+// (Not on b2b and admin: their "/" is the dashboard, never the saved home page.)
+const onPublicAddress = [null, "public"].includes(currentPortal());
+const prerendered = onPublicAddress && container.dataset.prerendered === path && container.hasChildNodes();
 const preload = prerendered ? PRERENDERED_PAGE_PRELOADS[path] : undefined;
 
 // The saved HTML is a signed-out visitor with the default currency and language. A visitor whose
