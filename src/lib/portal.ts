@@ -42,7 +42,7 @@ export function currentPortal(): Portal | null {
 
 const isStaffPortal = (portal: Portal | null): portal is "b2b" | "admin" => portal === "b2b" || portal === "admin";
 const isStaffArea = (path: string) => (path === "/admin" || path.startsWith("/admin/")) && path !== "/admin/customer" && !path.startsWith("/admin/customer/");
-// Sign-in screens: the same path on every address; each address signs in on its own (sessions are per address).
+// Sign-in screens: the same path on every address; one sign-in is shared by the addresses (lib/auth-session.ts).
 const isAuthPath = (path: string) => path === "/signin" || path === "/reset-password" || path === "/auth" || path.startsWith("/auth/");
 
 /** App path -> address-bar path. On b2b and admin "/admin" is the root and "/admin/x" is "/x". */

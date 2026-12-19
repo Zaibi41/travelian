@@ -5,7 +5,7 @@ One build, one S3 bucket and CloudFront serve three addresses: `travelian.pk` (p
 - On b2b and admin the address bar has no `/admin`: `admin.travelian.pk/bookings`, root `/` is the dashboard. Inside the app the routes stay `/admin/...`; the history wrapper translates both ways.
 - Old `/admin/...` links show "Page not found" on b2b and admin, and on travelian.pk (except `/admin/customer`). `/admin` itself on travelian.pk hands a signed-in staff or agency user to their own address (sign-in lands there).
 - A role signed in on the wrong subdomain is moved (agency roles to b2b, internal roles to admin, customer to travelian.pk).
-- Sessions are per address (localStorage), so each address signs in on its own.
+- One sign-in serves all three addresses: the session is kept in cookies on the public domain (`Domain=travelian.pk`, Secure, SameSite=Lax, 30 days), so signing out anywhere signs out everywhere. Any travelian.pk subdomain can read these cookies, so do not point a subdomain at anything untrusted. The gateway does not receive them: it is called cross-origin with the bearer token. Without the hosts set, the session stays in localStorage.
 
 ## Turning it on
 It is off until `.env.production` has all three (the code does nothing, and local development keeps every page on every address, when any is empty):

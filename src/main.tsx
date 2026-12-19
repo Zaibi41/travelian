@@ -1,3 +1,4 @@
+import { getSession, watchSharedSession } from "@/lib/auth-session";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
@@ -28,7 +29,7 @@ const preload = prerendered ? PRERENDERED_PAGE_PRELOADS[path] : undefined;
 const PERSONAL_KEYS = ["travelian.session.v1", "travelian.currency", "travelian.language"];
 function matchesPrerenderedVisitor() {
   try {
-    return PERSONAL_KEYS.every(key => localStorage.getItem(key) === null);
+    return !getSession() && PERSONAL_KEYS.every(key => localStorage.getItem(key) === null);
   } catch {
     return true; // No storage: the app reads the same defaults the page was saved with.
   }
@@ -39,6 +40,8 @@ function matchesPrerenderedVisitor() {
 if (window.__TRAVELIAN_PRERENDER__) {
   window.__travelianRenderToString = async () => (await import("react-dom/server")).renderToString(<App />);
 }
+
+watchSharedSession();
 
 Promise.resolve(preload?.())
   .catch(() => undefined)
