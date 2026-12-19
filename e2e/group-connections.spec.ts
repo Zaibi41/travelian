@@ -70,8 +70,7 @@ for (const width of [1440, 768, 390]) {
     await expect(salam).toBeVisible({ timeout: 20_000 });
     await shot(page, `results-${width}`);
     await expect(page.getByText("Any date").first()).toBeVisible();
-    await expect(salam.getByText("1 Stop").filter({ visible: true }).first()).toBeVisible();
-    await expect(salam.getByText(/Muscat/).filter({ visible: true }).first()).toBeVisible();         // the stop and its layover
+    await expect(salam.getByText(/^(\d+h \d+m in Muscat|1 stop · MCT)$/).filter({ visible: true }).first()).toBeVisible(); // the stop and its layover, one short line (#386)
     await expect(salam.getByText("Non-refundable").filter({ visible: true }).first()).toBeVisible();
     await expect(card(page, "Saudia")).toBeVisible();                       // a carrier code reads as the airline's name
     expect(await sideScroll(page)).toBe(0);

@@ -191,9 +191,9 @@ for (const width of [1440, 1024, 768, 390]) {
     await openFlights(page, width, ROUND_TRIP);
     const expected: [string, string, string, number][] = [
       ["PA410", "03h 30m", "Non-stop", 2],
-      ["QR629", "07h 50m", "1 stop via Doha (02h 45m)", 3],
-      ["Z8266", "11h 40m", "2 stops via Islamabad (01h 00m), Karachi (04h 00m)", 4],
-      ["EY242", "06h 45m", "1 stop via Abu Dhabi", 3],  // no segments from the supplier: the stop airport only
+      ["QR629", "07h 50m", "02h 45m in Doha", 3],
+      ["Z8266", "11h 40m", "2 stops · ISB - KHI", 4],
+      ["EY242", "06h 45m", "1 stop · AUH", 3],  // no segments from the supplier: the stop airport only
       ["EK624", "03h 30m", "Non-stop", 2],
     ];
     for (const [flight, total, below, dots] of expected) {

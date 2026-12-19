@@ -34,7 +34,7 @@ import {
   type FareView, type FlightMoney, type FlightSearch, type FlightSearchView, type FlightView, type ItineraryFareView, type ItineraryView, type JourneyView,
   type ResultFilters, type SearchLeg,
 } from "@/lib/admin-search/flights";
-import { flightStays, stayPlace, stopsBelowLine, type Stay } from "@/lib/admin-search/stays";
+import { flightStays, stayPlace, stopsShortLine, type Stay } from "@/lib/admin-search/stays";
 import { RecentFlightSearches } from "@/components/admin/search/RecentFlightSearches";
 import { readRecentFlightSearches, rememberFlightSearch } from "@/lib/admin-search/recent-flight-searches";
 
@@ -805,7 +805,7 @@ function RouteLine({ total, below, stops }: { total: string | null; below: strin
           ))}
         </span>
       </span>
-      <span className="line-clamp-2 break-words text-label text-muted-foreground" title={below ?? undefined}>{below ?? "—"}</span>
+      <span className="truncate text-label text-muted-foreground" title={below ?? undefined}>{below ?? "—"}</span>
     </div>
   );
 }
@@ -835,7 +835,7 @@ function FlightCard({ journey, flight, data, renderFareAction, actionNotes, trav
   const airports = useAirports();
   const stays = flightStays(flight, airports);
   const total = formatDuration(flight.duration_minutes);
-  const below = stopsBelowLine(flight, stays);
+  const below = stopsShortLine(flight, stays);
   const showsProvider = flight.fares.some(fare => fare.supplier);
   return (
     <article aria-label={`${airlineLabel(flight)} ${flight.flight_number ?? ""}`} className="min-w-0 overflow-hidden rounded-xl border border-border bg-card shadow-card">
@@ -985,7 +985,7 @@ function ItineraryCard({ itinerary, data, legs, labels, travelers, renderItinera
                 <p className="text-section font-semibold tabular-nums text-foreground">{time(flight.departure_local)}</p>
                 <p className="truncate text-label text-muted-foreground">{day(flight.departure_local)} · {journey.origin}</p>
               </div>
-              <RouteLine total={formatDuration(flight.duration_minutes)} below={stopsBelowLine(flight, stays)} stops={Math.max(stays.length, flight.stops ?? 0)} />
+              <RouteLine total={formatDuration(flight.duration_minutes)} below={stopsShortLine(flight, stays)} stops={Math.max(stays.length, flight.stops ?? 0)} />
               <div className="min-w-0 text-right">
                 <p className="text-section font-semibold tabular-nums text-foreground">{time(flight.arrival_local)}</p>
                 <p className="truncate text-label text-muted-foreground">{day(flight.arrival_local)} · {journey.destination}</p>

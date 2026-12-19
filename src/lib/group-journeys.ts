@@ -1,7 +1,7 @@
 // A group fare's flights as journeys (#152): the outbound journey and, for a return fare, the return journey, each
 // with every flight in order and the connections between them. A one-way fare with a connection (LHE → MCT → JED)
 // is one outbound journey with 1 stop, never an outbound and a "return". Display only: no prices here.
-import { gapMinutes, minutesText } from "@/lib/flight-stays";
+import { gapMinutes, minutesText, stopShortText } from "@/lib/flight-stays";
 import type { GroupTicket, GroupTicketLeg } from "@/lib/group-ticketing";
 
 export interface GroupConnection {
@@ -104,10 +104,8 @@ export function groupJourneys(ticket: GroupTicket): GroupJourney[] {
   ];
 }
 
-/** "Direct", "1 stop · via MCT (3h 0m)", "2 stops · via MCT (1h 50m), DXB". */
+/** "Direct", "3h 0m in MCT", "1 stop · MCT", "2 stops · MCT - DXB" (the same short line as the flight results, #386). */
 export function groupStopText(journey: Pick<GroupJourney, "stops" | "connections">) {
   if (!journey.stops) return "Direct";
-  const via = journey.connections.map((stop) => (stop.duration ? `${stop.airport} (${stop.duration})` : stop.airport)).filter(Boolean).join(", ");
-  const count = `${journey.stops} stop${journey.stops === 1 ? "" : "s"}`;
-  return via ? `${count} · via ${via}` : count;
+  return stopShortText(journey.stops, journey.connections.map((stop) => ({ code: stop.airport, city: "", duration: stop.duration })));
 }

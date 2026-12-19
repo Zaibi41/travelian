@@ -75,6 +75,7 @@ const card = (page: Page, airline: string) => page.locator("main .shadow-card").
 
 async function open(page: Page, width: number, query: string, answer: object) {
   await page.setViewportSize({ width, height: width < 600 ? 860 : 900 });
+  await page.clock.setFixedTime(new Date("2026-12-01T09:00:00")); // the mocked trips are on 10 and 20 Dec: keep them in the future
   await mock(page, answer);
   await page.goto(`/flights-search?${query}`);
   await expect(page.getByRole("button", { name: "Flight Details" }).first()).toBeVisible({ timeout: 20_000 });
@@ -86,7 +87,7 @@ async function details(page: Page, airline: string) {
   return dialog;
 }
 
-for (const width of [1440, 390]) {
+for (const width of [1440, 768, 390]) {
   test(`one-way: stops on the card and stays in Flight Info at ${width}px`, async ({ page }) => {
     await open(page, width, "from=LHE&to=LHR&depart=2026-12-10&trip=oneway&adults=1", ONE_WAY);
     await card(page, "PIA").scrollIntoViewIfNeeded();
@@ -98,21 +99,21 @@ for (const width of [1440, 390]) {
       expect(await noSideScroll(page)).toBe(0);
       // #120: a direct flight says Non-stop under its duration.
       await expect(card(page, "PIA").getByText("Non-stop", { exact: true }).locator("visible=true")).toHaveCount(1);
-      // "1 Stop" / "2 Stops" under the duration, and under that where and how long, as on the admin booking:
-      // "via Abu Dhabi (2h 45m)". No separate layover row under the times.
+      // #386: one short line under the duration instead of "1 Stop" and a list: "2h 45m in Abu Dhabi", "2 stops · DOH - FIH".
+      // The stay time of every stop stays in Flight details. No separate layover row under the times.
       const via = (airline: string) => card(page, airline).getByTestId("stop-places").locator("visible=true");
       const ey = card(page, "Etihad Airways");
-      await expect(ey.getByText("1 Stop", { exact: true }).locator("visible=true")).toHaveCount(1);
-      await expect(via("Etihad Airways")).toHaveText("via Abu Dhabi (2h 45m)");
+      await expect(ey.getByText("1 Stop", { exact: true }).locator("visible=true")).toHaveCount(0);
+      await expect(via("Etihad Airways")).toHaveText("2h 45m in Abu Dhabi");
       await expect(page.getByTestId("card-stay")).toHaveCount(0);
       const qrName = "Qatar Airways International Regional Connection Partner Airline Limited";
       const qr = card(page, qrName);
-      await expect(qr.getByText("2 Stops", { exact: true }).locator("visible=true")).toHaveCount(1);
-      await expect(via(qrName)).toHaveText("via Doha (2h 30m), Kinshasa (9h 40m)");
-      await expect(qr.locator('[title="2 Stops · via Doha (2h 30m), Kinshasa (9h 40m)"]').first()).toBeAttached(); // full text when cut off
+      await expect(qr.getByText("2 Stops", { exact: true }).locator("visible=true")).toHaveCount(0);
+      await expect(via(qrName)).toHaveText("2 stops · DOH - FIH");
+      await expect(qr.locator('[title="2 stops · DOH - FIH"]').first()).toBeAttached(); // full text when cut off
       const [stayBox, cardBox] = [await via(qrName).boundingBox(), await qr.boundingBox()];
       expect(stayBox!.x + stayBox!.width).toBeLessThanOrEqual(cardBox!.x + cardBox!.width + 1);
-      await expect(via("South Air")).toHaveText("via Multan"); // no duration is guessed
+      await expect(via("South Air")).toHaveText("1 stop · MUX"); // no stay time is guessed
       await expect(card(page, "PIA").getByTestId("stop-places")).toHaveCount(0);
       await expect(page.locator("main")).not.toContainText(/undefined|null/);
     }
@@ -177,9 +178,8 @@ for (const width of [1440, 390]) {
     if (!BEFORE) {
       expect(await noSideScroll(page)).toBe(0);
       const ey = card(page, "Etihad Airways");
-      await expect(ey.getByText(/1 Stop/).locator("visible=true")).toHaveCount(2); // outbound and return
-      // Under each journey's stop count (desktop) or after it on the compact mobile row: where and how long.
-      for (const via of ["via Abu Dhabi (2h 45m)", "via Abu Dhabi (2h 0m)"]) {
+      // Under each journey's duration (desktop) or after it on the compact mobile row: how long and where (#386).
+      for (const via of ["2h 45m in Abu Dhabi", "2h 0m in Abu Dhabi"]) {
         await expect(ey.getByText(via).locator("visible=true")).toHaveCount(1);
       }
       await expect(card(page, "PIA").getByText(/^Non-stop$/).locator("visible=true")).toHaveCount(2);

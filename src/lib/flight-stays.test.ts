@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkoutJourneys, durationMinutes, gapMinutes, journeyMinutes, minutesText, placeName, placeOf, stayAt, stayBetween, stopCountText, stopLine, stopSummary, viaText, type Place } from "./flight-stays";
+import { checkoutJourneys, durationMinutes, gapMinutes, journeyMinutes, minutesText, placeName, placeOf, stayAt, stayBetween, stopCountText, stopLine, stopShortFromCodes, stopShortText, stopSummary, type Place } from "./flight-stays";
 
 // The shared airport list's shape (src/data/airports.json): city and full country name per code.
 const AIRPORTS: Record<string, Place> = {
@@ -138,13 +138,31 @@ describe("checkout journey durations (#153)", () => {
   });
 });
 
-describe("the card's stops under the stop count, as on the admin booking", () => {
-  const stay = (city: string, code: string, duration?: string) => ({ code, city, country: "", place: city || code, duration });
-  it("names each stop with how long, the time only when known", () => {
-    expect(viaText([stay("Jeddah", "JED", "6h 35m")])).toBe("via Jeddah (6h 35m)");
-    expect(viaText([stay("Doha", "DOH", "2h 30m"), stay("Kinshasa", "FIH", "9h 40m")])).toBe("via Doha (2h 30m), Kinshasa (9h 40m)");
-    expect(viaText([stay("Multan", "MUX")])).toBe("via Multan");
-    expect(viaText([stay("", "XYZ", "1h 0m")])).toBe("via XYZ (1h 0m)");
-    expect(viaText([])).toBe("");
+describe("the card's one stop line (#386)", () => {
+  const stay = (city: string, code: string, duration?: string) => ({ code, city, duration });
+  it("1 stop: the stay time in the city, or the airport code when the time isn't known", () => {
+    expect(stopShortText(1, [stay("Sharjah", "SHJ", "8h 40m")])).toBe("8h 40m in Sharjah");
+    expect(stopShortText(1, [stay("Sharjah", "SHJ")])).toBe("1 stop · SHJ");
+    expect(stopShortText(1, [stay("", "XYZ", "1h 0m")])).toBe("1h 0m in XYZ");
+    expect(stopShortText(1, [stay("Sharjah", "")])).toBe("1 stop · Sharjah");
+    expect(stopShortText(1, [])).toBe("1 stop"); // the supplier sent the count but no airport
+  });
+  it("2 and 3 stops: the count and the airport codes, no stay times", () => {
+    expect(stopShortText(2, [stay("Doha", "DOH", "4h 35m"), stay("London", "LHR", "2h 40m")])).toBe("2 stops · DOH - LHR");
+    expect(stopShortText(3, [stay("Doha", "DOH"), stay("London", "LHR"), stay("Frankfurt am Main", "FRA")])).toBe("3 stops · DOH - LHR - FRA");
+    expect(stopShortText(2, [stay("", "", "1h 0m"), stay("Doha", "")])).toBe("2 stops · Doha");
+    expect(stopShortText(2, [])).toBe("2 stops");
+    expect(stopShortText(null, [stay("Doha", "DOH"), stay("London", "LHR")])).toBe("2 stops · DOH - LHR"); // the stays give the count
+  });
+  it("non-stop: nothing", () => {
+    expect(stopShortText(0, [])).toBe("");
+    expect(stopShortText(undefined, [])).toBe("");
+  });
+  it("from airport codes only (no stay times)", () => {
+    const lookup = (code: string) => ({ DOH: { code, city: "Doha", country: "Qatar" } } as Record<string, Place>)[code];
+    expect(stopShortFromCodes(1, ["DOH"], lookup)).toBe("1 stop · DOH");
+    expect(stopShortFromCodes(2, ["DOH", "lhr"], lookup)).toBe("2 stops · DOH - LHR");
+    expect(stopShortFromCodes(1, [], lookup)).toBe("1 stop");
+    expect(stopShortFromCodes(0, [], lookup)).toBe("");
   });
 });
