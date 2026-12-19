@@ -32,7 +32,7 @@ export default function HomePage() {
             telephone: contact.phoneTel,
             address: {
               "@type": "PostalAddress",
-              streetAddress: "589-J2, Johar Town",
+              streetAddress: "904-J2, Johar Town",
               addressLocality: "Lahore",
               addressRegion: "Punjab",
               addressCountry: "PK",
