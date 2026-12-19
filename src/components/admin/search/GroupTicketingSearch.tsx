@@ -306,7 +306,7 @@ export function GroupTicketingSearch() {
                           )}
                         </td>
                         <td className="px-2.5 py-2 text-right align-top">
-                          <div className="flex flex-wrap justify-end gap-1.5">
+                          <div className="flex flex-wrap justify-end gap-1.5 2xl:flex-nowrap">
                             <Button type="button" variant="primary" size="control-sm" disabled={!row.canHold || withKids}
                               title={withKids ? KIDS_HOLD_REASON : row.canHold ? undefined : row.holdUnavailableReason ?? HOLD_OFF_REASON}
                               aria-label={`Hold seats, ${row.airline ?? "group fare"} ${departure(row.departureDate)}`}

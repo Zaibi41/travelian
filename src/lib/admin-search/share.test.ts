@@ -96,4 +96,20 @@ describe("Share a group fare (issue 331)", () => {
     expect(message).toContain("+92 324 4440014");
     expect(message).not.toMatch(/Skypass|I3LIL5|PNR|77|140,000|10,000|supplier/i);
   });
+
+  const oneWay = (legs: unknown[]) => ({ ...group, tickets: [{ ...group.tickets[0], legs }] }) as unknown as GroupInventory;
+
+  it("one-way direct: a single flight, no outbound/return headings", () => {
+    const message = groupShareMessage(resultRows([oneWay([leg("outbound", "PA1", "LHE", "JED", "2027-01-05", "06:40", "09:00")])])[0], "+92 324 4440014");
+    expect(message).toContain("PA1: LHE to JED\nDeparts: Tue 5 Jan 2027, 06:40\nArrives: 09:00");
+    expect(message).not.toMatch(/Return flight|Outbound flight|Skypass|I3LIL5|140,000/);
+  });
+
+  it("connecting one-way: every leg listed with its own date, time and route", () => {
+    const message = groupShareMessage(resultRows([oneWay([
+      leg("outbound", "PA1", "LHE", "DXB", "2027-01-05", "06:40", "09:00"), leg("outbound", "PA2", "DXB", "JED", "2027-01-05", "11:00", "13:00")])])[0], "+92 324 4440014");
+    expect(message).toContain("PA1: LHE to DXB");
+    expect(message).toContain("PA2: DXB to JED\nDeparts: Tue 5 Jan 2027, 11:00\nArrives: 13:00");
+    expect(message).not.toContain("Return flight");
+  });
 });
