@@ -49,7 +49,8 @@ const isAuthPath = (path: string) => path === "/signin" || path === "/reset-pass
 export function toBrowserPath(portal: Portal | null, internal: string): string {
   if (!isStaffPortal(portal)) return internal;
   if (internal === "/admin") return "/";
-  if (internal.startsWith("/admin/")) return internal.slice("/admin".length);
+  // Never "//host" or "/\host": an address like /admin//example.com must not become a link to another site.
+  if (internal.startsWith("/admin/")) return `/${internal.slice("/admin".length).replace(/^[/\\]+/, "")}`;
   return internal;
 }
 

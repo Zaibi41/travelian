@@ -26,6 +26,11 @@ describe("clean paths", () => {
     expect(toBrowserPath("public", "/admin/customer")).toBe("/admin/customer");
     expect(toBrowserPath(null, "/admin/bookings")).toBe("/admin/bookings");
   });
+  it("never turns an app path into a link to another site", () => {
+    expect(toBrowserPath("admin", "/admin//example.com")).toBe("/example.com");
+    expect(toBrowserPath("admin", "/admin/\\example.com")).toBe("/example.com");
+    expect(toBrowserPath("b2b", "/admin///x")).toBe("/x");
+  });
   it("maps back, and an old /admin link ends up not found", () => {
     expect(toInternalPath("admin", "/")).toBe("/admin");
     expect(toInternalPath("admin", "/bookings")).toBe("/admin/bookings");

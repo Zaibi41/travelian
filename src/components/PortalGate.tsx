@@ -1,9 +1,10 @@
 import { useEffect, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
+import { useRole } from "@/contexts/RoleContext";
 import { PublicLayout } from "@/components/public/PublicLayout";
 import { getSession } from "@/lib/auth-session";
 import { currentPortal, portalMove, portalUrl } from "@/lib/portal";
-import { roleForSession } from "@/lib/role-mapping";
+import { canSwitchRoles, roleForSession } from "@/lib/role-mapping";
 
 import NotFound from "@/pages/NotFound";
 
@@ -12,7 +13,14 @@ import NotFound from "@/pages/NotFound";
 export function PortalGate({ children }: { children: ReactNode }) {
   const location = useLocation();
   const portal = currentPortal();
-  const move = portal ? portalMove(portal, location.pathname, roleForSession(getSession())) : ({ kind: "stay" } as const);
+  const { currentRole, accessLoading, accountDisabled } = useRole();
+  const session = getSession();
+  // The role is the gateway's answer (/v1/auth/me), not the Cognito groups: a person added by an agency owner has no group
+  // and would count as a customer. Until the gateway has answered, nobody is moved. A Super Admin / QA previewing other roles
+  // (RoleSwitcher) is routed by their own group, so previewing an agency role does not send them to the b2b address.
+  const role = !session ? null : canSwitchRoles(session) ? roleForSession(session) : currentRole;
+  const waiting = !!session?.accessToken && accessLoading;
+  const move = portal && !waiting && !accountDisabled ? portalMove(portal, location.pathname, role) : ({ kind: "stay" } as const);
   const url = move.kind === "host" ? portalUrl(move.portal, { ...location, pathname: move.path }, undefined, window.location.protocol) : null;
 
   useEffect(() => {
