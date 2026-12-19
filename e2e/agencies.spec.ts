@@ -17,7 +17,13 @@ const A2 = agency("a2", "Sky Travels", { agency_status: "suspended", city: null,
 const REQUEST = agency("r1", "New Website Agency", { application_status: "pending_review", agency_status: "suspended" });
 const SUB = agency("s1", "Al Haider Multan", { parent_agency_id: "a1", parent_agency_name: LONG, city: "Multan" });
 
-async function open(page: Page, path: string, { width = 1440, walletStatus = 200, addUserStatus = 200 } = {}) {
+const provider = (code: string, name: string, product: string, status = "live", allowed = false) => ({ code, name, product, status, allowed });
+const PROVIDERS = [
+  provider("southair", "Southair", "flights"), provider("sooperfare", "SooperFare", "flights", "live", true), provider("kyte", "Kyte", "flights", "testing"),
+  provider("al_haider", "Al Haider", "groups", "live", true), provider("ratehawk", "RateHawk", "hotels"),
+];
+
+async function open(page: Page, path: string, { width = 1440, walletStatus = 200, addUserStatus = 200, me = { role: "super_admin", modules: {} as Record<string, string> } } = {}) {
   const sent: { method: string; path: string; body: unknown }[] = [];
   await page.setViewportSize({ width, height: 900 });
   await page.route("**/*", route => {
@@ -26,7 +32,9 @@ async function open(page: Page, path: string, { width = 1440, walletStatus = 200
     if (!isGateway(url)) return isLocal(url) ? route.continue() : route.fulfill({ json: {} });
     const at = url.pathname;
     if (request.method() !== "GET") sent.push({ method: request.method(), path: at, body: request.postDataJSON() });
-    if (at === "/v1/auth/me") return route.fulfill({ json: { role: "super_admin", modules: {} } });
+    if (at === "/v1/auth/me") return route.fulfill({ json: me });
+    if (at === "/v1/admin/agencies/a1/access") return route.fulfill({ json: { providers: PROVIDERS } });
+    if (at === "/v1/admin/agencies/a1/access/southair") return route.fulfill({ json: { providers: PROVIDERS.map(p => p.code === "southair" ? { ...p, allowed: request.postDataJSON().allowed } : p) } });
     if (at === "/v1/admin/agencies/list") {
       const view = url.searchParams.get("view"), parent = url.searchParams.get("parent_agency_id");
       return route.fulfill({ json: view === "requests" ? [REQUEST] : parent ? [SUB] : [A1, A2] });
@@ -98,7 +106,7 @@ test("one agency: Profile, Users (add explains a refusal), Sub-agencies, Wallet,
   const sent = await open(page, "/admin/agencies/a1", { addUserStatus: 409 });
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(LONG);
   const tabs = page.getByRole("navigation", { name: "Agency" });
-  await expect(tabs.getByRole("link")).toHaveText(["Profile", "Users", "Sub-agencies", "Wallet", "Bookings"]);
+  await expect(tabs.getByRole("link")).toHaveText(["Profile", "Users", "Sub-agencies", "Wallet", "Bookings", "Access"]);
   await page.getByRole("button", { name: "Block" }).click();
   await page.getByRole("dialog").getByLabel("Reason").fill("Unpaid dues");
   await page.getByRole("dialog").getByRole("button", { name: "Block" }).click();
@@ -171,3 +179,33 @@ test("Super Admin edits the agency profile: Edit profile, Save changes, Cancel",
     agency_name: "Green Line Travels", contact_name: "Sana Khan", contact_email: "sana@greenline.pk", contact_phone: "+923331112222",
     city: "Karachi", expected_revision: 1 });
 });
+
+test("Access: switches per product; a Testing provider can't be turned on; turning off asks first", async ({ page }) => {
+  const sent = await open(page, "/admin/agencies/a1?tab=access");
+  for (const title of ["Flights", "Group Ticketing", "Hotels"]) await expect(page.getByRole("region", { name: title })).toBeVisible();
+  await expect(page.getByRole("switch", { name: "Kyte on or off" })).toBeDisabled();
+  const southair = page.getByRole("switch", { name: "Southair on or off" });
+  await southair.click();
+  await expect(southair).toBeChecked();
+  expect(sent.at(-1)).toEqual({ method: "PUT", path: "/v1/admin/agencies/a1/access/southair", body: { allowed: true } });
+  await southair.click();
+  await page.getByRole("dialog").or(page.getByRole("alertdialog")).getByRole("button", { name: "Turn off" }).click();
+  await expect(southair).not.toBeChecked();
+  expect(sent.at(-1)).toEqual({ method: "PUT", path: "/v1/admin/agencies/a1/access/southair", body: { allowed: false } });
+});
+
+test("Access is view only for a role that may only view Agencies", async ({ page }) => {
+  await open(page, "/admin/agencies/a1?tab=access", { me: { role: "admin", modules: { b2b: "view" } } });
+  await expect(page.getByRole("switch", { name: "Southair on or off" })).toBeDisabled();
+  await expect(page.getByRole("switch", { name: "SooperFare on or off" })).toBeDisabled();
+});
+
+for (const width of [390, 768, 1440]) {
+  test(`Access fits at ${width}px`, async ({ page }) => {
+    await open(page, "/admin/agencies/a1?tab=access", { width });
+    await expect(page.getByRole("switch", { name: "RateHawk on or off" })).toBeVisible();
+    await expectReadableText(page, `agency access at ${width}px`);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    await page.screenshot({ path: `${process.env.SHOT_DIR ?? "test-results"}/access-${width}.png`, fullPage: true });
+  });
+}

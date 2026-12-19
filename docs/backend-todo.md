@@ -78,3 +78,4 @@ The previous long-form list (sections 1 to 10) is in git history before 21 Novem
 | Agency flight search `/admin/flights-search` on the gateway (6) | Signed-in `POST /v1/live-ticketing/flights/search` (`searchFlights(..., { signedIn: true })` in `src/lib/travelian-api.ts`); travelian#130 |
 | Lambda PayFast routes and group feed blocked (9) | Gateway `deploy/Caddyfile` answers 410; removing them from the Lambda is part of gateway#82 |
 | Receiving account edit endpoint (9) | Gateway `PATCH /v1/admin/finance/payment-accounts/{id}`; the page's edit control is in gateway#95 |
+| Agencies > an agency > Access: providers per agency (travelian#378) | [gateway PR#276](https://github.com/Zaibi41/travelian-api-gateway/pull/276): `GET /v1/admin/agencies/{id}/access`, `PUT /v1/admin/agencies/{id}/access/{code}` (deploy the gateway first) |

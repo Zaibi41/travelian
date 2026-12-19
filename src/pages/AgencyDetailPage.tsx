@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { TabbedAdminPage } from "@/components/admin/TabbedAdminPage";
 import { InviteUserDialog } from "@/components/admin/InviteUserDialog";
 import { ReasonDialog } from "@/components/admin/ReasonDialog";
+import { AgencyAccess } from "@/components/admin/agencies/AgencyAccess";
 import { AgencyForm } from "@/components/admin/agencies/AgencyForm";
 import { AgencyTable } from "@/components/admin/agencies/AgencyTable";
 import { Button } from "@/components/ui/button";
@@ -22,7 +23,7 @@ import { agencyPath, rupees, useAgencies, useAgency, useAgencyActions, useAgency
 import { formatDateTime, formatMoney } from "@/lib/admin-bookings/format";
 import { fetchAgencyWalletStatement } from "@/lib/finance/ops-api";
 
-// One agency (Agencies > View): Profile, Users, Sub-agencies, Wallet, Bookings. Data: travelian-api-gateway.
+// One agency (Agencies > View): Profile, Users, Sub-agencies, Wallet, Bookings, Access. Data: travelian-api-gateway.
 
 const STATUS_LABEL = { active: "Active", suspended: "Blocked" } as const;
 const APPLICATION_LABEL = { pending_review: "Waiting for approval", more_information_required: "More information asked", approved: "Approved", rejected: "Rejected" } as const;
@@ -57,6 +58,7 @@ export default function AgencyDetailPage() {
           ...(agency.parent_agency_id ? [] : [{ id: "sub-agencies", label: "Sub-agencies", render: () => <SubAgencies agency={agency} canEdit={canEdit && approved} /> }]),
           { id: "wallet", label: "Wallet", render: () => <Wallet agency={agency} /> },
           { id: "bookings", label: "Bookings", render: () => <Bookings agency={agency} /> },
+          { id: "access", label: "Access", render: () => <AgencyAccess agency={agency} canEdit={canEdit} /> },
         ]} />
     </div>
   );

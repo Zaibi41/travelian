@@ -8,6 +8,7 @@ export type Agency = components["schemas"]["AgencyView"];
 export type AgencyCreate = components["schemas"]["AgencyCreate"];
 export type AgencyProfileChange = components["schemas"]["AgencyProfileChange"];
 export type AgencyUser = components["schemas"]["AgencyUser"];
+export type AgencyProvider = components["schemas"]["AgencyProvider"];
 
 const KEY = ["agencies"];
 const unavailableMessage = "Agencies can't be loaded right now. Try again in a minute.";
@@ -44,6 +45,22 @@ export function useAgencyUsers(agencyId: string) {
   return useQuery({
     queryKey: [...KEY, "users", agencyId],
     queryFn: ({ signal }) => gatewayGet("/v1/admin/agencies/{agency_id}/users", undefined, { pathParams: { agency_id: agencyId }, signal, unavailableMessage }),
+  });
+}
+
+export function useAgencyAccess(agencyId: string) {
+  return useQuery({
+    queryKey: [...KEY, "access", agencyId],
+    queryFn: ({ signal }) => gatewayGet("/v1/admin/agencies/{agency_id}/access", undefined, { pathParams: { agency_id: agencyId }, signal, unavailableMessage }),
+  });
+}
+
+export function useSetAgencyAccess(agencyId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ code, allowed }: { code: string; allowed: boolean }) =>
+      gatewayPut("/v1/admin/agencies/{agency_id}/access/{code}", { allowed }, { pathParams: { agency_id: agencyId, code }, unavailableMessage: saveMessage }),
+    onSuccess: data => queryClient.setQueryData([...KEY, "access", agencyId], data),
   });
 }
 
