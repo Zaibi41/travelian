@@ -97,6 +97,46 @@ export interface paths {
         patch: operations["update_agency_v1_admin_agencies__agency_id__patch"];
         trace?: never;
     };
+    "/v1/admin/agencies/{agency_id}/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Agency Provider Access
+         * @description Which providers this agency (or sub-agency: its own list) may search and book, per product.
+         */
+        get: operations["agency_provider_access_v1_admin_agencies__agency_id__access_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/agencies/{agency_id}/access/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change Agency Provider Access
+         * @description Turn one provider on or off for this agency. It applies to the agency's next request, and is audited.
+         */
+        put: operations["change_agency_provider_access_v1_admin_agencies__agency_id__access__code__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/agencies/{agency_id}/approve": {
         parameters: {
             query?: never;
@@ -7437,6 +7477,11 @@ export interface components {
              */
             user_coverage: "local_profiles";
         };
+        /** AgencyAccess */
+        AgencyAccess: {
+            /** Providers */
+            providers: components["schemas"]["AgencyProvider"][];
+        };
         /** AgencyAction */
         AgencyAction: {
             /** Expected Revision */
@@ -7768,6 +7813,34 @@ export interface components {
             contact_phone: string;
             /** Expected Revision */
             expected_revision: number;
+        };
+        /** AgencyProvider */
+        AgencyProvider: {
+            /**
+             * Allowed
+             * @description On for this agency: it may search and book this provider.
+             */
+            allowed: boolean;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Product
+             * @enum {string}
+             */
+            product: "flights" | "groups" | "hotels";
+            /**
+             * Status
+             * @description Only a live provider can be turned on.
+             * @enum {string}
+             */
+            status: "testing" | "live";
+        };
+        /** AgencyProviderChange */
+        AgencyProviderChange: {
+            /** Allowed */
+            allowed: boolean;
         };
         /** AgencyUpdate */
         AgencyUpdate: {
@@ -16768,6 +16841,85 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    agency_provider_access_v1_admin_agencies__agency_id__access_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agency_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyAccess"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_agency_provider_access_v1_admin_agencies__agency_id__access__code__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agency_id: string;
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgencyProviderChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyAccess"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The agency isn't approved. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A Testing provider. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
