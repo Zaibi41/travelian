@@ -45,6 +45,12 @@ const isStaffArea = (path: string) => (path === "/admin" || path.startsWith("/ad
 // Sign-in screens: the same path on every address; one sign-in is shared by the addresses (lib/auth-session.ts).
 const isAuthPath = (path: string) => path === "/signin" || path === "/reset-password" || path === "/auth" || path.startsWith("/auth/");
 
+// The public website's pages (first segment). b2b and admin serve only sign-in and the dashboard, so these open on the
+// public address. /flights-search and /booking are not here: the dashboard has its own pages of those names.
+const PUBLIC_PAGES = new Set(["register", "find-booking", "my-bookings", "account", "contact", "about", "faq", "privacy", "terms",
+  "refund-policy", "careers", "deals", "destination", "blog", "blog-public", "group-ticketing", "request-booking", "quotation",
+  "payment", "hotels-search", "hotel", "flight", "umrah", "umrah-packages", "umrah-sample"]);
+
 /** App path -> address-bar path. On b2b and admin "/admin" is the root and "/admin/x" is "/x". */
 export function toBrowserPath(portal: Portal | null, internal: string): string {
   if (!isStaffPortal(portal)) return internal;
@@ -81,6 +87,9 @@ export function portalMove(portal: Portal, path: string, role: UserRole | null):
     }
     return isStaffArea(path) ? { kind: "notfound" } : { kind: "stay" };
   }
+  // A link to "/register" reads back as "/admin/register" on these addresses.
+  const page = path.replace(/^\/admin(?=\/)/, "");
+  if (PUBLIC_PAGES.has(page.split("/")[1])) return { kind: "host", portal: "public", path: page };
   if (isAuthPath(path) || !role) return { kind: "stay" };
   const home = portalForRole(role);
   if (home === portal) return { kind: "stay" };
