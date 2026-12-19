@@ -1,8 +1,8 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { useRole } from "@/contexts/RoleContext";
 import { PublicLayout } from "@/components/public/PublicLayout";
-import { getSession } from "@/lib/auth-session";
+import { clearSession, getSession } from "@/lib/auth-session";
 import { currentPortal, portalMove, portalUrl } from "@/lib/portal";
 import { canSwitchRoles, roleForSession } from "@/lib/role-mapping";
 
@@ -23,11 +23,18 @@ export function PortalGate({ children }: { children: ReactNode }) {
   const move = portal && !waiting && !accountDisabled ? portalMove(portal, location.pathname, role) : ({ kind: "stay" } as const);
   const url = move.kind === "host" ? portalUrl(move.portal, { ...location, pathname: move.path }, undefined, window.location.protocol) : null;
 
+  // Each address keeps its own sign-in. An account that does not belong on b2b or admin is signed out there before
+  // moving on: otherwise two addresses holding two different accounts send the browser back and forth for ever.
+  // Every move away from b2b or admin removes one stored sign-in, so the chain always ends. The public site keeps its own.
+  const leaving = useRef(false);
   useEffect(() => {
-    if (url) window.location.replace(url);
-  }, [url]);
+    if (!url) return;
+    leaving.current = true;
+    window.location.replace(url);
+    if (portal !== "public") clearSession();
+  }, [url, portal]);
 
   if (move.kind === "notfound") return <PublicLayout><NotFound /></PublicLayout>;
-  if (url) return null;
+  if (url || leaving.current) return null;
   return <>{children}</>;
 }
