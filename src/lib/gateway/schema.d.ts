@@ -5827,7 +5827,8 @@ export interface paths {
         put?: never;
         /**
          * Search Flights
-         * @description Search the flight provider. Fare IDs stay valid for 15 minutes, for the user who searched.
+         * @description Search the flight provider. Fare IDs stay valid until expires_at (FLIGHT_SEARCH_VALID_MINUTES, 10 by
+         *     default), for the user who searched.
          */
         post: operations["search_flights_v1_live_ticketing_flights_search_post"];
         delete?: never;
@@ -6626,7 +6627,7 @@ export interface paths {
         /**
          * Create Quotation
          * @description Quote the selected fares of a flight search: repriced now with the supplier, priced for the caller's own channel, plus the
-         *     caller's markup. Do it while the search is still valid (15 minutes).
+         *     caller's markup. Do it while the search is still valid (its expires_at).
          */
         post: operations["create_quotation_v1_quotations_post"];
         delete?: never;
