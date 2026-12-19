@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, Mail } from "lucide-react";
+import { Loader2, Mail, X } from "lucide-react";
 import { toast } from "sonner";
 import { completeNewPassword, signInWithPassword } from "@/lib/cognito-auth";
 import { roleForSession } from "@/lib/role-mapping";
@@ -17,6 +17,7 @@ import { submitPendingPartnerApplication } from "@/lib/partner-application";
 import { partnerSignInBlock } from "@/lib/agency-application";
 import { renewSession } from "@/lib/session-renewal";
 import { SEO } from "@/components/SEO";
+import { readSignInNotice, SIGN_IN_NOTICE_TEXT } from "@/lib/sign-in-notice";
 
 
 /** How long sign-in waits for the gateway (the partner application and the role) before it goes on with the token's role. */
@@ -33,6 +34,16 @@ function within<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
 export default function SignInPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const location = useLocation();
+  // Sent by /register in router state (never the URL); read once, so a later visit starts clean.
+  const [notice, setNotice] = useState(() => readSignInNotice(location.state));
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!notice) return;
+    headingRef.current?.focus();
+    navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
+  }, []);
   const { setCurrentRole, refreshAccess } = useRole();
   const [loading, setLoading] = useState(false);
   const submitting = useRef(false);
@@ -165,8 +176,16 @@ export default function SignInPage() {
           <CardContent className="grid p-0 lg:grid-cols-[44fr_56fr]">
             <AuthAside variant="minimal" eyebrowSize="text-xs" eyebrow="Member access" title="Welcome back" description="Manage your trips, bookings and account from one place." />
             <div className="px-6 py-8 sm:px-10 sm:py-10">
-              <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Sign in to Travelian</h1>
+              <h1 ref={headingRef} tabIndex={-1} className="font-display text-2xl font-semibold tracking-tight text-foreground focus:outline-none">Sign in to Travelian</h1>
               <p className="mt-2 text-sm text-muted-foreground">Access your bookings and account.</p>
+              <div aria-live="polite">
+                {notice && (
+                  <div className="mt-4 flex items-start gap-2 rounded-lg border border-primary/25 bg-primary/5 py-2 pl-3 pr-1 text-sm text-foreground">
+                    <p className="min-w-0 flex-1 py-1.5">{SIGN_IN_NOTICE_TEXT[notice.kind]}</p>
+                    <button type="button" aria-label="Dismiss message" onClick={() => setNotice(null)} className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><X className="h-4 w-4" aria-hidden="true" /></button>
+                  </div>
+                )}
+              </div>
               {searchParams.get("reason") === EXPIRED_REASON && (
                 <p role="status" className="mt-4 rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 text-sm text-foreground">{EXPIRED_MESSAGE}</p>
               )}
@@ -195,7 +214,7 @@ export default function SignInPage() {
                   <Label htmlFor="email" className="text-sm font-medium">Email</Label>
                   <div className="relative mt-2">
                     <Mail aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input id="email" name="email" type="email" autoComplete="email" defaultValue={searchParams.get("email") ?? undefined} placeholder="you@example.com" required aria-invalid={!!errors.email} aria-describedby="email-error" onChange={() => { if (errors.email) setErrors(current => ({ ...current, email: "" })); }} className="h-12 rounded-lg bg-white pl-10" />
+                    <Input id="email" name="email" type="email" autoComplete="email" defaultValue={searchParams.get("email") ?? notice?.email ?? undefined} placeholder="you@example.com" required aria-invalid={!!errors.email} aria-describedby="email-error" onChange={() => { if (errors.email) setErrors(current => ({ ...current, email: "" })); }} className="h-12 rounded-lg bg-white pl-10" />
                   </div>
                   <p id="email-error" aria-live="polite" className="min-h-6 pt-1 text-xs leading-5 text-destructive">{errors.email}</p>
                 </div>

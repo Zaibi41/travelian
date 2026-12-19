@@ -81,6 +81,32 @@ describe("Sign In presentation", () => {
   );
   const session = { email: "staff@travelian.com", name: "Staff", createdAt: "", groups: ["super_admin"] };
 
+  const signInWithNotice = (notice: unknown) => render(
+    <HelmetProvider><MemoryRouter initialEntries={[{ pathname: "/signin", state: { notice } }]}><Routes><Route path="/signin" element={<SignInPage />} /></Routes></MemoryRouter></HelmetProvider>,
+  );
+
+  it.each([
+    ["customer", "Your account is verified. Please sign in to continue."],
+    ["partner", "Your account is verified and your partner application has been submitted. Sign in to check its status."],
+    ["already-verified", "This account is already verified. Please sign in."],
+  ])("shows the %s banner, prefills only the email, focuses the heading and lets it be dismissed", (kind, text) => {
+    signInWithNotice({ kind, email: "member@example.test" });
+    expect(screen.getByText(text)).toBeInTheDocument();
+    expect(screen.getByText(text).closest("[aria-live=polite]")).not.toBeNull();
+    expect(screen.getByLabelText("Email")).toHaveValue("member@example.test");
+    expect(screen.getByLabelText("Password")).toHaveValue("");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
+    expect(signInWithPassword).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss message" }));
+    expect(screen.queryByText(text)).toBeNull();
+  });
+
+  it("shows no banner on a normal visit", () => {
+    renderPage();
+    expect(screen.queryByRole("button", { name: "Dismiss message" })).toBeNull();
+    expect(screen.getByLabelText("Email")).toHaveValue("");
+  });
+
   it("returns to the remembered admin page after sign-in", async () => {
     vi.mocked(signInWithPassword).mockResolvedValue(session);
     signInAt("/signin?redirect=%2Fadmin%2Fcustomers&reason=expired");
