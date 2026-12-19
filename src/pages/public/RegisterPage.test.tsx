@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import RegisterPage from "./RegisterPage";
@@ -94,7 +94,53 @@ describe("registration presentation", () => {
     fireEvent.change(code, { target: { value: "123456" } });
     fireEvent.click(screen.getByRole("button", { name: "Verify Account" }));
     await waitFor(() => expect(confirmSignUp).toHaveBeenCalledWith("member@example.test", "123456"));
-    await screen.findByLabelText("Full Name");
+    expect(await screen.findByRole("button", { name: "Sign in now" })).toBeInTheDocument();
+  });
+
+  const SignInProbe = () => { const location = useLocation(); return <p>At {location.pathname}{location.search} {JSON.stringify(location.state)}</p>; };
+  const renderRoutes = () => render(<HelmetProvider><MemoryRouter initialEntries={["/before", "/register"]}><Routes><Route path="/register" element={<RegisterPage />} /><Route path="*" element={<SignInProbe />} /></Routes></MemoryRouter></HelmetProvider>);
+  const verify = async (label: "Customer" | "Travel Partner", code = "123456") => {
+    vi.mocked(signUpWithPassword).mockResolvedValue({ UserSub: "test", UserConfirmed: false });
+    renderRoutes(); fill();
+    if (label === "Travel Partner") { fireEvent.click(screen.getByRole("radio", { name: label })); fireEvent.change(screen.getByLabelText("Agency Name"), { target: { value: "Test Agency" } }); }
+    submit();
+    fireEvent.change(await screen.findByLabelText("Verification code"), { target: { value: code } });
+    fireEvent.click(screen.getByRole("button", { name: "Verify Account" }));
+  };
+
+  it.each([["Customer", "customer"], ["Travel Partner", "partner"]] as const)("after verifying a %s, announces success and goes to /signin by itself, with no email or token in the URL", async (label, kind) => {
+    vi.mocked(confirmSignUp).mockResolvedValue({});
+    await verify(label);
+    const status = await screen.findByRole("status");
+    expect(status).toHaveAttribute("aria-live", "polite");
+    expect(screen.getByRole("button", { name: "Sign in now" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Verification code")).not.toBeInTheDocument();
+    const landed = await screen.findByText(/^At \/signin/, undefined, { timeout: 4000 });
+    expect(landed.textContent).toBe(`At /signin ${JSON.stringify({ notice: { kind, email: "member@example.test" } })}`);
+    expect(landed.textContent).not.toContain("test-password");
+    expect(landed.textContent).not.toContain("?");
+  });
+
+  it("goes to /signin at once from Sign in now, replacing the page so Back does not return to it", async () => {
+    vi.mocked(confirmSignUp).mockResolvedValue({});
+    await verify("Customer");
+    fireEvent.click(await screen.findByRole("button", { name: "Sign in now" }));
+    expect(await screen.findByText(/^At \/signin/)).toBeInTheDocument();
+    expect(window.history.length).toBeGreaterThan(0);
+  });
+
+  it("sends an account that is already verified to /signin with the already-verified notice", async () => {
+    vi.mocked(confirmSignUp).mockRejectedValue(new Error("User cannot be confirmed. Current status is CONFIRMED"));
+    await verify("Customer");
+    const landed = await screen.findByText(/^At \/signin/);
+    expect(landed.textContent).toContain("already-verified");
+  });
+
+  it("keeps the verification form and the error for a wrong code", async () => {
+    vi.mocked(confirmSignUp).mockRejectedValue(new Error("Invalid verification code provided, please try again."));
+    await verify("Customer", "000000");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Invalid verification code");
+    expect(screen.getByLabelText("Verification code")).toBeInTheDocument();
   });
 
   it("prevents duplicates and displays backend failure without clearing values", async () => {

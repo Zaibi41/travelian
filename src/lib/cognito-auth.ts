@@ -274,7 +274,7 @@ export async function confirmSignUp(email: string, code: string) {
   return new Promise<Record<string, never>>((resolve, reject) => {
     cognitoUser.confirmRegistration(code.trim(), true, (error) => {
       if (error) {
-        reject(new Error(error.message || "Confirmation failed. Please check the code."));
+        reject(Object.assign(new Error(error.message || "Confirmation failed. Please check the code."), { code: error.name }));
         return;
       }
       resolve({});

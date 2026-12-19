@@ -1,10 +1,10 @@
-import { useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2 } from "lucide-react";
+import { CheckCircle2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { confirmSignUp, signUpWithPassword } from "@/lib/cognito-auth";
 import { PasswordInput } from "@/components/PasswordInput";
@@ -14,6 +14,10 @@ import { rememberAccountRole } from "@/lib/role-mapping";
 import { isPartnerPhoneValid, rememberPartnerApplication } from "@/lib/partner-application";
 import type { UserRole } from "@/data/models";
 import { SEO } from "@/components/SEO";
+import { isAlreadyVerifiedError, type SignInNotice } from "@/lib/sign-in-notice";
+
+/** How long the success message stays before the page moves to sign-in. */
+const REDIRECT_MS = 2000;
 
 function roleForAccountType(accountType: string): UserRole {
   return accountType === "partner" ? "agency_owner" : "customer";
@@ -23,9 +27,21 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const [pendingEmail, setPendingEmail] = useState("");
   const [accountType, setAccountType] = useState("customer");
+  const chosenType = accountType;   // register() has its own accountType (read from the form, which the code step does not contain)
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [serverError, setServerError] = useState("");
   const submitting = useRef(false);
+  const navigate = useNavigate();
+  const [done, setDone] = useState<SignInNotice | null>(null);
+
+  const goToSignIn = (notice: SignInNotice) => navigate("/signin", { replace: true, state: { notice } });
+
+  useEffect(() => {
+    if (!done) return undefined;
+    const timer = setTimeout(() => goToSignIn(done), REDIRECT_MS);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one redirect per success
+  }, [done]);
 
   const clearError = (field: string) => {
     setErrors(current => ({ ...current, [field]: "" }));
@@ -67,9 +83,13 @@ export default function RegisterPage() {
       submitting.current = true;
       setLoading(true);
       if (pendingEmail) {
-        await confirmSignUp(pendingEmail, code);
-        toast.success("Account verified. You can sign in now.");
-        setPendingEmail("");
+        try {
+          await confirmSignUp(pendingEmail, code);
+        } catch (error) {
+          if (isAlreadyVerifiedError(error)) { goToSignIn({ kind: "already-verified", email: pendingEmail }); return; }
+          throw error;
+        }
+        setDone({ kind: chosenType === "partner" ? "partner" : "customer", email: pendingEmail });
         return;
       }
       const partnerDetails = accountType === "partner" ? { agencyName, contactPhone: mobile.trim() } : undefined;
@@ -77,7 +97,7 @@ export default function RegisterPage() {
       rememberAccountRole(email, roleForAccountType(accountType));
       if (accountType === "partner") rememberPartnerApplication(email, { agencyName, contactName: fullName.trim(), contactPhone: mobile.trim() });
       if (result.UserConfirmed) {
-        toast.success(accountType === "partner" ? "Partner account created. Travelian will review agency access." : "Account created. You can sign in now.");
+        setDone({ kind: accountType === "partner" ? "partner" : "customer", email });
       } else {
         setPendingEmail(email);
         toast.success(accountType === "partner" ? "Verification code sent. Partner access will be reviewed after verification." : "Verification code sent to your email.");
@@ -102,6 +122,15 @@ export default function RegisterPage() {
             <div className="px-6 py-8 sm:px-8">
               <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Create your Travelian account</h1>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">Set up your account to manage bookings and Travelian services.</p>
+              {done ? (
+                <div role="status" aria-live="polite" className="mt-6 rounded-lg border border-primary/25 bg-primary/5 p-4">
+                  <p className="flex items-start gap-2 text-sm font-medium leading-6 text-foreground">
+                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+                    <span>Account created. Taking you to sign in…</span>
+                  </p>
+                  <Button type="button" onClick={() => goToSignIn(done)} className="mt-4 h-12 w-full rounded-lg bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary/90">Sign in now</Button>
+                </div>
+              ) : (
               <form onSubmit={register} noValidate aria-busy={loading} className="mt-6 grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
                 {pendingEmail ? (
                   <div className="sm:col-span-2">
@@ -172,6 +201,7 @@ export default function RegisterPage() {
                   {loading ? (pendingEmail ? "Verifying…" : "Creating account…") : (pendingEmail ? "Verify Account" : "Create Account")}
                 </Button>
               </form>
+              )}
               <p className="mt-6 text-center text-sm text-muted-foreground">
                 Already have an account? <Link to="/signin" className="rounded font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Sign in</Link>
               </p>
