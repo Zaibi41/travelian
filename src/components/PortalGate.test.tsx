@@ -7,10 +7,11 @@ const state = vi.hoisted(() => ({
   portal: "b2b" as "b2b" | "admin" | "public",
   role: "customer" as string,
   loading: false,
+  known: true,
   session: { email: "a@example.com", name: "A", createdAt: "", accessToken: "t", groups: [] as string[] } as null | Record<string, unknown>,
 }));
 vi.mock("@/lib/portal", async (orig) => ({ ...(await orig<typeof import("@/lib/portal")>()), currentPortal: () => state.portal, portalUrl: (portal: string, to: { pathname: string }) => `https://${portal}.test${to.pathname}` }));
-vi.mock("@/contexts/RoleContext", () => ({ useRole: () => ({ currentRole: state.role, accessLoading: state.loading, accountDisabled: false }) }));
+vi.mock("@/contexts/RoleContext", () => ({ useRole: () => ({ currentRole: state.role, accessLoading: state.loading, accessKnown: state.known, accountDisabled: false }) }));
 vi.mock("@/lib/auth-session", () => ({ getSession: () => state.session }));
 vi.mock("@/components/public/PublicLayout", () => ({ PublicLayout: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock("@/pages/NotFound", () => ({ default: () => <p>not found page</p> }));
@@ -23,7 +24,7 @@ function open(path: string) {
 beforeEach(() => {
   replace.mockReset();
   Object.defineProperty(window, "location", { configurable: true, value: { ...window.location, replace, protocol: "https:" } });
-  state.portal = "b2b"; state.role = "customer"; state.loading = false;
+  state.portal = "b2b"; state.role = "customer"; state.loading = false; state.known = true;
   state.session = { email: "a@example.com", name: "A", createdAt: "", accessToken: "t", groups: [] };
 });
 
@@ -36,6 +37,12 @@ describe("PortalGate", () => {
   });
   it("does not move anyone before the gateway has answered", () => {
     state.loading = true; state.role = "customer";
+    open("/admin/bookings");
+    expect(screen.getByText("app")).toBeTruthy();
+    expect(replace).not.toHaveBeenCalled();
+  });
+  it("does not move anyone when the gateway could not be reached (the role is only a guess)", () => {
+    state.known = false; state.role = "customer";
     open("/admin/bookings");
     expect(screen.getByText("app")).toBeTruthy();
     expect(replace).not.toHaveBeenCalled();

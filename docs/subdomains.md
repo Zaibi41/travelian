@@ -16,6 +16,8 @@ VITE_B2B_HOST=b2b.travelian.pk
 VITE_ADMIN_HOST=admin.travelian.pk
 ```
 
-Do this only after: ACM certificate (us-east-1) for both subdomains; both names added to CloudFront distribution E2CTXNUWHCTZ62; DNS records for `b2b` and `admin` to that distribution; Cognito callback and sign-out URLs for both (`/auth/callback`); both origins in the gateway's `CORS_ALLOWED_ORIGINS` (and the uploads bucket CORS if admin uploads go to it). Otherwise travelian.pk would stop serving `/admin/...`.
+Do this only after: ACM certificate (us-east-1) for both subdomains; both names added to CloudFront distribution E2CTXNUWHCTZ62; DNS records for `b2b` and `admin` to that distribution; Cognito callback URLs `https://b2b.travelian.pk/auth/callback` and `https://admin.travelian.pk/auth/callback`, and sign-out URLs `https://b2b.travelian.pk/` and `https://admin.travelian.pk/` (sign-out returns to the root); both origins in the gateway's `CORS_ALLOWED_ORIGINS` (and the uploads bucket CORS if admin uploads go to it). Otherwise travelian.pk would stop serving `/admin/...`.
 
 Local check: `VITE_PUBLIC_HOST=localhost VITE_B2B_HOST=b2b.localhost VITE_ADMIN_HOST=admin.localhost npx vite --port 8123`, then open `http://admin.localhost:8123/`. (An agency/staff role on the wrong subdomain redirects without the dev port, so that one only works with real hosts.)
+
+Known limits: `robots.txt` is one file for all hosts (admin and b2b pages carry `noindex` on the page itself; a CloudFront function can serve a `Disallow: /` robots.txt on those two hosts); the prerender guard reads the hosts from `.env.production`.
