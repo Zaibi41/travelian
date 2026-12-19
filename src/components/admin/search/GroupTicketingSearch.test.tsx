@@ -90,6 +90,13 @@ describe("Group Ticketing search with any one field, and return tickets", () => 
     expect(row).toHaveTextContent("JED - ISB · 9P701");
     expect(row).toHaveTextContent("Return 10+30 kg");
     expect(within(row).getByRole("button", { name: /Hold seats/ })).toBeEnabled();
+    // issue 331: Share on WhatsApp beside Hold seats; the message has both flights and no supplier or PNR.
+    const share = within(row).getByRole("link", { name: /Share .* on WhatsApp/ });
+    const text = decodeURIComponent(share.getAttribute("href") ?? "");
+    expect(share.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/\?text=/);
+    expect(text).toContain("9P700");
+    expect(text).toContain("9P701");
+    expect(text).toContain("+92 324 4440014");
   });
 });
 
