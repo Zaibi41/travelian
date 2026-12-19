@@ -103,6 +103,9 @@ const shot = (width: number, name: string) => process.env.SHOT_DIR ? { path: `${
 
 for (const width of [1440, 1024, 768, 390]) {
   test(`Finance screens fit at ${width}px`, async ({ page }) => {
+    // One test walks about ten finance pages, each a full page load on the dev server: with 2 workers on a CI runner it
+    // runs into the 30s default (the failing step varies from run to run), so it gets the 3x slow budget.
+    test.slow();
     await open(page, width, "/admin/finance", "Finance");
     await expect(page.getByText("Total Supplier Balance")).toBeVisible();
     await expect(page.getByText(LONG).first()).toBeVisible();
