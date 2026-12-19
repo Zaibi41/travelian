@@ -87,6 +87,15 @@ export function portalMove(portal: Portal, path: string, role: UserRole | null):
   return { kind: "host", portal: home, path: home === "public" ? "/admin" : path };
 }
 
+/** Right after sign-in: the account's own address and the page to open there, or null to stay on this one. Going there
+ *  in one step means the wrong address's dashboard is never opened first. */
+export function signInMove(portal: Portal, path: string, role: UserRole | null): { portal: Portal; path: string } | null {
+  const home = portalForRole(role);
+  if (!role || home === portal) return null;
+  if (home === "public") return { portal: home, path: "/admin/customer" };
+  return { portal: home, path: isStaffArea(path) ? path : "/admin" };
+}
+
 /** Full address of an app path on another portal. */
 export function portalUrl(portal: Portal, target: { pathname: string; search: string; hash: string }, hosts: PortalHosts = configuredHosts(), protocol = "https:"): string | null {
   const host = hosts[portal];

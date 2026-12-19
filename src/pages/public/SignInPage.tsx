@@ -7,7 +7,8 @@ import { Label } from "@/components/ui/label";
 import { Loader2, Mail, X } from "lucide-react";
 import { toast } from "sonner";
 import { completeNewPassword, signInWithPassword } from "@/lib/cognito-auth";
-import { roleForSession } from "@/lib/role-mapping";
+import { canSwitchRoles, roleForSession } from "@/lib/role-mapping";
+import { currentPortal, portalUrl, signInMove } from "@/lib/portal";
 import { useRole } from "@/contexts/RoleContext";
 import { PasswordInput } from "@/components/PasswordInput";
 import { AuthAside } from "@/components/public/AuthAside";
@@ -83,7 +84,17 @@ export default function SignInPage() {
     toast.success("Welcome back");
     // Only a relative path inside /admin is followed (no other site, //host or javascript:).
     const remembered = safeReturnPath(searchParams.get("redirect"));
-    navigate(remembered ?? (gatewayRole === "customer" ? "/admin/customer" : "/admin"), { replace: true });
+    const to = remembered ?? (gatewayRole === "customer" ? "/admin/customer" : "/admin");
+    // With the three addresses on, go straight to the account's own one (PortalGate's rule for the role).
+    const portal = currentPortal();
+    const page = new URL(to, window.location.origin);
+    const move = portal ? signInMove(portal, page.pathname, canSwitchRoles(session) ? role : gatewayRole) : null;
+    const url = move && portalUrl(move.portal, { pathname: move.path, search: page.search, hash: page.hash }, undefined, window.location.protocol);
+    if (url) {
+      window.location.replace(url);
+      return;
+    }
+    navigate(to, { replace: true });
   };
 
   const choosePassword = async (event: React.FormEvent<HTMLFormElement>) => {
