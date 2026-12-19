@@ -1532,6 +1532,121 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/finance/deposits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Deposit Queue
+         * @description The queue: pending ones first (oldest waiting first), then the rest newest first. Dates filter the payment date.
+         */
+        get: operations["deposit_queue_v1_admin_finance_deposits_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/finance/deposits/pending-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pending Count
+         * @description How many deposits wait for a decision (a real zero is a real zero; an error means no data).
+         */
+        get: operations["pending_count_v1_admin_finance_deposits_pending_count_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/finance/deposits/{deposit_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Deposit Detail */
+        get: operations["deposit_detail_v1_admin_finance_deposits__deposit_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/finance/deposits/{deposit_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Deposit
+         * @description Credit exactly the submitted amount to the agency wallet (kind Deposit) and mark the deposit approved, in one transaction.
+         *     Final: there is no undo. Refused for the person who submitted it, and when it was already decided.
+         */
+        post: operations["approve_deposit_v1_admin_finance_deposits__deposit_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/finance/deposits/{deposit_id}/receipt-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Receipt Link
+         * @description A signed link to the receipt, valid for 5 minutes.
+         */
+        get: operations["receipt_link_v1_admin_finance_deposits__deposit_id__receipt_link_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/finance/deposits/{deposit_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject Deposit */
+        post: operations["reject_deposit_v1_admin_finance_deposits__deposit_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/finance/expenses": {
         parameters: {
             query?: never;
@@ -4475,7 +4590,7 @@ export interface paths {
         head?: never;
         /**
          * Change Supplier
-         * @description On/off, environment, and a group supplier's public label and category. Off takes it out of new searches (a payment
+         * @description On/off, environment, Testing/Live status, and a group supplier's public label and category. Off takes it out of new searches (a payment
          *     gateway: out of checkout); existing bookings keep working.
          */
         patch: operations["change_supplier_v1_admin_suppliers__code__patch"];
@@ -5027,6 +5142,127 @@ export interface paths {
         };
         /** Agency Dashboard Summary */
         get: operations["agency_dashboard_summary_v1_agency_dashboard_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agency/deposit-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Deposit Accounts
+         * @description Travelian's active receiving accounts, to say where to send the money and which one was paid.
+         */
+        get: operations["deposit_accounts_v1_agency_deposit_accounts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agency/deposits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Deposits
+         * @description This agency's deposits, newest first.
+         */
+        get: operations["my_deposits_v1_agency_deposits_get"];
+        put?: never;
+        /**
+         * Submit Deposit
+         * @description Send a manual-transfer deposit for approval. Saved as Pending; the wallet does not change until Finance approves.
+         */
+        post: operations["submit_deposit_v1_agency_deposits_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agency/deposits/duplicate-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Duplicate Check
+         * @description Before saving: this agency's deposits with the same reference, or the same amount, account and date (empty: none).
+         */
+        get: operations["duplicate_check_v1_agency_deposits_duplicate_check_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agency/deposits/receipt-upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Receipt Upload
+         * @description A one-time signed upload (10 minutes) for the receipt: JPG, PNG, WebP or PDF, at most 5 MB, private.
+         */
+        post: operations["receipt_upload_v1_agency_deposits_receipt_upload_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agency/deposits/{deposit_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Deposit */
+        get: operations["my_deposit_v1_agency_deposits__deposit_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agency/deposits/{deposit_id}/receipt-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Receipt Link
+         * @description A signed link to the receipt, valid for 5 minutes. Only the agency's own deposit; another agency's is 404.
+         */
+        get: operations["my_receipt_link_v1_agency_deposits__deposit_id__receipt_link_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7063,6 +7299,87 @@ export interface components {
             /** Settlement Tag */
             settlement_tag?: ("DTS" | "IATA") | null;
         };
+        /** AdminDeposit */
+        AdminDeposit: {
+            /** Account Id */
+            account_id: string;
+            /** Account Label */
+            account_label: string;
+            /** Account Title */
+            account_title?: string | null;
+            /** Agency Id */
+            agency_id: string;
+            /** Agency Name */
+            agency_name: string;
+            /** Amount Minor */
+            amount_minor: number;
+            /** Bank Name */
+            bank_name?: string | null;
+            /**
+             * Currency
+             * @default PKR
+             * @constant
+             */
+            currency: "PKR";
+            /** Id */
+            id: string;
+            /** Note */
+            note?: string | null;
+            /**
+             * Paid On
+             * Format: date
+             */
+            paid_on: string;
+            /** Receipt Size */
+            receipt_size: number;
+            /** Receipt Type */
+            receipt_type: string;
+            /** Reference */
+            reference: string;
+            /** Rejection Reason */
+            rejection_reason?: string | null;
+            /** Reviewed At */
+            reviewed_at?: string | null;
+            /** Reviewed By Name */
+            reviewed_by_name?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "approved" | "rejected";
+            /**
+             * Submitted At
+             * Format: date-time
+             */
+            submitted_at: string;
+            /** Submitted By Name */
+            submitted_by_name?: string | null;
+            /** Submitted By User Id */
+            submitted_by_user_id: string;
+            /** Wallet Entry Id */
+            wallet_entry_id?: string | null;
+        };
+        /** AdminDepositDetail */
+        AdminDepositDetail: {
+            deposit: components["schemas"]["AdminDeposit"];
+            /**
+             * Possible Duplicates
+             * @description Other deposits, from any agency, with the same reference, or the same amount, account and date.
+             */
+            possible_duplicates: components["schemas"]["AdminDeposit"][];
+        };
+        /** AdminDepositList */
+        AdminDepositList: {
+            /** Items */
+            items: components["schemas"]["AdminDeposit"][];
+            /**
+             * Pending Count
+             * @description All pending deposits, whatever the filters.
+             */
+            pending_count: number;
+            /** Total */
+            total: number;
+        };
         /** AdminFlightCalendarQuery */
         AdminFlightCalendarQuery: {
             /**
@@ -7170,6 +7487,8 @@ export interface components {
              * Format: date-time
              */
             submitted_at: string;
+            /** Website */
+            website?: string | null;
         };
         /** AgencyBookingDetail */
         AgencyBookingDetail: {
@@ -7261,6 +7580,123 @@ export interface components {
             /** Parent Agency Id */
             parent_agency_id?: string | null;
         };
+        /** AgencyDepositAccount */
+        AgencyDepositAccount: {
+            /** Account Number */
+            account_number?: string | null;
+            /** Account Title */
+            account_title?: string | null;
+            /** Bank Name */
+            bank_name?: string | null;
+            /** Iban */
+            iban?: string | null;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Method */
+            method: string;
+        };
+        /** AgencyDepositAccountList */
+        AgencyDepositAccountList: {
+            /** Accounts */
+            accounts: components["schemas"]["AgencyDepositAccount"][];
+        };
+        /** AgencyDepositList */
+        AgencyDepositList: {
+            /** Items */
+            items: components["schemas"]["AgencyDepositView"][];
+            /** Total */
+            total: number;
+        };
+        /** AgencyDepositRequest */
+        AgencyDepositRequest: {
+            /**
+             * Account Id
+             * @description One of the accounts from GET /agency/deposit-accounts.
+             */
+            account_id: string;
+            /**
+             * Amount Minor
+             * @description Integer paisa.
+             */
+            amount_minor: number;
+            /** Note */
+            note?: string | null;
+            /**
+             * Paid On
+             * Format: date
+             */
+            paid_on: string;
+            /**
+             * Receipt Key
+             * @description asset_key from the receipt upload.
+             */
+            receipt_key: string;
+            /**
+             * Reference
+             * @description Transaction ID or slip number.
+             */
+            reference: string;
+        };
+        /** AgencyDepositSaved */
+        AgencyDepositSaved: {
+            deposit: components["schemas"]["AgencyDepositView"];
+            /**
+             * Possible Duplicates
+             * @description This agency's earlier deposits with the same reference, or the same amount, account and date. A warning only: the deposit is saved either way.
+             */
+            possible_duplicates: components["schemas"]["AgencyDepositView"][];
+        };
+        /** AgencyDepositView */
+        AgencyDepositView: {
+            /** Account Id */
+            account_id: string;
+            /** Account Label */
+            account_label: string;
+            /** Account Title */
+            account_title?: string | null;
+            /** Amount Minor */
+            amount_minor: number;
+            /** Bank Name */
+            bank_name?: string | null;
+            /**
+             * Currency
+             * @default PKR
+             * @constant
+             */
+            currency: "PKR";
+            /**
+             * Has Receipt
+             * @default true
+             */
+            has_receipt: boolean;
+            /** Id */
+            id: string;
+            /** Note */
+            note?: string | null;
+            /**
+             * Paid On
+             * Format: date
+             */
+            paid_on: string;
+            /** Reference */
+            reference: string;
+            /** Rejection Reason */
+            rejection_reason?: string | null;
+            /** Reviewed At */
+            reviewed_at?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "approved" | "rejected";
+            /**
+             * Submitted At
+             * Format: date-time
+             */
+            submitted_at: string;
+        };
         /** AgencyEvent */
         AgencyEvent: {
             /** Action */
@@ -7338,13 +7774,15 @@ export interface components {
             /** Agency Name */
             agency_name?: string | null;
             /** Contact Email */
-            contact_email?: string | null;
+            contact_email?: string | "" | null;
             /** Contact Name */
             contact_name?: string | null;
             /** Contact Phone */
-            contact_phone?: string | null;
+            contact_phone?: string | "" | null;
             /** Expected Revision */
             expected_revision: number;
+            /** Website */
+            website?: string | null;
         };
         /** AgencyUser */
         AgencyUser: {
@@ -7472,6 +7910,11 @@ export interface components {
         AgencyWalletList: {
             /** Low Count */
             low_count: number;
+            /**
+             * Pending Deposits
+             * @description Agency deposits waiting for Finance (the Wallets KPI). Left out when it can't be counted.
+             */
+            pending_deposits?: number | null;
             /** @description Money Travelian holds for agencies (wallet liability). */
             total_balance: components["schemas"]["BookingMoney"];
             /** Wallets */
@@ -9079,6 +9522,42 @@ export interface components {
              */
             deleted: boolean;
         };
+        /** DepositReceiptLink */
+        DepositReceiptLink: {
+            /** Expires In Seconds */
+            expires_in_seconds: number;
+            /** Url */
+            url: string;
+        };
+        /** DepositReceiptUpload */
+        DepositReceiptUpload: {
+            /** Asset Key */
+            asset_key: string;
+            /** Fields */
+            fields: {
+                [key: string]: string;
+            };
+            /** Max Bytes */
+            max_bytes: number;
+            /** Url */
+            url: string;
+        };
+        /** DepositReceiptUploadRequest */
+        DepositReceiptUploadRequest: {
+            /**
+             * Content Type
+             * @enum {string}
+             */
+            content_type: "image/jpeg" | "image/png" | "image/webp" | "application/pdf";
+        };
+        /** DepositRejectRequest */
+        DepositRejectRequest: {
+            /**
+             * Reason
+             * @description Shown to the agency.
+             */
+            reason: string;
+        };
         /** DestinationSuggestRequest */
         DestinationSuggestRequest: {
             /** Query */
@@ -9425,6 +9904,11 @@ export interface components {
             supplier_cost?: components["schemas"]["FlightMoney"] | null;
             /** @description Taxes and fees for every traveler searched: total_price less base_total. Sent with base_total. */
             taxes_total?: components["schemas"]["FlightMoney"] | null;
+            /**
+             * Testing
+             * @description True when this fare comes from a provider that is still Testing. Only sent to Super Admin and Admin (who may see supplier names); never to agencies or the website.
+             */
+            testing?: boolean | null;
             /**
              * Time Limit
              * @description Supplier's hold time text, e.g. '1 hours for domestic'.
@@ -10900,6 +11384,11 @@ export interface components {
             supplier?: string | null;
             /** @description Only with the cost and margin permission. */
             supplier_cost?: components["schemas"]["GroupMoney"] | null;
+            /**
+             * Testing
+             * @description True when this fare's supplier is still Testing. Only sent to Super Admin and Admin (with supplier names); never to agencies or the website.
+             */
+            testing?: boolean | null;
             /** Ticket Type */
             ticket_type?: string | number | null;
             /** Updated At */
@@ -11679,6 +12168,11 @@ export interface components {
             supplier_cost?: components["schemas"]["FlightMoney"] | null;
             /** @description total_price less base_total. Sent with base_total. */
             taxes_total?: components["schemas"]["FlightMoney"] | null;
+            /**
+             * Testing
+             * @description True when this fare comes from a provider that is still Testing. Only sent to Super Admin and Admin; never to agencies or the website.
+             */
+            testing?: boolean | null;
             /** @description Selling total for every traveler searched, all flights. */
             total_price?: components["schemas"]["FlightMoney"] | null;
         };
@@ -12483,6 +12977,11 @@ export interface components {
              */
             recorded_at: string;
         };
+        /** PendingDepositCount */
+        PendingDepositCount: {
+            /** Pending */
+            pending: number;
+        };
         /** PictureUploadRequest */
         PictureUploadRequest: {
             /**
@@ -12572,6 +13071,11 @@ export interface components {
              * @enum {string}
              */
             status: "responded" | "failed" | "not_configured";
+            /**
+             * Testing
+             * @description True when this provider is still Testing (only Super Admin and Admin get it).
+             */
+            testing?: boolean | null;
         };
         /** PublicArticle */
         PublicArticle: {
@@ -15151,6 +15655,11 @@ export interface components {
             environment?: ("live" | "test") | null;
             /** Public Label */
             public_label?: string | null;
+            /**
+             * Status
+             * @description testing or live. Not for payment gateways.
+             */
+            status?: ("testing" | "live") | null;
         };
         /** SupplierChargeView */
         SupplierChargeView: {
@@ -15314,6 +15823,7 @@ export interface components {
             enabled: boolean;
             /**
              * Environment
+             * @description Which system its credentials are for (the supplier's own test or live system).
              * @enum {string}
              */
             environment: "live" | "test";
@@ -15348,6 +15858,12 @@ export interface components {
              * @description Where the credentials are kept. A name only, never a value.
              */
             secret: string;
+            /**
+             * Status
+             * @description Testing: searched and shown to Super Admin and Admin only (labelled Testing). Live: everyone. Not the same as environment.
+             * @enum {string}
+             */
+            status: "testing" | "live";
         };
         /** SupplierSource */
         SupplierSource: {
@@ -20266,6 +20782,317 @@ export interface operations {
             };
             /** @description Not allowed for this role. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Database not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deposit_queue_v1_admin_finance_deposits_get: {
+        parameters: {
+            query?: {
+                status?: ("pending" | "approved" | "rejected") | null;
+                agency_id?: string | null;
+                account_id?: string | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                /** @description Search by reference. */
+                q?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminDepositList"];
+                };
+            };
+            /** @description Needs the Finance permission, or the deposit was submitted by you. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Database not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    pending_count_v1_admin_finance_deposits_pending_count_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingDepositCount"];
+                };
+            };
+            /** @description Needs the Finance permission, or the deposit was submitted by you. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Database not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deposit_detail_v1_admin_finance_deposits__deposit_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deposit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminDepositDetail"];
+                };
+            };
+            /** @description Needs the Finance permission, or the deposit was submitted by you. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Database not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    approve_deposit_v1_admin_finance_deposits__deposit_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deposit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminDeposit"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Already approved or rejected. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Database not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    receipt_link_v1_admin_finance_deposits__deposit_id__receipt_link_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deposit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DepositReceiptLink"];
+                };
+            };
+            /** @description Needs the Finance permission, or the deposit was submitted by you. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reject_deposit_v1_admin_finance_deposits__deposit_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deposit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DepositRejectRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminDeposit"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Already approved or rejected. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A reason is required. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -31128,6 +31955,308 @@ export interface operations {
                 };
             };
             /** @description Dashboard booking data is not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deposit_accounts_v1_agency_deposit_accounts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyDepositAccountList"];
+                };
+            };
+            /** @description Not an agency user with an active agency. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    my_deposits_v1_agency_deposits_get: {
+        parameters: {
+            query?: {
+                status?: ("pending" | "approved" | "rejected") | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyDepositList"];
+                };
+            };
+            /** @description Not an agency user with an active agency. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_deposit_v1_agency_deposits_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgencyDepositRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyDepositSaved"];
+                };
+            };
+            /** @description Not an agency user with an active agency. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description That receipt file was already used. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    duplicate_check_v1_agency_deposits_duplicate_check_get: {
+        parameters: {
+            query: {
+                reference: string;
+                amount_minor: number;
+                account_id: string;
+                paid_on: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyDepositView"][];
+                };
+            };
+            /** @description Not an agency user with an active agency. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    receipt_upload_v1_agency_deposits_receipt_upload_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DepositReceiptUploadRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DepositReceiptUpload"];
+                };
+            };
+            /** @description Not an agency user with an active agency. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    my_deposit_v1_agency_deposits__deposit_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deposit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyDepositView"];
+                };
+            };
+            /** @description Not an agency user with an active agency. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_receipt_link_v1_agency_deposits__deposit_id__receipt_link_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deposit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DepositReceiptLink"];
+                };
+            };
+            /** @description Not an agency user with an active agency. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
             503: {
                 headers: {
                     [name: string]: unknown;
