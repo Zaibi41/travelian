@@ -12,7 +12,7 @@ import { cognitoLogoutUrl } from "@/lib/cognito-auth";
 import { toast } from "sonner";
 import { useLocation } from "react-router-dom";
 import { useRole } from "@/contexts/RoleContext";
-import { adminPageTitle, canAccessAdminPath, isInternalRole, roleLabel } from "@/lib/admin-navigation";
+import { adminPageTitle, canAccessAdminPath, isAgencyRole, isInternalRole, roleLabel } from "@/lib/admin-navigation";
 import { Helmet } from "react-helmet-async";
 import AccessDeniedPage from "@/pages/AccessDeniedPage";
 import { MoveToTopButton } from "@/components/MoveToTopButton";
@@ -22,6 +22,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 
 import { AdminProfileDialog, type ProfileAction } from "@/components/AdminProfileDialog";
 import { useBookingAlerts } from "@/lib/admin-notifications";
+import { AgencyApplicationPopup } from "@/components/admin/AgencyApplicationPopup";
 import { useLiveAnnouncements } from "@/lib/admin-announcements";
 import { AdminAnnouncementTicker } from "@/components/AdminAnnouncementTicker";
 import { PageErrorBoundary } from "@/components/PageErrorBoundary";
@@ -104,10 +105,17 @@ function AdminShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!isAuthenticated) return;                       // useAdminSession redirects
+    // Wait for the gateway's role: at sign-in the role starts as "customer", and sending someone to the customer area
+    // before it answers left a newly approved Agency Owner on /admin/customer ("Access Denied").
+    if (accessLoading) return;
     if (currentRole === "customer" && location.pathname === "/admin") {
       navigate("/admin/customer", { replace: true });
     }
-  }, [currentRole, isAuthenticated, location.pathname, location.search, navigate]);
+    // An agency can't open the customer portal: a stale link or tab from before it was approved goes to its own dashboard.
+    if (isAgencyRole(currentRole) && location.pathname === "/admin/customer") {
+      navigate("/admin", { replace: true });
+    }
+  }, [accessLoading, currentRole, isAuthenticated, location.pathname, location.search, navigate]);
 
   const openProfileAction = (action: ProfileAction) => {
     toast.dismiss("account-update");
@@ -154,6 +162,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
       <title>{`${adminPageTitle(currentRole, location.pathname, modules)} · Travelian Admin`}</title>
       <meta name="robots" content="noindex, nofollow" />
     </Helmet>
+    {isAuthenticated && <AgencyApplicationPopup role={currentRole} />}
     <SidebarProvider>
       <div className="relative flex min-h-svh w-full bg-muted/20">
         <a
@@ -202,8 +211,8 @@ function AdminShell({ children }: { children: React.ReactNode }) {
                     <Link to="/admin/notifications"><Bell aria-hidden="true" className="h-4 w-4" /> Notifications {unreadCount > 0 && <span className="ml-auto rounded-full bg-primary/10 px-2 text-helper font-semibold text-primary">{unreadCount} unread</span>}</Link>
                   </DropdownMenuItem>
                 )}
-                {/* Internal roles: moved here from the sidebar. Agency/customer sidebars keep their link. */}
-                {isInternalRole(currentRole) && (
+                {/* Internal and agency roles: moved here from the sidebar. The customer sidebar keeps its link. */}
+                {(isInternalRole(currentRole) || isAgencyRole(currentRole)) && (
                   <DropdownMenuItem asChild className="min-h-10 gap-2 rounded-lg">
                     <Link to="/"><Globe aria-hidden="true" className="h-4 w-4" /> View public site</Link>
                   </DropdownMenuItem>

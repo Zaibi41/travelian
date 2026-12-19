@@ -71,6 +71,7 @@ e2e/blog.spec.ts
 e2e/site-pages-branding.spec.ts
 e2e/reset-password.spec.ts
 e2e/agencies.spec.ts
+e2e/quotations.spec.ts
 e2e/integrations.spec.ts
 e2e/system.spec.ts
 e2e/group-passport-issue-date.spec.ts
@@ -78,3 +79,4 @@ e2e/hotel-booking.spec.ts
 e2e/admin-profile-picture.spec.ts
 e2e/group-fare-trip-type.spec.ts
 e2e/group-full-sectors.spec.ts
+e2e/admin-ticket-name-rules.spec.ts

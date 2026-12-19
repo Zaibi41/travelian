@@ -1,5 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { fetchBookingDetail, fetchBookings } from "./api";
+import { useRole } from "@/contexts/RoleContext";
+import { isAgencyRole } from "@/lib/admin-navigation";
+import { fetchBookingDetail, fetchBookings, type BookingsScope } from "./api";
 import { isOpenHold } from "./format";
 import { pollAtExpiry } from "./poll";
 import { PAGE_SIZE, type BookingsFilters } from "./query-params";
@@ -23,11 +25,18 @@ export function bookingListParams(product: BookingProduct | undefined, filters: 
   };
 }
 
+/** Agency roles use the agency endpoints (their own agency only); everyone else the back-office ones. */
+export function useBookingsScope(): BookingsScope {
+  const { currentRole } = useRole();
+  return isAgencyRole(currentRole) ? "agency" : "admin";
+}
+
 export function useBookings(product: BookingProduct | undefined, filters: BookingsFilters) {
   const params = bookingListParams(product, filters);
+  const scope = useBookingsScope();
   return useQuery({
-    queryKey: ["admin-bookings", "list", params],
-    queryFn: ({ signal }) => fetchBookings(params, { signal }),
+    queryKey: ["admin-bookings", scope, "list", params],
+    queryFn: ({ signal }) => fetchBookings(params, { signal }, scope),
     placeholderData: keepPreviousData,
     ...LIVE,
     refetchInterval: query => pollAtExpiry((query.state.data?.items ?? []).map(item => (isOpenHold(item.statuses.booking) ? item.expires_at : null))),
@@ -35,9 +44,10 @@ export function useBookings(product: BookingProduct | undefined, filters: Bookin
 }
 
 export function useBookingDetail(bookingId: string) {
+  const scope = useBookingsScope();
   return useQuery({
-    queryKey: ["admin-bookings", "detail", bookingId],
-    queryFn: ({ signal }) => fetchBookingDetail(bookingId, { signal }),
+    queryKey: ["admin-bookings", scope, "detail", bookingId],
+    queryFn: ({ signal }) => fetchBookingDetail(bookingId, { signal }, scope),
     ...LIVE,
     refetchInterval: query => pollAtExpiry([query.state.data && isOpenHold(query.state.data.statuses.booking) ? query.state.data.deadline : null]),
     retry: (count, error) => !(error instanceof Error && "kind" in error && error.kind === "not_found") && count < 1,

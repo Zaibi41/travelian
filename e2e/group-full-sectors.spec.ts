@@ -33,7 +33,8 @@ async function open(page: Page, width: number, path = "/group-ticketing") {
   await page.route("**/*", route => {
     const url = gatewayView(route.request().url());
     if (isGateway(url)) {
-      if (url.pathname === "/v1/public/group-ticketing/search") return route.fulfill({ json: SEARCH });
+      // The website search reads the public search; the agency admin search reads the inventory (same answer shape).
+      if (["/v1/public/group-ticketing/search", "/v1/group-ticketing/inventory", "/v1/group-ticketing/search"].includes(url.pathname)) return route.fulfill({ json: SEARCH });
       return route.fulfill({ status: 404, json: { detail: "Not found." } });
     }
     return isLocal(url) ? route.continue() : route.fulfill({ json: {} });

@@ -29,6 +29,7 @@ Fill it in privately:
 | Variable | What it is |
 | --- | --- |
 | `VITE_TRAVELIAN_GATEWAY_BASE_URL` | Your gateway, e.g. `http://localhost:8000`. During development Vite forwards requests to it through `/__gateway` on the frontend origin. Builds and preview use this URL directly, so their origin must be in the gateway's `CORS_ALLOWED_ORIGINS`. |
+| `VITE_COGNITO_PARTNER_ATTRIBUTES` | `true` once the user pool has the custom attributes `custom:agency_name` and `custom:agency_phone` (writable by the app client); Travel Partner sign-up then sends the agency details with the account. |
 | `VITE_COGNITO_REGION`, `VITE_COGNITO_USER_POOL_ID`, `VITE_COGNITO_CLIENT_ID`, `VITE_COGNITO_DOMAIN` | The Cognito user pool and app client used to sign in. They must match the gateway's `COGNITO_ISSUER` and `COGNITO_APP_CLIENT_ID`. |
 | `VITE_TRAVELIAN_API_BASE_URL` | The legacy API used by the public website and the agency roles' legacy search. The new admin screens don't use it. |
 

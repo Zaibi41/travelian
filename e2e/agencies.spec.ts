@@ -32,6 +32,14 @@ async function open(page: Page, path: string, { width = 1440, walletStatus = 200
       return route.fulfill({ json: view === "requests" ? [REQUEST] : parent ? [SUB] : [A1, A2] });
     }
     if (at === "/v1/admin/agencies" && request.method() === "POST") return route.fulfill({ status: 201, json: agency("n1", request.postDataJSON().agency_name) });
+    if (at === "/v1/admin/bookings") {
+      sent.push({ method: "GET", path: `${at}?agency=${url.searchParams.get("agency")}`, body: null });
+      return route.fulfill({ json: { source: "gateway_bookings", total: 1, filter_options: { agencies: [], providers: [] },
+        cards: { all_bookings: 1, confirmed: 1, on_hold: 0, cancelled: 0, unpaid: 0, expiring_soon: 0, expiring_window_hours: 2 },
+        items: [{ booking_id: "TRV-AGY001", pnr: "QWE123", product: "flight", sample: false, amount: { amount_minor: 4_500_000, currency: "PKR" }, airline_name: "PIA", airline_code: "PK",
+          flight_number: "PK300", customer_or_agency: "Ali Raza", created_at: "2026-12-10T08:00:00Z",
+          statuses: { booking: "confirmed", payment: "paid", issuance: "issued" } }] } });
+    }
     if (at === "/v1/admin/agencies/a1/profile") return route.fulfill({ json: A1 });
     if (at === "/v1/admin/agencies/a1/users") {
       if (request.method() === "POST" && addUserStatus !== 200) return route.fulfill({ status: addUserStatus, json: { detail: "No Travelian account uses this email yet. Ask the person to register on the website and sign in once, then add them here." } });
@@ -115,7 +123,10 @@ test("one agency: Profile, Users (add explains a refusal), Sub-agencies, Wallet,
   await tabs.getByRole("link", { name: "Wallet" }).click();
   await expect(page.getByRole("region", { name: "Wallet history" })).toContainText("Top-up");
   await tabs.getByRole("link", { name: "Bookings" }).click();
-  await expect(page.getByRole("link", { name: "Open its bookings" })).toHaveAttribute("href", "/admin/bookings?agency=a1");
+  // The agency's bookings are listed here (no button, no filter to set).
+  await expect(page.getByRole("link", { name: "Open its bookings" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Bookings" })).toContainText("QWE123");
+  expect(sent.some(entry => entry.path === "/v1/admin/bookings?agency=a1")).toBe(true);
 });
 
 test("Wallet without Finance access says so instead of failing", async ({ page }) => {

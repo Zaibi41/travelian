@@ -47,3 +47,8 @@ export function canSwitchRoles(session: AuthSession | null, _role?: UserRole) {
   return Boolean(session?.groups?.some((group) => ["super_admin", "qa", "internal_support"].includes(group)));
 }
 
+
+/** Sign-up hint only: true when this browser registered the email as a Travel Partner. It never grants a role. */
+export function registeredAsPartner(email: string | undefined | null) {
+  return !!email && readStoredAccountRoles()[normalizeEmail(email)] === "agency_owner";
+}

@@ -1,23 +1,47 @@
 import { gatewayGet, gatewayGetFile, gatewayPost, gatewayPut, type GatewayOptions } from "@/lib/gateway/client";
-import type { BookingListParams, RecordPaymentBody, ResolveIssuanceBody } from "./types";
+import type { BookingDetail, BookingListParams, RecordPaymentBody, ResolveIssuanceBody } from "./types";
 
-export const fetchBookings = (params: BookingListParams, options?: GatewayOptions) =>
-  gatewayGet("/v1/admin/bookings", params, options);
+/** Agency roles read their own agency's bookings from /v1/agency/bookings; back office reads /v1/admin/bookings. */
+export type BookingsScope = "admin" | "agency";
 
-export const fetchBookingDetail = (bookingId: string, options?: GatewayOptions) =>
-  gatewayGet("/v1/admin/bookings/{booking_id}", undefined, { ...options, pathParams: { booking_id: bookingId } });
+export const fetchBookings = (params: BookingListParams, options?: GatewayOptions, scope: BookingsScope = "admin") => {
+  if (scope === "agency") {
+    const { provider: _provider, agency: _agency, ...own } = params;
+    return gatewayGet("/v1/agency/bookings", own, options);
+  }
+  return gatewayGet("/v1/admin/bookings", params, options);
+};
+
+export const fetchBookingDetail = (bookingId: string, options?: GatewayOptions, scope: BookingsScope = "admin"): Promise<BookingDetail> =>
+  scope === "agency"
+    // The agency detail is an allowlisted subset of the admin detail; the fields it leaves out are optional or flags that read as off.
+    ? gatewayGet("/v1/agency/bookings/{booking_id}", undefined, { ...options, pathParams: { booking_id: bookingId } }) as unknown as Promise<BookingDetail>
+    : gatewayGet("/v1/admin/bookings/{booking_id}", undefined, { ...options, pathParams: { booking_id: bookingId } });
 
 /** The booking's itinerary (Flights and Group Ticketing), fetched with the user's token, then saved as
  *  "<booking reference>.pdf" or, as an image of the same document, "<booking reference>-itinerary.png". The gateway
  *  leaves supplier names, group ids, cost and profit out. */
-export async function downloadItinerary(bookingId: string, options?: GatewayOptions, format: "pdf" | "png" = "pdf", withFare = true) {
+export async function downloadItinerary(bookingId: string, options?: GatewayOptions, format: "pdf" | "png" = "pdf", withFare = true, scope: BookingsScope = "admin") {
   const query = { ...(format === "png" ? { format: "png" as const } : {}), ...(withFare ? {} : { fare: false }) };
-  const file = await gatewayGetFile("/v1/admin/bookings/{booking_id}/itinerary.pdf", format === "png" ? "image/png" : "application/pdf", {
+  const request = {
     ...options, pathParams: { booking_id: bookingId }, unavailableMessage: "The itinerary can't be downloaded right now.",
-  }, Object.keys(query).length ? query : undefined);
+  };
+  const accept = format === "png" ? "image/png" : "application/pdf";
+  // An agency's itinerary prints its own logo (its logo is set on Agency Profile).
+  const file = scope === "agency"
+    ? await gatewayGetFile("/v1/agency/bookings/{booking_id}/itinerary.pdf", accept, request, Object.keys(query).length ? query : undefined)
+    : await gatewayGetFile("/v1/admin/bookings/{booking_id}/itinerary.pdf", accept, request, Object.keys(query).length ? query : undefined);
   const safe = bookingId.replace(/[^A-Za-z0-9._-]/g, "_");
   const suffix = withFare ? "" : "-no-fare";  // issue #18: a print without fare
   saveFile(file, format === "png" ? `${safe}-itinerary${suffix}.png` : `${safe}${suffix}.pdf`);
+}
+
+/** An agency's sale invoice for one of its own bookings (PDF), saved as "<booking reference>-invoice.pdf". */
+export async function downloadAgencyInvoice(bookingId: string, options?: GatewayOptions) {
+  const file = await gatewayGetFile("/v1/agency/bookings/{booking_id}/invoice.pdf", "application/pdf", {
+    ...options, pathParams: { booking_id: bookingId }, unavailableMessage: "The invoice can't be downloaded right now.",
+  });
+  saveFile(file, `${bookingId.replace(/[^A-Za-z0-9._-]/g, "_")}-invoice.pdf`);
 }
 
 export function saveFile(file: Blob, name: string) {

@@ -13,6 +13,7 @@ import { DashboardErrorNotice } from "@/components/admin/dashboard/DashboardStat
 import { LabeledSelect } from "@/components/ui/labeled-select";
 import { HoldExpiry } from "@/components/admin/bookings/HoldExpiry";
 import { NotAvailableNotice } from "@/components/admin/bookings/NotAvailable";
+import { QuotationsList } from "@/components/admin/quotations/QuotationsList";
 import { PaidChip, SampleDataBadge, StatusChips } from "@/components/admin/bookings/BookingChips";
 import { GatewayError } from "@/lib/gateway/client";
 import { bookingReportPeriods } from "@/lib/booking-report-period";
@@ -26,7 +27,7 @@ import {
   BOOKING_STATUS_LABEL, ISSUANCE_STATUS_LABEL, PAYMENT_STATUS_LABEL, formatDateTime, formatMoney,
 } from "@/lib/admin-bookings/format";
 import { BOOKINGS_TABS, bookingDetailPath, bookingsTabPath, type BookingsTab } from "@/lib/admin-bookings/tabs";
-import { useBookings } from "@/lib/admin-bookings/use-bookings";
+import { useBookings, useBookingsScope } from "@/lib/admin-bookings/use-bookings";
 import type { BookingCard, BookingList, BookingPeriod } from "@/lib/admin-bookings/types";
 import { CopyPnr } from "@/components/CopyPnr";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -51,10 +52,6 @@ const NOT_AVAILABLE: Record<string, { title: string; body: string }> = {
     title: "Inquiries & Requests aren't available yet",
     body: "The gateway doesn't have inquiries or customer requests yet.",
   },
-  quotations: {
-    title: "Quotations aren't available yet",
-    body: "The gateway doesn't have quotations yet.",
-  },
 };
 
 // Bookings (spec 7, mockups bookings-*). Data: travelian-api-gateway only.
@@ -75,6 +72,8 @@ export default function AdminBookingsPage({ tab = "", showTitle = true }: { tab?
         tabs={BOOKINGS_TABS.filter(entry => !entry.hidden).map(entry => ({ to: bookingsTabPath(entry), label: entry.label, icon: TAB_ICONS[entry.slug] }))} />
       {unavailable ? (
         <NotAvailableNotice title={unavailable.title}>{unavailable.body}</NotAvailableNotice>
+      ) : current.slug === "quotations" ? (
+        <QuotationsList />
       ) : (
         <BookingsRegister tab={current} />
       )}
@@ -190,6 +189,8 @@ interface FiltersProps {
 function Filters({ filters, data, flights, onChange }: FiltersProps) {
   const [search, setSearch] = useState(filters.q ?? "");
   useEffect(() => setSearch(filters.q ?? ""), [filters.q]);
+  // An agency sees only its own bookings: no Agency filter.
+  const ownAgencyOnly = useBookingsScope() === "agency";
   const providers = data?.filter_options.providers;
   const sourceSelect = providers && providers.length > 0 && (
     <LabeledSelect triggerClassName={SEARCH_FIELD}
@@ -212,6 +213,7 @@ function Filters({ filters, data, flights, onChange }: FiltersProps) {
 
   const anyOption = { value: ANY, label: "Any" };
   const agencies = data?.filter_options.agencies ?? [];
+
   return (
     <section aria-label="Filters" className="flex flex-col gap-3 rounded-xl border border-border bg-card px-card py-3.5 shadow-card">
       <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
@@ -270,13 +272,15 @@ function Filters({ filters, data, flights, onChange }: FiltersProps) {
           onChange={value => onChange({ issuanceStatus: value === ANY ? undefined : (value as BookingsFilters["issuanceStatus"]) })}
         />
         {sourceSelect}
-        <LabeledSelect triggerClassName={SEARCH_FIELD}
-          id="bookings-filter-agency"
-          label="Agency"
-          value={filters.agency ?? ANY}
-          options={[{ value: ANY, label: "All" }, ...agencies]}
-          onChange={value => onChange({ agency: value === ANY ? undefined : value })}
-        />
+        {!ownAgencyOnly && (
+          <LabeledSelect triggerClassName={SEARCH_FIELD}
+            id="bookings-filter-agency"
+            label="Agency"
+            value={filters.agency ?? ANY}
+            options={[{ value: ANY, label: "All" }, ...agencies]}
+            onChange={value => onChange({ agency: value === ANY ? undefined : value })}
+          />
+        )}
       </div>
     </section>
   );
@@ -294,7 +298,8 @@ interface TableProps {
 const TH = "h-table-header px-2.5 font-semibold text-foreground";
 const TD = "px-2.5 py-2 align-top";
 
-function BookingsTable({ data, loading, flights, filters, onPage, onClearSearch }: TableProps) {
+/** Also the agency page's Bookings tab (an agency's bookings, listed there). */
+export function BookingsTable({ data, loading, flights, filters, onPage, onClearSearch }: TableProps) {
   // Under 768px the wide table hides statuses, amount and the action off-screen; a phone gets one card per booking instead.
   const isMobile = useIsMobile();
   if (loading && !data) {

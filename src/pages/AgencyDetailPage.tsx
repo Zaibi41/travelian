@@ -14,6 +14,10 @@ import { FieldShell, Input } from "@/components/ui/field";
 import { Tag } from "@/components/ui/status-badge";
 import { useRole } from "@/contexts/RoleContext";
 import { canEditModule } from "@/lib/admin-modules";
+import { BookingsTable } from "@/pages/AdminBookingsPage";
+import { DashboardErrorNotice } from "@/components/admin/dashboard/DashboardStates";
+import { useBookings } from "@/lib/admin-bookings/use-bookings";
+import { parseBookingsFilters } from "@/lib/admin-bookings/query-params";
 import { agencyPath, rupees, useAgencies, useAgency, useAgencyActions, useAgencyUsers, type Agency } from "@/lib/admin-agencies";
 import { formatDateTime, formatMoney } from "@/lib/admin-bookings/format";
 import { fetchAgencyWalletStatement } from "@/lib/finance/ops-api";
@@ -268,14 +272,11 @@ function Wallet({ agency }: { agency: Agency }) {
   );
 }
 
+/** Every booking this agency made, listed here (the same list and columns as Bookings, with this agency as the filter). */
 function Bookings({ agency }: { agency: Agency }) {
-  return (
-    <Panel className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <p className="text-body text-muted-foreground">Every booking made by {agency.agency_name}, with the usual filters.</p>
-      <Link to={`/admin/bookings?agency=${encodeURIComponent(agency.agency_id)}`}
-        className="inline-flex min-h-11 items-center justify-center rounded-md bg-action px-4 text-body font-semibold text-action-foreground hover:bg-action/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        Open its bookings
-      </Link>
-    </Panel>
-  );
+  const [page, setPage] = useState(1);
+  const filters = { ...parseBookingsFilters(new URLSearchParams()), agency: agency.agency_id, page };
+  const bookings = useBookings(undefined, filters);
+  if (bookings.error && !bookings.data) return <DashboardErrorNotice message={bookings.error instanceof Error ? bookings.error.message : "The bookings couldn't be loaded. Try again in a moment."} />;
+  return <BookingsTable data={bookings.data} loading={bookings.isPending} flights={false} filters={filters} onPage={setPage} onClearSearch={() => undefined} />;
 }

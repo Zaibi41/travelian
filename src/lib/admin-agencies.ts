@@ -20,6 +20,19 @@ export function useAgencies(view: "agencies" | "requests", q = "", parent?: stri
   });
 }
 
+/** How many website sign-ups wait for approval, for the Agencies menu badge: the Pending requests list, counted.
+ *  Same cache entry as the Pending requests tab, so approving or rejecting one updates it at once. Undefined until known
+ *  (or when this user can't read it): the badge then shows nothing. */
+export function usePendingAgencyRequestCount(): number | undefined {
+  const query = useQuery({
+    queryKey: [...KEY, "list", "requests", "", ""],
+    queryFn: ({ signal }) => gatewayGet("/v1/admin/agencies/list", { view: "requests", q: undefined, parent_agency_id: undefined, limit: 200 }, { signal, unavailableMessage }),
+    refetchInterval: 60_000,
+    retry: false,
+  });
+  return query.data?.length;
+}
+
 export function useAgency(agencyId: string) {
   return useQuery({
     queryKey: [...KEY, "one", agencyId],

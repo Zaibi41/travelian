@@ -14,7 +14,7 @@ The previous long-form list (sections 1 to 10) is in git history before 21 Novem
 | --- | --- |
 | Checkout mockups: Add checked baggage, the fare's refund fee, the hold deadline before holding | [gateway#227](https://github.com/Zaibi41/travelian-api-gateway/issues/227) |
 | Legacy `/content/bookings` and `/content/booking-requests` open to anyone; proxy Lambda `CORS_ORIGIN=*`; remove retired PayFast and group-feed routes from the Lambda (1, 9) | [gateway#82](https://github.com/Zaibi41/travelian-api-gateway/issues/82) |
-| `GET /v1/agency/bookings`, verified `bookings.agency_id`, agency dashboards, Agency filter (1, 2) | [gateway#83](https://github.com/Zaibi41/travelian-api-gateway/issues/83) |
+| `GET /v1/agency/bookings`, verified `bookings.agency_id` stamped at booking time, Agency filter (1, 2). Agency dashboards done 15 Dec: `/v1/agency/dashboard/*` (scope: bookings by the agency's users or stamped with its id) | [gateway#83](https://github.com/Zaibi41/travelian-api-gateway/issues/83) |
 | Database protection for plain-text identity values (3) | [gateway#84](https://github.com/Zaibi41/travelian-api-gateway/issues/84) |
 | Unknown issuance card, Dashboard and Bookings (2, 4) | [gateway#85](https://github.com/Zaibi41/travelian-api-gateway/issues/85) |
 | Dashboard Money and balances section (2) | [gateway#86](https://github.com/Zaibi41/travelian-api-gateway/issues/86) |
@@ -33,7 +33,6 @@ The previous long-form list (sections 1 to 10) is in git history before 21 Novem
 | Hotel Inventory hotels in the hotel search, D25 (6) | [gateway#98](https://github.com/Zaibi41/travelian-api-gateway/issues/98) |
 | Umrah tab and Umrah sub-menu (4, 6) | [gateway#99](https://github.com/Zaibi41/travelian-api-gateway/issues/99) |
 | Inquiries & Requests sub-menu (4) | [gateway#100](https://github.com/Zaibi41/travelian-api-gateway/issues/100) |
-| Quotations sub-menu, Quote actions, Quotes pending card (4, 6) | [gateway#101](https://github.com/Zaibi41/travelian-api-gateway/issues/101) |
 | Fare tab breakdown, spec 19.7 (4) | [gateway#102](https://github.com/Zaibi41/travelian-api-gateway/issues/102) |
 | Supplier payment tab: reference, time sent, confirmation, paid from (4) | [gateway#103](https://github.com/Zaibi41/travelian-api-gateway/issues/103) |
 | Itinerary tab: cabin, holds before 14 Nov 2026 (4) | [gateway#104](https://github.com/Zaibi41/travelian-api-gateway/issues/104) |

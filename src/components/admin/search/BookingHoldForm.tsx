@@ -188,6 +188,15 @@ export function passengerRequest(traveler: BookingTraveler, index: number, custo
   const passport = usesPassport(details);
   const infant = traveler.type === "INF" ? { travels_with: traveler.travels_with } : {};
   const gender = withGender ? { gender: details.gender === "female" ? "F" : "M" } : {};
+  const single = singleNamePerson(traveler, index, customer);
+  if (single) {
+    const number = details.docNumber.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+    const document = single.documents.find(saved => saved.document_number.replace(/[^A-Za-z0-9]/g, "").toUpperCase() === number);
+    return {
+      type: traveler.type, title: GATEWAY_TITLE[details.title] ?? "MR", ...gender, traveler_id: single.id,
+      ...(document ? { document_id: document.id } : {}), ...infant, save_for_next_time: traveler.save,
+    };
+  }
   return {
     type: traveler.type, title: GATEWAY_TITLE[details.title] ?? "MR", ...gender,
     first_name: details.firstName.trim() || null, last_name: details.lastName.trim() || null, date_of_birth: details.dob || null,
@@ -196,6 +205,21 @@ export function passengerRequest(traveler: BookingTraveler, index: number, custo
     document_expiry: passport ? details.expiryDate || null : null,
     ...(passport && details.issueDate ? { document_issue_date: details.issueDate } : {}), ...infant, save_for_next_time: traveler.save,
   };
+}
+
+/** Issue 333: the saved person behind a traveler card whose passport has only one name (a picked saved traveler, or the
+ *  customer shown as Adult 1). Such a card is sent as the saved person; the gateway makes the ticket name from the airline's rule. */
+export function singleNamePerson(traveler: BookingTraveler, index: number, customer: BookingCustomer): PersonSummary | null {
+  const person = traveler.picked ?? (index === 0 && customer.alsoAdult1 ? customer.saved : null);
+  return person?.passport_single_name ? person : null;
+}
+
+/** The single-name passengers of a hold, for the ticket-name preview (position, saved person, title). */
+export function singleNamePassengers({ customer, travelers }: Pick<BookingValues, "customer" | "travelers">) {
+  return travelers.flatMap((traveler, index) => {
+    const person = singleNamePerson(traveler, index, customer);
+    return person ? [{ position: index, traveler_id: person.id, title: GATEWAY_TITLE[shownDetails(index, traveler, customer).title] ?? person.title ?? null }] : [];
+  }) as { position: number; traveler_id: string; title: "MR" | "MRS" | "MISS" | "MASTER" | null }[];
 }
 
 export interface FormErrors { fields: Record<string, string[]>; message: string | null }
@@ -324,11 +348,15 @@ export function BookingHoldForm({ formId, counts, canSubmit, onSubmit, errors, d
    *  (lib/passenger-details). Each problem shows under its field; the banner lists them. */
   const missingFields = () => {
     const fields: Record<string, string[]> = {};
+    // Issue 333: a customer or traveler whose passport has only one name has the other name empty.
+    const oneName = Boolean(customer.saved?.passport_single_name);
     for (const name of ["first_name", "last_name", "phone", "email"] as const) {
-      if (!customer[name].trim()) fields[`contact.${name}`] = [`${FIELD_LABELS[name]} is required`];
+      if (!customer[name].trim() && !(oneName && (name === "first_name" || name === "last_name"))) fields[`contact.${name}`] = [`${FIELD_LABELS[name]} is required`];
     }
     travelers.forEach((traveler, index) => {
+      const oneNameCard = singleNamePerson(traveler, index, customer) !== null;
       for (const [field, message] of Object.entries(passengerErrors(shownDetails(index, traveler, customer), travelDate, requiredDocs[index], needsIssueDate))) {
+        if (oneNameCard && (field === "firstName" || field === "lastName")) continue;
         fields[`passengers.${index}.${TO_GATEWAY[field] ?? field}`] = [message as string];
       }
     });
@@ -441,6 +469,9 @@ export function BookingHoldForm({ formId, counts, canSubmit, onSubmit, errors, d
               {!customerIsAdult1 && traveler.picked && (
                 <FilledFrom person={traveler.picked} what="saved traveler" onClear={() => setTravelers(current => current.map((entry, i) => (
                   i === index ? { ...blankTraveler(entry.type, entry.travels_with, entry.details.label), save: entry.save } : entry)))} />
+              )}
+              {singleNamePerson(traveler, index, customer) && (
+                <p className="text-helper text-muted-foreground">Passport has only one name. The ticket name is made from the airline's rule, and you confirm it before the seats are held.</p>
               )}
               {fieldError(`passengers.${index}`) && <p role="alert" className="text-body text-status-critical-text">{fieldError(`passengers.${index}`)}</p>}
               <PassengerFields idPrefix={`traveler-${index}`} appearance="admin" travelDate={travelDate} requiredDoc={requiredDocs[index]} needsIssueDate={needsIssueDate}

@@ -11,6 +11,7 @@ import { PasswordInput } from "@/components/PasswordInput";
 import { AuthAside } from "@/components/public/AuthAside";
 
 import { rememberAccountRole } from "@/lib/role-mapping";
+import { isPartnerPhoneValid, rememberPartnerApplication } from "@/lib/partner-application";
 import type { UserRole } from "@/data/models";
 import { SEO } from "@/components/SEO";
 
@@ -41,6 +42,7 @@ export default function RegisterPage() {
     const password = String(form.get("password") || "");
     const confirmPassword = String(form.get("confirmPassword") || "");
     const accountType = String(form.get("accountType") || "customer");
+    const agencyName = String(form.get("agencyName") || "").trim();
     const termsAccepted = form.get("terms") === "on";
     const code = String(form.get("code") || "");
     setServerError("");
@@ -48,7 +50,8 @@ export default function RegisterPage() {
       const nextErrors: Record<string, string> = {
         fullName: !fullName ? "Enter your full name." : "",
         email: !email ? "Enter your email address." : (formElement.elements.namedItem("email") as HTMLInputElement).validity.typeMismatch ? "Enter a valid email address." : "",
-        mobile: !mobile.trim() ? "Enter your mobile number." : "",
+        mobile: !mobile.trim() ? "Enter your mobile number." : accountType === "partner" && !isPartnerPhoneValid(mobile) ? "Enter your mobile number with the country code, like +92 300 0000000." : "",
+        agencyName: accountType === "partner" && !agencyName ? "Enter your agency name." : "",
         password: !password ? "Enter your password." : "",
         confirmPassword: password !== confirmPassword ? "Passwords do not match." : "",
         terms: !termsAccepted ? "Please accept the Terms and Privacy Policy." : "",
@@ -69,8 +72,10 @@ export default function RegisterPage() {
         setPendingEmail("");
         return;
       }
-      const result = await signUpWithPassword(email, password, fullName);
+      const partnerDetails = accountType === "partner" ? { agencyName, contactPhone: mobile.trim() } : undefined;
+      const result = partnerDetails ? await signUpWithPassword(email, password, fullName, partnerDetails) : await signUpWithPassword(email, password, fullName);
       rememberAccountRole(email, roleForAccountType(accountType));
+      if (accountType === "partner") rememberPartnerApplication(email, { agencyName, contactName: fullName.trim(), contactPhone: mobile.trim() });
       if (result.UserConfirmed) {
         toast.success(accountType === "partner" ? "Partner account created. Travelian will review agency access." : "Account created. You can sign in now.");
       } else {
@@ -135,6 +140,13 @@ export default function RegisterPage() {
                     <p id="partner-help" aria-live="polite" className="min-h-12 text-xs leading-4 text-muted-foreground sm:col-span-2 sm:min-h-8">
                       {accountType === "partner" ? "Travel Partner accounts are reviewed by the Travelian team before agency access is enabled." : ""}
                     </p>
+                    {accountType === "partner" && (
+                      <div className="sm:col-span-2">
+                        <Label htmlFor="agencyName" className="text-sm font-medium">Agency Name</Label>
+                        <Input id="agencyName" name="agencyName" autoComplete="organization" placeholder="Your agency name" required aria-invalid={!!errors.agencyName} aria-describedby="agencyName-error" onChange={() => clearError("agencyName")} className="mt-2 h-12 rounded-lg bg-white" />
+                        <p id="agencyName-error" aria-live="polite" className="min-h-5 pt-1 text-xs text-destructive">{errors.agencyName}</p>
+                      </div>
+                    )}
                     <div className="[&_button]:right-1 [&_button]:top-0.5 [&_button]:h-11 [&_button]:w-11 [&_button]:rounded-md [&_button]:focus-visible:outline-none [&_button]:focus-visible:ring-2 [&_button]:focus-visible:ring-ring">
                       <Label htmlFor="password" className="text-sm font-medium">Password</Label>
                       <div className="mt-2"><PasswordInput id="password" name="password" autoComplete="new-password" placeholder="Password" required aria-invalid={!!errors.password} aria-describedby="password-error" onChange={() => clearError("password")} className="h-12 rounded-lg bg-white pr-12" /></div>

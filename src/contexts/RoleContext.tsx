@@ -6,7 +6,8 @@ import { roleForSession } from "@/lib/role-mapping";
 
 interface RoleContextType {
   currentRole: UserRole;
-  setCurrentRole: (role: UserRole) => void;
+  /** manual: a Super Admin trying another role (RoleSwitcher). The sign-in role is only a starting point: the gateway's role replaces it. */
+  setCurrentRole: (role: UserRole, manual?: boolean) => void;
   currentUser: { name: string; email: string; agencyId?: string; agencyName?: string };
   /** The role's module access from the gateway (Users > Roles); null until known, or after a manual role switch. */
   modules: ModuleLevels;
@@ -14,6 +15,8 @@ interface RoleContextType {
   accessLoading: boolean;
   /** The gateway refused this person: a Super Admin or Admin disabled the account (Users > Disable). */
   accountDisabled: boolean;
+  /** Asks the gateway for the signed-in user's role again (e.g. a Travel Partner was approved while signed in). Resolves to the role, or null when it couldn't be read. */
+  refreshAccess: () => Promise<UserRole | null>;
 }
 
 const roleUsers: Record<UserRole, { name: string; email: string; agencyId?: string; agencyName?: string }> = {
@@ -74,15 +77,28 @@ export function RoleProvider({ children }: { children: ReactNode }) {
   const loadedFor = useRef<string | null>(null);
   const [accessLoading, setAccessLoading] = useState(() => !!getSession()?.accessToken);
   const [accountDisabled, setAccountDisabled] = useState(false);
-  const setCurrentRole = (role: UserRole) => {
-    // A manual switch (Super Admin testing another role) shows that role's static menus only.
-    switched.current = true;
+  const setCurrentRole = (role: UserRole, manual = false) => {
+    // A manual switch (Super Admin testing another role) shows that role's static menus only. The role set at sign-in comes from
+    // the token's groups, which a person added by an agency owner doesn't have: the gateway's answer (/v1/auth/me) must still win.
+    switched.current = manual;
     setModules(null);
     setCurrentRoleState(role);
     try {
       localStorage.setItem(ROLE_STORAGE_KEY, role);
     } catch {
       // Ignore storage failures and keep the in-memory role.
+    }
+  };
+  const refreshAccess = async (): Promise<UserRole | null> => {
+    try {
+      const access = await loadAccess();
+      if (!switched.current) {
+        setCurrentRoleState(access.role);
+        setModules(access.modules);
+      }
+      return access.role;
+    } catch {
+      return null;
     }
   };
   const currentRole = currentRoleState;
@@ -139,13 +155,16 @@ export function RoleProvider({ children }: { children: ReactNode }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reload only when the signed-in token changes
   }, [accessToken]);
+  // A new sign-in is loading its role from the gateway from the first render: the effect above only turns accessLoading on
+  // after that render, and in that moment the admin saw the sign-in role ("customer") and sent a new Agency Owner to /admin/customer.
+  const accessPending = !!session?.accessToken && loadedFor.current !== (session.sub || session.email);
   const fallbackUser = roleUsers[currentRole];
   const currentUser = session
     ? { ...fallbackUser, name: session.name || fallbackUser.name, email: session.email || fallbackUser.email }
     : fallbackUser;
 
   return (
-    <RoleContext.Provider value={{ currentRole, setCurrentRole, currentUser, modules, accessLoading, accountDisabled }}>
+    <RoleContext.Provider value={{ currentRole, setCurrentRole, currentUser, modules, accessLoading: accessLoading || accessPending, accountDisabled, refreshAccess }}>
       {children}
     </RoleContext.Provider>
   );

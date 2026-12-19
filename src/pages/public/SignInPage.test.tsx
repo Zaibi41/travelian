@@ -9,7 +9,11 @@ import { completeNewPassword, signInWithPassword } from "@/lib/cognito-auth";
 vi.mock("@/lib/cognito-auth", () => ({ signInWithPassword: vi.fn(), completeNewPassword: vi.fn() }));
 const renewSession = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/session-renewal", () => ({ renewSession: () => renewSession() }));
-vi.mock("@/contexts/RoleContext", () => ({ useRole: () => ({ setCurrentRole: vi.fn() }) }));
+const roles = vi.hoisted(() => ({ refreshAccess: vi.fn(), setCurrentRole: vi.fn() }));
+vi.mock("@/contexts/RoleContext", () => ({ useRole: () => ({ setCurrentRole: roles.setCurrentRole, refreshAccess: roles.refreshAccess }) }));
+const loadMyApplication = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/partner-application", () => ({ submitPendingPartnerApplication: vi.fn().mockResolvedValue(false) }));
+vi.mock("@/lib/gateway/client", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/gateway/client")>()), gatewayGet: () => loadMyApplication() }));
 
 const renderPage = () => render(<HelmetProvider><MemoryRouter><SignInPage /></MemoryRouter></HelmetProvider>);
 const fill = () => {
@@ -17,7 +21,7 @@ const fill = () => {
   fireEvent.change(screen.getByLabelText("Password"), { target: { value: "test-password" } });
 };
 
-beforeEach(() => { vi.mocked(signInWithPassword).mockReset(); renewSession.mockReset(); localStorage.clear(); });
+beforeEach(() => { roles.refreshAccess.mockReset(); roles.refreshAccess.mockResolvedValue("super_admin"); roles.setCurrentRole.mockReset(); loadMyApplication.mockReset(); loadMyApplication.mockResolvedValue(null); vi.mocked(signInWithPassword).mockReset(); renewSession.mockReset(); localStorage.clear(); });
 
 describe("Sign In presentation", () => {
   it("shows field errors and focuses the first invalid field without authenticating", () => {
@@ -173,5 +177,125 @@ describe("an invited person's first sign-in", () => {
     fireEvent.click(screen.getByRole("button", { name: "Set password and sign in" }));
     await waitFor(() => expect(completeNewPassword).toHaveBeenLastCalledWith("Strong-Pass-1"));
     await waitFor(() => expect(screen.queryByRole("button", { name: "Set password and sign in" })).not.toBeInTheDocument());
+  });
+});
+
+describe("Travel Partner who is not approved yet", () => {
+  const customer = { email: "member@example.test", name: "Member", createdAt: "", groups: [] as string[] };
+  const signInAs = (session: typeof customer) => {
+    vi.mocked(signInWithPassword).mockResolvedValue(session);
+    render(<HelmetProvider><MemoryRouter initialEntries={["/signin"]}><Routes>
+      <Route path="/signin" element={<SignInPage />} />
+      <Route path="/admin" element={<p>Landed on /admin</p>} />
+    </Routes></MemoryRouter></HelmetProvider>);
+    fill();
+    fireEvent.click(screen.getByRole("button", { name: "Sign In" }));
+  };
+
+  it.each([
+    ["pending_review", /under review/],
+    ["more_information_required", /needs more information/],
+    ["rejected", /was not approved/],
+  ])("%s: no sign-in, the reason is shown", async (status, message) => {
+    loadMyApplication.mockResolvedValue({ application_status: status });
+    signInAs(customer);
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(message));
+    expect(screen.queryByText("Landed on /admin")).toBeNull();
+    expect(localStorage.getItem("travelian.session.v1")).toBeNull();
+  });
+
+  it("after choosing a first password, the reason is shown on the sign-in view", async () => {
+    loadMyApplication.mockResolvedValue({ application_status: "pending_review" });
+    vi.mocked(signInWithPassword).mockRejectedValueOnce(Object.assign(new Error("Choose your own password to finish signing in."), { code: "NEW_PASSWORD_REQUIRED" }));
+    vi.mocked(completeNewPassword).mockResolvedValue(customer);
+    render(<HelmetProvider><MemoryRouter initialEntries={["/signin"]}><Routes><Route path="/signin" element={<SignInPage />} /><Route path="/admin" element={<p>Landed on /admin</p>} /></Routes></MemoryRouter></HelmetProvider>);
+    fill();
+    fireEvent.click(screen.getByRole("button", { name: "Sign In" }));
+    expect(await screen.findByText(/Choose your own password to finish signing in\./)).toBeInTheDocument();
+    const passwords = screen.getAllByLabelText(/password/i);
+    fireEvent.change(passwords[0], { target: { value: "Str0ng!password" } });
+    fireEvent.change(passwords[1], { target: { value: "Str0ng!password" } });
+    fireEvent.submit(passwords[0].closest("form")!);
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(/under review/));
+    expect(screen.getByLabelText("Email")).toBeInTheDocument();
+    expect(screen.queryByText("Landed on /admin")).toBeNull();
+  });
+
+  it("an approved Agency Owner signs in", async () => {
+    loadMyApplication.mockResolvedValue({ application_status: "approved" });
+    signInAs(customer);
+    expect(await screen.findByText("Landed on /admin")).toBeInTheDocument();
+  });
+
+  it("a customer who never applied signs in", async () => {
+    signInAs(customer);
+    expect(await screen.findByText("Landed on /admin")).toBeInTheDocument();
+  });
+
+  it("when the status can't be read, sign-in carries on", async () => {
+    loadMyApplication.mockRejectedValue(new Error("down"));
+    signInAs(customer);
+    expect(await screen.findByText("Landed on /admin")).toBeInTheDocument();
+  });
+});
+
+describe("where sign-in lands, by the gateway's role", () => {
+  const session = { email: "member@example.test", name: "Member", createdAt: "", groups: [] as string[] };
+  const signInTo = () => {
+    vi.mocked(signInWithPassword).mockResolvedValue(session);
+    render(<HelmetProvider><MemoryRouter initialEntries={["/signin"]}><Routes>
+      <Route path="/signin" element={<SignInPage />} />
+      <Route path="/admin" element={<p>Landed on /admin</p>} />
+      <Route path="/admin/customer" element={<p>Landed on /admin/customer</p>} />
+    </Routes></MemoryRouter></HelmetProvider>);
+    fill();
+    fireEvent.click(screen.getByRole("button", { name: "Sign In" }));
+  };
+
+  it("an approved Agency Owner goes straight to /admin, never through the customer area", async () => {
+    roles.refreshAccess.mockResolvedValue("agency_owner");
+    signInTo();
+    expect(await screen.findByText("Landed on /admin")).toBeInTheDocument();
+    expect(screen.queryByText("Landed on /admin/customer")).toBeNull();
+    expect(roles.setCurrentRole).not.toHaveBeenCalled();   // the gateway's role stands; the token's groups don't override it
+  });
+
+  it("a customer goes straight to /admin/customer", async () => {
+    roles.refreshAccess.mockResolvedValue("customer");
+    signInTo();
+    expect(await screen.findByText("Landed on /admin/customer")).toBeInTheDocument();
+  });
+
+  it("the role is asked for before the page changes", async () => {
+    let answer: (role: string) => void = () => undefined;
+    roles.refreshAccess.mockImplementation(() => new Promise(resolve => { answer = resolve; }));
+    signInTo();
+    await waitFor(() => expect(roles.refreshAccess).toHaveBeenCalled());
+    expect(screen.queryByText(/Landed on/)).toBeNull();     // still on the sign-in page while the role is pending
+    answer("agency_staff");
+    expect(await screen.findByText("Landed on /admin")).toBeInTheDocument();
+  });
+
+  it("a gateway that never answers does not keep sign-in waiting: after the wait the token's role stands in", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      roles.refreshAccess.mockImplementation(() => new Promise(() => undefined));
+      loadMyApplication.mockImplementation(() => new Promise(() => undefined));
+      signInTo();
+      await waitFor(() => expect(roles.refreshAccess).not.toHaveBeenCalled());   // still waiting on the partner check first
+      expect(screen.queryByText(/Landed on/)).toBeNull();
+      await act(async () => { await vi.advanceTimersByTimeAsync(8_500); });
+      expect(await screen.findByText("Landed on /admin")).toBeInTheDocument();
+      expect(roles.setCurrentRole).toHaveBeenCalledWith("customer");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("when the gateway can't be read, the token's role stands in and the person still gets in", async () => {
+    roles.refreshAccess.mockResolvedValue(null);
+    signInTo();
+    expect(await screen.findByText("Landed on /admin")).toBeInTheDocument();
+    expect(roles.setCurrentRole).toHaveBeenCalledWith("customer");
   });
 });

@@ -8,7 +8,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { HelmetProvider } from "react-helmet-async";
 
 const detail = { current: {} as Record<string, unknown> };
-vi.mock("@/lib/admin-bookings/use-bookings", () => ({ useBookingDetail: () => detail.current }));
+vi.mock("@/lib/admin-bookings/use-bookings", () => ({ useBookingDetail: () => detail.current, useBookingsScope: () => "admin" }));
 const gateway = vi.hoisted(() => ({ setSellingPrice: vi.fn(), downloadItinerary: vi.fn(), correctTraveler: vi.fn(), correctCustomerName: vi.fn(),
   fetchBookingNotes: vi.fn(), addBookingNote: vi.fn() }));
 vi.mock("@/lib/admin-bookings/api", () => ({ setSellingPrice: gateway.setSellingPrice, downloadItinerary: gateway.downloadItinerary,
@@ -179,7 +179,7 @@ describe("Booking detail", () => {
     gateway.downloadItinerary.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new GatewayError("unavailable", "The itinerary can't be downloaded right now.", 503));
     renderAt("/admin/bookings/TRV-1/overview");
     fireEvent.click(screen.getByRole("button", { name: "Download itinerary (PDF)" }));
-    await waitFor(() => expect(gateway.downloadItinerary).toHaveBeenCalledWith("TRV-1", undefined, "pdf", true));
+    await waitFor(() => expect(gateway.downloadItinerary).toHaveBeenCalledWith("TRV-1", undefined, "pdf", true, "admin"));
     fireEvent.click(await screen.findByRole("button", { name: "Download itinerary (PDF)" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("The itinerary can't be downloaded right now.");
   });
@@ -188,11 +188,11 @@ describe("Booking detail", () => {
     gateway.downloadItinerary.mockResolvedValue(undefined);
     renderAt("/admin/bookings/TRV-1/overview");
     fireEvent.click(screen.getByRole("button", { name: "Download PNG" }));
-    await waitFor(() => expect(gateway.downloadItinerary).toHaveBeenCalledWith("TRV-1", undefined, "png", true));
+    await waitFor(() => expect(gateway.downloadItinerary).toHaveBeenCalledWith("TRV-1", undefined, "png", true, "admin"));
     // #18: Include fare off asks for the print without fare.
     fireEvent.click(screen.getByRole("checkbox", { name: "Include fare" }));
     fireEvent.click(screen.getByRole("button", { name: "Download itinerary (PDF)" }));
-    await waitFor(() => expect(gateway.downloadItinerary).toHaveBeenLastCalledWith("TRV-1", undefined, "pdf", false));
+    await waitFor(() => expect(gateway.downloadItinerary).toHaveBeenLastCalledWith("TRV-1", undefined, "pdf", false, "admin"));
   });
 
   it("plain staff: no Supplier payment tab, and its URL goes back to Overview", () => {

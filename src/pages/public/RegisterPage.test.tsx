@@ -6,9 +6,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import RegisterPage from "./RegisterPage";
 import { confirmSignUp, signUpWithPassword } from "@/lib/cognito-auth";
 import { rememberAccountRole } from "@/lib/role-mapping";
+import { rememberPartnerApplication } from "@/lib/partner-application";
 
 vi.mock("@/lib/cognito-auth", () => ({ signUpWithPassword: vi.fn(), confirmSignUp: vi.fn() }));
 vi.mock("@/lib/role-mapping", () => ({ rememberAccountRole: vi.fn() }));
+vi.mock("@/lib/partner-application", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/partner-application")>()), rememberPartnerApplication: vi.fn() }));
 beforeEach(() => { vi.clearAllMocks(); vi.mocked(signUpWithPassword).mockReset(); });
 const renderPage = () => render(<HelmetProvider><MemoryRouter><RegisterPage /></MemoryRouter></HelmetProvider>);
 const fill = () => {
@@ -43,12 +45,45 @@ describe("registration presentation", () => {
     vi.mocked(signUpWithPassword).mockResolvedValue({ UserSub: "test", UserConfirmed: true });
     renderPage(); fill();
     fireEvent.click(screen.getByRole("radio", { name: label }));
+    if (label === "Travel Partner") fireEvent.change(screen.getByLabelText("Agency Name"), { target: { value: "Test Agency" } });
     expect(screen.getAllByRole("radio", { checked: true })).toHaveLength(1);
     if (label === "Travel Partner") expect(screen.getByText(/Travel Partner accounts are reviewed/)).toBeInTheDocument();
     else expect(screen.queryByText(/Travel Partner accounts are reviewed/)).not.toBeInTheDocument();
     submit();
     await waitFor(() => expect(rememberAccountRole).toHaveBeenCalledWith("member@example.test", role));
-    expect(signUpWithPassword).toHaveBeenCalledWith("member@example.test", "test-password", "Test Member");
+    if (label === "Travel Partner") expect(signUpWithPassword).toHaveBeenCalledWith("member@example.test", "test-password", "Test Member", { agencyName: "Test Agency", contactPhone: "+92 300 0000000" });
+    else expect(signUpWithPassword).toHaveBeenCalledWith("member@example.test", "test-password", "Test Member");
+  });
+
+  it("asks for the agency name only for a Travel Partner, and keeps the application for the first sign-in", async () => {
+    vi.mocked(signUpWithPassword).mockResolvedValue({ UserSub: "test", UserConfirmed: true });
+    renderPage(); fill();
+    expect(screen.queryByLabelText("Agency Name")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: "Travel Partner" }));
+    submit();
+    expect(screen.getByText("Enter your agency name.")).toBeInTheDocument();
+    expect(signUpWithPassword).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("Agency Name"), { target: { value: "  Test Agency " } });
+    submit();
+    await waitFor(() => expect(signUpWithPassword).toHaveBeenCalledWith("member@example.test", "test-password", "Test Member", { agencyName: "Test Agency", contactPhone: "+92 300 0000000" }));
+    await waitFor(() => expect(rememberPartnerApplication).toHaveBeenCalledWith("member@example.test", { agencyName: "Test Agency", contactName: "Test Member", contactPhone: "+92 300 0000000" }));
+  });
+
+  it("asks a Travel Partner for the mobile number with its country code", async () => {
+    renderPage(); fill();
+    fireEvent.change(screen.getByLabelText("Mobile Number"), { target: { value: "300 0000000" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Travel Partner" }));
+    fireEvent.change(screen.getByLabelText("Agency Name"), { target: { value: "Test Agency" } });
+    submit();
+    expect(screen.getByText(/with the country code/)).toBeInTheDocument();
+    expect(signUpWithPassword).not.toHaveBeenCalled();
+  });
+
+  it("does not keep an agency application for a Customer", async () => {
+    vi.mocked(signUpWithPassword).mockResolvedValue({ UserSub: "test", UserConfirmed: true });
+    renderPage(); fill(); submit();
+    await waitFor(() => expect(rememberAccountRole).toHaveBeenCalled());
+    expect(rememberPartnerApplication).not.toHaveBeenCalled();
   });
 
   it("preserves email verification transition and confirmation call", async () => {

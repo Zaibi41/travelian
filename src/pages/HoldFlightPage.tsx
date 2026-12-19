@@ -1,15 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { NotAvailableNotice } from "@/components/admin/bookings/NotAvailable";
 import {
   saveNewDocuments,
+  singleNamePassengers,
   AdminOnlyCost, BookingHoldColumns, BookingHoldForm, BookingHoldLayout, FarePanel, NO_ERRORS, customerCard, fieldErrorMap, money, passengerRequest,
   type BookingValues, type FormErrors,
 } from "@/components/admin/search/BookingHoldForm";
 import { FareCheckDialog } from "@/components/admin/search/FareCheckDialog";
+import { TicketNamesDialog } from "@/components/admin/search/TicketNamesDialog";
+import { previewTicketNames, type TicketNamePreview } from "@/lib/ticket-names/api";
 import { FareConfirmedTimer, FlightFareDetails, fareProviders } from "@/components/admin/search/SelectedFareSummary";
 import { useCountdown } from "@/components/admin/search/FlightsSearch";
 import { GatewayError } from "@/lib/gateway/client";
+import { quotationError, recordQuotationBooking } from "@/lib/quotations";
 import { holdFlight, repriceFlights, requestFlight, writeFlightSearch } from "@/lib/admin-search/flights";
 import { HOLD_RESULT_PATH, fareCheckFailure, type FareCheckState, type HoldDraft, type HoldMode, type HoldRequest } from "@/lib/admin-search/hold";
 
@@ -18,8 +24,9 @@ const RESULT_CODES = new Set(["booking_off", "not_confirmed_hold", "not_saved", 
 const RECHECK_CODES = new Set(["price_changed", "price_not_accepted", "confirm_total", "quote_expired"]);
 
 /** The Flights hold request from the shared form: the gateway's quote and confirmed total, the customer card, every traveler. */
-export function flightHoldRequest(draft: HoldDraft, { customer, travelers }: BookingValues): HoldRequest {
+export function flightHoldRequest(draft: HoldDraft, { customer, travelers }: BookingValues, ticketNamesConfirmed = false): HoldRequest {
   return {
+    ...(ticketNamesConfirmed ? { ticket_names_confirmed: true } : {}),
     quote_id: draft.quote.quote_id,
     confirmed_total: draft.quote.new_total,
     accept_price_change: draft.acceptPriceChange,
@@ -53,9 +60,12 @@ export default function HoldFlightPage() {
 
 function FlightHold({ draft, mode, results, onDraft }: { draft: HoldDraft; mode: HoldDraft["mode"]; results: string; onDraft: (next: HoldDraft) => void }) {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [errors, setErrors] = useState<FormErrors>(NO_ERRORS);
   const [pending, setPending] = useState(false);
   const [check, setCheck] = useState<FareCheckState | null>(null);
+  /** Issue 333: the ticket names of one-name passengers, shown for staff to confirm before the hold is sent. */
+  const [names, setNames] = useState<{ values: BookingValues; preview: TicketNamePreview } | null>(null);
   const countdown = useCountdown(draft.quote.expires_at);
   const rechecked = useRef<string | null>(null);
   const { quote } = draft;
@@ -78,18 +88,36 @@ function FlightHold({ draft, mode, results, onDraft }: { draft: HoldDraft; mode:
     // eslint-disable-next-line react-hooks/exhaustive-deps -- re-check once per quote when its timer ends
   }, [countdown?.seconds, draft.quote.quote_id]);
 
-  const submit = async (values: BookingValues) => {
+  const submit = async (values: BookingValues, ticketNamesConfirmed = false) => {
     setPending(true);
     setErrors(NO_ERRORS);
     try {
+      const singles = singleNamePassengers(values);
+      if (singles.length && !ticketNamesConfirmed) {
+        const preview = await previewTicketNames({ quote_id: draft.quote.quote_id, passengers: singles });
+        setNames({ values, preview });
+        return;
+      }
+      setNames(null);
       if (mode === "request" || draft.quote.booking_mode === "request") {
-        const sent = await requestFlight(flightHoldRequest(draft, values));
+        const sent = await requestFlight(flightHoldRequest(draft, values, ticketNamesConfirmed));
         await saveNewDocuments(values);
         navigate(HOLD_RESULT_PATH, { state: { kind: "requested", request: sent } });
         return;
       }
-      const hold = await holdFlight(flightHoldRequest(draft, values));
+      const hold = await holdFlight(flightHoldRequest(draft, values, ticketNamesConfirmed));
       await saveNewDocuments(values);
+      // A fare that came from a quotation: the booking now exists, so it is recorded on the quotation (which becomes Accepted).
+      // The hold stands either way; if the gateway refuses the link its reason is shown.
+      if (draft.quotationId) {
+        try {
+          await recordQuotationBooking(draft.quotationId, hold.booking_id);
+          toast.success("Quotation accepted.");
+        } catch (linkError) {
+          toast.error(`The booking was made, but it could not be recorded on the quotation. ${quotationError(linkError, "Open Quotations and try again.")}`);
+        }
+        void queryClient.invalidateQueries({ queryKey: ["quotations"] });
+      }
       navigate(HOLD_RESULT_PATH, { state: { kind: "held", hold, mode } });
     } catch (error) {
       if (error instanceof GatewayError && error.code && RESULT_CODES.has(error.code)) {
@@ -134,6 +162,8 @@ function FlightHold({ draft, mode, results, onDraft }: { draft: HoldDraft; mode:
           </FarePanel>
         }
       />
+      <TicketNamesDialog preview={names?.preview ?? null} busy={pending} onCancel={() => setNames(null)}
+        onConfirm={() => { if (names) void submit(names.values, true); }} />
       <FareCheckDialog
         state={check}
         onCancel={() => setCheck(null)}

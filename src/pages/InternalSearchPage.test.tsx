@@ -95,7 +95,8 @@ describe("Search (internal roles)", () => {
     expect(within(second).getByRole("button", { name: /^Hold seats/ })).toBeDisabled();
     expect(within(second).getByRole("button", { name: /^Hold seats/ })).toHaveAccessibleDescription("Holding isn't available for this provider");
     expect(gateway.search).toHaveBeenCalledWith(expect.objectContaining({ from: "LHE", to: "DMM", date: "2026-11-13", adults: 2 }), expect.anything());
-    expect(document.body.textContent).not.toMatch(/Quote|Owned|Supplier|dhillu|skypass/i);
+    expect(document.body.textContent).not.toMatch(/Owned|Supplier|dhillu|skypass/i);
+    expect(screen.getAllByRole("button", { name: /^Create quote/ }).length).toBeGreaterThan(0);   // quotations for group fares (owner, 18 Dec)
     expect(screen.queryByRole("button", { name: /^(Book|Quote)/ })).not.toBeInTheDocument();   // (the fare notice says "after booking")
     expect(await screen.findByRole("button", { name: /^LHE → DMM$/ })).toBeInTheDocument();
   });
@@ -117,9 +118,10 @@ describe("Search (internal roles)", () => {
     expect(gateway.search).not.toHaveBeenCalled();
   });
 
-  it("agency roles keep the existing search", () => {
+  it("agency roles use the same New Booking search as the back office", () => {
     role.current = "agency_owner";
-    renderAt("/admin/bookings/new?tab=flights");
-    expect(screen.getByText("Old public search widget")).toBeInTheDocument();
+    renderAt("/admin/bookings/new?tab=group-ticketing");
+    expect(screen.getByRole("button", { name: "Search group fares" })).toBeInTheDocument();
+    expect(screen.queryByText("Old public search widget")).not.toBeInTheDocument();
   });
 });

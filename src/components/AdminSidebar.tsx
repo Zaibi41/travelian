@@ -5,7 +5,8 @@ import { NavLink } from "@/components/NavLink";
 import { useRole } from "@/contexts/RoleContext";
 import { useSiteSwitches } from "@/lib/site-switches";
 import { cn } from "@/lib/utils";
-import { getInternalSidebarForRole, getNavigationForRole, isInternalRole, sidebarPathFor, type AdminNavItem } from "@/lib/admin-navigation";
+import { getInternalSidebarForRole, getNavigationForRole, isAgencyRole, isInternalRole, sidebarPathFor, type AdminNavItem } from "@/lib/admin-navigation";
+import { usePendingAgencyRequestCount } from "@/lib/admin-agencies";
 
 interface SidebarSection {
   category: string;
@@ -33,8 +34,8 @@ export function AdminSidebar() {
   const location = useLocation();
   const navigate = useNavigate();
   const { currentRole, modules } = useRole();
-  // Internal roles: the 14 spec menus. Agency and customer roles: unchanged sidebar.
-  const internal = isInternalRole(currentRole);
+  // Internal and agency roles share the same menus and design; an agency sees only its own. Customer: unchanged sidebar.
+  const internal = isInternalRole(currentRole) || isAgencyRole(currentRole);
   const { umrah } = useSiteSwitches();
   const sections = useMemo<SidebarSection[]>(
     () => (internal
@@ -141,6 +142,7 @@ export function AdminSidebar() {
                         <NavLink to={item.opens ?? item.url} end={item.url === "/admin"} activeClassName="text-primary-foreground font-bold">
                           {!internal && <item.icon className="h-5 w-5 shrink-0" />}
                           <span className="min-w-0 break-words">{internal ? section.category : item.title}</span>
+                          {internal && item.url === "/admin/agencies" && <PendingRequestsBadge active={isActive(section.category, item.url, item.title)} />}
                           {!internal && item.comingSoon && <ComingSoon />}
                         </NavLink>
                       </SidebarMenuButton>
@@ -225,6 +227,18 @@ export function AdminSidebar() {
 }
 
 /** "Coming soon" next to a menu item whose page isn't built yet (#73). Read as part of the link's name. */
+/** Agencies menu: how many sign-ups wait for approval. Nothing when there are none (a real zero needs no badge). */
+function PendingRequestsBadge({ active }: { active: boolean }) {
+  const count = usePendingAgencyRequestCount();
+  if (!count) return null;
+  return (
+    <span className={cn("ml-auto shrink-0 rounded-full px-2 py-px text-label font-bold leading-tight tabular-nums",
+      active ? "bg-sidebar-primary-foreground text-sidebar-primary" : "bg-sidebar-primary text-sidebar-primary-foreground")}>
+      {count}<span className="sr-only"> pending {count === 1 ? "request" : "requests"}</span>
+    </span>
+  );
+}
+
 function ComingSoon() {
   return (
     <span className="ml-auto shrink-0 rounded-full border border-current/30 px-1.5 py-px text-label font-semibold leading-tight opacity-90">

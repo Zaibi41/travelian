@@ -1,3 +1,5 @@
+import { useRole } from "@/contexts/RoleContext";
+import { isAgencyRole } from "@/lib/admin-navigation";
 import { lazy, Suspense } from "react";
 import { AnalyticsTracker } from "@/components/AnalyticsTracker";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -39,6 +41,7 @@ const UmrahDetailPage = lazy(() => import("./pages/public/UmrahDetailPage"));
 const MyBookingsPage = lazy(() => import("./pages/public/MyBookingsPage"));
 const FindBookingPage = lazy(() => import("./pages/public/FindBookingPage"));
 const BookingLinkPage = lazy(() => import("./pages/public/BookingLinkPage"));
+const QuotationSharePage = lazy(() => import("./pages/public/QuotationSharePage"));
 const AlfalahReturnPage = lazy(() => import("./pages/public/AlfalahReturnPage"));
 const BlogDetailPage = lazy(() => import("./pages/public/BlogDetailPage"));
 const DestinationPage = lazy(() => import("./pages/public/DestinationPage"));
@@ -70,17 +73,27 @@ const CustomersTravelersPage = lazy(() => import("./pages/CustomersTravelersPage
 const SavedPersonPage = lazy(() => import("./pages/SavedPersonPage"));
 const NotificationsPage = lazy(() => import("./pages/NotificationsPage"));
 const AnnouncementsPage = lazy(() => import("./pages/AnnouncementsPage"));
-const SettingsPage = lazy(() => import("./pages/SettingsPage"));
+const StaffSettingsPage = lazy(() => import("./pages/SettingsPage"));
+const AgencyWalletPage = lazy(() => import("./pages/AgencyWalletPage"));
+const AgencyProfilePage = lazy(() => import("./pages/AgencyProfilePage"));
+// System > Settings is the staff settings; an agency's own version of the same address is its Agency Profile.
+const SettingsPage = () => (isAgencyRole(useRole().currentRole) ? <AgencyProfilePage /> : <StaffSettingsPage />);
 const NotFound = lazy(() => import("./pages/NotFound"));
 const BookingsRoute = lazy(() => import("./pages/AdminBookingsRoutes").then(m => ({ default: m.BookingsRoute })));
 const BookingDetailRoute = lazy(() => import("./pages/AdminBookingsRoutes").then(m => ({ default: m.BookingDetailRoute })));
 const LegacyRequestsRoute = lazy(() => import("./pages/AdminBookingsRoutes").then(m => ({ default: m.LegacyRequestsRoute })));
 const GroupBookingRoute = lazy(() => import("./pages/AdminBookingsRoutes").then(m => ({ default: m.GroupBookingRoute })));
-const ReportsPage = lazy(() => import("./pages/ReportsPage"));
+const StaffReportsPage = lazy(() => import("./pages/ReportsPage"));
+const AgencyReportsPage = lazy(() => import("./pages/AgencyReportsPage"));
+// Reports: Travelian's reports; an agency's version of the same address is its own sales report.
+const ReportsPage = () => (isAgencyRole(useRole().currentRole) ? <AgencyReportsPage /> : <StaffReportsPage />);
 const RoadmapPlaceholderPage = lazy(() => import("./pages/RoadmapPlaceholderPage"));
 const PricingMenuPage = lazy(() => import("./pages/AdminMenuPages").then(m => ({ default: m.PricingMenuPage })));
 const IntegrationsMenuPage = lazy(() => import("./pages/AdminMenuPages").then(m => ({ default: m.IntegrationsMenuPage })));
-const UsersMenuPage = lazy(() => import("./pages/AdminMenuPages").then(m => ({ default: m.UsersMenuPage })));
+const StaffUsersMenuPage = lazy(() => import("./pages/AdminMenuPages").then(m => ({ default: m.UsersMenuPage })));
+const AgencyStaffPage = lazy(() => import("./pages/AgencyStaffPage"));
+// Users: Travelian's user administration; an agency owner's version of the same address lists and manages the agency's staff.
+const UsersMenuPage = () => (isAgencyRole(useRole().currentRole) ? <AgencyStaffPage /> : <StaffUsersMenuPage />);
 const WebsiteMenuPage = lazy(() => import("./pages/AdminMenuPages").then(m => ({ default: m.WebsiteMenuPage })));
 const LogsMenuPage = lazy(() => import("./pages/AdminMenuPages").then(m => ({ default: m.LogsMenuPage })));
 
@@ -128,6 +141,7 @@ const App = () => (
             <Route path="/payment/alfalah/*" element={<PublicLayout><AlfalahReturnPage /></PublicLayout>} />
             <Route path="/find-booking" element={<PublicLayout><FindBookingPage /></PublicLayout>} />
             <Route path="/my-bookings/view/:token" element={<PublicLayout><BookingLinkPage /></PublicLayout>} />
+            <Route path="/quotation/:token" element={<PublicLayout><QuotationSharePage /></PublicLayout>} />
             <Route path="/signin" element={<PublicLayout showFooter={false}><SignInPage /></PublicLayout>} />
             <Route path="/reset-password" element={<PublicLayout showFooter={false}><ResetPasswordPage /></PublicLayout>} />
             <Route path="/register" element={<PublicLayout showFooter={false}><RegisterPage /></PublicLayout>} />
@@ -184,6 +198,7 @@ const App = () => (
             <Route path="/admin/wallet" element={<AdminLayout><WalletPage /></AdminLayout>} />
             <Route path="/admin/payments" element={<AdminLayout><PaymentsPage /></AdminLayout>} />
             <Route path="/admin/finance/accounts-ledgers" element={<AdminLayout><AccountsLedgersPage /></AdminLayout>} />
+            <Route path="/admin/finance/wallet" element={<AdminLayout><AgencyWalletPage /></AdminLayout>} />
             <Route path="/admin/finance" element={<AdminLayout><FinanceOverviewPage /></AdminLayout>} />
             <Route path="/admin/finance/supplier-balances" element={<AdminLayout><SupplierBalancesPage /></AdminLayout>} />
             <Route path="/admin/finance/ticket-sales" element={<AdminLayout><TicketSaleEntryPage /></AdminLayout>} />

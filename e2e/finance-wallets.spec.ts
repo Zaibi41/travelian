@@ -19,7 +19,13 @@ const STATEMENT = { wallet: WALLETS.wallets[1], entries: [
   { at: "2026-11-21T05:00:00Z", kind: "deposit", amount: rs(500_000), balance_after: rs(500_000), reference: "IBFT-998877", account: "Meezan Bank" },
   { at: "2026-11-22T05:00:00Z", kind: "adjustment", amount: rs(-47_000), balance_after: rs(453_000), reason: "Ticket TRV-SF1234 charged to the agency" },
 ] };
+// The statement drawer also shows the agency's account ledger (its own endpoint, a different shape).
+const LEDGER = { agency_id: "ag-2", agency_name: WALLETS.wallets[1].agency_name, billed: rs(300_000), paid: rs(250_000), balance: rs(50_000), wallet_balance: rs(453_000), entries: [
+  { at: "2026-11-21T05:00:00Z", kind: "booking", booking_reference: "TRV-SF1234", debit: rs(300_000), credit: rs(0), balance: rs(300_000), note: null },
+  { at: "2026-11-22T05:00:00Z", kind: "payment", booking_reference: "TRV-SF1234", debit: rs(0), credit: rs(250_000), balance: rs(50_000), note: null },
+] };
 const answer = (path: string) => path === "/v1/admin/finance/agency-wallets" ? WALLETS
+  : path.endsWith("/ledger") ? LEDGER
   : path.startsWith("/v1/admin/finance/agency-wallets/") ? STATEMENT : undefined;
 
 for (const width of [1440, 768, 390]) {

@@ -114,6 +114,9 @@ describe("internal sidebar: the 11 menus (menu cleanup 2026-11-27)", () => {
     expect(canAccessAdminPath("admin", "/admin/integrations")).toBe(false);
     expect(canAccessAdminPath("super_admin", "/admin/integrations")).toBe(true);
     expect(canAccessAdminPath("customer", "/admin/system/logs")).toBe(false);
+    expect(canAccessAdminPath("customer", "/admin/customer")).toBe(true);
+    expect(canAccessAdminPath("agency_owner", "/admin/customer")).toBe(false);
+    expect(canAccessAdminPath("staff", "/admin/customer")).toBe(false);
     // Agency owners keep Deals & Promotions and their agency users.
     expect(hubTabsForRole("/admin/pricing", "agency_owner").map((tab) => tab.id)).toEqual(["promotions"]);
     expect(canAccessAdminPath("agency_owner", "/admin/users")).toBe(true);
@@ -140,10 +143,10 @@ describe("Bookings register (spec 7)", () => {
     expect(adminPageTitle("staff", "/admin/bookings/flights")).toBe("Bookings");
     expect(adminPageTitle("staff", "/admin/bookings/TRV-1/fare")).toBe("Bookings");
   });
-  it("lets internal roles open sub-menus and booking pages, and nobody else", () => {
+  it("lets internal and agency roles open sub-menus and booking pages, and nobody else", () => {
     for (const role of ALL_ROLES) {
       for (const url of ["/admin/bookings/flights", "/admin/bookings/quotations", "/admin/bookings/TRV-1", "/admin/bookings/TRV-1/audit"]) {
-        expect(canAccessAdminPath(role, url), `${role} ${url}`).toBe(isInternalRole(role));
+        expect(canAccessAdminPath(role, url), `${role} ${url}`).toBe(isInternalRole(role) || role === "agency_owner" || role === "agency_staff");
       }
     }
   });
@@ -154,7 +157,7 @@ describe("Bookings register (spec 7)", () => {
   });
 });
 
-describe("agency and customer sidebars are unchanged", () => {
+describe("agency and customer sidebars", () => {
   it("does not treat them as internal roles", () => {
     expect(ALL_ROLES.filter(isInternalRole)).toEqual(["super_admin", "admin", "staff", "qa", "internal_support"]);
   });
@@ -166,6 +169,27 @@ describe("agency and customer sidebars are unchanged", () => {
     expect(getNavigationForRole("customer").map((section) => section.category)).toEqual([
       "Dashboard", "Search", "Requests", "My Trips", "Wallet & Payments", "Support", "My Account",
     ]);
+  });
+});
+
+describe("agency sidebar is a subset of the super admin sidebar", () => {
+  it("shows only menus the super admin also has, with the same item URLs", () => {
+    const all = getInternalSidebarForRole("super_admin");
+    for (const role of ["agency_owner", "agency_staff"] as const) {
+      const own = getInternalSidebarForRole(role);
+      expect(own.map((menu) => menu.title)).toEqual(role === "agency_owner" ? ["Dashboard", "Bookings", "Customers", "Finance", "Users", "Reports", "System"] : ["Dashboard", "Bookings", "Customers", "Finance", "Reports", "System"]);
+      for (const menu of own) {
+        const parent = all.find((entry) => entry.title === menu.title);
+        expect(parent, `${role} ${menu.title}`).toBeDefined();
+        const parentUrls = parent!.items.map((entry) => entry.url);
+        // System: an agency has only Agency Profile (at the same address as the staff Settings).
+        if (menu.title === "System") expect(menu.items.map((entry) => entry.title)).toEqual(["Agency Profile"]);
+        if (menu.title === "Finance") expect(menu.items.map((entry) => entry.title)).toEqual(["Wallet"]);
+        if (menu.title === "Users") expect(menu.items.map((entry) => entry.title)).toEqual(["Staff"]);
+        if (!["System", "Finance", "Users"].includes(menu.title)) expect(menu.items.every((entry) => parentUrls.includes(entry.url))).toBe(true);
+        if (!["System", "Finance", "Users"].includes(menu.title)) expect(menu.items.map((entry) => entry.url)).toEqual(parentUrls);
+      }
+    }
   });
 });
 
@@ -185,9 +209,9 @@ describe("admin page titles", () => {
 });
 
 describe("flight hold pages", () => {
-  it("are for back-office roles only (the gateway refuses holds for others) and keep Search highlighted", () => {
-    for (const role of ["super_admin", "staff"] as const) expect(canAccessAdminPath(role, "/admin/search/flights/hold")).toBe(true);
-    for (const role of ["agency_owner", "agency_staff", "customer"] as const) {
+  it("are for back-office and agency roles (the gateway stamps agency holds) and keep Search highlighted", () => {
+    for (const role of ["super_admin", "staff", "agency_owner", "agency_staff"] as const) expect(canAccessAdminPath(role, "/admin/search/flights/hold")).toBe(true);
+    for (const role of ["customer"] as const) {
       expect(canAccessAdminPath(role, "/admin/search/flights/hold")).toBe(false);
       expect(canAccessAdminPath(role, "/admin/search/flights/hold/result")).toBe(false);
     }

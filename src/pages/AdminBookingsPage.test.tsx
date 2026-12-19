@@ -5,6 +5,7 @@ import type { BookingList, BookingListItem } from "@/lib/admin-bookings/types";
 import { GatewayError } from "@/lib/gateway/client";
 
 const role = { current: "super_admin" };
+vi.mock("@/components/admin/quotations/QuotationsList", () => ({ QuotationsList: () => <p>Quotations list</p> }));
 vi.mock("@/contexts/RoleContext", () => ({ useRole: () => ({ currentRole: role.current }) }));
 
 const list = { current: {} as Record<string, unknown>, product: undefined as string | undefined, q: undefined as string | undefined };
@@ -14,6 +15,7 @@ vi.mock("@/lib/admin-bookings/use-bookings", () => ({
     list.q = filters.q;
     return list.current;
   },
+  useBookingsScope: () => "admin",
 }));
 
 
@@ -159,12 +161,18 @@ describe("Bookings register", () => {
   });
 
   it("tabs without recorded data say so instead of showing empty tables", () => {
-    for (const tab of ["hotels", "inquiries-requests", "quotations"]) {
+    for (const tab of ["hotels", "inquiries-requests"]) {
       const { unmount } = renderPage(tab, `/admin/bookings/${tab}`);
       expect(screen.getByRole("status")).toHaveTextContent(/aren't available yet/);
       expect(screen.queryByRole("table")).not.toBeInTheDocument();
       unmount();
     }
+  });
+
+  it("the Quotations tab shows the quotations list, not the placeholder", () => {
+    renderPage("quotations", "/admin/bookings/quotations");
+    expect(screen.getByText("Quotations list")).toBeInTheDocument();
+    expect(screen.queryByText(/aren't available yet/)).not.toBeInTheDocument();
   });
 
   it("shows gateway errors and an empty result clearly", () => {
@@ -253,10 +261,10 @@ describe("old /admin/requests bookings screen", () => {
     expect(screen.getByText("at /admin/bookings")).toBeInTheDocument();
   });
 
-  it("shows agency roles the menu placeholder, not the old screen", () => {
+  it("sends agency roles to Bookings, like internal roles (their own agency's bookings)", () => {
     role.current = "agency_owner";
     renderRequests();
-    expect(screen.getByRole("heading", { name: "Bookings" })).toBeInTheDocument();
+    expect(screen.getByText("at /admin/bookings")).toBeInTheDocument();
   });
 
   it("#75: a row shows the airline logo with the airline and flight number", () => {

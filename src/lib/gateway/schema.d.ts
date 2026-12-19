@@ -294,6 +294,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/airline-ticket-name-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Rules */
+        get: operations["list_rules_v1_admin_airline_ticket_name_rules_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/airline-ticket-name-rules/{airline_code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Rule
+         * @description Add the airline's rule, or change it.
+         */
+        put: operations["save_rule_v1_admin_airline_ticket_name_rules__airline_code__put"];
+        post?: never;
+        /** Delete Rule */
+        delete: operations["delete_rule_v1_admin_airline_ticket_name_rules__airline_code__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/announcements": {
         parameters: {
             query?: never;
@@ -1351,6 +1389,27 @@ export interface paths {
          * @description A deposit (adds) or an adjustment (+/- with a reason). A wallet never goes below zero.
          */
         post: operations["add_agency_wallet_entry_v1_admin_finance_agency_wallets__agency_id__entries_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/finance/agency-wallets/{agency_id}/ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Agency Account Ledger
+         * @description One agency's complete account with Travelian (bookings charged, payments, cancellations, refunds) and its wallet
+         *     balance. The same figures the agency sees on its own Ledger.
+         */
+        get: operations["agency_account_ledger_v1_admin_finance_agency_wallets__agency_id__ledger_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2854,7 +2913,7 @@ export interface paths {
         /**
          * Sign Profile Picture
          * @description A one-time S3 upload for the signed-in user's own profile picture (PNG, JPEG or WebP, 2 MB at most). Any back-office
-         *     user. The picture is public (a random name under site/profile/); the browser then saves `public_url` on the user's own
+         *     user and any active agency owner or agency staff member (their own picture only; no other upload is opened to them). The picture is public (a random name under site/profile/); the browser then saves `public_url` on the user's own
          *     sign-in account, as it does for the name.
          */
         post: operations["sign_profile_picture_v1_admin_me_picture_upload_post"];
@@ -4812,6 +4871,302 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/agency/attention-queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Agency Attention Queue */
+        get: operations["agency_attention_queue_v1_agency_attention_queue_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agency/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Agency Bookings */
+        get: operations["list_agency_bookings_v1_agency_bookings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agency/bookings/{booking_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Agency Booking Detail */
+        get: operations["agency_booking_detail_v1_agency_bookings__booking_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agency/bookings/{booking_id}/invoice.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Agency Invoice
+         * @description The agency's sale invoice for a booking: the agency's name and logo, the customer, the travelers with the fare, Total, Paid
+         *     and Due. Never a supplier name, cost or profit. No tax lines (they wait for the accountant, spec item 9).
+         */
+        get: operations["agency_invoice_v1_agency_bookings__booking_id__invoice_pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agency/bookings/{booking_id}/itinerary.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Agency Itinerary
+         * @description The booking's itinerary / e-ticket, printed with the agency's own logo (Travelian's when none is set). Same document and
+         *     rules as the admin one: never a supplier name, cost or profit.
+         */
+        get: operations["agency_itinerary_v1_agency_bookings__booking_id__itinerary_pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agency/bookings/{booking_id}/pay-from-wallet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pay From Wallet
+         * @description Pay everything still due on a held booking from the agency wallet.
+         */
+        post: operations["pay_from_wallet_v1_agency_bookings__booking_id__pay_from_wallet_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agency/dashboard/booking-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Agency Booking Report */
+        get: operations["agency_booking_report_v1_agency_dashboard_booking_report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agency/dashboard/filter-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Agency Filter Options */
+        get: operations["agency_filter_options_v1_agency_dashboard_filter_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agency/dashboard/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Agency Dashboard Summary */
+        get: operations["agency_dashboard_summary_v1_agency_dashboard_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agency/ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Agency Account Ledger
+         * @description The agency's complete account with Travelian, newest first: bookings charged, payments, cancellations and refunds,
+         *     with a running balance (what is owed; a minus is owed to the agency). Never cost, margin or supplier data.
+         */
+        get: operations["agency_account_ledger_v1_agency_ledger_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agency/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Logo */
+        get: operations["read_logo_v1_agency_logo_get"];
+        /**
+         * Set Logo
+         * @description The request body is the image file itself (Content-Type image/png or image/jpeg).
+         */
+        put: operations["set_logo_v1_agency_logo_put"];
+        post?: never;
+        /** Remove Logo */
+        delete: operations["remove_logo_v1_agency_logo_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agency/reports/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sales Report */
+        get: operations["sales_report_v1_agency_reports_sales_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agency/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Agency Staff */
+        get: operations["agency_staff_v1_agency_staff_get"];
+        put?: never;
+        /**
+         * Add Staff
+         * @description Add an Agency Staff member: they get an emailed temporary password.
+         */
+        post: operations["add_staff_v1_agency_staff_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agency/staff/{user_id}/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Staff Reset Password */
+        post: operations["staff_reset_password_v1_agency_staff__user_id__reset_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agency/staff/{user_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Staff Status */
+        patch: operations["staff_status_v1_agency_staff__user_id__status_patch"];
+        trace?: never;
+    };
+    "/v1/agency/wallet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Agency Wallet */
+        get: operations["agency_wallet_v1_agency_wallet_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/forgot-password": {
         parameters: {
             query?: never;
@@ -5475,6 +5830,23 @@ export interface paths {
          * @description Search the flight provider. Fare IDs stay valid for 15 minutes, for the user who searched.
          */
         post: operations["search_flights_v1_live_ticketing_flights_search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/live-ticketing/flights/ticket-names": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Ticket Names */
+        post: operations["preview_ticket_names_v1_live_ticketing_flights_ticket_names_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6161,6 +6533,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/quotations/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Public Quotation
+         * @description What the customer is shown. Nothing but the quotation itself: no supplier, cost, margin or internal ids.
+         */
+        get: operations["public_quotation_v1_public_quotations__token__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/quotations/{token}/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Public Quotation Logo
+         * @description The logo of the agency that made this quotation. Quotes made by Travelian have none.
+         */
+        get: operations["public_quotation_logo_v1_public_quotations__token__logo_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/quotations/{token}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public Quotation Pdf */
+        get: operations["public_quotation_pdf_v1_public_quotations__token__pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/public/site-config": {
         parameters: {
             query?: never;
@@ -6173,6 +6602,190 @@ export interface paths {
          * @description Switches the website reads at load time, so they change with a server setting and no rebuild.
          */
         get: operations["site_config_v1_public_site_config_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/quotations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Quotations
+         * @description Newest first.
+         */
+        get: operations["list_quotations_v1_quotations_get"];
+        put?: never;
+        /**
+         * Create Quotation
+         * @description Quote the selected fares of a flight search: repriced now with the supplier, priced for the caller's own channel, plus the
+         *     caller's markup. Do it while the search is still valid (15 minutes).
+         */
+        post: operations["create_quotation_v1_quotations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/quotations/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Quotations Summary
+         * @description For the Search page's 'Quotes pending' card: quotes drafted but not sent or accepted (and still valid), in the caller's scope
+         *     (an agency's own; back office: all). A real zero is `pending: 0`; when this answers an error, the card has no data.
+         */
+        get: operations["quotations_summary_v1_quotations_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/quotations/{quotation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Quotation */
+        get: operations["get_quotation_v1_quotations__quotation_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/quotations/{quotation_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Quotation
+         * @description The customer said yes: the same flights and fare are searched and repriced now. If the fare changed, it is refused
+         *     until `accept_price_change` is sent. Nothing is saved: the answer carries a fresh search_id and fare_ids to continue with
+         *     the existing hold (reprice, then booking). When the booking exists, record it with POST /quotations/{id}/booking: only then
+         *     is the quotation Accepted.
+         */
+        post: operations["accept_quotation_v1_quotations__quotation_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/quotations/{quotation_id}/booking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Link Quotation Booking
+         * @description The booking made from this quotation (after accept and the hold): the quotation becomes Accepted and keeps the booking
+         *     reference as `booking_id`. One booking per quotation, once.
+         */
+        post: operations["link_quotation_booking_v1_quotations__quotation_id__booking_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/quotations/{quotation_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Quotation Pdf File */
+        get: operations["quotation_pdf_file_v1_quotations__quotation_id__pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/quotations/{quotation_id}/revise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revise Quotation
+         * @description New markup, valid-until time or customer name, and optionally the fare's current price. It goes back to a draft.
+         */
+        post: operations["revise_quotation_v1_quotations__quotation_id__revise_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/quotations/{quotation_id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Quotation
+         * @description Record that it was sent to the customer (the share link and text are served by /share).
+         */
+        post: operations["send_quotation_v1_quotations__quotation_id__send_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/quotations/{quotation_id}/share": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Share Quotation
+         * @description The WhatsApp message text, the wa.me link for it, and the PDF link.
+         */
+        get: operations["share_quotation_v1_quotations__quotation_id__share_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6219,6 +6832,46 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AccountEntry */
+        AccountEntry: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Balance Minor */
+            balance_minor: number;
+            /** Credit Minor */
+            credit_minor: number;
+            /** Debit Minor */
+            debit_minor: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "booking" | "payment" | "cancellation" | "refund";
+            /** Note */
+            note?: string | null;
+            /** Reference */
+            reference: string;
+        };
+        /** AccountLedger */
+        AccountLedger: {
+            /** Balance Minor */
+            balance_minor: number;
+            /** Billed Minor */
+            billed_minor: number;
+            /**
+             * Currency
+             * @default PKR
+             * @constant
+             */
+            currency: "PKR";
+            /** Entries */
+            entries: components["schemas"]["AccountEntry"][];
+            /** Paid Minor */
+            paid_minor: number;
+        };
         /** AccountList */
         AccountList: {
             /** Business */
@@ -6517,6 +7170,78 @@ export interface components {
              */
             submitted_at: string;
         };
+        /** AgencyBookingDetail */
+        AgencyBookingDetail: {
+            amount: components["schemas"]["BookingMoney"];
+            /** @description Total less recorded payments (and less an accepted difference, D57). */
+            amount_due?: components["schemas"]["BookingMoney"] | null;
+            /** @description Sum of recorded payments. */
+            amount_paid?: components["schemas"]["BookingMoney"] | null;
+            /** Booking Id */
+            booking_id: string;
+            /** Created At */
+            created_at?: string | null;
+            /** @description Omitted when no customer was saved. */
+            customer?: components["schemas"]["BookingCustomer"] | null;
+            /** Customer Or Agency */
+            customer_or_agency?: string | null;
+            /** Deadline */
+            deadline?: string | null;
+            fare: components["schemas"]["BookingFare"];
+            /** @description Group bookings: the stored non-refundable, non-changeable acknowledgement. */
+            fare_terms?: components["schemas"]["FareTermsView"] | null;
+            /**
+             * Final Pnr
+             * @description Group bookings: the airline's final PNR, recorded by staff after payment.
+             */
+            final_pnr?: string | null;
+            /**
+             * Group Ticketing Status
+             * @description Group bookings after full payment: Paid – awaiting final PNR, Final PNR received, Ticketed.
+             */
+            group_ticketing_status?: ("awaiting_final_pnr" | "final_pnr_received" | "ticketed") | null;
+            /**
+             * Itinerary
+             * @description The Itinerary tab: the flights as held, in travel order. Omitted when not recorded (bookings held before 14 Nov 2026).
+             */
+            itinerary?: components["schemas"]["BookingSegment"][] | null;
+            /**
+             * Itinerary Available
+             * @description The itinerary PDF / PNG can be downloaded. Group bookings: only once Ticketed.
+             * @default true
+             */
+            itinerary_available: boolean;
+            /**
+             * Passengers
+             * @description The Passengers tab. Omitted when no travelers were saved.
+             */
+            passengers?: components["schemas"]["app__schemas__admin_bookings__BookingPassenger"][] | null;
+            /** Pnr */
+            pnr?: string | null;
+            /**
+             * Product
+             * @enum {string}
+             */
+            product: "flight" | "group" | "hotel" | "umrah";
+            /** Sample */
+            sample: boolean;
+            /** Sample Label */
+            sample_label?: "Imported" | null;
+            /**
+             * Sections Not Available
+             * @description Tabs whose data the gateway doesn't record yet; the page shows them as not available.
+             */
+            sections_not_available: ("itinerary" | "passengers" | "payments" | "tickets" | "servicing" | "audit")[];
+            /**
+             * Source
+             * @default gateway_bookings
+             * @constant
+             */
+            source: "gateway_bookings";
+            statuses: components["schemas"]["BookingStatuses"];
+            /** Updated At */
+            updated_at?: string | null;
+        };
         /** AgencyCreate */
         AgencyCreate: {
             /** Agency Name */
@@ -6548,6 +7273,43 @@ export interface components {
             reason: string | null;
             /** Revision */
             revision: number;
+        };
+        /** AgencyLedgerEntryView */
+        AgencyLedgerEntryView: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** @description Running balance owed by the agency; a minus is owed to the agency. */
+            balance: components["schemas"]["BookingMoney"];
+            /** Booking Reference */
+            booking_reference: string;
+            credit: components["schemas"]["BookingMoney"];
+            debit: components["schemas"]["BookingMoney"];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "booking" | "payment" | "cancellation" | "refund";
+            /** Note */
+            note?: string | null;
+        };
+        /** AgencyLedgerView */
+        AgencyLedgerView: {
+            /** Agency Id */
+            agency_id: string;
+            /** Agency Name */
+            agency_name: string;
+            balance: components["schemas"]["BookingMoney"];
+            billed: components["schemas"]["BookingMoney"];
+            /**
+             * Entries
+             * @description Newest first.
+             */
+            entries: components["schemas"]["AgencyLedgerEntryView"][];
+            paid: components["schemas"]["BookingMoney"];
+            wallet_balance: components["schemas"]["BookingMoney"];
         };
         /**
          * AgencyProfileChange
@@ -6699,7 +7461,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "deposit" | "adjustment";
+            kind: "deposit" | "adjustment" | "booking_payment";
             /** Reason */
             reason?: string | null;
             /** Reference */
@@ -6746,6 +7508,21 @@ export interface components {
              */
             low?: boolean | null;
             low_threshold?: components["schemas"]["BookingMoney"] | null;
+        };
+        /** AirlineTicketName */
+        AirlineTicketName: {
+            /** Airline Code */
+            airline_code: string;
+            /** Airline Name */
+            airline_name?: string | null;
+            /** Checked On */
+            checked_on?: string | null;
+            /** Rule Found */
+            rule_found: boolean;
+            /** Source */
+            source?: string | null;
+            /** Ticket Name */
+            ticket_name?: string | null;
         };
         /** AnnouncementList */
         AnnouncementList: {
@@ -7486,7 +8263,7 @@ export interface components {
              * Method
              * @enum {string}
              */
-            method: "bank_transfer" | "jazzcash" | "1link" | "payfast" | "alfalah";
+            method: "bank_transfer" | "jazzcash" | "1link" | "payfast" | "alfalah" | "wallet";
             /**
              * Received At
              * Format: date-time
@@ -8750,7 +9527,7 @@ export interface components {
              * Method
              * @enum {string}
              */
-            method: "bank_transfer" | "jazzcash" | "1link" | "payfast" | "alfalah";
+            method: "bank_transfer" | "jazzcash" | "1link" | "payfast" | "alfalah" | "wallet";
             /** Payer Reference */
             payer_reference?: string | null;
             /** @description What the payment cost Travelian. Null = not recorded yet. */
@@ -9535,6 +10312,11 @@ export interface components {
              * @default true
              */
             save_for_next_time: boolean;
+            /**
+             * Single Name
+             * @description Set by the gateway from a saved person whose passport has only one name (the field holding it); refused when sent with typed details. The ticket name is made from each airline's rule when booking.
+             */
+            single_name?: ("first_name" | "last_name") | null;
             /** Title */
             title?: ("MR" | "MRS" | "MISS" | "MASTER") | null;
             /**
@@ -10227,6 +11009,11 @@ export interface components {
              * @default true
              */
             save_for_next_time: boolean;
+            /**
+             * Single Name
+             * @description Set by the gateway from a saved person whose passport has only one name (the field holding it); refused when sent with typed details. The ticket name is made from each airline's rule when booking.
+             */
+            single_name?: ("first_name" | "last_name") | null;
             /** Title */
             title?: ("MR" | "MRS" | "MISS" | "MASTER") | null;
             /**
@@ -10263,6 +11050,12 @@ export interface components {
             passengers: components["schemas"]["HoldPassenger"][];
             /** Quote Id */
             quote_id: string;
+            /**
+             * Ticket Names Confirmed
+             * @description Required (true) when a passenger's passport has only one name: staff confirmed the ticket names shown by POST /flights/ticket-names. Without it nothing is booked (ticket_names_not_confirmed).
+             * @default false
+             */
+            ticket_names_confirmed: boolean;
         };
         /** HoldView */
         HoldView: {
@@ -10968,6 +11761,27 @@ export interface components {
             /** Origin */
             origin: string;
         };
+        /** LedgerEntry */
+        LedgerEntry: {
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Balance Minor */
+            balance_minor: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "deposit" | "adjustment" | "booking_payment";
+            /** Reason */
+            reason?: string | null;
+            /** Reference */
+            reference?: string | null;
+        };
         /** LedgerItemView */
         LedgerItemView: {
             /** @description + adds, - deducts. None for a balance read. */
@@ -11450,6 +12264,30 @@ export interface components {
             /** Ticket Number */
             ticket_number?: string | null;
         };
+        /** PassengerTicketName */
+        PassengerTicketName: {
+            /** Airlines */
+            airlines: components["schemas"]["AirlineTicketName"][];
+            /**
+             * Message
+             * @description Why booking stops (no_rule, differs): confirm with the airline or supplier.
+             */
+            message?: string | null;
+            /** Passport Name */
+            passport_name: string;
+            /** Position */
+            position: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "no_rule" | "differs";
+            /**
+             * Ticket Name
+             * @description The final ticket name, when every airline's rule gives the same.
+             */
+            ticket_name?: string | null;
+        };
         /** PassengerView */
         PassengerView: {
             cost: components["schemas"]["BookingMoney"];
@@ -11541,7 +12379,7 @@ export interface components {
              * Method
              * @enum {string}
              */
-            method: "bank_transfer" | "jazzcash" | "1link" | "payfast" | "alfalah";
+            method: "bank_transfer" | "jazzcash" | "1link" | "payfast" | "alfalah" | "wallet";
         };
         /** PaymentFeeView */
         PaymentFeeView: {
@@ -11651,6 +12489,21 @@ export interface components {
              * @enum {string}
              */
             content_type: "image/png" | "image/jpeg" | "image/webp";
+        };
+        /** PreviewPassenger */
+        PreviewPassenger: {
+            /**
+             * Position
+             * @description The passenger's place in the hold request, from 0.
+             */
+            position: number;
+            /** Title */
+            title?: ("MR" | "MRS" | "MISS" | "MASTER") | null;
+            /**
+             * Traveler Id
+             * @description The saved person; the gateway reads the passport name from it.
+             */
+            traveler_id: string;
         };
         /**
          * ProductResults
@@ -12061,6 +12914,288 @@ export interface components {
             content: {
                 [key: string]: string;
             } | null;
+        };
+        /** PublicQuotationView */
+        PublicQuotationView: {
+            /** Accepted */
+            accepted: boolean;
+            /** Customer Name */
+            customer_name?: string | null;
+            /** Expired */
+            expired: boolean;
+            /** Flights */
+            flights: components["schemas"]["QuoteFlight"][];
+            /**
+             * Logo Url
+             * @description The sending agency's logo (public link), only when the agency has set one. Quotes made by Travelian carry none: the page and PDF use the Travelian logo.
+             */
+            logo_url?: string | null;
+            /**
+             * Product
+             * @default flight
+             * @enum {string}
+             */
+            product: "flight" | "group";
+            /** Quoted By */
+            quoted_by: string;
+            total: components["schemas"]["FlightMoney"];
+            travelers: components["schemas"]["Travelers"];
+            trip: components["schemas"]["Trip"];
+            /**
+             * Valid Until
+             * Format: date-time
+             */
+            valid_until: string;
+        };
+        /** QuotationAccept */
+        QuotationAccept: {
+            /**
+             * Accept Price Change
+             * @description Needed when the fare costs something different now than in the quotation.
+             * @default false
+             */
+            accept_price_change: boolean;
+        };
+        /**
+         * QuotationAccepted
+         * @description The fare was revalidated; nothing is accepted yet. The quotation becomes Accepted when the booking made from it is recorded
+         *     (POST /quotations/{id}/booking).
+         */
+        QuotationAccepted: {
+            quotation: components["schemas"]["QuotationView"];
+            revalidation: components["schemas"]["Revalidation"];
+        };
+        /** QuotationBooking */
+        QuotationBooking: {
+            /**
+             * Booking Id
+             * @description The reference (TRV-...) of the booking made from this quotation.
+             */
+            booking_id: string;
+        };
+        /** QuotationCreate */
+        QuotationCreate: {
+            /**
+             * Adults
+             * @description Group fares only: the travelers quoted.
+             * @default 1
+             */
+            adults: number;
+            /**
+             * Children
+             * @description Group fares only.
+             * @default 0
+             */
+            children: number;
+            /** Customer Name */
+            customer_name?: string | null;
+            /**
+             * Fare Ids
+             * @description Outbound fare, then the return fare for a round trip; one per flight for multi-city: the same ids reprice takes.
+             */
+            fare_ids?: string[] | null;
+            /**
+             * Group Ticket Id
+             * @description A Group Ticketing fare (its id from the group search), instead of search_id and fare_ids. Priced on the server for adults, children and infants.
+             */
+            group_ticket_id?: string | null;
+            /**
+             * Infants
+             * @description Group fares only; at most one per adult.
+             * @default 0
+             */
+            infants: number;
+            /**
+             * Markup Minor
+             * @description The sender's own markup on the fare, for the whole quotation, in minor units.
+             * @default 0
+             */
+            markup_minor: number;
+            /**
+             * Search Id
+             * @description The flight search the fares come from (admin Search > Flights).
+             */
+            search_id?: string | null;
+            /**
+             * Valid Until
+             * @description Default: 24 hours from now. At most 30 days ahead.
+             */
+            valid_until?: string | null;
+        };
+        /** QuotationList */
+        QuotationList: {
+            /** Items */
+            items: components["schemas"]["QuotationView"][];
+            /** Total */
+            total: number;
+        };
+        /** QuotationRevise */
+        QuotationRevise: {
+            /**
+             * Customer Name
+             * @description Send null to clear it.
+             */
+            customer_name?: string | null;
+            /** Markup Minor */
+            markup_minor?: number | null;
+            /**
+             * Refresh Price
+             * @description Take the fare's current price (revalidated with the supplier) instead of the saved one.
+             * @default false
+             */
+            refresh_price: boolean;
+            /**
+             * Valid Until
+             * @description At most 30 days ahead.
+             */
+            valid_until?: string | null;
+        };
+        /** QuotationShare */
+        QuotationShare: {
+            /**
+             * Page Url
+             * @description Public link to the quotation page on the website (PUBLIC_SITE_URL + /quotation/<token>; no sign-in).
+             */
+            page_url: string;
+            /**
+             * Pdf Url
+             * @description Public link to the quotation PDF (no sign-in).
+             */
+            pdf_url: string;
+            /**
+             * Whatsapp Text
+             * @description Plain text for a WhatsApp message, with the page link and the PDF link.
+             */
+            whatsapp_text: string;
+            /**
+             * Whatsapp Url
+             * @description https://wa.me/?text=... for the same text: opens WhatsApp to choose who gets it.
+             */
+            whatsapp_url: string;
+        };
+        /** QuotationSummary */
+        QuotationSummary: {
+            /**
+             * Pending
+             * @description Quotes drafted but not sent or accepted, and still valid: for the caller's scope.
+             */
+            pending: number;
+        };
+        /** QuotationView */
+        QuotationView: {
+            /** Accepted At */
+            accepted_at?: string | null;
+            /**
+             * Booking Id
+             * @description The booking reference (TRV-...) this quotation became. Set only once a booking made from it is recorded; that is what makes it Accepted.
+             */
+            booking_id?: string | null;
+            /**
+             * Can Change
+             * @description The caller may send, revise and accept it: it was made in the caller's own scope (their agency, or Travelian's own for back office).
+             */
+            can_change: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Customer Name */
+            customer_name?: string | null;
+            /**
+             * Expiring
+             * @description Not expired, and valid for less than 2 more hours.
+             */
+            expiring: boolean;
+            /** @description The fare as the sender's role is priced for it, when it was quoted. */
+            fare: components["schemas"]["FlightMoney"];
+            /** Flights */
+            flights: components["schemas"]["QuoteFlight"][];
+            /** Id */
+            id: string;
+            markup: components["schemas"]["FlightMoney"];
+            /**
+             * Product
+             * @description group: made from a Group Ticketing fare.
+             * @default flight
+             * @enum {string}
+             */
+            product: "flight" | "group";
+            /**
+             * Quoted By
+             * @description The agency's name, or Travelian.
+             */
+            quoted_by: string;
+            /** Revision */
+            revision: number;
+            /** Sent At */
+            sent_at?: string | null;
+            /**
+             * Share Token
+             * @description The key of the public view and PDF; share only with the customer.
+             */
+            share_token: string;
+            /**
+             * Status
+             * @description expired: valid_until has passed and it was not accepted.
+             * @enum {string}
+             */
+            status: "draft" | "sent" | "accepted" | "expired";
+            /** @description fare + markup: what the customer sees. */
+            total: components["schemas"]["FlightMoney"];
+            travelers: components["schemas"]["Travelers"];
+            trip: components["schemas"]["Trip"];
+            /**
+             * Valid Until
+             * Format: date-time
+             */
+            valid_until: string;
+        };
+        /** QuoteFlight */
+        QuoteFlight: {
+            /** Airline Code */
+            airline_code?: string | null;
+            /** Airline Name */
+            airline_name?: string | null;
+            /** Arrival Local */
+            arrival_local?: string | null;
+            /** Baggage */
+            baggage?: string | null;
+            /**
+             * Departure Local
+             * @description Local time at origin, YYYY-MM-DDTHH:MM.
+             */
+            departure_local?: string | null;
+            /** Destination */
+            destination: string;
+            /**
+             * Direction
+             * @default outbound
+             * @enum {string}
+             */
+            direction: "outbound" | "return";
+            /** Duration Minutes */
+            duration_minutes?: number | null;
+            /** Fare Name */
+            fare_name?: string | null;
+            /** Flight Number */
+            flight_number?: string | null;
+            /**
+             * Leg
+             * @description Multi-city: which flight (1, 2, ...).
+             */
+            leg?: number | null;
+            /** Meal */
+            meal?: string | null;
+            /** Origin */
+            origin: string;
+            /**
+             * Stop Cities
+             * @default []
+             */
+            stop_cities: string[];
+            /** Stops */
+            stops?: number | null;
         };
         /** QuoteRoom */
         QuoteRoom: {
@@ -12616,6 +13751,30 @@ export interface components {
              */
             result: string;
         };
+        /** Revalidation */
+        Revalidation: {
+            current_fare: components["schemas"]["FlightMoney"];
+            /** @description current_fare + the quotation's markup. */
+            current_total: components["schemas"]["FlightMoney"];
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Fare Ids
+             * @description The same flights and fare, found in the fresh search, in the order reprice takes.
+             */
+            fare_ids: string[];
+            /** Price Changed */
+            price_changed: boolean;
+            quoted_fare: components["schemas"]["FlightMoney"];
+            /**
+             * Search Id
+             * @description A fresh search for the same trip: continue with reprice and the hold using these.
+             */
+            search_id: string;
+        };
         /** RoleAccess */
         RoleAccess: {
             /** Label */
@@ -12950,6 +14109,47 @@ export interface components {
             /** Travel Date */
             travel_date?: string | null;
         };
+        /** SalesReport */
+        SalesReport: {
+            /** Bookings */
+            bookings: number;
+            /** Cancelled */
+            cancelled: number;
+            /**
+             * Currency
+             * @default PKR
+             * @constant
+             */
+            currency: "PKR";
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** Rows */
+            rows: components["schemas"]["SalesRow"][];
+            /** Sold Minor */
+            sold_minor: number;
+        };
+        /** SalesRow */
+        SalesRow: {
+            /** Bookings */
+            bookings: number;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Product */
+            product: string;
+            /** Sold Minor */
+            sold_minor: number;
+        };
         /**
          * SaveOutcomeView
          * @description What a hold did with saved people. Saving never fails the hold.
@@ -13087,12 +14287,40 @@ export interface components {
             duplicate_choice?: components["schemas"]["DuplicateChoice"] | null;
             /** Email */
             email?: string | null;
-            /** First Name */
+            /**
+             * Father Husband Name
+             * @description Optional. Never used on a ticket unless the airline's rule allows it.
+             */
+            father_husband_name?: string | null;
+            /**
+             * First Name
+             * @description Required unless passport_single_name and the one name is the last name.
+             * @default
+             */
             first_name: string;
-            /** Last Name */
+            /**
+             * Last Name
+             * @description Required unless passport_single_name and the one name is the first name.
+             * @default
+             */
             last_name: string;
+            /**
+             * Name Note
+             * @description Optional.
+             */
+            name_note?: string | null;
             /** Nationality */
             nationality?: string | null;
+            /**
+             * Other Names
+             * @description Optional: other names shown in the passport.
+             */
+            other_names?: string | null;
+            /**
+             * Passport Single Name
+             * @description "Passport has only one name": that name is required, the other is not.
+             */
+            passport_single_name?: boolean | null;
             /** Phone */
             phone?: string | null;
             /** Phone Code */
@@ -13137,6 +14365,8 @@ export interface components {
             documents: components["schemas"]["SavedDocument"][];
             /** Email */
             email?: string | null;
+            /** Father Husband Name */
+            father_husband_name?: string | null;
             /** First Name */
             first_name: string;
             /** Id */
@@ -13152,8 +14382,21 @@ export interface components {
             match?: ("document" | "contact" | "name") | null;
             /** Merged Into Id */
             merged_into_id?: string | null;
+            /** Name Note */
+            name_note?: string | null;
             /** Nationality */
             nationality?: string | null;
+            /**
+             * Other Names
+             * @description Other names shown in the passport.
+             */
+            other_names?: string | null;
+            /**
+             * Passport Single Name
+             * @description Passport has only one name: saved as it is in first_name or last_name; the other is empty.
+             * @default false
+             */
+            passport_single_name: boolean;
             /**
              * Phone
              * @description With country code, e.g. +92 3001234567.
@@ -13209,6 +14452,8 @@ export interface components {
             documents: components["schemas"]["SavedDocument"][];
             /** Email */
             email?: string | null;
+            /** Father Husband Name */
+            father_husband_name?: string | null;
             /** First Name */
             first_name: string;
             /** Id */
@@ -13222,8 +14467,21 @@ export interface components {
              * @description Search only: what matched.
              */
             match?: ("document" | "contact" | "name") | null;
+            /** Name Note */
+            name_note?: string | null;
             /** Nationality */
             nationality?: string | null;
+            /**
+             * Other Names
+             * @description Other names shown in the passport.
+             */
+            other_names?: string | null;
+            /**
+             * Passport Single Name
+             * @description Passport has only one name: saved as it is in first_name or last_name; the other is empty.
+             * @default false
+             */
+            passport_single_name: boolean;
             /**
              * Phone
              * @description With country code, e.g. +92 3001234567.
@@ -13238,12 +14496,20 @@ export interface components {
             date_of_birth?: string | null;
             /** Email */
             email?: string | null;
+            /** Father Husband Name */
+            father_husband_name?: string | null;
             /** First Name */
             first_name?: string | null;
             /** Last Name */
             last_name?: string | null;
+            /** Name Note */
+            name_note?: string | null;
             /** Nationality */
             nationality?: string | null;
+            /** Other Names */
+            other_names?: string | null;
+            /** Passport Single Name */
+            passport_single_name?: boolean | null;
             /** Phone */
             phone?: string | null;
             /** Phone Code */
@@ -13626,6 +14892,21 @@ export interface components {
              * @description Changes a booking at SooperFare; needs SOOPERFARE_RAW_WRITE_ENABLED.
              */
             writes: boolean;
+        };
+        /** StaffInvite */
+        StaffInvite: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Name */
+            name: string;
+        };
+        /** StaffStatus */
+        StaffStatus: {
+            /** Active */
+            active: boolean;
         };
         /** StatementColumns */
         StatementColumns: {
@@ -14179,6 +15460,79 @@ export interface components {
             /** Sent */
             sent: boolean;
         };
+        /** TicketNamePreview */
+        TicketNamePreview: {
+            /**
+             * Can Continue
+             * @description False while any passenger has no rule or the airlines differ: nothing can be booked.
+             */
+            can_continue: boolean;
+            /** Passengers */
+            passengers: components["schemas"]["PassengerTicketName"][];
+            /**
+             * Warnings
+             * @description e.g. the UAE warning for a single-name passenger.
+             */
+            warnings?: string[];
+        };
+        /** TicketNamePreviewRequest */
+        TicketNamePreviewRequest: {
+            /** Passengers */
+            passengers: components["schemas"]["PreviewPassenger"][];
+            /** Quote Id */
+            quote_id: string;
+        };
+        /** TicketNameRule */
+        TicketNameRule: {
+            /** Airline Code */
+            airline_code: string;
+            /** Airline Name */
+            airline_name: string;
+            /**
+             * Checked On
+             * Format: date
+             * @description The date the rule was checked.
+             */
+            checked_on: string;
+            /**
+             * Filler
+             * @description FNU: the passport name is the surname and FNU the given name (Aqsa -> AQSA/FNU). LNU: the passport name is the given name and LNU the surname.
+             * @enum {string}
+             */
+            filler: "FNU" | "LNU";
+            /**
+             * Source
+             * @description Where the rule comes from (the airline, the supplier, or a written confirmation).
+             */
+            source: string;
+        };
+        /** TicketNameRuleInput */
+        TicketNameRuleInput: {
+            /** Airline Name */
+            airline_name: string;
+            /**
+             * Checked On
+             * Format: date
+             */
+            checked_on: string;
+            /**
+             * Filler
+             * @enum {string}
+             */
+            filler: "FNU" | "LNU";
+            /** Source */
+            source: string;
+        };
+        /** TicketNameRuleList */
+        TicketNameRuleList: {
+            /**
+             * Can Edit
+             * @description The caller may add, change and delete rules (manage people).
+             */
+            can_edit: boolean;
+            /** Rules */
+            rules: components["schemas"]["TicketNameRule"][];
+        };
         /** TicketNumber */
         TicketNumber: {
             /** Position */
@@ -14264,6 +15618,36 @@ export interface components {
             reason: string;
             /** Title */
             title?: ("MR" | "MRS" | "MISS" | "MASTER") | null;
+        };
+        /** Travelers */
+        Travelers: {
+            /** Adults */
+            adults: number;
+            /** Children */
+            children: number;
+            /** Infants */
+            infants: number;
+        };
+        /** Trip */
+        Trip: {
+            /** Cabin */
+            cabin: string;
+            /**
+             * Departure Date
+             * Format: date
+             */
+            departure_date: string;
+            /** Destination */
+            destination: string;
+            /**
+             * Multi City
+             * @default false
+             */
+            multi_city: boolean;
+            /** Origin */
+            origin: string;
+            /** Return Date */
+            return_date?: string | null;
         };
         /** UpdatePaymentSettings */
         UpdatePaymentSettings: {
@@ -14514,6 +15898,15 @@ export interface components {
             /** Reference */
             reference?: string | null;
         };
+        /** WalletPayment */
+        WalletPayment: {
+            /** Amount Minor */
+            amount_minor: number;
+            /** Balance Minor */
+            balance_minor: number;
+            /** Payment Status */
+            payment_status: string;
+        };
         /** WalletThresholdRequest */
         WalletThresholdRequest: {
             /**
@@ -14521,6 +15914,19 @@ export interface components {
              * @description Null removes the alert.
              */
             threshold_minor?: number | null;
+        };
+        /** WalletView */
+        WalletView: {
+            /** Balance Minor */
+            balance_minor: number;
+            /**
+             * Currency
+             * @default PKR
+             * @constant
+             */
+            currency: "PKR";
+            /** Entries */
+            entries: components["schemas"]["LedgerEntry"][];
         };
         /** WhatsAppView */
         WhatsAppView: {
@@ -15303,6 +16709,137 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_rules_v1_admin_airline_ticket_name_rules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketNameRuleList"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not back office, or missing the manage people permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    save_rule_v1_admin_airline_ticket_name_rules__airline_code__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                airline_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TicketNameRuleInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketNameRule"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not back office, or missing the manage people permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Checked date in the future. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_rule_v1_admin_airline_ticket_name_rules__airline_code__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                airline_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not back office, or missing the manage people permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No rule for this airline. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18363,6 +19900,58 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Database not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    agency_account_ledger_v1_admin_finance_agency_wallets__agency_id__ledger_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agency_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyLedgerView"];
+                };
+            };
+            /** @description Not allowed for this role. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
             /** @description Database not available. */
             503: {
@@ -29093,6 +30682,816 @@ export interface operations {
             };
         };
     };
+    agency_attention_queue_v1_agency_attention_queue_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                product?: ("flight" | "group") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttentionQueue"];
+                };
+            };
+            /** @description Caller is not an agency user with an agency. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Dashboard booking data is not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_agency_bookings_v1_agency_bookings_get: {
+        parameters: {
+            query?: {
+                product?: ("flight" | "group" | "hotel" | "umrah") | null;
+                period?: "all" | "today" | "yesterday" | "last-week" | "last-two-weeks" | "this-month" | "last-month" | "last-three-months" | "last-six-months" | "this-year" | "last-year";
+                date_type?: "created";
+                /** @description Booking ID or PNR. */
+                q?: string | null;
+                booking_status?: ("held" | "pending_payment" | "payment_received" | "confirmed" | "ticket_issued" | "cancelled" | "expired" | "hold_unrecorded" | "requested" | "paid_not_ticketed" | "paid_issuance_pending") | null;
+                payment_status?: ("paid" | "unpaid" | "part_paid") | null;
+                issuance_status?: ("not_issued" | "requested" | "processing" | "issued" | "unknown") | null;
+                /** @description List only the rows this card counts. */
+                card?: ("confirmed" | "on_hold" | "cancelled" | "unpaid" | "expiring_soon" | "awaiting_issuance" | "hold_deadlines" | "payment_pending" | "paid_not_issued" | "unknown_issuance") | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingList"];
+                };
+            };
+            /** @description Caller is not an agency user with an active agency. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Booking data is not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    agency_booking_detail_v1_agency_bookings__booking_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyBookingDetail"];
+                };
+            };
+            /** @description Caller is not an agency user with an active agency. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such booking in this agency. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Booking data is not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    agency_invoice_v1_agency_bookings__booking_id__invoice_pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Caller is not an agency user with an active agency. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such booking in this agency. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Nothing to invoice yet (no price, or cancelled or expired). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Booking data is not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    agency_itinerary_v1_agency_bookings__booking_id__itinerary_pdf_get: {
+        parameters: {
+            query?: {
+                format?: "pdf" | "png";
+                fare?: boolean;
+            };
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                    "image/png": unknown;
+                };
+            };
+            /** @description Caller is not an agency user with an active agency. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such booking in this agency. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A group booking that isn't Ticketed yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Booking data is not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    pay_from_wallet_v1_agency_bookings__booking_id__pay_from_wallet_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalletPayment"];
+                };
+            };
+            /** @description Not an agency user with an active agency. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such booking in this agency. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not enough in the wallet, hold expired, nothing due, or booking closed. Nothing was paid. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    agency_booking_report_v1_agency_dashboard_booking_report_get: {
+        parameters: {
+            query?: {
+                period?: "all" | "today" | "yesterday" | "last-week" | "last-two-weeks" | "this-month" | "last-month" | "last-three-months" | "last-six-months" | "this-year" | "last-year";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingReport"];
+                };
+            };
+            /** @description Caller is not an agency user with an agency. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Dashboard booking data is not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    agency_filter_options_v1_agency_dashboard_filter_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardFilterOptions"];
+                };
+            };
+            /** @description Caller is not an agency user with an agency. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Dashboard booking data is not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    agency_dashboard_summary_v1_agency_dashboard_summary_get: {
+        parameters: {
+            query?: {
+                period?: "all" | "today" | "yesterday" | "last-week" | "last-two-weeks" | "this-month" | "last-month" | "last-three-months" | "last-six-months" | "this-year" | "last-year";
+                product?: ("flight" | "group") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardSummary"];
+                };
+            };
+            /** @description Caller is not an agency user with an agency. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Dashboard booking data is not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    agency_account_ledger_v1_agency_ledger_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountLedger"];
+                };
+            };
+            /** @description Not an agency user with an active agency. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    read_logo_v1_agency_logo_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": unknown;
+                    "image/png": unknown;
+                };
+            };
+            /** @description Not an agency user with an active agency (or, to change it, not the agency owner). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No logo set. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    set_logo_v1_agency_logo_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not an agency user with an active agency (or, to change it, not the agency owner). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Larger than 512 KB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a PNG or JPEG image. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    remove_logo_v1_agency_logo_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not an agency user with an active agency (or, to change it, not the agency owner). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sales_report_v1_agency_reports_sales_get: {
+        parameters: {
+            query: {
+                date_from: string;
+                date_to: string;
+                product?: ("flight" | "group" | "hotel") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesReport"];
+                };
+            };
+            /** @description Not an agency user with an active agency. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    agency_staff_v1_agency_staff_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyUser"][];
+                };
+            };
+            /** @description Only the agency owner can manage staff. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    add_staff_v1_agency_staff_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffInvite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyUser"][];
+                };
+            };
+            /** @description Only the agency owner can manage staff. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description This email can't be added. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    staff_reset_password_v1_agency_staff__user_id__reset_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only the agency owner can manage staff. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    staff_status_v1_agency_staff__user_id__status_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffStatus"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyUser"][];
+                };
+            };
+            /** @description Only the agency owner can manage staff. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    agency_wallet_v1_agency_wallet_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalletView"];
+                };
+            };
+            /** @description Not an agency user with an active agency. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Wallets are not set up on the server yet. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     forgot_password_v1_auth_forgot_password_post: {
         parameters: {
             query?: never;
@@ -30728,6 +33127,60 @@ export interface operations {
             };
         };
     };
+    preview_ticket_names_v1_live_ticketing_flights_ticket_names_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TicketNamePreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketNamePreview"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Quote expired or saved person not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     logo_v1_logos__logo_id__get: {
         parameters: {
             query?: never;
@@ -32110,6 +34563,142 @@ export interface operations {
             };
         };
     };
+    public_quotation_v1_public_quotations__token__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicQuotationView"];
+                };
+            };
+            /** @description No such quotation. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    public_quotation_logo_v1_public_quotations__token__logo_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": unknown;
+                    "image/png": unknown;
+                };
+            };
+            /** @description No such quotation, or its sender has no logo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    public_quotation_pdf_v1_public_quotations__token__pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description No such quotation. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     site_config_v1_public_site_config_get: {
         parameters: {
             query?: never;
@@ -32127,6 +34716,590 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SiteConfig"];
                 };
+            };
+        };
+    };
+    list_quotations_v1_quotations_get: {
+        parameters: {
+            query?: {
+                status?: ("draft" | "sent" | "expiring" | "expired" | "accepted") | null;
+                /** @description Customer or agency name. */
+                q?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationList"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use quotations. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Quotations are not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_quotation_v1_quotations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuotationCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationView"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use quotations. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Search expired. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Fare gone or no selling price. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Selection can't be priced, or a bad valid-until time. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Supplier failed; nothing saved. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Quotations are not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    quotations_summary_v1_quotations_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationSummary"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use quotations. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Quotations are not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_quotation_v1_quotations__quotation_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quotation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationView"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use quotations. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Quotations are not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    accept_quotation_v1_quotations__quotation_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quotation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuotationAccept"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationAccepted"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use quotations. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Expired, already accepted, fare gone, or the fare changed (code price_changed: send accept_price_change to accept the new price). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Supplier failed. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Quotations are not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    link_quotation_booking_v1_quotations__quotation_id__booking_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quotation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuotationBooking"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationView"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use quotations. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such quotation, or no such booking in the caller's scope (booking_not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The quotation already became a booking (already_converted), or the booking already belongs to another quotation (booking_already_linked). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The booking is not a flight booking of these flights (booking_not_matching). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Quotations are not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    quotation_pdf_file_v1_quotations__quotation_id__pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quotation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use quotations. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Quotations are not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    revise_quotation_v1_quotations__quotation_id__revise_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quotation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuotationRevise"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationView"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use quotations. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Already accepted, or the fare is gone. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad valid-until time. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Quotations are not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    send_quotation_v1_quotations__quotation_id__send_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quotation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationView"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use quotations. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Already accepted or expired. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Quotations are not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    share_quotation_v1_quotations__quotation_id__share_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quotation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationShare"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use quotations. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Quotations are not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

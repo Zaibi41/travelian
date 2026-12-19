@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Share2 } from "lucide-react";
+import { AlertTriangle, FileText, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DashboardErrorNotice } from "@/components/admin/dashboard/DashboardStates";
 import { GatewayError } from "@/lib/gateway/client";
@@ -11,6 +11,7 @@ import { HOLD_PATH, fareCheckFailure, type FareCheckState, type HoldDraft, type 
 import { flightShareMessage, whatsappShareUrl } from "@/lib/admin-search/share";
 import { useAirports } from "@/hooks/use-airports";
 import { FareCheckDialog } from "./FareCheckDialog";
+import { QuoteDialog } from "./QuoteDialog";
 import { FlightsSearch, type FareSelection, type ItinerarySelection } from "./FlightsSearch";
 
 type Selections = Partial<Record<"outbound" | "return", FareSelection>>;
@@ -43,6 +44,8 @@ export function FlightsBooking({ renderHold }: { renderHold?: (quote: RepriceVie
   const [check, setCheck] = useState<{ state: FareCheckState; mode: HoldMode; search: FlightSearchView; picks: Selections; trip?: HoldPick[] } | null>(null);
   const checking = useRef<AbortController | null>(null);
   useEffect(() => () => checking.current?.abort(), []);
+  // Create quote: the selected fare(s) of this search; the gateway prices them and decides who may quote.
+  const [quote, setQuote] = useState<{ searchId: string; fareIds: string[]; label: string } | null>(null);
 
   const picksFor = (search: FlightSearchView) => (selected.searchId === search.search_id ? selected.picks : {});
   const directionsOf = (search: FlightSearchView) => search.journeys.map(journey => journey.direction);
@@ -100,6 +103,20 @@ export function FlightsBooking({ renderHold }: { renderHold?: (quote: RepriceVie
     setSelected({ searchId: search.search_id, picks });
     if (directionsOf(search).every(direction => picks[direction])) void startCheck(mode, search, picks);
   };
+  const pickLabel = (pick: FareSelection) => `${airlineLabel(pick.flight)} ${pick.flight.flight_number ?? ""} · ${pick.fare.name}`.trim();
+  /** Create quote on a fare row: select it; once every direction has a fare, the quote dialog opens. */
+  const quoteFare = (search: FlightSearchView, pick: FareSelection) => {
+    reprice.reset();
+    const picks = { ...picksFor(search), [pick.journey.direction]: pick };
+    setSelected({ searchId: search.search_id, picks });
+    const directions = directionsOf(search);
+    if (directions.every(direction => picks[direction])) {
+      setQuote({ searchId: search.search_id, fareIds: directions.map(direction => picks[direction]!.fare.id), label: directions.map(direction => pickLabel(picks[direction]!)).join("  +  ") });
+    }
+  };
+  /** Multi-city: a whole-trip fare quotes every flight at once. */
+  const quoteItinerary = (search: FlightSearchView, { itinerary, fare }: ItinerarySelection) =>
+    setQuote({ searchId: search.search_id, fareIds: fare.fare_ids, label: `${itinerary.flights.map(flight => flight.flight_number ?? "").join(" ")} · ${fare.name}`.trim() });
   const closeCheck = () => {
     checking.current?.abort();
     setCheck(null);
@@ -129,6 +146,7 @@ export function FlightsBooking({ renderHold }: { renderHold?: (quote: RepriceVie
         from?.focus();
       }}
     />
+    {quote && <QuoteDialog searchId={quote.searchId} fareIds={quote.fareIds} label={quote.label} onClose={() => setQuote(null)} />}
     <FlightsSearch
       renderFareAction={(pick, search) => {
         const label = `${pick.flight.flight_number ?? ""} ${pick.fare.name}`.trim();
@@ -155,6 +173,10 @@ export function FlightsBooking({ renderHold }: { renderHold?: (quote: RepriceVie
                 <Share2 className="h-3.5 w-3.5" aria-hidden="true" />Share
               </a>
             </Button>
+            <Button type="button" size="control-sm" variant="outline" disabled={!priced} title={priced ? "Save this fare as a quotation to share with the customer" : "Price not available"}
+              aria-label={`Create quote for ${label}`} onClick={() => quoteFare(search, pick)}>
+              <FileText className="h-3.5 w-3.5" aria-hidden="true" />Create quote
+            </Button>
           </div>
         );
       }}
@@ -174,6 +196,10 @@ export function FlightsBooking({ renderHold }: { renderHold?: (quote: RepriceVie
                 Book
               </Button>
             )}
+            <Button type="button" size="control-sm" variant="outline" disabled={!priced} title={priced ? "Save this fare as a quotation to share with the customer" : "Price not available"}
+              aria-label={`Create quote for ${label}`} onClick={() => quoteItinerary(search, { itinerary, fare })}>
+              <FileText className="h-3.5 w-3.5" aria-hidden="true" />Create quote
+            </Button>
           </div>
         );
       }}

@@ -23,7 +23,7 @@ export function RoleSwitcher() {
   const navigate = useNavigate();
   const location = useLocation();
   const switchRole = (role: UserRole) => {
-    setCurrentRole(role);
+    setCurrentRole(role, true);
     if (!canAccessAdminPath(role, location.pathname)) {
       navigate(role === "customer" ? "/admin/customer" : "/admin");
     }

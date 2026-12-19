@@ -10,6 +10,8 @@ export interface AuthSession {
   provider?: string;
   sub?: string;
   groups?: string[];
+  /** Agency details a Travel Partner gave at sign-up (Cognito custom attributes), sent once at first sign-in. */
+  agencyApplication?: { agencyName: string; contactPhone: string };
   idToken?: string;
   accessToken?: string;
   refreshToken?: string;
