@@ -83,3 +83,21 @@ export function stopsBelowLine(flight: FlightView, stays: Stay[]) {
   });
   return `${label} via ${via.join(", ")}`;
 }
+
+/** The one short line under the flight's route on the results (#386, like SooperFare): "Non-stop", "02h 45m in Doha",
+ *  "1 stop · DOH" (stay time unknown), "2 stops · DOH - LHR". The share message keeps the longer stopsBelowLine. */
+export function stopsShortLine(flight: FlightView, stays: Stay[]) {
+  if (flight.stops == null && !stays.length) return null;
+  const count = flight.stops ?? stays.length;
+  if (count === 0) return "Non-stop";
+  const total = Math.max(count, stays.length);
+  if (total === 1) {
+    const stay = stays[0];
+    const time = formatDuration(stay?.minutes ?? null);
+    const name = stay?.city || stay?.code;
+    if (stay && time && name) return `${time} in ${name}`;
+    return stay?.code ? `1 stop · ${stay.code}` : "1 stop";
+  }
+  const codes = stays.map(stay => stay.code || stay.city).filter(Boolean);
+  return codes.length ? `${total} stops · ${codes.join(" - ")}` : `${total} stops`;
+}

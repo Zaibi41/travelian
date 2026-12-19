@@ -39,7 +39,7 @@ import { isGroupTicketingProvider, groupTicketToFlight } from "@/lib/provider-sy
 import { groupTicketRoute } from "@/lib/group-ticketing";
 import { publicGroupCalendar, searchPublicGroups, GATEWAY_GROUP_PROVIDER } from "@/lib/public-booking";
 import { normalizeAirlineName, isSameAirline, extractAllAirlines, getAirlineNameFromCarrier } from "@/lib/airline-normalization";
-import { journeyMinutes, minutesText, stayAt, stayBetween, stopLine, stopSummary, viaText, type Stay } from "@/lib/flight-stays";
+import { journeyMinutes, minutesText, stayAt, stayBetween, stopLine, stopShortFromCodes, stopShortText, stopSummary, type Stay } from "@/lib/flight-stays";
 import { activeFilterCount, filtersFromParams, FLIGHT_SORTS, sortShortLabel, withFilterParams, type FlightSort } from "@/lib/flight-result-filters";
 import { mealStatus, mealText } from "@/lib/meal";
 import { BAGGAGE_UNKNOWN, baggageFilterOptions, baggageText, checkedText, handCarryText, underBaggageLabel, type BaggageText } from "@/lib/baggage";
@@ -1111,13 +1111,14 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
   };
   /** "1 Stop · Abu Dhabi, United Arab Emirates" ("" for a non-stop flight; callers show "Non-stop"). */
   const stopLabel = (flight: TravelianFlight) => (flight.stops ? stopLine(flight.stops, stopCodes(flight)) : "");
-  /** Under the duration on a card (#119, #120): the stop count ("Non-stop", "1 Stop") and, below it, where the passenger stays. */
-  // #194: oneLine keeps the stop cities on one line (ellipsis) in the narrow phone time row; the full list is in the title
-  // and in Flight Details.
-  const stopsUnderDuration = (count: string, places?: string, oneLine = false) => (
-    <span className="flex max-w-full flex-col items-center text-center" title={places ? `${count} · ${places}` : count}>
-      <span className="max-w-full truncate text-xs font-medium text-success">{count}</span>
-      {places && <span data-testid="stop-places" className={cn("max-w-full text-xs text-muted-foreground", oneLine ? "truncate" : "line-clamp-2 break-words")}>{places}</span>}
+  /** Under the duration on a card (#386, like SooperFare): "Non-stop", or one short line instead of a stop count and a
+   *  list: "8h 40m in Sharjah", "1 stop · SHJ", "2 stops · DOH - LHR". One line with an ellipsis (the full text is in the
+   *  title); each stay's time is in Flight Details. */
+  const stopsUnderDuration = (count: string, places?: string) => (
+    <span className="flex max-w-full flex-col items-center text-center" title={places || count}>
+      {places
+        ? <span data-testid="stop-places" className="max-w-full truncate text-xs text-muted-foreground">{places}</span>
+        : <span className="max-w-full truncate text-xs font-medium text-success">{count}</span>}
     </span>
   );
 
@@ -1430,7 +1431,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
       destinationAirport: last.arrivalAirport,
       duration: minutesText(journeyMinutes(group)) || getDuration(first.departureTimestamp || first.departureTime || "", last.arrivalTimestamp || last.arrivalTime || ""),
       stopText: stopTextForSegments(group).count,
-      stopPlaces: stopTextForSegments(group).places,
+      stopPlaces: stopShortFromCodes(group.length - 1, group.slice(0, -1).map((segment) => airportCode(segment.destination))),
     };
   };
   const splitRoundtripSegments = (flight: TravelianFlight) => {
@@ -1473,8 +1474,8 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
     return groups.filter((group) => group.length);
   };
   const flightStopText = (flight: TravelianFlight) => {
-    const { count, places } = stopSummary(flight.stops || 0, stopCodes(flight));
-    return { stopText: count, stopPlaces: places };
+    const { count } = stopSummary(flight.stops || 0, stopCodes(flight));
+    return { stopText: count, stopPlaces: stopShortFromCodes(flight.stops || 0, stopCodes(flight)) };
   };
   /** #175: a group return fare (on any search) is an outbound and a return journey, by each flight's own direction. */
   const hasReturnLegs = (flight: TravelianFlight) => Boolean(flight.segments?.some((segment) => segment.direction === "return"));
@@ -1584,8 +1585,8 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
         <span className="font-bold text-foreground">{formatFlightTime(leg.arrivalTime)}</span>
         <span className="font-semibold text-foreground">{airportCode(leg.destination)}</span>
         <span>·</span>
-        <span className="min-w-0 max-w-full truncate text-success" title={leg.stopPlaces ? `${leg.stopText} · ${leg.stopPlaces}` : leg.stopText}>
-          {leg.stopText || "Non-stop"}{leg.stopPlaces ? ` · ${leg.stopPlaces}` : ""}
+        <span className={cn("min-w-0 max-w-full truncate", leg.stopPlaces ? "" : "text-success")} title={leg.stopPlaces || leg.stopText}>
+          {leg.stopPlaces || leg.stopText || "Non-stop"}
         </span>
         <span>·</span>
         <span className="truncate">{formatFlightDate(leg.departureTime)}</span>
@@ -2260,18 +2261,18 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
               const pair = pairs.length > 1 && pairs.every((item) => item.legFares?.length === 2) ? pickedPair(flight, pairs) : undefined;
               const visibleFares = fareOptionsOpen ? displayFares : displayFares.slice(0, 1);
               const hiddenFareCount = Math.max(0, displayFares.length - 1);
-              // Public cards: the stops under the stop count, as on the admin booking: "1 Stop" / "via Jeddah (6h 35m)".
+              // Public cards: the one short stop line under the duration (#386): "6h 35m in Jeddah" / "2 stops · DOH - LHR".
               const stayJourneys = adminMode ? [] : cardStays(flight);
               const legsForCard = journeyLegsForCard(flight);
               const viaFor = (label: string) => {
                 const journey = stayJourneys.find((item) => item.label === label || (!item.label && legsForCard.length === 1));
-                return journey ? viaText(journey.stays) : undefined;
+                return journey ? stopShortText(journey.stays.length, journey.stays) : undefined;
               };
               const journeyLegs = legsForCard.map((leg) => {
                 const via = viaFor(leg.label);
                 return via ? { ...leg, stopPlaces: via } : leg;
               });
-              const flightVia = stayJourneys.length === 1 ? viaText(stayJourneys[0].stays) : "";
+              const flightVia = stayJourneys.length === 1 ? stopShortText(stayJourneys[0].stays.length, stayJourneys[0].stays) : "";
               const flightStopPlaces = flightVia || flightStopText(flight).stopPlaces;
               const showStackedLegs = tripType === "roundtrip" || tripType === "multicity" || hasReturnLegs(flight);
 
@@ -2369,7 +2370,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                                   <div className="absolute left-0 top-1/2 h-2 w-2 sm:h-2.5 sm:w-2.5 -translate-y-1/2 rounded-full border-2 border-primary bg-card" />
                                   <div className="absolute right-0 top-1/2 h-2 w-2 sm:h-2.5 sm:w-2.5 -translate-y-1/2 rounded-full bg-primary" />
                                 </div>
-                                {stopsUnderDuration(flightStopText(flight).stopText, flightStopPlaces, true)}
+                                {stopsUnderDuration(flightStopText(flight).stopText, flightStopPlaces)}
                               </div>
                               <div className="min-w-0 max-w-[7.5rem] sm:max-w-[8.75rem] text-right">
                                 <p className="text-lg sm:text-xl font-bold leading-none text-foreground">{formatFlightTime(flight.arrivalTime)}</p>

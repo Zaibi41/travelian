@@ -63,7 +63,7 @@ for (const width of [390, 1440]) {
     if (!BEFORE) {
       await expect(seen(direct, "Outbound")).toHaveCount(1);
       await expect(seen(direct, "Return")).toHaveCount(1);
-      await expect(seen(direct, /1 Stop/)).toHaveCount(0);
+      await expect(seen(direct, /^1 stop|^\d+h \d+m in /)).toHaveCount(0);
       await expect(seen(direct, /^Non-stop/)).toHaveCount(2);
       await expect(direct).toContainText("PKR 175,000");
     }
@@ -85,8 +85,8 @@ for (const width of [390, 1440]) {
     if (!BEFORE) {
       await expect(seen(salam, "Outbound")).toHaveCount(1);
       await expect(seen(salam, "Return")).toHaveCount(1);
-      await expect(seen(salam, /1 Stop/)).toHaveCount(2);
-      await expect(seen(salam, /2 Stops|3 Stops/)).toHaveCount(0);
+      await expect(seen(salam, /^(\d+h \d+m in Muscat|1 stop · MCT)$/)).toHaveCount(2);
+      await expect(seen(salam, /^[23] stops/)).toHaveCount(0);
     }
     await salam.getByRole("button", { name: "Flight Details" }).click();
     const salamDialog = page.getByRole("dialog");
@@ -103,7 +103,7 @@ for (const width of [390, 1440]) {
     const saudia = card(page, "Saudia");
     if (!BEFORE) {
       await expect(seen(saudia, "Outbound")).toHaveCount(0);
-      await expect(seen(saudia, /1 Stop/).first()).toBeVisible();
+      await expect(seen(saudia, /^(\d+h \d+m in .+|1 stop · [A-Z]{3})$/).first()).toBeVisible();
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
   });

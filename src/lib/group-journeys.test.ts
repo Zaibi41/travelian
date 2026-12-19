@@ -50,7 +50,7 @@ describe("group journeys (#152)", () => {
     expect(journeys[0]).toMatchObject({ direction: "outbound", origin: "LHE", destination: "JED", departureTime: "03:25", arrivalTime: "11:10",
       departureDate: "2026-11-27", arrivalDate: "2026-11-27", stops: 1, connections: [{ airport: "MCT", duration: "3h 0m" }] });
     expect(journeys[0].legs.map((l) => l.flightNumber)).toEqual(["OV522", "OV283"]);
-    expect(groupStopText(journeys[0])).toBe("1 stop · via MCT (3h 0m)");
+    expect(groupStopText(journeys[0])).toBe("3h 0m in MCT");
     expect(groupTicketDestinationCode(salam)).toBe("JED");
   });
 
@@ -103,7 +103,7 @@ describe("group journeys (#152)", () => {
     ] };
     const [journey] = groupJourneys(ticket);
     expect(journey.connections).toEqual([{ airport: "MCT", duration: "1h 50m" }, { airport: "DXB", duration: undefined }]);
-    expect(groupStopText(journey)).toBe("2 stops · via MCT (1h 50m), DXB");
+    expect(groupStopText(journey)).toBe("2 stops · MCT - DXB");
     expect(legArrivalDate(ticket.itinerary![0])).toBe("2026-12-02"); // lands after midnight
   });
 

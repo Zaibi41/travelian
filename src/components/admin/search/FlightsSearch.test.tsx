@@ -57,7 +57,7 @@ describe("admin Flights search", () => {
     expect(gateway.search).toHaveBeenCalledWith(expect.objectContaining({ from: "KHI", to: "MUX", date: "2026-11-27", adults: 1, trip: "oneway" }), expect.anything());
     const cards = within(results).getAllByRole("article");
     expect(cards[0]).toHaveTextContent("MM114");  // Rs 306 is cheapest
-    await waitFor(() => expect(cards[0]).toHaveTextContent("1 stop via Lahore"));  // the stop city from the airport list (#89)
+    await waitFor(() => expect(cards[0]).toHaveTextContent("1 stop · LHE"));  // the stop city from the airport list (#89)
     expect(within(cards[1]).getByText("Rs 467")).toBeInTheDocument();
     expect(within(cards[1]).getAllByRole("row")).toHaveLength(3);  // header + 2 fares, then "Show 2 more fares"
     fireEvent.click(within(cards[1]).getByRole("button", { name: "Show 2 more fares" }));

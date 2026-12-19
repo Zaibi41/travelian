@@ -91,13 +91,26 @@ export interface Stay {
   departureTime?: string | null;
 }
 
-/** Under a card's stop count: "via Jeddah (6h 35m)", "via Doha (2h 30m), Kinshasa (9h 40m)"; the time only when known. */
-export function viaText(stays: Stay[]) {
-  const parts = stays.map((stay) => {
-    const name = stay.city || stay.code || stay.place;
-    return name && stay.duration ? `${name} (${stay.duration})` : name;
-  }).filter(Boolean);
-  return parts.length ? `via ${parts.join(", ")}` : "";
+/** The card's one stop line (#386), like SooperFare: one stop is "8h 40m in Sharjah" ("1 stop · SHJ" when the stay time
+ *  isn't known); two or more are "2 stops · DOH - LHR" (the airport codes, so long city names never wrap); "" for a
+ *  non-stop flight. `stops` is the flight's own count when the supplier sent one, else the number of stays. */
+export function stopShortText(stops: number | null | undefined, stays: Pick<Stay, "code" | "city" | "duration">[]) {
+  const count = Math.max(Math.floor(Number(stops) || 0), stays.length);
+  if (!count) return "";
+  if (count === 1) {
+    const stay = stays[0];
+    const name = stay?.city || stay?.code;
+    if (name && stay?.duration) return `${stay.duration} in ${name}`;
+    const code = stay?.code || stay?.city;
+    return code ? `1 stop · ${code}` : "1 stop";
+  }
+  const codes = stays.map((stay) => stay.code || stay.city).filter(Boolean);
+  return codes.length ? `${count} stops · ${codes.join(" - ")}` : `${count} stops`;
+}
+
+/** The same line when only the stop airports are known (no stay times): "1 stop · SHJ", "2 stops · DOH - LHR". */
+export function stopShortFromCodes(stops: number | null | undefined, codes: (string | null | undefined)[], lookup: PlaceLookup = airportPlace) {
+  return stopShortText(stops, codes.map((code) => placeOf(code, lookup)).filter((place) => place.code));
 }
 
 /** The stay between two flights of one journey (the passenger lands at `before.destination` and leaves on `after`). */
