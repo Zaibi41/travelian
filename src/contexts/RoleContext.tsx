@@ -13,6 +13,8 @@ interface RoleContextType {
   modules: ModuleLevels;
   /** True while the gateway's answer for the signed-in user is pending (the admin waits before deciding access). */
   accessLoading: boolean;
+  /** True once the gateway has answered for the signed-in user (false when it failed or is unreachable: the role is then only the sign-in guess). */
+  accessKnown: boolean;
   /** The gateway refused this person: a Super Admin or Admin disabled the account (Users > Disable). */
   accountDisabled: boolean;
   /** Asks the gateway for the signed-in user's role again (e.g. a Travel Partner was approved while signed in). Resolves to the role, or null when it couldn't be read. */
@@ -77,6 +79,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
   const loadedFor = useRef<string | null>(null);
   const [accessLoading, setAccessLoading] = useState(() => !!getSession()?.accessToken);
   const [accountDisabled, setAccountDisabled] = useState(false);
+  const [accessKnown, setAccessKnown] = useState(false);
   const setCurrentRole = (role: UserRole, manual = false) => {
     // A manual switch (Super Admin testing another role) shows that role's static menus only. The role set at sign-in comes from
     // the token's groups, which a person added by an agency owner doesn't have: the gateway's answer (/v1/auth/me) must still win.
@@ -96,6 +99,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
         setCurrentRoleState(access.role);
         setModules(access.modules);
       }
+      setAccessKnown(true);
       return access.role;
     } catch {
       return null;
@@ -118,6 +122,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
       setModules(null);
       setAccessLoading(false);
       setAccountDisabled(false);
+      setAccessKnown(false);
       loadedFor.current = null;
       switched.current = false;
       return;
@@ -133,9 +138,11 @@ export function RoleProvider({ children }: { children: ReactNode }) {
         setAccountDisabled(false);
         setCurrentRoleState(access.role);
         setModules(access.modules);
+        setAccessKnown(true);
       })
       .catch((error: { status?: number; extra?: { detail?: unknown } }) => {
         if (cancelled) return;
+        setAccessKnown(false);
         // The gateway's answer for a disabled account (app.db.users.ensure_user). Never fall back to the sign-in role
         // (that showed a disabled staff member the customer menu); the admin shows only "account disabled" and Sign out.
         if (error?.status === 403 && error.extra?.detail === INACTIVE) {
@@ -164,7 +171,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
     : fallbackUser;
 
   return (
-    <RoleContext.Provider value={{ currentRole, setCurrentRole, currentUser, modules, accessLoading: accessLoading || accessPending, accountDisabled, refreshAccess }}>
+    <RoleContext.Provider value={{ currentRole, setCurrentRole, currentUser, modules, accessLoading: accessLoading || accessPending, accessKnown, accountDisabled, refreshAccess }}>
       {children}
     </RoleContext.Provider>
   );
