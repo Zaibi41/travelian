@@ -37,6 +37,9 @@ export function useSupplierActions() {
   return { change, reorder };
 }
 
+/** Testing: searched and shown to Super Admin and Admin only; Live: everyone (issue 377). Not the environment above. */
+export const STATUS_LABEL: Record<Supplier["status"], string> = { testing: "Testing", live: "Live" };
+
 export const ENVIRONMENT_LABEL: Record<Supplier["environment"], string> = { live: "Live", test: "Test" };
 
 export const HEALTH: Record<Supplier["health"], { label: string; severity: "fine" | "critical" | null }> = {
