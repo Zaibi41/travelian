@@ -1,6 +1,8 @@
 name: Frontend checks
 on:
+  # Pull requests, and main after a merge. A plain `push:` also ran every PR branch a second time next to its pull_request run.
   push:
+    branches: [main]
   pull_request:
 permissions:
   contents: read
@@ -23,8 +25,14 @@ jobs:
     # Playwright specs in e2e/ci-specs.txt against the dev server (started by playwright.config.ts). Every gateway call
     # is answered inside the spec (page.route), so nothing reaches a real gateway or supplier. A failure fails the check;
     # a test that fails once and then passes is retried once and reported as "flaky" (fix it, don't ignore it).
+    # Four parallel shards of the same specs (same coverage, a quarter of the wall-clock time each).
+    name: e2e (shard ${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -33,7 +41,7 @@ jobs:
           cache: npm
       - run: npm ci
       # The specs run on the runner's Google Chrome (playwright.config.ts channel "chrome").
-      - run: npx playwright test $(grep -v '^#' e2e/ci-specs.txt | tr '\n' ' ') --trace off --workers=2 --retries=1 --reporter=line
+      - run: npx playwright test $(grep -v '^#' e2e/ci-specs.txt | tr '\n' ' ') --trace off --workers=2 --retries=1 --reporter=line --shard=${{ matrix.shard }}/4
         env:
           # A local gateway address that nothing listens on: the dev server proxies /__gateway there and every spec
           # answers those calls itself (e2e/support/gateway.ts). Without it the admin says the gateway isn't configured.
