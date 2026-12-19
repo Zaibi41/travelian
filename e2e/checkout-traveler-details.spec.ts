@@ -43,6 +43,7 @@ async function fillTraveler(page: Page, index: number, t: { title?: string; firs
   const calendar = page.getByRole("dialog");
   await calendar.locator("select").nth(1).selectOption("2032");
   await calendar.getByRole("gridcell", { name: "15" }).first().click();
+  await expect(page.getByRole("dialog")).toHaveCount(0); // the picker has closed before the next field is used
 }
 
 for (const [width, height] of [[390, 844], [768, 1024], [1440, 900]]) {
@@ -77,9 +78,11 @@ for (const [width, height] of [[390, 844], [768, 1024], [1440, 900]]) {
     await page.locator('[data-error-key="passenger-1-dob"]').getByRole("button", { name: "Open calendar" }).click();
     await expect(page.getByRole("dialog").locator("select").nth(1)).toHaveValue(String(year - 30));
     await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0); // closed before the next picker opens
     await page.locator('[data-error-key="passenger-2-dob"]').getByRole("button", { name: "Open calendar" }).click();
     await expect(page.getByRole("dialog").locator("select").nth(1)).toHaveValue(String(year - 6));
     await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
 
     // 2 adults + 1 child + 1 infant, then Review shows every full name.
     await fillTraveler(page, 0, { first: "Ali", last: "Khan", dob: "01/01/1990", passport: "AB1234567" });
