@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ImagePlus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { AgencyContactCard } from "@/components/admin/agency/AgencyContactCard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LoadingCards, Notice } from "@/components/ui/feedback";
@@ -8,8 +9,8 @@ import { useRole } from "@/contexts/RoleContext";
 import { logoFileProblem, useAgencyLogo, useRemoveAgencyLogo, useSaveAgencyLogo } from "@/lib/agency-logo";
 import { GatewayError } from "@/lib/gateway/client";
 
-/** Agency Profile (agency owner and staff): the agency's logo, printed on its own tickets and itineraries. The owner sets or
- *  removes it; staff only see it. Tickets print Travelian's logo while none is set. */
+/** Agency Profile (agency owner and staff): the agency's logo, printed on its own tickets and itineraries, and its contact
+ *  details. The owner changes them; staff only see them. Tickets print Travelian's logo while none is set. */
 export default function AgencyProfilePage() {
   const { currentRole: role } = useRole();
   const canChange = role === "agency_owner";
@@ -75,6 +76,7 @@ export default function AgencyProfilePage() {
           ) : <p className="text-body text-muted-foreground">Only the agency owner can change the logo.</p>}
         </CardContent>
       </Card>
+      <AgencyContactCard canChange={canChange} />
     </div>
   );
 }
