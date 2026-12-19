@@ -2,6 +2,7 @@
 // only counts public pages: never the admin, checkout, account, sign-in or other private pages (src/lib/private-paths.ts).
 // Page views are sent on each route change (the SPA doesn't reload). No personal data is sent: path and title only.
 import { isPrivatePath } from "@/lib/private-paths";
+import { currentPortal, toInternalPath } from "@/lib/portal";
 
 type Gtag = (...args: unknown[]) => void;
 declare global {
@@ -29,7 +30,8 @@ function block(id: string) {
 function guardHistory(id: string) {
   const check = (url?: string | URL | null) => {
     const path = url == null ? window.location.pathname : new URL(String(url), window.location.href).pathname;
-    if (isPrivatePath(normalisePath(path))) block(id);
+    // On b2b and admin the address bar has no "/admin"; check the app path (lib/portal.ts).
+    if (isPrivatePath(normalisePath(toInternalPath(currentPortal(), path)))) block(id);
   };
   for (const method of ["pushState", "replaceState"] as const) {
     const original = window.history[method].bind(window.history);
