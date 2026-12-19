@@ -242,7 +242,8 @@ export function FlightsSearch({ renderFareAction, renderItineraryAction, renderB
         {sameAirport && <p role="alert" className="text-body text-status-critical-text">Origin and destination are the same airport. Choose a different destination.</p>}
       </section>
 
-      <RecentFlightSearches searches={recent} onPick={commit} />
+      {/* Issue 374: a shortcut for the empty search screen only; hidden once a search is active (loading, results, empty or error). */}
+      {!complete && <RecentFlightSearches searches={recent} onPick={commit} />}
 
       {complete && search.trip !== "multicity" && (
         <FlightPriceBar search={search} provider={filters.provider} results={results.data} onPick={pickBarDate} />

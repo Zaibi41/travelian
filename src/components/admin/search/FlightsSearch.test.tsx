@@ -555,4 +555,65 @@ describe("date price bar above the results (issue 329)", () => {
     await screen.findByRole("button", { name: "Search flights" });
     expect(screen.queryByRole("region", { name: "Fares by date" })).not.toBeInTheDocument();
   });
+  describe("Your recent searches (issue 374): only on the empty search screen", () => {
+    const base = { adults: 1, children: 0, infants: 0, cabin: "economy" };
+    const seed = () => window.localStorage.setItem("travelian.recentFlightSearches.admin.v1.anonymous", JSON.stringify([
+      { ...base, trip: "oneway", from: "IST", to: "RUH", date: "2026-11-27" },
+      { ...base, trip: "roundtrip", from: "LHE", to: "DXB", date: "2026-11-20", returnDate: "2026-11-27" },
+      { ...base, trip: "multicity", from: "LHE", to: "DXB", date: "2026-11-20", legs: [{ from: "LHE", to: "DXB", date: "2026-11-20" }, { from: "DXB", to: "KHI", date: "2026-11-27" }] },
+    ]));
+    const section = () => screen.queryByRole("region", { name: "Your recent searches" });
+    beforeEach(() => { window.localStorage.clear(); seed(); });
+
+    it("is shown on the empty search screen", () => {
+      renderAt("/admin/bookings/new");
+      expect(section()).toBeInTheDocument();
+      expect(gateway.search).not.toHaveBeenCalled();
+    });
+
+    it("is shown while the link has only part of a search", () => {
+      renderAt("/admin/bookings/new?tab=flights&from=IST");
+      expect(section()).toBeInTheDocument();
+    });
+
+    for (const [name, url] of [
+      ["one-way", "/admin/bookings/new?from=IST&to=RUH&date=2026-11-27"],
+      ["round-trip", "/admin/bookings/new?trip=roundtrip&from=LHE&to=DXB&date=2026-11-20&return=2026-11-27"],
+      ["multi-city", "/admin/bookings/new?trip=multicity&legs=KHI-LHE-2026-11-27,LHE-DXB-2026-11-29"],
+    ] as const) {
+      it(`is hidden while ${name} results load, and once they are loaded`, async () => {
+        let release: (value: FlightSearchView) => void = () => {};
+        gateway.search.mockReturnValue(new Promise<FlightSearchView>(resolve => { release = resolve; }));
+        renderAt(url);
+        expect(await screen.findByLabelText("Loading flights")).toBeInTheDocument();
+        expect(section()).not.toBeInTheDocument();
+        release(STAFF);
+        await screen.findByRole("region", { name: "Results" });
+        expect(section()).not.toBeInTheDocument();
+      });
+    }
+
+    it("is hidden when the results are empty", async () => {
+      gateway.search.mockResolvedValue({ ...STAFF, journeys: [] });
+      renderAt("/admin/bookings/new?from=IST&to=RUH&date=2026-11-27");
+      await waitFor(() => expect(gateway.search).toHaveBeenCalled());
+      await waitFor(() => expect(screen.queryByLabelText("Loading flights")).not.toBeInTheDocument());
+      expect(section()).not.toBeInTheDocument();
+    });
+
+    it("is hidden when the search fails", async () => {
+      gateway.search.mockRejectedValue(new Error("Gateway down"));
+      renderAt("/admin/bookings/new?from=IST&to=RUH&date=2026-11-27");
+      await screen.findByText(/Flights couldn.t be loaded/);
+      expect(section()).not.toBeInTheDocument();
+    });
+
+    it("clicking a card runs that search and hides the section", async () => {
+      renderAt("/admin/bookings/new");
+      fireEvent.click(within(section()!).getByRole("button", { name: /IST → RUH|IST/ }));
+      await waitFor(() => expect(gateway.search).toHaveBeenCalledWith(expect.objectContaining({ from: "IST", to: "RUH", date: "2026-11-27" }), expect.anything()));
+      await screen.findByRole("region", { name: "Results" });
+      expect(section()).not.toBeInTheDocument();
+    });
+  });
 });
