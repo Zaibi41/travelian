@@ -30,9 +30,18 @@ const ORIGIN = `http://127.0.0.1:${PORT}`;
 const OUT_DIR = new URL("../dist-prerender/", import.meta.url);
 
 // Same script on every page: it compares the URL with the page's data-prerendered path.
-const GUARD_JS =
+// On the b2b and admin addresses (VITE_B2B_HOST, VITE_ADMIN_HOST in .env.production) "/" is the dashboard, so the
+// saved home page must never show there either.
+async function appHosts() {
+  const text = await readFile(new URL("../.env.production", import.meta.url), "utf8").catch(() => "");
+  return ["VITE_B2B_HOST", "VITE_ADMIN_HOST"]
+    .map(key => text.match(new RegExp(`^${key}=(.+)$`, "m"))?.[1]?.trim().toLowerCase())
+    .filter(Boolean);
+}
+const guardJsFor = hosts =>
   `(function(){var r=document.getElementById("root"),p=location.pathname.replace(/\\/+$/,"")||"/";` +
-  `if(r&&r.getAttribute("data-prerendered")!==p)r.innerHTML="";})();`;
+  `if(r&&(r.getAttribute("data-prerendered")!==p||${JSON.stringify(hosts)}.indexOf(location.hostname)>-1))r.innerHTML="";})();`;
+const GUARD_JS = guardJsFor(await appHosts());
 
 async function waitForServer(url, timeoutMs = 30_000) {
   const end = Date.now() + timeoutMs;

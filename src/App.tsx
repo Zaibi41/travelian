@@ -3,7 +3,10 @@ import { isAgencyRole } from "@/lib/admin-navigation";
 import { lazy, Suspense } from "react";
 import { AnalyticsTracker } from "@/components/AnalyticsTracker";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, unstable_HistoryRouter as HistoryRouter } from "react-router-dom";
+import { PortalGate } from "@/components/PortalGate";
+import { currentPortal } from "@/lib/portal";
+import { createPortalHistory } from "@/lib/portal-history";
 import { RedirectKeepingQuery } from "@/components/RedirectKeepingQuery";
 import { RENAMED_ADMIN_PATHS } from "@/lib/admin-redirects";
 import { HelmetProvider } from "react-helmet-async";
@@ -99,19 +102,25 @@ const LogsMenuPage = lazy(() => import("./pages/AdminMenuPages").then(m => ({ de
 
 const queryClient = new QueryClient();
 
+// On b2b and admin the address bar shows staff pages without "/admin" (lib/portal.ts); everywhere else the normal router.
+const portal = currentPortal();
+const portalHistory = portal === "b2b" || portal === "admin" ? createPortalHistory(portal) : null;
+const AppRouter = ({ children }: { children: React.ReactNode }) => (portalHistory ? <HistoryRouter history={portalHistory}>{children}</HistoryRouter> : <BrowserRouter>{children}</BrowserRouter>);
+
 const App = () => (
   <HelmetProvider>
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <Toaster />
         <Sonner />
-        <BrowserRouter>
+        <AppRouter>
           <AnalyticsTracker />
           <RoleProvider>
             <LocaleProvider>
               <AdminProvider>
               <ScrollToTop />
           <Suspense fallback={<div role="status" className="travelian-container py-8 text-sm text-muted-foreground">Loading page…</div>}>
+          <PortalGate>
           <Routes>
             {/* Public routes */}
             <Route path="/" element={<PublicLayout><HomePage /></PublicLayout>} />
@@ -214,11 +223,12 @@ const App = () => (
             <Route path="/admin/customer/*" element={<AdminLayout><CustomerPortalPage /></AdminLayout>} />
               <Route path="*" element={<PublicLayout><NotFound /></PublicLayout>} />
             </Routes>
+          </PortalGate>
           </Suspense>
             </AdminProvider>
             </LocaleProvider>
           </RoleProvider>
-        </BrowserRouter>
+        </AppRouter>
       </TooltipProvider>
     </QueryClientProvider>
   </HelmetProvider>
