@@ -48,7 +48,6 @@ export function ShareQuoteDialog({ searchId, fareIds, label, onClose }: { search
   const queryClient = useQueryClient();
   const [typed, setTyped] = useState<{ mode: Mode; value: string } | null>(null);
   const [customer, setCustomer] = useState("");
-  const [validUntil, setValidUntil] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState<"share" | "image" | null>(null);
@@ -57,11 +56,7 @@ export function ShareQuoteDialog({ searchId, fareIds, label, onClose }: { search
 
   const margin = typed ? marginBody(typed.mode, typed.value) : {};
   const marginError = margin ? undefined : typed?.mode === "percent" ? "Enter a percentage from 0 to 100." : "Enter the margin as an amount in Rs, 0 or more.";
-  const until = validUntil ? new Date(validUntil) : null;
-  const untilError = until && !Number.isFinite(until.getTime()) ? "Choose a valid date and time." : undefined;
-  const wanted = margin && !untilError ? JSON.stringify({
-    ...margin, ...(customer.trim() ? { customer_name: customer.trim() } : {}), ...(until ? { valid_until: until.toISOString() } : {}),
-  }) : null;
+  const wanted = margin ? JSON.stringify({ ...margin, ...(customer.trim() ? { customer_name: customer.trim() } : {}) }) : null;
   const [first] = useState(wanted);
   const later = useSettled(wanted);
   const settled = wanted === first ? first : later;
@@ -144,10 +139,6 @@ export function ShareQuoteDialog({ searchId, fareIds, label, onClose }: { search
           </FieldShell>
           <FieldShell id="share-customer" label="Customer name (optional)">
             <Input id="share-customer" value={customer} maxLength={120} autoComplete="off" onChange={event => setCustomer(event.target.value)} />
-          </FieldShell>
-          <FieldShell id="share-valid-until" label="Valid until" hint="Leave empty for 24 hours. At most 30 days." error={untilError}>
-            <Input id="share-valid-until" type="datetime-local" value={validUntil} onChange={event => setValidUntil(event.target.value)}
-              aria-invalid={untilError ? true : undefined} aria-describedby={untilError ? "share-valid-until-error" : "share-valid-until-hint"} />
           </FieldShell>
         </form>
         <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-body" aria-live="polite">

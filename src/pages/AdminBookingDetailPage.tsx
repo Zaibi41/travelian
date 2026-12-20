@@ -93,6 +93,7 @@ export default function AdminBookingDetailPage() {
         <div className="flex min-w-0 flex-wrap items-center gap-2.5">
           <BookingHeading bookingId={booking.booking_id} pnr={booking.pnr} className="text-foreground" />
           {booking.sample && <SampleDataBadge label={booking.sample_label} />}
+          {booking.test && <StatusBadge severity="action">TEST</StatusBadge>}
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <StatusChips statuses={booking.statuses} direction="row" />

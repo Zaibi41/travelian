@@ -183,10 +183,12 @@ export interface ResultFilters {
   price: string;
   /** "any" or a provider name the gateway sent (only to roles that may see it). */
   provider: string;
+  /** "only": just the Travelian Test fares (issue 380), offered when the results have some. */
+  test: "any" | "only";
   sort: SortOrder;
 }
 
-export const DEFAULT_FILTERS: ResultFilters = { airline: "any", stops: "any", time: "any", refund: "any", baggage: "any", price: "any", provider: "any", sort: "price" };
+export const DEFAULT_FILTERS: ResultFilters = { airline: "any", stops: "any", time: "any", refund: "any", baggage: "any", price: "any", provider: "any", test: "any", sort: "price" };
 
 /** A fare's baggage as shown (#36): the gateway's short form and full words. */
 export const fareBaggage = (fare: FareView) => baggageText(fare.baggage, fare.baggage_detail);
@@ -264,13 +266,17 @@ export function filterFlights(flights: FlightView[], filters: ResultFilters): Fl
         .filter(fare => filters.refund === "any" || isRefundable(fare) === (filters.refund === "refundable"))
         .filter(fare => filters.baggage === "any" || fareBaggage(fare).short === filters.baggage)
         .filter(fare => inBand(filters.price, fare))
-        .filter(fare => filters.provider === "any" || fare.supplier === filters.provider),
+        .filter(fare => filters.provider === "any" || fare.supplier === filters.provider)
+        .filter(fare => filters.test === "any" || Boolean(fare.test)),
     }))
     .filter(flight => flight.fares.length > 0);
   const byDeparture = (a: FlightView, b: FlightView) => (a.departure_local ?? "").localeCompare(b.departure_local ?? "");
   const byArrival = (a: FlightView, b: FlightView) => (a.arrival_local ?? "~").localeCompare(b.arrival_local ?? "~");
   const duration = (flight: FlightView) => flight.duration_minutes ?? Infinity;
+  // Test fares (only test accounts are sent any) show at the top, whatever the sort (issue 380).
+  const isTest = (flight: FlightView) => Number(flight.fares.some(fare => fare.test));
   return kept.sort((a, b) => {
+    if (isTest(a) !== isTest(b)) return isTest(b) - isTest(a);
     if (filters.sort === "departure") return byDeparture(a, b);
     if (filters.sort === "arrival") return byArrival(a, b) || byDeparture(a, b);
     if (filters.sort === "duration") return duration(a) - duration(b) || byDeparture(a, b);

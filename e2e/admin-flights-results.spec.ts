@@ -244,6 +244,7 @@ for (const width of [1440, 768, 390]) {
     const dialog = page.getByRole("dialog", { name: "Share quote" });
     await expect(dialog.getByRole("img", { name: "The image the customer will get" })).toBeVisible();
     await expect(dialog).toContainText("Rs 86,500");
+    await expect(dialog).not.toContainText("Valid until");
     await expect(dialog.getByLabel("Margin", { exact: true })).toHaveValue("1500");
     for (const name of ["Share on WhatsApp", "Download image"]) {
       const button = dialog.getByRole("button", { name });
