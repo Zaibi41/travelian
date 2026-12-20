@@ -42,6 +42,7 @@ describe("Share quote (issue 376)", () => {
     expect(screen.getByRole("button", { name: "Margin in percent" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText("Rs 94,500")).toBeInTheDocument();
     expect(gateway.post).toHaveBeenCalledWith("/v1/quotations/preview", { search_id: "search-123", fare_ids: ["f1"] }, expect.anything());
+    expect(screen.queryByText(/valid until/i)).toBeNull();
     expect(creates()).toHaveLength(0);
   });
 
