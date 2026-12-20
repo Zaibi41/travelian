@@ -11,6 +11,7 @@ import { AgencyPricing } from "@/components/admin/agencies/AgencyPricing";
 import { AgencyForm } from "@/components/admin/agencies/AgencyForm";
 import { AgencyTable } from "@/components/admin/agencies/AgencyTable";
 import { WelcomeEmail } from "@/components/admin/agencies/WelcomeEmail";
+import { OwnerActions, OwnerSignInPanel, SignInState } from "@/components/admin/agencies/OwnerSignIn";
 import { Button } from "@/components/ui/button";
 import { EmptyState, LoadingCards, Notice, Panel, PanelHeader } from "@/components/ui/feedback";
 import { FieldShell, Input } from "@/components/ui/field";
@@ -21,7 +22,7 @@ import { BookingsTable } from "@/pages/AdminBookingsPage";
 import { DashboardErrorNotice } from "@/components/admin/dashboard/DashboardStates";
 import { useBookings } from "@/lib/admin-bookings/use-bookings";
 import { parseBookingsFilters } from "@/lib/admin-bookings/query-params";
-import { agencyPath, rupees, useAgencies, useAgency, useAgencyActions, useAgencyUsers, type Agency } from "@/lib/admin-agencies";
+import { agencyPath, rupees, useAgencies, useAgency, useAgencyActions, useAgencyUsers, useOwnerLogins, type Agency } from "@/lib/admin-agencies";
 import { formatDateTime, formatMoney } from "@/lib/admin-bookings/format";
 import { fetchAgencyWalletStatement } from "@/lib/finance/ops-api";
 
@@ -51,6 +52,8 @@ export default function AgencyDetailPage() {
   }
   const agency = query.data;
   const approved = agency.application_status === "approved";
+  // Sign-ins are made and reset by Super Admin and Admin only; the gateway checks again.
+  const managesLogins = canEdit && (currentRole === "super_admin" || currentRole === "admin");
   return (
     <div className="flex min-w-0 flex-col gap-3">
       {back}
@@ -60,10 +63,11 @@ export default function AgencyDetailPage() {
           { id: "profile", label: "Profile", render: () => (
             <div className="flex min-w-0 flex-col gap-3">
               <Profile agency={agency} canEdit={canEdit} isSuperAdmin={currentRole === "super_admin"} />
+              {approved && <OwnerSignInPanel agency={agency} canManage={managesLogins} />}
               {approved && <WelcomeEmail agency={agency} canEdit={canEdit} />}
             </div>
           ) },
-          { id: "users", label: "Users", render: () => <Users agency={agency} canEdit={canEdit && approved} /> },
+          { id: "users", label: "Users", render: () => <Users agency={agency} canEdit={canEdit && approved} managesLogins={managesLogins && approved} /> },
           ...(agency.parent_agency_id ? [] : [{ id: "sub-agencies", label: "Sub-agencies", render: () => <SubAgencies agency={agency} canEdit={canEdit && approved} /> }]),
           { id: "wallet", label: "Wallet", render: () => <Wallet agency={agency} /> },
           { id: "bookings", label: "Bookings", render: () => <Bookings agency={agency} /> },
@@ -195,8 +199,10 @@ function Profile({ agency, canEdit, isSuperAdmin }: { agency: Agency; canEdit: b
 
 const ROLE_LABEL: Record<string, string> = { agency_owner: "Agency Owner", agency_staff: "Agency Staff", customer: "Customer" };
 
-function Users({ agency, canEdit }: { agency: Agency; canEdit: boolean }) {
+function Users({ agency, canEdit, managesLogins }: { agency: Agency; canEdit: boolean; managesLogins: boolean }) {
   const query = useAgencyUsers(agency.agency_id);
+  const logins = useOwnerLogins(agency.agency_id);
+  const ownerOf = (userId: string) => (Array.isArray(logins.data) ? logins.data.find(owner => owner.user_id === userId) : undefined);
   const [adding, setAdding] = useState(false);
   const users = query.data ?? [];
   return (
@@ -210,18 +216,20 @@ function Users({ agency, canEdit }: { agency: Agency; canEdit: boolean }) {
       {query.isSuccess && users.length === 0 && <EmptyState title="No users yet">{canEdit ? "Click Add user to give someone access to this agency." : "No one uses this agency's account yet."}</EmptyState>}
       {users.length > 0 && (
         <Panel padded={false} className="divide-y divide-border">
-          {users.map(user => (
+          {users.map(user => { const owner = ownerOf(user.user_id); return (
             <div key={user.user_id} data-testid="agency-user" className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <p className="truncate font-semibold text-foreground">{user.display_name || user.email || "Name not saved yet"}</p>
                 {user.display_name && user.email && <p className="truncate text-table text-muted-foreground">{user.email}</p>}
+                {owner && <div className="mt-1"><SignInState owner={owner} /></div>}
               </div>
-              <div className="flex shrink-0 gap-2">
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
                 <Tag tone="navy">{ROLE_LABEL[user.role] ?? user.role}</Tag>
                 {!user.active && <Tag>Disabled</Tag>}
+                {owner && managesLogins && <OwnerActions agency={agency} owner={owner} />}
               </div>
             </div>
-          ))}
+          ); })}
         </Panel>
       )}
       {adding && <InviteUserDialog isSuperAdmin={false} agency={{ id: agency.agency_id, name: agency.agency_name }} onClose={() => setAdding(false)} />}
