@@ -208,6 +208,6 @@ test("clicking Finance in the sidebar opens the overview and shows the D50 subme
   await expect(page.getByRole("heading", { level: 1, name: "Finance" })).toBeVisible();
   const links = (await page.getByRole("link").filter({ visible: true }).allInnerTexts()).map(text => text.trim());
   const at = links.indexOf("Supplier Balances");
-  expect(links.slice(at, at + 9)).toEqual(["Supplier Balances", "Ticket Sale Entry", "Expenses", "Accounts & Ledgers", "Wallets", "Payments", "Reconciliation", "Supplier Refunds", "Customer Dues"]);
+  expect(links.slice(at, at + 10)).toEqual(["Supplier Balances", "Ticket Sale Entry", "Expenses", "Accounts & Ledgers", "Wallets", "Deposits", "Payments", "Reconciliation", "Supplier Refunds", "Customer Dues"]);
   expect(links).not.toContain("Dashboard ");
 });
