@@ -55,7 +55,7 @@ describe("admin legacy flight results", () => {
   it("has no 0–700 price range before results, then starts from the results", async () => {
     renderAdmin();
     expect(screen.queryByLabelText("Maximum price")).not.toBeInTheDocument();
-    resolveSearch({ flights: [flight] });
+    resolveSearch({ expiresInSeconds: 600, flights: [flight] });
     const max = await screen.findByLabelText("Maximum price", undefined, { timeout: 4000 });
     expect(max).toHaveValue("37000");
     expect(screen.getByLabelText("Minimum price")).toHaveValue("0");
@@ -64,7 +64,7 @@ describe("admin legacy flight results", () => {
   it("searches through the signed-in gateway route (#130) and never asks the legacy API for fares", async () => {
     renderAdmin();
     // A legacy-shaped flight that would make the public page ask the legacy API for its fare options.
-    resolveSearch({ flights: [{ ...flight, rawRef: { faresPayload: { ref_id: "legacy-ref", legs: [] } } }] });
+    resolveSearch({ expiresInSeconds: 600, flights: [{ ...flight, rawRef: { faresPayload: { ref_id: "legacy-ref", legs: [] } } }] });
     await screen.findByLabelText("Maximum price", undefined, { timeout: 4000 });
     expect(searchFlights).toHaveBeenCalled();
     for (const call of vi.mocked(searchFlights).mock.calls) expect(call[2]).toEqual({ signedIn: true });
@@ -75,7 +75,7 @@ describe("admin legacy flight results", () => {
 
   it("links to checkout without a price, supplier ID or supplier logo", async () => {
     renderAdmin();
-    resolveSearch({ flights: [flight] });
+    resolveSearch({ expiresInSeconds: 600, flights: [flight] });
     await screen.findByLabelText("Maximum price", undefined, { timeout: 4000 });
     const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('a[href^="/admin/booking"]'));
     expect(links.length).toBeGreaterThan(0);

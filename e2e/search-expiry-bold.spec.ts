@@ -9,7 +9,7 @@ const BEFORE = process.env.EXPIRY_SHOTS === "before";
 const SHOTS = process.env.EXPIRY_SHOTS_DIR;
 
 const SEARCH = {
-  search_id: "s-expiry", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), status: "complete",
+  search_id: "s-expiry", expires_at: new Date(Date.now() + 10 * 60_000).toISOString(), expires_in_seconds: 600, status: "complete",
   journeys: [{ direction: "outbound", origin: "LHE", destination: "KHI", flights: [
     { id: "f1", airline_code: "PA", airline_name: "Airblue", flight_number: "PA401", departure_local: "2026-12-10T08:00",
       arrival_local: "2026-12-10T09:55", duration_minutes: 115, stops: 0, stop_cities: [],
@@ -17,12 +17,11 @@ const SEARCH = {
   ] }],
 };
 
-async function mock(page: Page, expiresInMinutes?: number) {
+async function mock(page: Page, secondsLeft?: number) {
   await page.route("**/*", route => {
     const url = gatewayView(route.request().url());
     if (isGateway(url)) {
-      if (url.pathname === "/v1/public/flights/search") return route.fulfill({ json: expiresInMinutes === undefined ? SEARCH
-        : { ...SEARCH, expires_at: new Date(Date.now() + expiresInMinutes * 60_000).toISOString() } });
+      if (url.pathname === "/v1/public/flights/search") return route.fulfill({ json: secondsLeft === undefined ? SEARCH : { ...SEARCH, expires_in_seconds: secondsLeft } });
       return route.fulfill({ status: 404, json: { detail: "Not found." } });
     }
     return isLocal(url) ? route.continue() : route.fulfill({ json: {} });
@@ -49,10 +48,10 @@ for (const width of [1440, 390]) {
   });
 }
 
-// #395: the countdown is the gateway's expires_at, never more than 10 minutes.
-for (const [minutes, shown] of [[10, /Expires in (10:00|9:\d\d)/], [3, /Expires in (3:00|2:\d\d)/], [15, /Expires in (10:00|9:\d\d)/]] as const) {
-  test(`search results: a search expiring in ${minutes} minutes counts from that time`, async ({ page }) => {
-    await mock(page, minutes);
+// #395: the countdown is the gateway's expires_in_seconds; the page has no length of its own.
+for (const [seconds, shown] of [[600, /Expires in (10:00|9:\d\d)/], [180, /Expires in (3:00|2:\d\d)/], [1200, /Expires in (20:00|19:\d\d)/]] as const) {
+  test(`search results: ${seconds} seconds from the gateway is what counts down`, async ({ page }) => {
+    await mock(page, seconds);
     await page.goto("/flights-search?from=LHE&to=KHI&depart=2026-12-10&trip=oneway&adults=1");
     await expect(page.getByRole("timer", { name: "Search expiry" })).toContainText(shown, { timeout: 20_000 });
   });
