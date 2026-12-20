@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { Download, Share2 } from "lucide-react";
@@ -8,11 +8,13 @@ import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialo
 import { FieldShell, Input } from "@/components/ui/field";
 import { formatDateTime, formatMoney } from "@/lib/admin-bookings/format";
 import {
-  createQuotation, downloadQuotationPdf, markupToMinor, QUOTATIONS_PATH, quotationError, shareOnWhatsApp, type Quotation, type QuotationCreate,
+  createQuotation, downloadQuotationImage, downloadQuotationPdf, markupToMinor, prepareImageShare, QUOTATIONS_PATH, quotationError, SHARE_NOTE, shareImageOnWhatsApp,
+  type PreparedShare, type Quotation, type QuotationCreate,
 } from "@/lib/quotations";
 
 /** Create quote: the selected fare(s) of a flight search, priced by the gateway for this role, plus the sender's markup.
- *  After it is saved, the quotation can be shared on WhatsApp or downloaded as a PDF from here. */
+ *  After it is saved, the quotation can be shared on WhatsApp or downloaded as an image (or a PDF) from here.
+ *  Group fares use it; flight fares use ShareQuoteDialog. */
 export type QuoteSource =
   | { searchId: string; fareIds: string[]; groupTicketId?: undefined; party?: undefined }
   | { groupTicketId: string; party: { adults: number; children: number; infants: number }; searchId?: undefined; fareIds?: undefined };
@@ -26,7 +28,9 @@ export function QuoteDialog({ searchId, fareIds, groupTicketId, party, label, on
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [created, setCreated] = useState<Quotation | null>(null);
-  const [action, setAction] = useState<"share" | "pdf" | null>(null);
+  const [action, setAction] = useState<"share" | "image" | "pdf" | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const prepared = useRef<PreparedShare | null>(null);
 
   const create = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -54,12 +58,18 @@ export function QuoteDialog({ searchId, fareIds, groupTicketId, party, label, on
     }
   };
 
-  const run = async (kind: "share" | "pdf") => {
+  const run = async (kind: "share" | "image" | "pdf") => {
     if (!created) return;
     setAction(kind);
     setError(null);
+    setNote(null);
     try {
-      await (kind === "share" ? shareOnWhatsApp(created.id) : downloadQuotationPdf(created.id));
+      if (kind === "share") {
+        const outcome = await shareImageOnWhatsApp(async () => prepared.current ??= await prepareImageShare(created.id));
+        setNote(SHARE_NOTE[outcome] ?? null);
+      } else {
+        await (kind === "image" ? downloadQuotationImage : downloadQuotationPdf)(created.id);
+      }
     } catch (cause) {
       setError(quotationError(cause, "That didn't work. Try again."));
     } finally {
@@ -82,9 +92,13 @@ export function QuoteDialog({ searchId, fareIds, groupTicketId, party, label, on
               <dt className="text-muted-foreground">Valid until</dt><dd className="tabular-nums">{formatDateTime(created.valid_until)}</dd>
             </dl>
             {error && <p role="alert" className="text-body text-destructive">{error}</p>}
+            {note && <p role="status" className="text-body text-muted-foreground">{note}</p>}
             <div className="flex flex-wrap gap-2">
               <Button type="button" size="control" variant="primary" disabled={action !== null} onClick={() => void run("share")}>
                 <Share2 className="h-4 w-4" aria-hidden="true" />{action === "share" ? "Opening…" : "Share on WhatsApp"}
+              </Button>
+              <Button type="button" size="control" variant="outline" disabled={action !== null} onClick={() => void run("image")}>
+                <Download className="h-4 w-4" aria-hidden="true" />{action === "image" ? "Preparing…" : "Download image"}
               </Button>
               <Button type="button" size="control" variant="outline" disabled={action !== null} onClick={() => void run("pdf")}>
                 <Download className="h-4 w-4" aria-hidden="true" />{action === "pdf" ? "Preparing…" : "Download PDF"}

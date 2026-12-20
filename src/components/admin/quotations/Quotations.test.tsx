@@ -72,7 +72,7 @@ describe("Quotations list", () => {
   it("says how to make the first quotation when there are none", async () => {
     gateway.get.mockResolvedValue({ total: 0, items: [] });
     wrap(<QuotationsList />);
-    expect(await screen.findByText(/choose Create quote on a fare/)).toBeInTheDocument();
+    expect(await screen.findByText(/choose Share quote on a fare/)).toBeInTheDocument();
   });
 
   it("shows the gateway's message when the list can't be loaded", async () => {
@@ -85,7 +85,7 @@ describe("Quotations list", () => {
 describe("Create quote", () => {
   const open = () => wrap(<QuoteDialog searchId="search-123" fareIds={["f1", "f2"]} label="PK300 · Value" onClose={vi.fn()} />);
 
-  it("sends the fares with the markup as paisa, then offers WhatsApp and PDF", async () => {
+  it("sends the fares with the markup as paisa, then offers WhatsApp, the image and the PDF", async () => {
     gateway.post.mockResolvedValue(quotation());
     open();
     fireEvent.change(screen.getByLabelText("Customer name (optional)"), { target: { value: " Ayesha Khan " } });
@@ -95,6 +95,7 @@ describe("Create quote", () => {
     expect(await screen.findByText("Quotation created")).toBeInTheDocument();
     expect(screen.getByText("Rs 45,500")).toBeInTheDocument();           // the gateway's total, not computed here
     expect(screen.getByRole("button", { name: "Share on WhatsApp" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Download image" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Download PDF" })).toBeInTheDocument();
   });
 

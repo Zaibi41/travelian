@@ -1,0 +1,184 @@
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Download, Share2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
+import { FieldShell, Input } from "@/components/ui/field";
+import { Skeleton } from "@/components/ui/skeleton";
+import { formatMoney } from "@/lib/admin-bookings/format";
+import { saveFile } from "@/lib/admin-bookings/api";
+import { GatewayError } from "@/lib/gateway/client";
+import { cn } from "@/lib/utils";
+import {
+  createQuotation, markupToMinor, prepareImageShare, previewFile, previewQuotation, QUOTATIONS_PATH, quotationError, SHARE_NOTE, shareImageOnWhatsApp,
+  type PreparedShare, type Quotation, type QuotationCreate, type QuotationPreview, type QuotationPreviewView,
+} from "@/lib/quotations";
+
+type Mode = "amount" | "percent";
+const MODES: { value: Mode; label: string; name: string }[] = [
+  { value: "amount", label: "Rs", name: "Margin in Rs" },
+  { value: "percent", label: "%", name: "Margin in percent" },
+];
+
+/** The margin typed, as the gateway takes it; null when it isn't one. */
+function marginBody(mode: Mode, text: string): { markup_minor: number } | { markup_percent: number } | null {
+  if (mode === "amount") {
+    const minor = markupToMinor(text);
+    return minor === null ? null : { markup_minor: minor };
+  }
+  const percent = text.trim() === "" ? 0 : Number(text.trim());
+  return Number.isFinite(percent) && percent >= 0 && percent <= 100 ? { markup_percent: percent } : null;
+}
+
+function useSettled<T>(value: T, delay = 500): T {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSettled(value), delay);
+    return () => window.clearTimeout(timer);
+  }, [value, delay]);
+  return settled;
+}
+
+/** Share quote (issue 376): the margin, the image the customer will get, and Share on WhatsApp or Download image. The gateway
+ *  works out the price and draws the image; sharing or downloading saves it as a quotation (Bookings > Quotations). Until the
+ *  margin is typed, the gateway starts at the one last used. */
+export function ShareQuoteDialog({ searchId, fareIds, label, onClose }: { searchId: string; fareIds: string[]; label: string; onClose: () => void }) {
+  const queryClient = useQueryClient();
+  const [typed, setTyped] = useState<{ mode: Mode; value: string } | null>(null);
+  const [customer, setCustomer] = useState("");
+  const [validUntil, setValidUntil] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [busy, setBusy] = useState<"share" | "image" | null>(null);
+  // What was saved (and prepared) for the preview on screen, so a second press doesn't save it again.
+  const saved = useRef<{ preview: QuotationPreviewView; quotation: Quotation; share?: PreparedShare } | null>(null);
+
+  const margin = typed ? marginBody(typed.mode, typed.value) : {};
+  const marginError = margin ? undefined : typed?.mode === "percent" ? "Enter a percentage from 0 to 100." : "Enter the margin as an amount in Rs, 0 or more.";
+  const until = validUntil ? new Date(validUntil) : null;
+  const untilError = until && !Number.isFinite(until.getTime()) ? "Choose a valid date and time." : undefined;
+  const wanted = margin && !untilError ? JSON.stringify({
+    ...margin, ...(customer.trim() ? { customer_name: customer.trim() } : {}), ...(until ? { valid_until: until.toISOString() } : {}),
+  }) : null;
+  const [first] = useState(wanted);
+  const later = useSettled(wanted);
+  const settled = wanted === first ? first : later;
+
+  const preview = useQuery({
+    queryKey: ["quotation-preview", searchId, fareIds, settled],
+    queryFn: ({ signal }) => previewQuotation({ search_id: searchId, fare_ids: fareIds, ...JSON.parse(settled!) } as QuotationPreview, signal),
+    enabled: settled !== null,
+    placeholderData: keepPreviousData,
+    staleTime: Infinity, gcTime: 0, retry: false, refetchOnWindowFocus: false, refetchOnReconnect: false,
+  });
+  const data = preview.data;
+  const current = Boolean(data) && wanted !== null && wanted === settled && !preview.isFetching && !preview.isError && !preview.isPlaceholderData;
+
+  const mode: Mode = typed?.mode ?? (data?.markup_percent != null ? "percent" : "amount");
+  const value = typed ? typed.value
+    : !data ? "" : data.markup_percent != null ? String(data.markup_percent) : data.markup.amount_minor ? String(data.markup.amount_minor / 100) : "";
+
+  const save = async (shown: QuotationPreviewView) => {
+    if (saved.current?.preview === shown) return saved.current;
+    const quotation = await createQuotation({
+      search_id: searchId, fare_ids: fareIds, valid_until: shown.valid_until, expected_total_minor: shown.total.amount_minor,
+      ...(shown.markup_percent != null ? { markup_percent: shown.markup_percent } : { markup_minor: shown.markup.amount_minor }),
+      ...(customer.trim() ? { customer_name: customer.trim() } : {}),
+    } as QuotationCreate);  // the gateway defaults the traveler counts, which only group fares use
+    void queryClient.invalidateQueries({ queryKey: ["quotations"] });
+    saved.current = { preview: shown, quotation };
+    return saved.current;
+  };
+
+  const run = async (kind: "share" | "image") => {
+    if (!data) return;
+    setBusy(kind);
+    setError(null);
+    setNote(null);
+    try {
+      if (kind === "share") {
+        const outcome = await shareImageOnWhatsApp(async () => {
+          const entry = await save(data);
+          return entry.share ??= await prepareImageShare(entry.quotation.id, previewFile(data.image));
+        });
+        setNote(SHARE_NOTE[outcome] ?? null);
+      } else {
+        await save(data);
+        const file = previewFile(data.image);
+        saveFile(file, file.name);
+        setNote("Image downloaded.");
+      }
+    } catch (cause) {
+      if (cause instanceof GatewayError && cause.code === "price_changed") void preview.refetch();
+      setError(quotationError(cause, "That didn't work. Try again."));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <Dialog open onOpenChange={open => { if (!open && !busy) onClose(); }}>
+      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Share quote</DialogTitle>
+          <DialogDescription className="break-words">{label}</DialogDescription>
+        </DialogHeader>
+        <form noValidate onSubmit={event => event.preventDefault()} className="flex min-w-0 flex-col gap-3">
+          <FieldShell id="share-margin" label="Margin" error={marginError}>
+            <div className="flex min-w-0 gap-2">
+              <Input id="share-margin" inputMode="decimal" value={value} placeholder="0" className="min-w-0 flex-1"
+                onChange={event => setTyped({ mode, value: event.target.value })}
+                aria-invalid={marginError ? true : undefined} aria-describedby={marginError ? "share-margin-error" : undefined} />
+              <div role="group" aria-label="Margin type" className="flex shrink-0 gap-1">
+                {MODES.map(option => (
+                  <Button key={option.value} type="button" size="control" variant="outline" aria-label={option.name} aria-pressed={mode === option.value}
+                    className={cn("min-w-11", mode === option.value && "border-primary bg-primary/10 text-primary")}
+                    onClick={() => mode !== option.value && setTyped({ mode: option.value, value: "" })}>
+                    {option.label}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          </FieldShell>
+          <FieldShell id="share-customer" label="Customer name (optional)">
+            <Input id="share-customer" value={customer} maxLength={120} autoComplete="off" onChange={event => setCustomer(event.target.value)} />
+          </FieldShell>
+          <FieldShell id="share-valid-until" label="Valid until" hint="Leave empty for 24 hours. At most 30 days." error={untilError}>
+            <Input id="share-valid-until" type="datetime-local" value={validUntil} onChange={event => setValidUntil(event.target.value)}
+              aria-invalid={untilError ? true : undefined} aria-describedby={untilError ? "share-valid-until-error" : "share-valid-until-hint"} />
+          </FieldShell>
+        </form>
+        <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-body" aria-live="polite">
+          <span className="text-muted-foreground">Customer price</span>
+          <span className="text-section font-semibold tabular-nums text-foreground">{current && data ? formatMoney(data.total) : "…"}</span>
+        </p>
+        {preview.isError ? (
+          <div role="alert" className="flex flex-col items-start gap-2 text-body text-destructive">
+            <p>{quotationError(preview.error, "The preview couldn't be made. Try again.")}</p>
+            <Button type="button" size="control" variant="outline" onClick={() => void preview.refetch()}>Try again</Button>
+          </div>
+        ) : !data ? (
+          <Skeleton className="h-64 shrink-0 rounded-md" aria-label="Making the preview" aria-busy="true" />
+        ) : (
+          <div role="region" aria-label="Preview" tabIndex={0}
+            className="max-h-[36vh] shrink-0 overflow-y-auto rounded-md border border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <img src={`data:image/png;base64,${data.image}`} alt="The image the customer will get" className={cn("block w-full", !current && "opacity-50")} />
+          </div>
+        )}
+        {error && <p role="alert" className="text-body text-destructive">{error}</p>}
+        {note && <p role="status" className="text-body text-muted-foreground">{note}</p>}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" size="control" variant="primary" disabled={!current || busy !== null} onClick={() => void run("share")}>
+            <Share2 className="h-4 w-4" aria-hidden="true" />{busy === "share" ? "Opening…" : "Share on WhatsApp"}
+          </Button>
+          <Button type="button" size="control" variant="outline" disabled={!current || busy !== null} onClick={() => void run("image")}>
+            <Download className="h-4 w-4" aria-hidden="true" />{busy === "image" ? "Saving…" : "Download image"}
+          </Button>
+          <Link to={QUOTATIONS_PATH} className="ml-auto inline-flex min-h-11 items-center text-body font-semibold text-primary hover:underline">Open Quotations</Link>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Download, Pencil, Search, Send, Share2 } from "lucide-react";
+import { Check, Download, FileText, Pencil, Search, Send, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
@@ -15,8 +15,8 @@ import { cn } from "@/lib/utils";
 import { formatDateTime, formatMoney } from "@/lib/admin-bookings/format";
 import { bookingDetailPath } from "@/lib/admin-bookings/tabs";
 import {
-  downloadQuotationPdf, listQuotations, QUOTATION_FILTER_LABEL, QUOTATION_FILTERS, QUOTATIONS_PAGE_SIZE, quotationError, sendQuotation,
-  shareOnWhatsApp, type Quotation, type QuotationFilter,
+  downloadQuotationImage, downloadQuotationPdf, listQuotations, prepareImageShare, QUOTATION_FILTER_LABEL, QUOTATION_FILTERS, QUOTATIONS_PAGE_SIZE,
+  quotationError, sendQuotation, SHARE_NOTE, shareImageOnWhatsApp, type PreparedShare, type Quotation, type QuotationFilter,
 } from "@/lib/quotations";
 import { QuotationStatus } from "./QuotationStatus";
 import { AcceptDialog, ReviseDialog } from "./QuotationDialogs";
@@ -90,7 +90,7 @@ export function QuotationsList() {
           {query.error && <DashboardErrorNotice message={quotationError(query.error)} />}
           {data.items.length === 0 ? (
             <p className="py-2 text-body text-muted-foreground">
-              {q || status ? "No quotations match these filters." : "No quotations yet. Open New Booking, search flights and choose Create quote on a fare."}
+              {q || status ? "No quotations match these filters." : "No quotations yet. Open New Booking, search flights and choose Share quote on a fare."}
             </p>
           ) : isMobile ? (
             <ul className="flex flex-col gap-2.5">
@@ -136,7 +136,7 @@ export function QuotationsList() {
                       <td className={cn(TD, "font-semibold tabular-nums")}>{formatMoney(quotation.total)}</td>
                       <td className={cn(TD, "tabular-nums")}>{formatDateTime(quotation.valid_until)}</td>
                       <td className={TD}><QuotationStatus quotation={quotation} /><BookingLink quotation={quotation} /></td>
-                      <td className={cn(TD, "min-w-[17rem]")}><Actions quotation={quotation} onRevise={setRevising} onAccept={setAccepting} align="end" /></td>
+                      <td className={cn(TD, "min-w-[22rem]")}><Actions quotation={quotation} onRevise={setRevising} onAccept={setAccepting} align="end" /></td>
                     </tr>
                   ))}
                 </tbody>
@@ -152,7 +152,7 @@ export function QuotationsList() {
   );
 }
 
-/** Share and PDF for anyone who can see the quotation; Mark as sent, Revise and Accept only where the gateway says it can be changed. */
+/** Share, Image and PDF for anyone who can see the quotation; Mark as sent, Revise and Accept only where the gateway says it can be changed. */
 function Actions({ quotation, onRevise, onAccept, align = "start" }: { quotation: Quotation; onRevise: (quotation: Quotation) => void; onAccept: (quotation: Quotation) => void; align?: "start" | "end" }) {
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState<string | null>(null);
@@ -168,13 +168,25 @@ function Actions({ quotation, onRevise, onAccept, align = "start" }: { quotation
       setBusy(null);
     }
   };
+  // The image made for Share, kept for a second tap; a revised quotation makes a new one.
+  const prepared = useRef<{ revision: number; share: PreparedShare } | null>(null);
+  const share = async () => {
+    const outcome = await shareImageOnWhatsApp(async () => {
+      if (prepared.current?.revision !== quotation.revision) prepared.current = { revision: quotation.revision, share: await prepareImageShare(quotation.id) };
+      return prepared.current.share;
+    });
+    const note = SHARE_NOTE[outcome];
+    if (note) toast.info(note);
+  };
   const open = quotation.status === "draft" || quotation.status === "sent";
   return (
     <div className={cn("flex flex-wrap gap-1.5", align === "end" && "justify-end")}>
       <Button type="button" size="control-sm" variant="outline" disabled={busy !== null} aria-label={`Share quotation ${routeOf(quotation)} on WhatsApp`}
-        onClick={() => void run("share", () => shareOnWhatsApp(quotation.id))}><Share2 className="h-3.5 w-3.5" aria-hidden="true" />Share</Button>
+        onClick={() => void run("share", share)}><Share2 className="h-3.5 w-3.5" aria-hidden="true" />Share</Button>
+      <Button type="button" size="control-sm" variant="outline" disabled={busy !== null} aria-label={`Download image of quotation ${routeOf(quotation)}`}
+        onClick={() => void run("image", () => downloadQuotationImage(quotation.id))}><Download className="h-3.5 w-3.5" aria-hidden="true" />Image</Button>
       <Button type="button" size="control-sm" variant="outline" disabled={busy !== null} aria-label={`Download PDF of quotation ${routeOf(quotation)}`}
-        onClick={() => void run("pdf", () => downloadQuotationPdf(quotation.id))}><Download className="h-3.5 w-3.5" aria-hidden="true" />PDF</Button>
+        onClick={() => void run("pdf", () => downloadQuotationPdf(quotation.id))}><FileText className="h-3.5 w-3.5" aria-hidden="true" />PDF</Button>
       {quotation.can_change && quotation.status === "draft" && (
         <Button type="button" size="control-sm" variant="outline" disabled={busy !== null} title="Record that this quotation was sent to the customer"
           aria-label={`Mark quotation ${routeOf(quotation)} as sent`} onClick={() => void run("send", () => sendQuotation(quotation.id), "Marked as sent.")}>
