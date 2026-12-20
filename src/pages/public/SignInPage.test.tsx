@@ -87,7 +87,7 @@ describe("Sign In presentation", () => {
 
   it.each([
     ["customer", "Your account is verified. Please sign in to continue."],
-    ["partner", "Your account is verified and your partner application has been submitted. Sign in to check its status."],
+    ["partner", "Your email is verified. Your Travel Partner application has been sent to Travelian. We will review it and email you."],
     ["already-verified", "This account is already verified. Please sign in."],
   ])("shows the %s banner, prefills only the email, focuses the heading and lets it be dismissed", (kind, text) => {
     signInWithNotice({ kind, email: "member@example.test" });

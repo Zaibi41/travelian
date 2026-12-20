@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { TabbedAdminPage } from "@/components/admin/TabbedAdminPage";
 import { ReasonDialog } from "@/components/admin/ReasonDialog";
 import { AgencyForm } from "@/components/admin/agencies/AgencyForm";
+import { ApprovalProviders, PROVIDERS_LOADING, type ProviderChoice } from "@/components/admin/agencies/ApprovalProviders";
 import { AgencyTable } from "@/components/admin/agencies/AgencyTable";
 import { Button } from "@/components/ui/button";
 import { EmptyState, LoadingCards, Notice, Panel } from "@/components/ui/feedback";
@@ -85,6 +86,7 @@ function Requests({ canEdit }: { canEdit: boolean }) {
   const { review } = useAgencyActions();
   const [action, setAction] = useState<{ agency: Agency; kind: "approve" | "reject" } | null>(null);
   const requests = query.data ?? [];
+  const [providers, setProviders] = useState<ProviderChoice>({ codes: [], problem: null });
   return (
     <div className="flex min-w-0 flex-col gap-section-gap">
       <p className="text-body text-muted-foreground">Agencies that signed up on the website. Approve to make them active; their sign-up becomes the Agency Owner.</p>
@@ -102,7 +104,7 @@ function Requests({ canEdit }: { canEdit: boolean }) {
           </div>
           {canEdit && agency.application_status === "pending_review" && (
             <div className="flex shrink-0 gap-2">
-              <Button size="control" variant="primary" onClick={() => setAction({ agency, kind: "approve" })} aria-label={`Approve ${agency.agency_name}`}>Approve</Button>
+              <Button size="control" variant="primary" onClick={() => { setProviders({ codes: [], problem: PROVIDERS_LOADING }); setAction({ agency, kind: "approve" }); }} aria-label={`Approve ${agency.agency_name}`}>Approve</Button>
               <Button size="control" variant="outline" onClick={() => setAction({ agency, kind: "reject" })} aria-label={`Reject ${agency.agency_name}`}>Reject</Button>
             </div>
           )}
@@ -113,9 +115,12 @@ function Requests({ canEdit }: { canEdit: boolean }) {
           description={action.kind === "approve" ? "The agency becomes active and its sign-up becomes the Agency Owner." : "The agency can't book. It stays in the history."}
           confirm={action.kind === "approve" ? "Approve" : "Reject"} danger={action.kind === "reject"} onClose={() => setAction(null)}
           onConfirm={async reason => {
-            await review.mutateAsync({ agency: action.agency, action: action.kind, reason });
+            if (action.kind === "approve" && providers.problem) throw new Error(providers.problem);
+            await review.mutateAsync({ agency: action.agency, action: action.kind, reason, providerCodes: action.kind === "approve" ? providers.codes : undefined });
             toast.success(`${action.agency.agency_name} ${action.kind === "approve" ? "approved" : "rejected"}.`);
-          }} />
+          }}>
+          {action.kind === "approve" && <ApprovalProviders agencyId={action.agency.agency_id} onChange={setProviders} />}
+        </ReasonDialog>
       )}
     </div>
   );

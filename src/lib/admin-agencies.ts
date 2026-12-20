@@ -64,6 +64,23 @@ export function useSetAgencyAccess(agencyId: string) {
   });
 }
 
+export function useWelcomeEmail(agencyId: string) {
+  return useQuery({
+    queryKey: [...KEY, "welcome-email", agencyId],
+    queryFn: ({ signal }) => gatewayGet("/v1/admin/agencies/{agency_id}/welcome-email", undefined, { pathParams: { agency_id: agencyId }, signal, unavailableMessage }),
+    retry: false,
+  });
+}
+
+export function useResendWelcomeEmail(agencyId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => gatewayPost("/v1/admin/agencies/{agency_id}/welcome-email", undefined as never,
+      { pathParams: { agency_id: agencyId }, unavailableMessage: "The email wasn't sent: the server didn't answer. Try again in a minute." }),
+    onSuccess: data => queryClient.setQueryData([...KEY, "welcome-email", agencyId], data),
+  });
+}
+
 export function useAgencyActions() {
   const queryClient = useQueryClient();
   const refresh = () => void queryClient.invalidateQueries({ queryKey: KEY });
@@ -82,9 +99,9 @@ export function useAgencyActions() {
       onSuccess: refresh,
     }),
     review: useMutation({
-      mutationFn: ({ agency, action, reason }: { agency: Agency; action: "approve" | "reject" | "suspend" | "reactivate"; reason: string }) => {
+      mutationFn: ({ agency, action, reason, providerCodes }: { agency: Agency; action: "approve" | "reject" | "suspend" | "reactivate"; reason: string; providerCodes?: string[] }) => {
         const body = { expected_revision: agency.revision, reason };
-        if (action === "approve") return gatewayPost("/v1/admin/agencies/{agency_id}/approve", body, path(agency));
+        if (action === "approve") return gatewayPost("/v1/admin/agencies/{agency_id}/approve", { ...body, provider_codes: providerCodes ?? [] }, path(agency));
         if (action === "reject") return gatewayPost("/v1/admin/agencies/{agency_id}/reject", body, path(agency));
         if (action === "suspend") return gatewayPost("/v1/admin/agencies/{agency_id}/suspend", body, path(agency));
         return gatewayPost("/v1/admin/agencies/{agency_id}/reactivate", body, path(agency));

@@ -9,6 +9,7 @@ import { ReasonDialog } from "@/components/admin/ReasonDialog";
 import { AgencyAccess } from "@/components/admin/agencies/AgencyAccess";
 import { AgencyForm } from "@/components/admin/agencies/AgencyForm";
 import { AgencyTable } from "@/components/admin/agencies/AgencyTable";
+import { WelcomeEmail } from "@/components/admin/agencies/WelcomeEmail";
 import { Button } from "@/components/ui/button";
 import { EmptyState, LoadingCards, Notice, Panel, PanelHeader } from "@/components/ui/feedback";
 import { FieldShell, Input } from "@/components/ui/field";
@@ -53,7 +54,12 @@ export default function AgencyDetailPage() {
       <TabbedAdminPage title={agency.agency_name} label="Agency" basePath={agencyPath(agency.agency_id)}
         actions={<Tag tone={agency.agency_status === "active" ? "teal" : "neutral"}>{approved ? STATUS_LABEL[agency.agency_status] : APPLICATION_LABEL[agency.application_status]}</Tag>}
         tabs={[
-          { id: "profile", label: "Profile", render: () => <Profile agency={agency} canEdit={canEdit} isSuperAdmin={currentRole === "super_admin"} /> },
+          { id: "profile", label: "Profile", render: () => (
+            <div className="flex min-w-0 flex-col gap-3">
+              <Profile agency={agency} canEdit={canEdit} isSuperAdmin={currentRole === "super_admin"} />
+              {approved && <WelcomeEmail agency={agency} canEdit={canEdit} />}
+            </div>
+          ) },
           { id: "users", label: "Users", render: () => <Users agency={agency} canEdit={canEdit && approved} /> },
           ...(agency.parent_agency_id ? [] : [{ id: "sub-agencies", label: "Sub-agencies", render: () => <SubAgencies agency={agency} canEdit={canEdit && approved} /> }]),
           { id: "wallet", label: "Wallet", render: () => <Wallet agency={agency} /> },

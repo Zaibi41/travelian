@@ -6,12 +6,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import RegisterPage from "./RegisterPage";
 import { confirmSignUp, signUpWithPassword } from "@/lib/cognito-auth";
 import { rememberAccountRole } from "@/lib/role-mapping";
-import { rememberPartnerApplication } from "@/lib/partner-application";
+import { rememberPartnerApplication, sendVerifiedPartnerApplication } from "@/lib/partner-application";
 
 vi.mock("@/lib/cognito-auth", () => ({ signUpWithPassword: vi.fn(), confirmSignUp: vi.fn() }));
 vi.mock("@/lib/role-mapping", () => ({ rememberAccountRole: vi.fn() }));
-vi.mock("@/lib/partner-application", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/partner-application")>()), rememberPartnerApplication: vi.fn() }));
-beforeEach(() => { vi.clearAllMocks(); vi.mocked(signUpWithPassword).mockReset(); });
+vi.mock("@/lib/partner-application", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/partner-application")>()), rememberPartnerApplication: vi.fn(), sendVerifiedPartnerApplication: vi.fn() }));
+beforeEach(() => { vi.clearAllMocks(); vi.mocked(signUpWithPassword).mockReset(); vi.mocked(sendVerifiedPartnerApplication).mockReset().mockResolvedValue(true); });
 const renderPage = () => render(<HelmetProvider><MemoryRouter><RegisterPage /></MemoryRouter></HelmetProvider>);
 const fill = () => {
   for (const [label, value] of [["Full Name", "Test Member"], ["Email", "member@example.test"], ["Mobile Number", "+92 300 0000000"], ["Password", "test-password"], ["Confirm Password", "test-password"]]) {
@@ -119,6 +119,33 @@ describe("registration presentation", () => {
     expect(landed.textContent).toBe(`At /signin ${JSON.stringify({ notice: { kind, email: "member@example.test" } })}`);
     expect(landed.textContent).not.toContain("test-password");
     expect(landed.textContent).not.toContain("?");
+  });
+
+  it("sends the Travel Partner application as soon as the code is accepted, and only says sent when it was", async () => {
+    vi.mocked(confirmSignUp).mockResolvedValue({});
+    await verify("Travel Partner");
+    expect(await screen.findByText(/application has been sent to Travelian/)).toBeInTheDocument();
+    expect(sendVerifiedPartnerApplication).toHaveBeenCalledWith("member@example.test", "test-password", { agencyName: "Test Agency", contactName: "Test Member", contactPhone: "+92 300 0000000" });
+  });
+
+  it("says so when the application could not be sent, stays on the page and sends it again on request", async () => {
+    vi.mocked(confirmSignUp).mockResolvedValue({});
+    vi.mocked(sendVerifiedPartnerApplication).mockResolvedValueOnce(false);
+    await verify("Travel Partner");
+    expect(await screen.findByText(/couldn't send your Travel Partner application/)).toBeInTheDocument();
+    expect(screen.queryByText(/has been sent/)).not.toBeInTheDocument();
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 2300)); });
+    expect(screen.queryByText(/^At \/signin/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Send application again" }));
+    expect(await screen.findByText(/application has been sent to Travelian/)).toBeInTheDocument();
+    expect(sendVerifiedPartnerApplication).toHaveBeenCalledTimes(2);
+  });
+
+  it("sends no application for a Customer", async () => {
+    vi.mocked(confirmSignUp).mockResolvedValue({});
+    await verify("Customer");
+    await screen.findByRole("status");
+    expect(sendVerifiedPartnerApplication).not.toHaveBeenCalled();
   });
 
   it("goes to /signin at once from Sign in now, replacing the page so Back does not return to it", async () => {

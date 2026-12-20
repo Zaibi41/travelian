@@ -11,10 +11,10 @@ import { PasswordInput } from "@/components/PasswordInput";
 import { AuthAside } from "@/components/public/AuthAside";
 
 import { rememberAccountRole } from "@/lib/role-mapping";
-import { isPartnerPhoneValid, rememberPartnerApplication } from "@/lib/partner-application";
+import { isPartnerPhoneValid, rememberPartnerApplication, sendVerifiedPartnerApplication } from "@/lib/partner-application";
 import type { UserRole } from "@/data/models";
 import { SEO } from "@/components/SEO";
-import { isAlreadyVerifiedError, type SignInNotice } from "@/lib/sign-in-notice";
+import { isAlreadyVerifiedError, SIGN_IN_NOTICE_TEXT, type SignInNotice } from "@/lib/sign-in-notice";
 
 /** How long the success message stays before the page moves to sign-in. */
 const REDIRECT_MS = 2000;
@@ -34,10 +34,33 @@ export default function RegisterPage() {
   const navigate = useNavigate();
   const [done, setDone] = useState<SignInNotice | null>(null);
 
+  // A Travel Partner's details for sending the application once the email is verified; memory only, never stored.
+  const partner = useRef<Parameters<typeof sendVerifiedPartnerApplication> | null>(null);
+  const [sending, setSending] = useState(false);
+
   const goToSignIn = (notice: SignInNotice) => navigate("/signin", { replace: true, state: { notice } });
 
+  /** True when there is nothing left to send. */
+  const sendApplication = async () => {
+    if (!partner.current) return true;
+    const sent = await sendVerifiedPartnerApplication(...partner.current);
+    if (sent) partner.current = null;
+    return sent;
+  };
+  const finish = async (email: string, isPartner: boolean) => {
+    const sent = await sendApplication();
+    setDone({ kind: !isPartner ? "customer" : sent ? "partner" : "partner-unsent", email });
+  };
+  const retry = async () => {
+    if (!done?.email || sending) return;
+    setSending(true);
+    if (await sendApplication()) setDone({ kind: "partner", email: done.email });
+    setSending(false);
+  };
+
   useEffect(() => {
-    if (!done) return undefined;
+    // Nothing moves on by itself while the application is unsent: the person needs to read that and try again.
+    if (!done || done.kind === "partner-unsent") return undefined;
     const timer = setTimeout(() => goToSignIn(done), REDIRECT_MS);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one redirect per success
@@ -86,18 +109,26 @@ export default function RegisterPage() {
         try {
           await confirmSignUp(pendingEmail, code);
         } catch (error) {
-          if (isAlreadyVerifiedError(error)) { goToSignIn({ kind: "already-verified", email: pendingEmail }); return; }
+          if (isAlreadyVerifiedError(error)) {
+            await sendApplication();
+            goToSignIn({ kind: "already-verified", email: pendingEmail });
+            return;
+          }
           throw error;
         }
-        setDone({ kind: chosenType === "partner" ? "partner" : "customer", email: pendingEmail });
+        await finish(pendingEmail, chosenType === "partner");
         return;
       }
       const partnerDetails = accountType === "partner" ? { agencyName, contactPhone: mobile.trim() } : undefined;
       const result = partnerDetails ? await signUpWithPassword(email, password, fullName, partnerDetails) : await signUpWithPassword(email, password, fullName);
       rememberAccountRole(email, roleForAccountType(accountType));
-      if (accountType === "partner") rememberPartnerApplication(email, { agencyName, contactName: fullName.trim(), contactPhone: mobile.trim() });
+      if (accountType === "partner") {
+        const application = { agencyName, contactName: fullName.trim(), contactPhone: mobile.trim() };
+        rememberPartnerApplication(email, application);
+        partner.current = [email.trim().toLowerCase(), password, application];
+      } else partner.current = null;
       if (result.UserConfirmed) {
-        setDone({ kind: accountType === "partner" ? "partner" : "customer", email });
+        await finish(email, accountType === "partner");
       } else {
         setPendingEmail(email);
         toast.success(accountType === "partner" ? "Verification code sent. Partner access will be reviewed after verification." : "Verification code sent to your email.");
@@ -126,9 +157,20 @@ export default function RegisterPage() {
                 <div role="status" aria-live="polite" className="mt-6 rounded-lg border border-primary/25 bg-primary/5 p-4">
                   <p className="flex items-start gap-2 text-sm font-medium leading-6 text-foreground">
                     <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
-                    <span>Account created. Taking you to sign in…</span>
+                    <span>
+                      {done.kind === "partner" ? SIGN_IN_NOTICE_TEXT.partner
+                        : done.kind === "partner-unsent" ? "Your email is verified, but we couldn't send your Travel Partner application to Travelian. Check your connection and try again. Your details are kept, and signing in will also send them."
+                          : "Account created. Taking you to sign in…"}
+                    </span>
                   </p>
-                  <Button type="button" onClick={() => goToSignIn(done)} className="mt-4 h-12 w-full rounded-lg bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary/90">Sign in now</Button>
+                  {done.kind === "partner-unsent" && (
+                    <Button type="button" onClick={() => void retry()} disabled={sending} className="mt-4 h-12 w-full rounded-lg bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary/90">
+                      {sending && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
+                      {sending ? "Sending…" : "Send application again"}
+                    </Button>
+                  )}
+                  <Button type="button" variant={done.kind === "partner-unsent" ? "outline" : "default"} onClick={() => goToSignIn(done)} disabled={sending}
+                    className={done.kind === "partner-unsent" ? "mt-3 h-12 w-full rounded-lg text-sm font-semibold" : "mt-4 h-12 w-full rounded-lg bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary/90"}>Sign in now</Button>
                 </div>
               ) : (
               <form onSubmit={register} noValidate aria-busy={loading} className="mt-6 grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">

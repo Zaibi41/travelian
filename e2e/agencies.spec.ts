@@ -34,6 +34,8 @@ async function open(page: Page, path: string, { width = 1440, walletStatus = 200
     if (request.method() !== "GET") sent.push({ method: request.method(), path: at, body: request.postDataJSON() });
     if (at === "/v1/auth/me") return route.fulfill({ json: me });
     if (at === "/v1/admin/agencies/a1/access") return route.fulfill({ json: { providers: PROVIDERS } });
+    if (at === "/v1/admin/agencies/r1/access") return route.fulfill({ json: { providers: PROVIDERS.map(p => ({ ...p, allowed: false })) } });
+    if (at === "/v1/admin/agencies/a1/welcome-email") return route.fulfill({ json: { sent_at: "2026-12-20T09:00:00Z", sent_to: "bilal@alhaider.pk", last_error: null } });
     if (at === "/v1/admin/agencies/a1/access/southair") return route.fulfill({ json: { providers: PROVIDERS.map(p => p.code === "southair" ? { ...p, allowed: request.postDataJSON().allowed } : p) } });
     if (at === "/v1/admin/agencies/list") {
       const view = url.searchParams.get("view"), parent = url.searchParams.get("parent_agency_id");
@@ -93,14 +95,28 @@ test("the list shows name, city, wallet balance and Active/Blocked; Add agency s
   await expect(page.getByTestId("agency-row")).toHaveCount(2); // the list always comes from the gateway
 });
 
-test("Pending requests: approve asks for a reason", async ({ page }) => {
+test("Pending requests: approve asks for the providers and a reason", async ({ page }) => {
   const sent = await open(page, "/admin/agencies?tab=requests");
   await expect(page.getByTestId("agency-request")).toContainText("New Website Agency");
   await page.getByRole("button", { name: "Approve New Website Agency" }).click();
   await page.getByRole("dialog").getByLabel("Reason").fill("Documents checked");
+  await page.getByRole("dialog").getByRole("checkbox", { name: "Southair" }).check();
   await page.getByRole("dialog").getByRole("button", { name: "Approve" }).click();
-  await expect.poll(() => sent.at(-1)).toEqual({ method: "POST", path: "/v1/admin/agencies/r1/approve", body: { expected_revision: 1, reason: "Documents checked" } });
+  await expect.poll(() => sent.at(-1)).toEqual({ method: "POST", path: "/v1/admin/agencies/r1/approve", body: { expected_revision: 1, reason: "Documents checked", provider_codes: ["southair"] } });
 });
+
+for (const width of [390, 768, 1440]) {
+  test(`Approve dialog and welcome email note fit at ${width}px`, async ({ page }) => {
+    await open(page, "/admin/agencies?tab=requests", { width });
+    await page.getByRole("button", { name: "Approve New Website Agency" }).click();
+    await expect(page.getByRole("dialog").getByRole("checkbox", { name: "RateHawk" })).toBeVisible();
+    await page.screenshot({ path: `${process.env.SHOT_DIR ?? "test-results"}/approve-${width}.png` });
+    await page.goto("/admin/agencies/a1");
+    await expect(page.getByRole("button", { name: "Resend welcome email" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    await page.screenshot({ path: `${process.env.SHOT_DIR ?? "test-results"}/welcome-${width}.png`, fullPage: true });
+  });
+}
 
 test("one agency: Profile, Users (add explains a refusal), Sub-agencies, Wallet, Bookings", async ({ page }) => {
   const sent = await open(page, "/admin/agencies/a1", { addUserStatus: 409 });
@@ -166,10 +182,10 @@ test("Super Admin edits the agency profile: Edit profile, Save changes, Cancel",
   await expect(page.getByRole("button", { name: "Edit profile" })).toBeVisible();
   expect(sent.filter(call => call.method === "PATCH")).toHaveLength(0);
   await page.getByRole("button", { name: "Edit profile" }).click();
-  await page.getByLabel("Email").fill("not-an-email");
+  await page.getByLabel("Email", { exact: true }).fill("not-an-email");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Enter a valid email address.")).toBeVisible();
-  await page.getByLabel("Email").fill("sana@greenline.pk");
+  await page.getByLabel("Email", { exact: true }).fill("sana@greenline.pk");
   await page.getByLabel("Agency name").fill("Green Line Travels");
   await page.getByLabel("Phone").fill("0333 1112222");
   await page.getByLabel("Contact person").fill("Sana Khan");
