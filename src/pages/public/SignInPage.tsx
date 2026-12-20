@@ -6,7 +6,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2, Mail, X } from "lucide-react";
 import { toast } from "sonner";
-import { completeNewPassword, signInWithPassword } from "@/lib/cognito-auth";
+import { completeNewPassword, completeTotpSignIn, signInWithPassword } from "@/lib/cognito-auth";
+import { totpError } from "@/lib/totp";
+import { TotpCodeField } from "@/components/security/TotpCodeField";
 import { canSwitchRoles, roleForSession } from "@/lib/role-mapping";
 import { currentPortal, portalUrl, signInMove } from "@/lib/portal";
 import { useRole } from "@/contexts/RoleContext";
@@ -52,6 +54,8 @@ export default function SignInPage() {
   const [resetFor, setResetFor] = useState<string | null>(null);
   const [choosing, setChoosing] = useState(false);
   const [newPassword, setNewPassword] = useState({ first: "", again: "", error: "" });
+  /** Non-null while the authenticator code is asked (after the password). */
+  const [totp, setTotp] = useState<{ code: string; error: string } | null>(null);
 
   const finish = async (session: AuthSession) => {
     const role = roleForSession(session);
@@ -68,6 +72,7 @@ export default function SignInPage() {
         setLoading(false);
         // Back to the sign-in view (after a first-sign-in password change the password form is showing, and it has no place for this).
         setChoosing(false);
+        setTotp(null);
         setNewPassword({ first: "", again: "", error: "" });
         setServerError(blocked);
         return;
@@ -110,6 +115,25 @@ export default function SignInPage() {
     }
   };
   const [serverError, setServerError] = useState("");
+  const verifyCode = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!totp || submitting.current) return;
+    if (totp.code.length !== 6) return setTotp({ ...totp, error: "Enter the 6 digits shown in your app." });
+    submitting.current = true;
+    setLoading(true);
+    try {
+      await finish(await completeTotpSignIn(totp.code));
+    } catch (error) {
+      setLoading(false);
+      const failed = totpError(error);
+      if (failed.restart) {
+        setTotp(null);
+        setServerError(failed.message);
+      } else setTotp({ code: "", error: failed.message });
+    } finally {
+      submitting.current = false;
+    }
+  };
   // Decided before the first render, so the form never flashes for someone already signed in.
   const [gate, setGate] = useState<SignInDecision>(() => signInDecision(getSession(), searchParams.get("redirect")));
 
@@ -156,6 +180,11 @@ export default function SignInPage() {
       await finish(await signInWithPassword(email, password));
     } catch (error) {
       setLoading(false);
+      if ((error as { code?: string })?.code === "TOTP_REQUIRED") {
+        setTotp({ code: "", error: "" });
+        setServerError("");
+        return;
+      }
       if ((error as { code?: string })?.code === "NEW_PASSWORD_REQUIRED") {
         // An invited person's first sign-in with the emailed temporary password: they choose their own now.
         setChoosing(true);
@@ -201,7 +230,18 @@ export default function SignInPage() {
                 <p role="status" className="mt-4 rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 text-sm text-foreground">{EXPIRED_MESSAGE}</p>
               )}
 
-              {choosing ? (
+              {totp ? (
+                <form onSubmit={verifyCode} noValidate aria-busy={loading} className="mt-7 flex flex-col gap-4">
+                  <p role="status" className="rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 text-sm text-foreground">Open your authenticator app and enter the code for Travelian.</p>
+                  <TotpCodeField id="totp-code" autoFocus value={totp.code} invalid={!!totp.error} onChange={code => setTotp({ code, error: "" })} />
+                  <p id="totp-code-error" role="alert" className="min-h-6 text-sm leading-5 text-destructive">{totp.error}</p>
+                  <Button type="submit" disabled={loading} className="h-12 w-full rounded-lg text-sm font-semibold">
+                    {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}{loading ? "Checking…" : "Verify and sign in"}
+                  </Button>
+                  <p className="text-xs leading-5 text-muted-foreground">Lost your phone? Contact Travelian to have your authenticator reset.</p>
+                  <button type="button" disabled={loading} onClick={() => setTotp(null)} className="min-h-11 rounded text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Back to sign in</button>
+                </form>
+              ) : choosing ? (
                 <form onSubmit={choosePassword} noValidate aria-busy={loading} className="mt-7 flex flex-col gap-4">
                   <p role="status" className="rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 text-sm text-foreground">Welcome to Travelian. Choose your own password to finish signing in.</p>
                   <div>

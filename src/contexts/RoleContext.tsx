@@ -4,7 +4,13 @@ import type { ModuleLevels } from "@/lib/admin-modules";
 import { getSession, type AuthSession } from "@/lib/auth-session";
 import { roleForSession } from "@/lib/role-mapping";
 
+/** travelian#383: the signed-in user's authenticator status. Null or absent: switched off, or a customer. */
+export type MfaState = { enrolled: boolean | null; required: boolean; enforced: boolean } | null;
+
 interface RoleContextType {
+  mfa?: MfaState;
+  /** Sign out after this many idle minutes; null or absent: never. */
+  idleMinutes?: number | null;
   currentRole: UserRole;
   /** manual: a Super Admin trying another role (RoleSwitcher). The sign-in role is only a starting point: the gateway's role replaces it. */
   setCurrentRole: (role: UserRole, manual?: boolean) => void;
@@ -64,11 +70,14 @@ async function syncProfile(session: AuthSession) {
 /** What the gateway says when a Super Admin or Admin has disabled the account (Users > Disable). */
 const INACTIVE = "User account is inactive.";
 
-async function loadAccess(): Promise<{ role: UserRole; modules: ModuleLevels }> {
+async function loadAccess(): Promise<{ role: UserRole; modules: ModuleLevels; mfa: MfaState; idleMinutes: number | null }> {
   const { gatewayGet } = await import("@/lib/gateway/client");
   const me = await gatewayGet("/v1/auth/me");
   if (!me || typeof me.role !== "string" || !(me.role in roleUsers)) throw new Error("Unexpected identity answer");
-  return { role: me.role as UserRole, modules: me.modules && typeof me.modules === "object" ? me.modules : {} };
+  return {
+    role: me.role as UserRole, modules: me.modules && typeof me.modules === "object" ? me.modules : {},
+    mfa: me.mfa ?? null, idleMinutes: me.idle_timeout_minutes ?? null,
+  };
 }
 
 export function RoleProvider({ children }: { children: ReactNode }) {
@@ -80,6 +89,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
   const [accessLoading, setAccessLoading] = useState(() => !!getSession()?.accessToken);
   const [accountDisabled, setAccountDisabled] = useState(false);
   const [accessKnown, setAccessKnown] = useState(false);
+  const [security, setSecurity] = useState<{ mfa: MfaState; idleMinutes: number | null }>({ mfa: null, idleMinutes: null });
   const setCurrentRole = (role: UserRole, manual = false) => {
     // A manual switch (Super Admin testing another role) shows that role's static menus only. The role set at sign-in comes from
     // the token's groups, which a person added by an agency owner doesn't have: the gateway's answer (/v1/auth/me) must still win.
@@ -95,6 +105,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
   const refreshAccess = async (): Promise<UserRole | null> => {
     try {
       const access = await loadAccess();
+      setSecurity(access);
       if (!switched.current) {
         setCurrentRoleState(access.role);
         setModules(access.modules);
@@ -123,6 +134,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
       setAccessLoading(false);
       setAccountDisabled(false);
       setAccessKnown(false);
+      setSecurity({ mfa: null, idleMinutes: null });
       loadedFor.current = null;
       switched.current = false;
       return;
@@ -130,7 +142,10 @@ export function RoleProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     // Same user with a renewed token: check again in the background, so the open page (and its form) stays mounted.
     const user = session.sub || session.email;
-    if (loadedFor.current !== user) setAccessLoading(true);
+    if (loadedFor.current !== user) {
+      setAccessLoading(true);
+      setSecurity({ mfa: null, idleMinutes: null });
+    }
     if (session.idToken) void syncProfile(session).catch(() => undefined);
     loadAccess()
       .then((access) => {
@@ -138,6 +153,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
         setAccountDisabled(false);
         setCurrentRoleState(access.role);
         setModules(access.modules);
+        setSecurity(access);
         setAccessKnown(true);
       })
       .catch((error: { status?: number; extra?: { detail?: unknown } }) => {
@@ -171,7 +187,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
     : fallbackUser;
 
   return (
-    <RoleContext.Provider value={{ currentRole, setCurrentRole, currentUser, modules, accessLoading: accessLoading || accessPending, accessKnown, accountDisabled, refreshAccess }}>
+    <RoleContext.Provider value={{ currentRole, setCurrentRole, currentUser, modules, accessLoading: accessLoading || accessPending, accessKnown, accountDisabled, refreshAccess, mfa: security.mfa, idleMinutes: security.idleMinutes }}>
       {children}
     </RoleContext.Provider>
   );

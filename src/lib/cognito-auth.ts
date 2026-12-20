@@ -1,4 +1,5 @@
 import { getSession, setSession, type AuthSession } from "@/lib/auth-session";
+import { markActive } from "@/lib/idle-session";
 import {
   AuthenticationDetails,
   CognitoUser,
@@ -128,7 +129,7 @@ async function cognitoRequest<T>(target: string, body: Record<string, unknown>):
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     const message = data.message || data.__type || "The request could not be completed.";
-    throw new Error(String(message).replace(/^.*#/, ""));
+    throw Object.assign(new Error(String(message).replace(/^.*#/, "")), { code: String(data.__type ?? "").replace(/^.*#/, "") });
   }
   return data as T;
 }
@@ -173,7 +174,11 @@ function sessionFromTokens(tokens: TokenResponse): AuthSession {
 /** An invited person's first sign-in: Cognito asks them to replace the emailed temporary password (see completeNewPassword). */
 let pendingNewPassword: CognitoUser | null = null;
 
+/** Set while Cognito waits for the authenticator code of a password sign-in (see completeTotpSignIn). */
+let pendingTotp: CognitoUser | null = null;
+
 function sessionFromCognito(session: CognitoUserSession): AuthSession {
+  markActive();
   const accessToken = session.getAccessToken();
   const expiresIn = Math.max(1, accessToken.getExpiration() - Math.floor(Date.now() / 1000));
   return sessionFromTokens({
@@ -208,7 +213,8 @@ export async function signInWithPassword(email: string, password: string): Promi
         reject(new Error("MFA is required for this account. Please contact Travelian support."));
       },
       totpRequired: () => {
-        reject(new Error("Authenticator verification is required for this account."));
+        pendingTotp = cognitoUser;
+        reject(Object.assign(new Error("Enter the code from your authenticator app."), { code: "TOTP_REQUIRED" }));
       },
     });
   });
@@ -235,6 +241,42 @@ export async function tokensWithoutSigningIn(email: string, password: string): P
       mfaRequired: () => reject(new Error("MFA is required.")),
       totpRequired: () => reject(new Error("MFA is required.")),
     });
+  });
+}
+
+/** The second step of signing in for an account with an authenticator app. Cognito checks the code and limits tries. */
+export async function completeTotpSignIn(code: string): Promise<AuthSession> {
+  const cognitoUser = pendingTotp;
+  if (!cognitoUser) throw Object.assign(new Error("Sign in again with your email and password."), { code: "NotAuthorizedException" });
+  return new Promise((resolve, reject) => {
+    cognitoUser.sendMFACode(code.trim(), {
+      onSuccess: (session: CognitoUserSession) => {
+        pendingTotp = null;
+        resolve(sessionFromCognito(session));
+      },
+      onFailure: (error) => reject(Object.assign(new Error(error?.message || "The code couldn't be checked. Try again."), { code: error?.code })),
+    }, "SOFTWARE_TOKEN_MFA");
+  });
+}
+
+/** Starts authenticator setup for the signed-in user: the secret their app needs (shown once, never stored by us). */
+export async function startTotpSetup(): Promise<{ secret: string; email: string }> {
+  const session = requireAccountSession();
+  const data = await cognitoRequest<{ SecretCode?: string }>("AssociateSoftwareToken", { AccessToken: session.accessToken });
+  if (!data.SecretCode) throw new Error("The setup key couldn't be created. Try again.");
+  return { secret: data.SecretCode, email: session.email };
+}
+
+/** Confirms one code from the app and turns it on: from the next sign-in the code is asked every time. */
+export async function finishTotpSetup(code: string) {
+  const session = requireAccountSession();
+  const data = await cognitoRequest<{ Status?: string }>("VerifySoftwareToken", {
+    AccessToken: session.accessToken, UserCode: code.trim(), FriendlyDeviceName: "Authenticator app",
+  });
+  if (data.Status !== "SUCCESS") throw Object.assign(new Error("The code didn't match."), { code: "CodeMismatchException" });
+  await cognitoRequest("SetUserMFAPreference", {
+    AccessToken: session.accessToken,
+    SoftwareTokenMfaSettings: { Enabled: true, PreferredMfa: true },
   });
 }
 
@@ -347,6 +389,7 @@ export async function completeCognitoRedirect(urlSearch: string): Promise<AuthSe
 
   sessionStorage.removeItem(PKCE_VERIFIER_KEY);
   sessionStorage.removeItem(PKCE_STATE_KEY);
+  markActive();
   return sessionFromTokens(tokens);
 }
 

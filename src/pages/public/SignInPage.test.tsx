@@ -4,9 +4,9 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import SignInPage from "./SignInPage";
-import { completeNewPassword, signInWithPassword } from "@/lib/cognito-auth";
+import { completeNewPassword, completeTotpSignIn, signInWithPassword } from "@/lib/cognito-auth";
 
-vi.mock("@/lib/cognito-auth", () => ({ signInWithPassword: vi.fn(), completeNewPassword: vi.fn() }));
+vi.mock("@/lib/cognito-auth", () => ({ signInWithPassword: vi.fn(), completeNewPassword: vi.fn(), completeTotpSignIn: vi.fn() }));
 const renewSession = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/session-renewal", () => ({ renewSession: () => renewSession() }));
 const roles = vi.hoisted(() => ({ refreshAccess: vi.fn(), setCurrentRole: vi.fn() }));
@@ -323,5 +323,37 @@ describe("where sign-in lands, by the gateway's role", () => {
     signInTo();
     expect(await screen.findByText("Landed on /admin")).toBeInTheDocument();
     expect(roles.setCurrentRole).toHaveBeenCalledWith("customer");
+  });
+});
+
+describe("Sign In with an authenticator app (travelian#383)", () => {
+  const asked = () => vi.mocked(signInWithPassword).mockRejectedValue(Object.assign(new Error("Enter the code from your authenticator app."), { code: "TOTP_REQUIRED" }));
+  const enter = async (code: string) => {
+    fireEvent.change(await screen.findByLabelText("6-digit code"), { target: { value: code } });
+    fireEvent.click(screen.getByRole("button", { name: "Verify and sign in" }));
+  };
+
+  it("asks for the code after the password, explains a wrong one, then signs in", async () => {
+    asked();
+    vi.mocked(completeTotpSignIn).mockReset()
+      .mockRejectedValueOnce(Object.assign(new Error("Code mismatch"), { code: "CodeMismatchException" }))
+      .mockResolvedValueOnce({ email: "member@example.test", name: "M", createdAt: "", groups: ["super_admin"] });
+    renderPage(); fill();
+    fireEvent.click(screen.getByRole("button", { name: "Sign In" }));
+    await enter("000000");
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("That code isn't right."));
+    await enter("123456");
+    await waitFor(() => expect(roles.refreshAccess).toHaveBeenCalled());
+    expect(completeTotpSignIn).toHaveBeenLastCalledWith("123456");
+  });
+
+  it("goes back to the password step when the code step has timed out", async () => {
+    asked();
+    vi.mocked(completeTotpSignIn).mockReset().mockRejectedValue(Object.assign(new Error("Invalid session for the user."), { code: "NotAuthorizedException" }));
+    renderPage(); fill();
+    fireEvent.click(screen.getByRole("button", { name: "Sign In" }));
+    await enter("123456");
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("This step timed out."));
+    expect(screen.getByRole("button", { name: "Sign In" })).toBeEnabled();
   });
 });

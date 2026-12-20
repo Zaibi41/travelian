@@ -34,6 +34,7 @@ const AGENCY_ROLES: GatewayRole[] = ["agency_owner", "agency_staff"];
 type Action =
   | { kind: "role"; user: AdminUser }
   | { kind: "reset"; user: AdminUser }
+  | { kind: "authenticator"; user: AdminUser }
   | { kind: "status"; user: AdminUser };
 
 export default function UsersPage() {
@@ -47,7 +48,7 @@ export default function UsersPage() {
 }
 
 function StaffUsers() {
-  const { currentRole } = useRole();
+  const { currentRole, currentUser, mfa } = useRole();
   const [params, setParams] = useSearchParams();
   const audience = (AUDIENCES.find(a => a.id === params.get("audience"))?.id ?? "staff") as Audience;
   const q = params.get("q") ?? "";
@@ -67,6 +68,10 @@ function StaffUsers() {
 
   // An Admin can't act on Super Admin or Admin accounts; the gateway refuses it too.
   const canManage = (user: AdminUser) => isSuperAdmin || !PROTECTED_ROLES.includes(user.role);
+  // Lost phone (issue 383), only while authenticator sign-in is on: a Super Admin for Travelian users, Super Admin or
+  // Admin for agency users. Nobody resets their own.
+  const canResetAuthenticator = (user: AdminUser) => !!mfa && user.email !== currentUser.email
+    && (AGENCY_ROLES.includes(user.role) || (isSuperAdmin && STAFF_ROLES.includes(user.role)));
 
   return (
     <div className="flex min-w-0 flex-col gap-section-gap">
@@ -137,11 +142,15 @@ function StaffUsers() {
                     </td>
                     <td className="md:px-4 md:py-3"><Tag tone={user.active ? "teal" : "neutral"}>{user.active ? "Active" : "Disabled"}</Tag></td>
                     <td className="md:px-4 md:py-3">
-                      <div className="flex flex-wrap gap-2 md:justify-end xl:flex-nowrap">
+                      <div className={`flex flex-wrap gap-2 md:justify-end ${mfa ? "" : "xl:flex-nowrap"}`}>
                         <Button size="control" variant="outline" disabled={!manage} onClick={() => setAction({ kind: "role", user })}
                           aria-label={`Edit ${label}`} title={manage ? undefined : "Only a Super Admin can change this account"}>Edit</Button>
                         <Button size="control" variant="outline" disabled={!manage || !user.active} onClick={() => setAction({ kind: "reset", user })}
                           aria-label={`Reset password for ${label}`}>Reset password</Button>
+                        {canResetAuthenticator(user) && (
+                          <Button size="control" variant="outline" onClick={() => setAction({ kind: "authenticator", user })}
+                            aria-label={`Reset authenticator for ${label}`}>Reset authenticator</Button>
+                        )}
                         <Button size="control" variant="ghost" disabled={!manage} onClick={() => setAction({ kind: "status", user })}
                           aria-label={`${user.active ? "Disable" : "Enable"} ${label}`}
                           className={user.active ? "text-destructive" : undefined}>{user.active ? "Disable" : "Enable"}</Button>
@@ -165,7 +174,7 @@ function StaffUsers() {
 }
 
 function ActionDialog({ action, isSuperAdmin, onClose }: { action: Action | null; isSuperAdmin: boolean; onClose: () => void }) {
-  const { changeRole, setActive, resetPassword } = useUserActions();
+  const { changeRole, setActive, resetPassword, resetAuthenticator } = useUserActions();
   const [reason, setReason] = useState("");
   const [role, setRole] = useState<GatewayRole>("staff");
   const [error, setError] = useState<string | null>(null);
@@ -177,7 +186,7 @@ function ActionDialog({ action, isSuperAdmin, onClose }: { action: Action | null
   const roleOptions = useMemo(() => [...STAFF_ROLES, ...AGENCY_ROLES, "customer" as GatewayRole]
     .filter(r => isSuperAdmin || !PROTECTED_ROLES.includes(r))
     .map(r => ({ value: r, label: ROLE_LABELS[r] })), [isSuperAdmin]);
-  const pending = changeRole.isPending || setActive.isPending || resetPassword.isPending;
+  const pending = changeRole.isPending || setActive.isPending || resetPassword.isPending || resetAuthenticator.isPending;
   if (!action) return null;
   const { user } = action;
   const label = userLabel(user);
@@ -199,6 +208,9 @@ function ActionDialog({ action, isSuperAdmin, onClose }: { action: Action | null
       } else if (action.kind === "status") {
         await setActive.mutateAsync({ user, active: !user.active, reason: reason.trim() });
         toast.success(user.active ? `${label} is disabled and can't use Travelian.` : `${label} is enabled again.`);
+      } else if (action.kind === "authenticator") {
+        await resetAuthenticator.mutateAsync({ user, reason: reason.trim() });
+        toast.success(`Authenticator reset. ${label} signs in with their password and sets it up again.`);
       } else {
         await resetPassword.mutateAsync({ user, reason: reason.trim() });
         toast.success(`Password reset sent. ${label} gets an email code and chooses a new password at sign-in.`);
@@ -209,13 +221,14 @@ function ActionDialog({ action, isSuperAdmin, onClose }: { action: Action | null
     }
   };
 
-  const title = action.kind === "role" ? `Edit ${label}` : action.kind === "reset" ? `Reset password for ${label}?`
+  const title = action.kind === "authenticator" ? `Reset authenticator for ${label}?` : action.kind === "role" ? `Edit ${label}` : action.kind === "reset" ? `Reset password for ${label}?`
     : user.active ? `Disable ${label}?` : `Enable ${label}?`;
-  const description = action.kind === "role" ? "Each person has one role. Agency roles need the person to be added inside their agency first."
+  const description = action.kind === "authenticator" ? "Check who is asking first (for example, call the agency owner). Their authenticator is turned off and they set it up again. Say in the reason how you checked."
+    : action.kind === "role" ? "Each person has one role. Agency roles need the person to be added inside their agency first."
     : action.kind === "reset" ? "Cognito emails them a code; they choose a new password at their next sign-in. Their current password stops working."
       : user.active ? "They can't use Travelian until enabled again. Their bookings and history are kept."
         : "They can sign in and use Travelian again with their role.";
-  const confirm = action.kind === "role" ? "Save role" : action.kind === "reset" ? "Send reset" : user.active ? "Disable" : "Enable";
+  const confirm = action.kind === "authenticator" ? "Reset authenticator" : action.kind === "role" ? "Save role" : action.kind === "reset" ? "Send reset" : user.active ? "Disable" : "Enable";
 
   return (
     <Dialog open onOpenChange={open => { if (!open && !pending) onClose(); }}>

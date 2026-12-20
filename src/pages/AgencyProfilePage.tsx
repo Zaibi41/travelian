@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { ImagePlus, Trash2 } from "lucide-react";
+import { ImagePlus, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { AgencyContactCard } from "@/components/admin/agency/AgencyContactCard";
+import { TotpSetup } from "@/components/security/TotpSetup";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LoadingCards, Notice } from "@/components/ui/feedback";
@@ -12,7 +13,8 @@ import { GatewayError } from "@/lib/gateway/client";
 /** Agency Profile (agency owner and staff): the agency's logo, printed on its own tickets and itineraries, and its contact
  *  details. The owner changes them; staff only see them. Tickets print Travelian's logo while none is set. */
 export default function AgencyProfilePage() {
-  const { currentRole: role } = useRole();
+  const { currentRole: role, mfa, refreshAccess } = useRole();
+  const [settingUp, setSettingUp] = useState(false);
   const canChange = role === "agency_owner";
   const logo = useAgencyLogo();
   const save = useSaveAgencyLogo();
@@ -77,6 +79,28 @@ export default function AgencyProfilePage() {
         </CardContent>
       </Card>
       <AgencyContactCard canChange={canChange} />
+      {mfa && (
+        <Card className="rounded-xl">
+          <CardHeader><CardTitle className="font-display text-section">Security</CardTitle></CardHeader>
+          <CardContent className="space-y-3">
+            {mfa.enrolled === true ? (
+              <>
+                <p className="flex items-center gap-2 text-body font-semibold text-foreground"><ShieldCheck className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />Authenticator app: On</p>
+                <p className="text-body text-muted-foreground">You're asked for a code at every sign-in. Lost your phone, or need it removed? Contact Travelian.</p>
+              </>
+            ) : mfa.enrolled === null ? (
+              <p className="text-body text-muted-foreground">Sign out, then sign in again with your email and password to manage your authenticator app.</p>
+            ) : settingUp ? (
+              <div className="max-w-sm"><TotpSetup onDone={() => { setSettingUp(false); void refreshAccess(); }} /></div>
+            ) : (
+              <>
+                <p className="text-body text-muted-foreground">Add a second step to your sign-in: a 6-digit code from Google Authenticator or any authenticator app.</p>
+                <Button type="button" onClick={() => setSettingUp(true)}>Set up authenticator</Button>
+              </>
+            )}
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }
