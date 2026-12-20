@@ -6,8 +6,10 @@ import { useFareCalendars } from "@/hooks/use-flight-fares";
 import { gatewayGet } from "@/lib/gateway/client";
 import { useQuery } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
-import { Compass, FileText, Share2 } from "lucide-react";
+import { Clock, Compass, FileText, Share2 } from "lucide-react";
 import { QuoteDialog } from "@/components/admin/search/QuoteDialog";
+import { useCountdown } from "@/components/admin/search/FlightsSearch";
+import { expiryPill } from "@/components/admin/ui/expiry-pill";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DashboardErrorNotice } from "@/components/admin/dashboard/DashboardStates";
 import { GroupTravelersPicker } from "@/components/admin/search/GroupTravelersPicker";
@@ -65,6 +67,22 @@ function departure(value?: string | null) {
   if (!value) return "—";
   const date = parseISO(value);
   return Number.isFinite(date.getTime()) ? format(date, "d MMM yyyy") : value;
+}
+
+/** Issue 395: how long these fares stay valid, as the Flights status line says it. No line without an expiry. */
+function StatusLine({ expiresAt }: { expiresAt: string }) {
+  const countdown = useCountdown(expiresAt);
+  const date = parseISO(expiresAt);
+  if (!countdown || !Number.isFinite(date.getTime())) return null;
+  const expired = countdown.seconds === 0;
+  return (
+    <p aria-label="Search status" className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-body text-muted-foreground">
+      <span role="timer" aria-live="off" className={expiryPill(expired)}>
+        <Clock aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+        {expired ? "Fares expired, search again" : <>Fares valid until {format(date, "HH:mm")} <span className="tabular-nums">({countdown.label} left)</span></>}
+      </span>
+    </p>
+  );
 }
 
 // Search > Group Ticketing (spec 6; mockup PDF docs/2026-11-14 page 9), on the gateway's real
@@ -194,7 +212,11 @@ export function GroupTicketingSearch() {
           className="admin-search-form flex min-w-0 flex-col gap-3"
           onSubmit={event => {
             event.preventDefault();
-            if (canSearch) commit(draft);
+            if (!canSearch) return;
+            // The same search again (an expired one, say) keeps the same address, so it has to be asked for again.
+            const asked = (value: GroupSearch) => JSON.stringify([value.from, value.to, value.date, value.adults, value.children, value.infants]);
+            if (asked(draft) === asked(search)) void results.refetch();
+            commit(draft);
           }}
         >
           {/* The same field row as Search > Flights (theme.css, .admin-search-row): From and To (limited to the
@@ -225,6 +247,10 @@ export function GroupTicketingSearch() {
           caption={`Fare calendar · ${search.from} → ${search.to}`}
           onPick={date => commit({ ...search, date })}
         />
+      )}
+
+      {isCompleteSearch(search) && !results.error && results.data?.expires_at && rows.length > 0 && (
+        <StatusLine expiresAt={results.data.expires_at} />
       )}
 
       {isCompleteSearch(search) && (

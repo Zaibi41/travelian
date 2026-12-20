@@ -16,7 +16,7 @@ const INVENTORY = { data: [{ id: "g1", sector: "mixed", airline: "Airblue", tick
   ...ticket("a", "LHE - JED", 5), ...ticket("b", "ISB - JED", 4), ...ticket("c", "KHI - JED", 3), ...ticket("d", "LHE - MED", 2), ...ticket("e", "LHE - ZZQ", 1),
 ] }] };
 
-async function open(page: Page, width = 1440, { empty = false, query = "" } = {}) {
+async function open(page: Page, width = 1440, { empty = false, query = "", expiresInSeconds = 0 } = {}) {
   const searches: Request[] = [];
   await page.setViewportSize({ width, height: 900 });
   await page.route("**/*", route => {
@@ -25,7 +25,7 @@ async function open(page: Page, width = 1440, { empty = false, query = "" } = {}
       if (url.pathname === "/v1/group-ticketing/inventory") return route.fulfill({ json: empty ? { data: [] } : INVENTORY });
       if (url.pathname === "/v1/group-ticketing/search") {
         searches.push(route.request());
-        return route.fulfill({ json: INVENTORY });
+        return route.fulfill({ json: expiresInSeconds ? { ...INVENTORY, expires_at: new Date(Date.now() + expiresInSeconds * 1000).toISOString(), expires_in_seconds: expiresInSeconds } : INVENTORY });
       }
       return route.fulfill({ status: 404, json: { detail: "Not found." } });
     }
@@ -147,5 +147,19 @@ for (const width of [1280, 1440, 390]) {
     const panel = page.locator("[data-radix-popper-content-wrapper] > *").filter({ has: page.getByRole("listbox") });
     await expect.poll(async () => (await panel.boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(Math.min(360, width - 24) - 1);
     expect(await overflow(page)).toBe(0);
+  });
+}
+
+// #395: the results say how long they stay valid, from the gateway's expires_at.
+for (const width of [1440, 390]) {
+  test(`results show the validity time above the table at ${width}px`, async ({ page }) => {
+    await open(page, width, { query: "&from=LHE&to=JED&adults=1", expiresInSeconds: 600 });
+    const timer = page.getByRole("timer");
+    await expect(timer).toContainText(/Fares valid until \d\d:\d\d \((10:00|09:\d\d) left\)/);
+    const results = await page.getByRole("region", { name: "Results" }).boundingBox();
+    const line = await timer.boundingBox();
+    expect(line!.y + line!.height).toBeLessThanOrEqual(results!.y);
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/admin-group-timer-${width}.png`, fullPage: true });
   });
 }

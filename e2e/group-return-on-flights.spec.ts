@@ -15,7 +15,7 @@ const leg = (over: Record<string, unknown>) => ({ direction: "outbound", baggage
 const ticket = (id: string, airline: string, sector: string, price: number, legs: object[]) => ({ id, sector, airline, tickets: [{
   id: `t-${id}`, sector, airline, flight_number: (legs[0] as { flight_number: string }).flight_number, departure_date: (legs[0] as { departure_date: string }).departure_date,
   departure_time: (legs[0] as { departure_time: string }).departure_time, remaining: 5, selling_price: money(price), fare_terms: { refund: "Non-refundable" }, legs }] });
-const GROUPS = { data: [
+const GROUPS = { expires_in_seconds: 600, data: [
   ticket("g1", "PA", "LHE - JED", 175_000, [
     leg({ flight_number: "PA470", origin: "LHE", destination: "JED", departure_date: "2026-12-08", departure_time: "23:00", arrival_date: "2026-12-09", arrival_time: "03:15" }),
     leg({ direction: "return", flight_number: "PA471", origin: "JED", destination: "LHE", departure_date: "2026-12-22", departure_time: "04:30", arrival_date: "2026-12-22", arrival_time: "11:35" }),

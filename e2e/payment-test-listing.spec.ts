@@ -39,7 +39,7 @@ async function mockGateway(page: Page) {
     const auth = request.headers().authorization;
     if (url.pathname === "/v1/public/group-ticketing/search") {
       // The gateway's rule, as far as this page can tell: the test fare comes back only with the Super Admin's token.
-      return route.fulfill({ json: { data: auth === "Bearer local-test-only" ? [TEST_GROUP, REAL_GROUP] : [REAL_GROUP] } });
+      return route.fulfill({ json: { expires_in_seconds: 600, data: auth === "Bearer local-test-only" ? [TEST_GROUP, REAL_GROUP] : [REAL_GROUP] } });
     }
     if (url.pathname.endsWith("/payment-methods")) return route.fulfill({ json: { card: true, alfalah: true, bank_transfer: false, jazzcash: false, flights: true } });
     if (url.pathname.endsWith("/card-fee")) return route.fulfill({ status: 204, body: "" });

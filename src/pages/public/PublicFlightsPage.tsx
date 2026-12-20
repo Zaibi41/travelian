@@ -37,7 +37,7 @@ import { useSiteContact } from "@/lib/site-switches";
 import { airportByCode, loadPublicAirports } from "@/data/airports";
 import { isGroupTicketingProvider, groupTicketToFlight } from "@/lib/provider-systems";
 import { groupTicketRoute } from "@/lib/group-ticketing";
-import { publicGroupCalendar, searchPublicGroups, GATEWAY_GROUP_PROVIDER } from "@/lib/public-booking";
+import { publicGroupCalendar, searchPublicGroupsWithExpiry, GATEWAY_GROUP_PROVIDER } from "@/lib/public-booking";
 import { normalizeAirlineName, isSameAirline, extractAllAirlines, getAirlineNameFromCarrier } from "@/lib/airline-normalization";
 import { journeyMinutes, minutesText, stayAt, stayBetween, stopLine, stopShortFromCodes, stopShortText, stopSummary, type Stay } from "@/lib/flight-stays";
 import { activeFilterCount, filtersFromParams, FLIGHT_SORTS, sortShortLabel, withFilterParams, type FlightSort } from "@/lib/flight-result-filters";
@@ -133,8 +133,6 @@ type DisplayJourneyLeg = {
   /** Where the passenger stays, e.g. "Abu Dhabi, United Arab Emirates" (#119). */
   stopPlaces?: string;
 };
-/** Group fares have no search expiry from the gateway. */
-const GROUP_RESULT_TTL_SECONDS = 900;
 /** Sections hidden on purpose (kept for later, not shown): see CLAUDE.md "Do Not Re-add Removed Features". */
 const SHOW_HIDDEN_SECTIONS = false;
 
@@ -532,9 +530,9 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
       // Group fares are listed on the Group Ticketing results only, never among the Flights results.
       // gateway#105 (owner, 12 Dec 2026): children and infants too; such a booking is sent as a request.
       (groupsOnly
-        ? searchPublicGroups({ origin: originAirport, destination: destAirport, departureDate: anyDate ? undefined : departDateStr, adults: adultsCount,
+        ? searchPublicGroupsWithExpiry({ origin: originAirport, destination: destAirport, departureDate: anyDate ? undefined : departDateStr, adults: adultsCount,
           children: childrenCount, infants: infantsCount }, controller.signal)
-        : Promise.resolve([])),
+        : Promise.resolve({ tickets: [], expiresInSeconds: undefined })),
     ])
       .then(async ([flightsOutcome, groupsOutcome]) => {
         if (controller.signal.aborted) return;
@@ -551,7 +549,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
         );
         if (groupsOnly && groupsOutcome.status === "fulfilled") {
           // Group Ticketing results: every group fare on the route, or the picked sector's only.
-          const groupFares = groupRoute ? groupsOutcome.value.filter((group) => groupTicketRoute(group).join("-") === groupRoute) : groupsOutcome.value;
+          const groupFares = groupRoute ? groupsOutcome.value.tickets.filter((group) => groupTicketRoute(group).join("-") === groupRoute) : groupsOutcome.value.tickets;
           flightsList.push(...groupFares.map(groupTicketToFlight));
         }
 
@@ -577,9 +575,10 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
         setPriceRange(fromUrl ? [Math.min(fromUrl[0], fullRange[1]), Math.min(fromUrl[1], fullRange[1])] : adminMode ? null : fullRange);
         setApiStatus("success");
         setApiMessage(consolidated.length ? "" : "No live bookable fares returned for this search.");
-        // A flight search's time is the gateway's alone (issue #395): no length is set here.
-        const flightSeconds = flightsOutcome.status === "fulfilled" ? flightsOutcome.value.expiresInSeconds ?? 0 : 0;
-        setExpirySeconds(!consolidated.length ? 0 : groupsOnly ? GROUP_RESULT_TTL_SECONDS : flightSeconds);
+        // A search's time is the gateway's alone (issue #395): no length is set here.
+        const answer = groupsOnly ? groupsOutcome : flightsOutcome;
+        const seconds = answer.status === "fulfilled" ? answer.value.expiresInSeconds ?? 0 : 0;
+        setExpirySeconds(!consolidated.length ? 0 : seconds);
       })
       .catch((error) => {
         if (controller.signal.aborted) return;

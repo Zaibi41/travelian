@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { waitFor, fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -31,6 +31,41 @@ const renderAt = (query = "from=LHE&to=DMM&date=2026-11-20&adults=1") =>
       <MemoryRouter initialEntries={[`/admin/bookings/new?tab=group-ticketing&${query}`]}><GroupTicketingSearch /></MemoryRouter>
     </QueryClientProvider>,
   );
+
+describe("Group Ticketing results: validity line (issue 395)", () => {
+  beforeEach(() => {
+    gateway.inventory.mockReset().mockResolvedValue({ data: [] });
+    gateway.search.mockReset();
+  });
+  const answer = async (expires_at?: string) => {
+    gateway.search.mockResolvedValue({ ...view(), ...(expires_at ? { expires_at } : {}) });
+    renderAt();
+    await within(await screen.findByRole("region", { name: "Results" })).findByRole("button", { name: /Hold seats/ });
+  };
+
+  it("counts down to the gateway's expires_at", async () => {
+    await answer(new Date(Date.now() + 7 * 60_000).toISOString());
+    expect(screen.getByRole("timer")).toHaveTextContent(/^Fares valid until \d\d:\d\d \((07:00|06:5\d) left\)$/);
+  });
+
+  it("says the fares expired once the time is over", async () => {
+    await answer(new Date(Date.now() - 1000).toISOString());
+    expect(screen.getByRole("timer")).toHaveTextContent("Fares expired, search again");
+  });
+
+  it("pressing Search again with the same fields asks again and restarts the time", async () => {
+    await answer(new Date(Date.now() - 1000).toISOString());
+    gateway.search.mockResolvedValue({ ...view(), expires_at: new Date(Date.now() + 10 * 60_000).toISOString() });
+    fireEvent.click(screen.getByRole("button", { name: "Search group fares" }));
+    await waitFor(() => expect(screen.getByRole("timer")).toHaveTextContent("Fares valid until"));
+    expect(gateway.search).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows no line when the gateway sends no expiry", async () => {
+    await answer();
+    expect(screen.queryByRole("timer")).not.toBeInTheDocument();
+  });
+});
 
 describe("Group Ticketing results: Source line", () => {
   beforeEach(() => {

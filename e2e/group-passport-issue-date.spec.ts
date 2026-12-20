@@ -14,7 +14,7 @@ const fare = (id: string, airline: string, flight: string, price: number, needsI
   selling_price: money(price), fare_terms: { refund: "Non-refundable" }, ...(needsIssueDate ? { needs_passport_issue_date: true } : {}),
   legs: [{ direction: "outbound", flight_number: flight, origin: "LHE", destination: "DXB", departure_date: "2026-12-25", departure_time: "04:00",
     arrival_time: "06:45", baggage: "20", hand_carry: "7", baggage_label: "7+20 kg" }] }] });
-const GROUPS = { data: [fare("issue", "EK", "EK623", 95_000, true), fare("plain", "PK", "PK203", 80_000, false)] };
+const GROUPS = { expires_in_seconds: 600, data: [fare("issue", "EK", "EK623", 95_000, true), fare("plain", "PK", "PK203", 80_000, false)] };
 
 const BOOKING = { type: "flight", flightId: "group-t-issue", airline: "Emirates", flightNo: "EK623", from: "LHE", to: "DXB", date: "Dec 25, 2026",
   cabin: "economy", trip: "oneway", adults: "1", children: "0", infants: "0", price: "95000", currency: "PKR", groupTicketId: "t-issue" };
