@@ -214,6 +214,30 @@ export async function signInWithPassword(email: string, password: string): Promi
   });
 }
 
+/** Tokens for a just-verified account WITHOUT signing this browser in: nothing is stored (not even by Cognito's library),
+ *  so a session already open on travelian.pk, b2b or admin is left alone. Used to send a Travel Partner's application. */
+export async function tokensWithoutSigningIn(email: string, password: string): Promise<{ accessToken: string; idToken: string }> {
+  const username = email.trim().toLowerCase();
+  const { userPoolId, clientId } = getCognitoConfig();
+  const memory = new Map<string, string>();
+  const Storage = {
+    setItem: (key: string, value: string) => { memory.set(key, value); return value; },
+    getItem: (key: string) => memory.get(key) ?? null,
+    removeItem: (key: string) => { memory.delete(key); },
+    clear: () => memory.clear(),
+  };
+  const user = new CognitoUser({ Username: username, Pool: new CognitoUserPool({ UserPoolId: userPoolId, ClientId: clientId, Storage }), Storage });
+  return new Promise((resolve, reject) => {
+    user.authenticateUser(new AuthenticationDetails({ Username: username, Password: password }), {
+      onSuccess: (session: CognitoUserSession) => resolve({ accessToken: session.getAccessToken().getJwtToken(), idToken: session.getIdToken().getJwtToken() }),
+      onFailure: (error) => reject(new Error(error?.message || "Sign in failed.")),
+      newPasswordRequired: () => reject(new Error("A new password is required.")),
+      mfaRequired: () => reject(new Error("MFA is required.")),
+      totpRequired: () => reject(new Error("MFA is required.")),
+    });
+  });
+}
+
 /** Finishes an invited person's first sign-in with the password they chose. */
 export async function completeNewPassword(newPassword: string): Promise<AuthSession> {
   const cognitoUser = pendingNewPassword;
