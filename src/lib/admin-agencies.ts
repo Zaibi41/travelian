@@ -81,6 +81,44 @@ export function useResendWelcomeEmail(agencyId: string) {
   });
 }
 
+export type AgencyOwnerLogin = components["schemas"]["AgencyOwnerLogin"];
+export type IssuedLogin = components["schemas"]["IssuedLogin"];
+
+export function useOwnerLogins(agencyId: string) {
+  return useQuery({
+    queryKey: [...KEY, "owner-logins", agencyId],
+    queryFn: ({ signal }) => gatewayGet("/v1/admin/agencies/{agency_id}/owner-logins", undefined, { pathParams: { agency_id: agencyId }, signal, unavailableMessage }),
+    retry: false,
+  });
+}
+
+/** Create the owner's sign-in, issue a new temporary password, send the details again (issue 426). The answers that
+ *  carry a temporary password are dropped from the query cache as soon as the screen showing them closes (gcTime 0). */
+export function useOwnerLoginActions() {
+  const queryClient = useQueryClient();
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: KEY });
+  const at = (agencyId: string, userId?: string) => ({ pathParams: { agency_id: agencyId, ...(userId ? { user_id: userId } : {}) }, unavailableMessage: saveMessage });
+  return {
+    createLogin: useMutation({
+      gcTime: 0,
+      mutationFn: ({ agencyId, includePassword }: { agencyId: string; includePassword: boolean }) =>
+        gatewayPost("/v1/admin/agencies/{agency_id}/owner-logins", { include_password_in_email: includePassword }, at(agencyId)),
+      onSuccess: refresh,
+    }),
+    resetLogin: useMutation({
+      gcTime: 0,
+      mutationFn: ({ agencyId, userId, includePassword }: { agencyId: string; userId: string; includePassword: boolean }) =>
+        gatewayPost("/v1/admin/agencies/{agency_id}/owner-logins/{user_id}/reset-password", { include_password_in_email: includePassword }, at(agencyId, userId)),
+      onSuccess: refresh,
+    }),
+    sendDetails: useMutation({
+      mutationFn: ({ agencyId, userId }: { agencyId: string; userId: string }) =>
+        gatewayPost("/v1/admin/agencies/{agency_id}/owner-logins/{user_id}/send-details", undefined as never, at(agencyId, userId)),
+      onSuccess: refresh,
+    }),
+  };
+}
+
 export function useAgencyActions() {
   const queryClient = useQueryClient();
   const refresh = () => void queryClient.invalidateQueries({ queryKey: KEY });
