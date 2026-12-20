@@ -188,6 +188,19 @@ describe("Phone checkout action bar (#156)", () => {
   });
 });
 
+describe("Contact information: mobile number (issue 424)", () => {
+  it("takes only 10 digits after +92 and says when it is short", () => {
+    renderAt(url());
+    const phone = document.getElementById("contact-phone") as HTMLInputElement;
+    fireEvent.change(phone, { target: { value: "0300 abc 1234567999" } });
+    expect(phone).toHaveValue("3001234567");
+    fireEvent.change(phone, { target: { value: "300123" } });
+    fireEvent.click(screen.getAllByRole("button", { name: /^Continue/ })[0]);
+    expect(screen.getByText("Enter a 10-digit mobile number")).toBeInTheDocument();
+    expect(phone).toHaveAttribute("aria-invalid", "true");
+  });
+});
+
 describe("Traveler details and Review (#155)", () => {
   it("flags digits in a name as it is typed, and warns on a long name", () => {
     renderAt(url());

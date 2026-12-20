@@ -35,6 +35,12 @@ import { documentProblems, documentsDraft, formatCnic, passportNumber } from "./
 const wrap = (node: React.ReactNode) => render(
   <MemoryRouter><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{node}</QueryClientProvider></MemoryRouter>);
 
+// Issue 424: Add Customer starts with Travelian's own phone and email, and saving them asks first.
+const clearDefaults = () => {
+  fireEvent.change(screen.getByLabelText("Phone"), { target: { value: "" } });
+  fireEvent.change(screen.getByLabelText("Email"), { target: { value: "" } });
+};
+
 beforeEach(() => {
   createPerson.mockReset();
   updatePerson.mockReset().mockResolvedValue(SAVED);
@@ -51,6 +57,7 @@ describe("Add Customer: possible duplicate", () => {
       .mockResolvedValueOnce({ person: SAVED, outcome: "added_to_existing" });
     const onSaved = vi.fn();
     wrap(<PersonFormDialog open onOpenChange={() => undefined} onSaved={onSaved} />);
+    clearDefaults();
     fireEvent.change(screen.getByLabelText("First name"), { target: { value: "Test" } });
     fireEvent.change(screen.getByLabelText("Last name"), { target: { value: "Person" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -69,6 +76,7 @@ describe("Add Customer: possible duplicate", () => {
     createPerson.mockRejectedValueOnce(duplicate).mockRejectedValueOnce(duplicate).mockResolvedValueOnce({ person: OTHER, outcome: "created" });
     const onSaved = vi.fn();
     wrap(<PersonFormDialog open onOpenChange={() => undefined} onSaved={onSaved} />);
+    clearDefaults();
     fireEvent.change(screen.getByLabelText("First name"), { target: { value: "Test" } });
     fireEvent.change(screen.getByLabelText("Last name"), { target: { value: "Persons" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -83,6 +91,7 @@ describe("Add Customer: possible duplicate", () => {
   it("a document conflict is a plain message, not a choice", async () => {
     createPerson.mockRejectedValueOnce(new GatewayError("unavailable", "raw", 409, "document_belongs_to_another_person"));
     wrap(<PersonFormDialog open onOpenChange={() => undefined} onSaved={vi.fn()} />);
+    clearDefaults();
     fireEvent.change(screen.getByLabelText("First name"), { target: { value: "Test" } });
     fireEvent.change(screen.getByLabelText("Last name"), { target: { value: "Person" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -95,6 +104,7 @@ describe("Nationality (issue 318)", () => {
   it("a new customer starts at Pakistan, can be changed, and the next new form starts at Pakistan again", async () => {
     createPerson.mockResolvedValue({ person: SAVED, outcome: "created" });
     const { rerender } = wrap(<PersonFormDialog open onOpenChange={() => undefined} onSaved={vi.fn()} />);
+    clearDefaults();
     expect(screen.getByLabelText("Nationality")).toHaveTextContent("Pakistan");
     fireEvent.click(screen.getByLabelText("Nationality"));
     fireEvent.click(await screen.findByRole("option", { name: "Türkiye" }));
@@ -112,6 +122,7 @@ describe("Nationality (issue 318)", () => {
   it("issue 333: ticking Passport has only one name needs just one name and shows the optional fields; unticked, both are needed", async () => {
     createPerson.mockResolvedValue({ person: SAVED, outcome: "created" });
     wrap(<PersonFormDialog open onOpenChange={() => undefined} onSaved={vi.fn()} />);
+    clearDefaults();
     expect(screen.queryByLabelText("Father's or husband's name (optional)")).toBeNull();
     fireEvent.change(screen.getByLabelText("First name"), { target: { value: "Aqsa" } });
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
@@ -177,6 +188,53 @@ describe("request bodies", () => {
   });
 });
 
+describe("Add Customer: phone and email (issue 424)", () => {
+  const names = () => {
+    fireEvent.change(screen.getByLabelText("First name"), { target: { value: "Test" } });
+    fireEvent.change(screen.getByLabelText("Last name"), { target: { value: "Person" } });
+  };
+  const save = () => fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+  it("starts at +92 with the default phone and email, and saving them asks first; Back keeps the form", async () => {
+    createPerson.mockResolvedValue({ person: SAVED, outcome: "created" });
+    wrap(<PersonFormDialog open onOpenChange={() => undefined} onSaved={vi.fn()} />);
+    expect(screen.getByLabelText("Country code")).toHaveTextContent("+92");
+    expect(screen.getByLabelText("Phone")).toHaveValue("3244440014");
+    expect(screen.getByLabelText("Email")).toHaveValue("travelian4@gmail.com");
+    names();
+    save();
+    expect(screen.getByRole("region", { name: "Default contact details" })).toHaveTextContent("phone +92 3244440014 and email travelian4@gmail.com are still the default");
+    expect(createPerson).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByLabelText("First name")).toHaveValue("Test");
+    fireEvent.change(screen.getByLabelText("Phone"), { target: { value: "03001234567" } });
+    save();
+    expect(screen.getByRole("region", { name: "Default contact details" })).toHaveTextContent("The email travelian4@gmail.com is still the default");
+    fireEvent.click(screen.getByRole("button", { name: "Save with default details" }));
+    await waitFor(() => expect(createPerson).toHaveBeenCalledWith(expect.objectContaining({ phone_code: "92", phone: "3001234567", email: "travelian4@gmail.com" })));
+  });
+
+  it("a short number and a wrong email say so and are not saved; letters and extra digits are not typed", () => {
+    wrap(<PersonFormDialog open onOpenChange={() => undefined} onSaved={vi.fn()} />);
+    names();
+    fireEvent.change(screen.getByLabelText("Phone"), { target: { value: "30012a" } });
+    expect(screen.getByLabelText("Phone")).toHaveValue("30012");
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "name@" } });
+    save();
+    expect(screen.getByText("Enter a 10-digit mobile number")).toBeInTheDocument();
+    expect(screen.getByText("Enter a valid email address, e.g. name@example.com")).toBeInTheDocument();
+    expect(createPerson).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("Phone"), { target: { value: "300123456789" } });
+    expect(screen.getByLabelText("Phone")).toHaveValue("3001234567");
+  });
+
+  it("editing starts with what is saved, never the defaults", () => {
+    wrap(<PersonFormDialog open person={{ ...SAVED, email: undefined } as never} onOpenChange={() => undefined} onSaved={vi.fn()} />);
+    expect(screen.getByLabelText("Phone")).toHaveValue("");
+    expect(screen.getByLabelText("Email")).toHaveValue("");
+  });
+});
+
 describe("Merge duplicates", () => {
   it("needs a person to keep and a reason, then merges into that person", async () => {
     searchPeople.mockResolvedValue({ results: [SAVED, OTHER], can_manage: true, can_merge: true });
@@ -236,6 +294,7 @@ describe("ID card and passport (issue 316)", () => {
     searchPeople.mockResolvedValue({ results: [] });
     const onSaved = vi.fn();
     wrap(<PersonFormDialog open onOpenChange={() => undefined} onSaved={onSaved} />);
+    clearDefaults();
     expect(screen.queryByLabelText("Document type")).toBeNull();
     expect(screen.getByLabelText("Issuing country")).toHaveTextContent("Pakistan");
     fireEvent.change(screen.getByLabelText("First name"), { target: { value: "Test" } });

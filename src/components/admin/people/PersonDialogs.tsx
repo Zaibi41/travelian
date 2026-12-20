@@ -23,12 +23,20 @@ import {
 } from "./CustomerDocuments";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { todayIso } from "@/lib/date-iso";
+import { CountryCodePicker } from "@/components/ui/country-code-picker";
+import { mobileInput, mobileProblem, validEmail } from "@/lib/contact-validation";
 
 // Dialogs for Customers & Travelers. Values shown are the gateway's, in full;
 // the gateway checks every rule again (duplicates, document numbers, permissions).
 
 const DIALOG = "flex max-h-[85vh] w-[calc(100%-2rem)] max-w-lg flex-col gap-3 overflow-hidden";
 const BODY = "-mx-1 flex min-h-0 flex-col gap-3 overflow-y-auto px-1 pb-1";
+// Issue 424: Add Customer is wide enough to show the whole form on a desktop or tablet without scrolling.
+const ADD_DIALOG = cn(DIALOG, "max-h-[92vh] max-w-3xl gap-2");
+const ADD_BODY = cn(BODY, "gap-2");
+// Issue 424: the owner's defaults on Add Customer (Travelian's own details). Saving them asks staff to confirm.
+export const DEFAULT_PHONE = "3244440014";
+export const DEFAULT_EMAIL = "travelian4@gmail.com";
 type Title = NonNullable<PersonCreate["title"]>;
 const TITLES: Title[] = ["MR", "MRS", "MASTER", "MISS"];  // #11 order (Ms isn't stored separately yet)
 const NONE = "none";
@@ -149,7 +157,7 @@ function draftFrom(person?: PersonSummary): PersonDraft {
   return {
     title: person?.title ?? NONE, first_name: person?.first_name ?? "", last_name: person?.last_name ?? "", date_of_birth: person?.date_of_birth ?? "",
     // issue 318: a new customer starts as Pakistani; editing keeps what is saved (even none).
-    nationality: person ? person.nationality ?? "" : "PAK", phone_code: person ? "" : "92", phone: "", email: person?.email ?? "",
+    nationality: person ? person.nationality ?? "" : "PAK", phone_code: person ? "" : "92", phone: person ? "" : DEFAULT_PHONE, email: person ? person.email ?? "" : DEFAULT_EMAIL,
     passport_single_name: person?.passport_single_name ?? false, father_husband_name: person?.father_husband_name ?? "",
     other_names: person?.other_names ?? "", name_note: person?.name_note ?? "",
   };
@@ -219,6 +227,22 @@ async function saveDocumentChanges(person: PersonSummary, documents: DocumentsDr
   }
 }
 
+/** Add Customer (issue 424): what is wrong with the phone and email. Both may be left empty. */
+export function contactProblems(draft: Pick<PersonDraft, "phone_code" | "phone" | "email">) {
+  return {
+    phone: draft.phone ? mobileProblem(draft.phone, `+${draft.phone_code}`, { min: 5, max: 10, message: "Enter the mobile number in digits (5 to 10)" }) : "",
+    email: draft.email.trim() && !validEmail(draft.email.trim()) ? "Enter a valid email address, e.g. name@example.com" : "",
+  };
+}
+
+/** Which of Travelian's default contact details are still in the form. */
+export function defaultsLeft(draft: Pick<PersonDraft, "phone_code" | "phone" | "email">): string[] {
+  return [
+    ...(draft.phone_code === "92" && draft.phone === DEFAULT_PHONE ? [`phone +92 ${DEFAULT_PHONE}`] : []),
+    ...(draft.email.trim().toLowerCase() === DEFAULT_EMAIL ? [`email ${DEFAULT_EMAIL}`] : []),
+  ];
+}
+
 export const CREATED_MESSAGE: Record<PersonCreated["outcome"], string> = {
   created: "Person saved.",
   existing: "This person is already saved with that document.",
@@ -238,9 +262,11 @@ export function PersonFormDialog({ open, onOpenChange, person, onSaved }: {
   const [touched, setTouched] = useState(false);
   const [state, setState] = useState<SaveState | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
   useEffect(() => {
     if (open) {
+      setConfirming(false);
       setDraft(draftFrom(person));
       setDocuments(documentsDraft(person));
       setTouched(false);
@@ -269,30 +295,45 @@ export function PersonFormDialog({ open, onOpenChange, person, onSaved }: {
       setState(person ? { kind: "error", message: peopleErrorMessage(error, "The changes couldn't be saved. Try again in a moment.") } : saveStateFrom(error));
     } finally {
       setBusy(false);
+      setConfirming(false);
     }
   }
 
+  const contact = editing ? { phone: "", email: "" } : contactProblems(draft);
   const missing = !namesComplete(draft);
   const single = draft.passport_single_name;
   return (
     <Dialog open={open} onOpenChange={next => !busy && onOpenChange(next)}>
-      <DialogContent className={DIALOG}>
+      <DialogContent className={editing ? DIALOG : ADD_DIALOG}>
         <DialogHeader>
           <DialogTitle>{editing ? "Edit person" : "Add Customer"}</DialogTitle>
           {editing && person && <DialogDescription className="truncate">{fullName(person)}</DialogDescription>}
         </DialogHeader>
         {state?.kind === "duplicate" ? (
           <DuplicateNotice state={state} busy={busy} onChoose={choice => void save(choice)} onBack={() => setState(null)} />
+        ) : confirming ? (
+          <section aria-label="Default contact details" className="flex flex-col gap-3">
+            <p role="status" className="rounded-xl border border-border border-l-[length:var(--status-stripe)] border-l-status-action bg-card px-card py-3 text-body text-foreground">
+              The {defaultsLeft(draft).join(" and ")} {defaultsLeft(draft).length > 1 ? "are" : "is"} still the default Travelian details, not this customer's. Go back to replace {defaultsLeft(draft).length > 1 ? "them" : "it"}, or save as shown.
+            </p>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button size="control" type="button" variant="outline" disabled={busy} onClick={() => setConfirming(false)}>Back</Button>
+              <Button size="control" type="button" disabled={busy} onClick={() => void save()}>{busy ? "Saving…" : "Save with default details"}</Button>
+            </div>
+          </section>
         ) : (
           <form
             className="flex min-h-0 flex-col gap-3"
+            noValidate={!editing}
             onSubmit={event => {
               event.preventDefault();
               setTouched(true);
-              if (!missing && !hasProblems(problems)) void save();
+              if (missing || hasProblems(problems) || contact.phone || contact.email) return;
+              if (!editing && defaultsLeft(draft).length) setConfirming(true);
+              else void save();
             }}
           >
-            <div className={BODY}>
+            <div className={editing ? BODY : ADD_BODY}>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-[8rem_minmax(0,1fr)_minmax(0,1fr)]">
                 <Field id={id("title")} label="Title">
                   <Select value={draft.title} onValueChange={value => set({ title: value })}>
@@ -336,21 +377,44 @@ export function PersonFormDialog({ open, onOpenChange, person, onSaved }: {
                   <CountrySelect id={id("nationality")} value={draft.nationality} onChange={code => set({ nationality: code })} />
                 </Field>
               </div>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-[6rem_minmax(0,1fr)]">
-                <Field id={id("phone-code")} label="Country code">
-                  <Input id={id("phone-code")} inputMode="numeric" value={draft.phone_code} maxLength={4} className="h-control text-body"
-                    onChange={event => set({ phone_code: event.target.value.replace(/\D/g, "") })} />
-                </Field>
-                <Field id={id("phone")} label="Phone">
-                  <Input id={id("phone")} inputMode="numeric" value={draft.phone} maxLength={10} placeholder={person?.phone ?? undefined}
-                    className="h-control text-body" onChange={event => set({ phone: event.target.value.replace(/\D/g, "") })} />
-                </Field>
-              </div>
-              <Field id={id("email")} label="Email">
-                <Input id={id("email")} type="email" value={draft.email} maxLength={50} placeholder={person?.email ?? undefined}
-                  className="h-control text-body" onChange={event => set({ email: event.target.value })} />
-              </Field>
-              <CustomerDocumentFields draft={documents} onChange={setDocuments} problems={problems} showProblems={touched} personId={person?.id} />
+              {editing ? (
+                <>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-[6rem_minmax(0,1fr)]">
+                    <Field id={id("phone-code")} label="Country code">
+                      <Input id={id("phone-code")} inputMode="numeric" value={draft.phone_code} maxLength={4} className="h-control text-body"
+                        onChange={event => set({ phone_code: event.target.value.replace(/\D/g, "") })} />
+                    </Field>
+                    <Field id={id("phone")} label="Phone">
+                      <Input id={id("phone")} inputMode="numeric" value={draft.phone} maxLength={10} placeholder={person?.phone ?? undefined}
+                        className="h-control text-body" onChange={event => set({ phone: event.target.value.replace(/\D/g, "") })} />
+                    </Field>
+                  </div>
+                  <Field id={id("email")} label="Email">
+                    <Input id={id("email")} type="email" value={draft.email} maxLength={50} placeholder={person?.email ?? undefined}
+                      className="h-control text-body" onChange={event => set({ email: event.target.value })} />
+                  </Field>
+                </>
+              ) : (
+                <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-start gap-3 sm:grid-cols-[7rem_minmax(0,1fr)_minmax(0,1.5fr)]">
+                  <Field id={id("phone-code")} label="Country code">
+                    <CountryCodePicker id={id("phone-code")} value={`+${draft.phone_code}`} modal contentClassName="z-[1120]" className="h-control w-full rounded-md text-body"
+                      onChange={code => set({ phone_code: code.slice(1), phone: mobileInput(draft.phone, code).slice(0, 10) })} />
+                  </Field>
+                  <Field id={id("phone")} label="Phone">
+                    <Input id={id("phone")} inputMode="numeric" value={draft.phone} className="h-control text-body"
+                      aria-invalid={Boolean(touched && contact.phone)} aria-describedby={touched && contact.phone ? id("phone-error") : undefined}
+                      onChange={event => set({ phone: mobileInput(event.target.value, `+${draft.phone_code}`).slice(0, 10) })} />
+                    {touched && contact.phone && <p id={id("phone-error")} className="text-label text-status-critical-text">{contact.phone}</p>}
+                  </Field>
+                  <Field id={id("email")} label="Email" className="col-span-2 sm:col-span-1">
+                    <Input id={id("email")} type="email" value={draft.email} maxLength={50} className="h-control text-body"
+                      aria-invalid={Boolean(touched && contact.email)} aria-describedby={touched && contact.email ? id("email-error") : undefined}
+                      onChange={event => set({ email: event.target.value })} />
+                    {touched && contact.email && <p id={id("email-error")} className="text-label text-status-critical-text">{contact.email}</p>}
+                  </Field>
+                </div>
+              )}
+              <CustomerDocumentFields draft={documents} onChange={setDocuments} problems={problems} showProblems={touched} personId={person?.id} sideBySide={!editing} />
               <ErrorText message={state?.kind === "error" ? state.message : null} />
             </div>
             <DialogFooter className="gap-2">
