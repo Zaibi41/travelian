@@ -69,7 +69,7 @@ function departure(value?: string | null) {
   return Number.isFinite(date.getTime()) ? format(date, "d MMM yyyy") : value;
 }
 
-/** #395: how long these fares stay valid, as the Flights status line says it. No line without an expiry. */
+/** Issue 395: how long these fares stay valid, as the Flights status line says it. No line without an expiry. */
 function StatusLine({ expiresAt }: { expiresAt: string }) {
   const countdown = useCountdown(expiresAt);
   const date = parseISO(expiresAt);
