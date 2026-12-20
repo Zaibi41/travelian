@@ -15,7 +15,7 @@ const fl = (id: string, code: string, name: string, n: string, o: string, d: str
   id, airline_code: code, airline_name: name, flight_number: n, departure_local: dep, arrival_local: arr, duration_minutes: 150, stops: 0, stop_cities: [],
   segments: [seg(n, o, d, dep, arr)], fares: prices.map((p, i) => ({ id: `${id}-${i}`, name: ["Value", "Flexi", "Extra"][i], baggage: "7+20 kg", selling_price: rs(p) })),
 });
-const flights = () => ({ search_id: "s-touch", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), status: "complete", journeys: [
+const flights = () => ({ search_id: "s-touch", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), expires_in_seconds: 900, status: "complete", journeys: [
   { direction: "outbound", origin: "LHE", destination: "DXB", flights: [
     fl("o1", "PK", "Pakistan International Airlines", "PK203", "LHE", "DXB", "2026-12-08T03:00", "2026-12-08T05:30", [90_000, 99_000, 120_000]),
     fl("o2", "PA", "Airblue", "PA410", "LHE", "DXB", "2026-12-08T09:00", "2026-12-08T11:30", [70_000]),

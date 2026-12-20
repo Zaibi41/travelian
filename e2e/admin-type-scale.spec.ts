@@ -13,7 +13,7 @@ test.use({ launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } });
 
 const rs = (rupees: number) => ({ amount_minor: rupees * 100, currency: "PKR" });
 const SEARCH = {
-  search_id: "s-e2e", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), status: "complete", providers: [{ name: "southair", status: "responded" }],
+  search_id: "s-e2e", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), expires_in_seconds: 900, status: "complete", providers: [{ name: "southair", status: "responded" }],
   journeys: [{ direction: "outbound", origin: "LHE", destination: "KHI", flights: [{
     id: "f1", airline_code: "Z8", airline_name: "South Air International Regional Airways Limited", flight_number: "Z8266",
     departure_local: "2026-11-19T00:25", arrival_local: "2026-11-19T02:35", duration_minutes: 130, stops: 0, stop_cities: [],

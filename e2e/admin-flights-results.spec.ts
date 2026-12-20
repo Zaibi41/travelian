@@ -54,7 +54,7 @@ const RETURN = {
   ],
 };
 const search = (round: boolean) => ({
-  search_id: "s-results", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), status: "complete",
+  search_id: "s-results", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), expires_in_seconds: 900, status: "complete",
   providers: [{ name: "sooperfare", status: "responded" }],
   journeys: round ? [OUTBOUND, RETURN] : [OUTBOUND],
 });

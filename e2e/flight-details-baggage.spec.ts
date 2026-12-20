@@ -22,7 +22,7 @@ const flight = (id: string, code: string, name: string, number: string, dep: str
 
 const LONG_FARE = "Economy Flexible Plus With Free Date Change And Extra Checked Baggage";
 const ONE_WAY = {
-  search_id: "s-bag", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), status: "complete",
+  search_id: "s-bag", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), expires_in_seconds: 900, status: "complete",
   journeys: [{ direction: "outbound", origin: "LHE", destination: "KHI", flights: [
     flight("f1", "PA", "Airblue", "PA401", "2026-12-10T08:00", "2026-12-10T09:55",
       [fare("a", "Value", 14_500, HAND), fare("b", "Flexi", 17_200, B20), fare("c", "Xtra", 19_900, B30), fare("d", LONG_FARE, 21_000, PC)]),

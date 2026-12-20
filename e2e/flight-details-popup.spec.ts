@@ -26,7 +26,7 @@ const LONG = { id: "xx", airline_code: "XY", airline_name: "Very Long Regional A
 const BACK = { id: "gfr", airline_code: "GF", airline_name: "Gulf Air", flight_number: "GF531", departure_local: "2026-12-07T10:00", arrival_local: "2026-12-07T17:00",
   duration_minutes: 240, stops: 0, stop_cities: [], segments: [seg("GF531", "DOH", "LHE", "2026-12-07T10:00", "2026-12-07T17:00", 240)],
   fares: [{ id: "r1", name: "Economy Saver", selling_price: rs(100_000) }] };
-const answer = (round: boolean) => ({ search_id: "s-pop", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), status: "complete",
+const answer = (round: boolean) => ({ search_id: "s-pop", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), expires_in_seconds: 900, status: "complete",
   journeys: [{ direction: "outbound", origin: "LHE", destination: "DOH", flights: round ? [GF] : [GF, LONG] },
              ...(round ? [{ direction: "return", origin: "DOH", destination: "LHE", flights: [BACK] }] : [])] });
 

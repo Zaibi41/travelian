@@ -25,7 +25,7 @@ const BACK = [
     arrival_local: "2026-12-15T11:30", duration_minutes: 210, stops: 0, stop_cities: [], segments: [seg("PK204", "DXB", "LHE", "2026-12-15T07:00", "2026-12-15T11:30", 210)],
     fares: fares("r1", [80_000]) },
 ];
-const answer = (round: boolean) => ({ search_id: "s-wa", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), status: "complete",
+const answer = (round: boolean) => ({ search_id: "s-wa", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), expires_in_seconds: 900, status: "complete",
   journeys: [{ direction: "outbound", origin: "LHE", destination: "DXB", flights: [PK, QR] },
              ...(round ? [{ direction: "return", origin: "DXB", destination: "LHE", flights: BACK }] : [])] });
 
