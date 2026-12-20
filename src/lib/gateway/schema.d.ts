@@ -12034,6 +12034,11 @@ export interface components {
             source?: string | null;
             /** Star Rating */
             star_rating?: number | null;
+            /**
+             * Testing
+             * @description True when this hotel's provider is still Testing. Only sent to Super Admin and Admin (who may see supplier names); never to agencies or the website.
+             */
+            testing?: boolean | null;
         };
         /** IntegrationRecord */
         IntegrationRecord: {
@@ -13497,6 +13502,8 @@ export interface components {
         PublicQuotationView: {
             /** Accepted */
             accepted: boolean;
+            /** @description Present (possibly empty) only on an agency's quotation: the page shows these and none of Travelian's details. Absent on Travelian's own. */
+            agency_contact?: components["schemas"]["QuotationAgencyContact"] | null;
             /** Customer Name */
             customer_name?: string | null;
             /** Expired */
@@ -13542,6 +13549,18 @@ export interface components {
         QuotationAccepted: {
             quotation: components["schemas"]["QuotationView"];
             revalidation: components["schemas"]["Revalidation"];
+        };
+        /**
+         * QuotationAgencyContact
+         * @description The contact details the sending agency has filled in on its profile; one it has not filled in is left out.
+         */
+        QuotationAgencyContact: {
+            /** Email */
+            email?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Website */
+            website?: string | null;
         };
         /** QuotationBooking */
         QuotationBooking: {

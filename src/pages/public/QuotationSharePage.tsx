@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { AlertTriangle, CheckCircle2, Clock, Download, Loader2, Plane } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, Download, Globe, Loader2, Mail, Phone, Plane } from "lucide-react";
+import { Helmet } from "react-helmet-async";
 import { SEO } from "@/components/SEO";
+import { PageErrorBoundary } from "@/components/PageErrorBoundary";
+import { PublicLayout } from "@/components/public/PublicLayout";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AirlineLogo } from "@/components/ui/airline-logo";
@@ -12,6 +15,8 @@ import { fetchPublicQuotation, fetchPublicQuotationPdf, quotationProblemMessage,
 
 // The page a quotation's share link opens: one quotation, read-only, no sign-in. The gateway decides what a customer sees;
 // nothing here computes a price or adds supplier details.
+// An agency's quotation (the gateway sends agency_contact) carries the agency's name, logo and filled-in contact details and
+// none of Travelian's (issue 373). Until the quotation is loaded its sender is unknown, so no header or footer is drawn.
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -83,10 +88,71 @@ function SenderLogo({ url, name }: { url: string; name: string }) {
   );
 }
 
-function Shell({ children, title = "Fare quotation", logo }: { children: React.ReactNode; title?: string; logo?: { url: string; name: string } }) {
+/** The tab of an agency's quotation: its own name, and its logo (or no icon at all) instead of the site's icon. */
+function AgencyHead({ name, logoUrl }: { name: string; logoUrl?: string | null }) {
+  const title = name ? `Your fare quotation | ${name}` : "Your fare quotation";
+  const description = name ? `A fare quotation shared with you by ${name}.` : "A fare quotation shared with you.";
+  useEffect(() => {
+    const icons = [...document.querySelectorAll<HTMLLinkElement>('link[rel="icon"], link[rel="apple-touch-icon"]')];
+    const before = icons.map(link => link.cloneNode() as HTMLLinkElement);
+    icons.forEach(link => {
+      link.removeAttribute("type");
+      link.removeAttribute("sizes");
+      link.href = logoUrl || "data:,";
+    });
+    return () => icons.forEach((link, index) => link.replaceWith(before[index]));
+  }, [logoUrl]);
+  return (
+    <Helmet>
+      <title>{title}</title>
+      <meta name="robots" content="noindex, nofollow" />
+      <meta name="description" content={description} />
+      <meta name="author" content={name} />
+      <meta property="og:site_name" content={name} />
+      <meta property="og:title" content={title} />
+      <meta property="og:description" content={description} />
+      <meta property="og:image" content={logoUrl || ""} />
+      <meta name="twitter:title" content={title} />
+      <meta name="twitter:description" content={description} />
+      <meta name="twitter:image" content={logoUrl || ""} />
+    </Helmet>
+  );
+}
+
+/** Only what the agency has filled in; nothing filled in, nothing shown. */
+function AgencyContact({ name, contact }: { name: string; contact: NonNullable<PublicQuotation["agency_contact"]> }) {
+  const items = [
+    { Icon: Phone, value: contact.phone, href: contact.phone ? `tel:${contact.phone.replace(/[^+\d]/g, "")}` : "" },
+    { Icon: Mail, value: contact.email, href: `mailto:${contact.email}` },
+    { Icon: Globe, value: contact.website, href: contact.website ?? "" },
+  ].filter(item => item.value);
+  if (items.length === 0) return null;
+  return (
+    <footer aria-label={`Contact ${name}`} className="border-t border-border pt-4">
+      <p className="min-w-0 break-words text-sm font-bold text-foreground">{name}</p>
+      <ul className="mt-1 flex min-w-0 flex-col sm:flex-row sm:flex-wrap sm:gap-x-6">
+        {items.map(({ Icon, value, href }) => (
+          <li key={href} className="min-w-0">
+            <a href={href} className="flex min-h-11 min-w-0 items-center gap-2 rounded-md text-sm text-foreground underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              {...(href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}>
+              <Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" />
+              <span className="min-w-0 break-all">{value}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </footer>
+  );
+}
+
+function Shell({ children, title = "Fare quotation", logo, agency }: {
+  children: React.ReactNode; title?: string; logo?: { url: string; name: string }; agency?: string;
+}) {
   return (
     <div className="min-h-screen bg-muted/20">
-      <SEO title="Your fare quotation | Travelian" description="A fare quotation shared with you by Travelian." noIndex />
+      {agency === undefined
+        ? <SEO title="Your fare quotation | Travelian" description="A fare quotation shared with you by Travelian." noIndex />
+        : <AgencyHead name={agency} logoUrl={logo?.url} />}
       <div className="mx-auto max-w-3xl space-y-5 px-4 py-8 sm:px-6">
         <div className="flex min-w-0 items-center justify-between gap-3">
           <h1 className="min-w-0 font-display text-2xl font-bold text-foreground">{title}</h1>
@@ -123,7 +189,7 @@ export default function QuotationSharePage() {
     setSaving(true);
     setPdfProblem("");
     try {
-      saveFile(await fetchPublicQuotationPdf(token), "Travelian-fare-quotation.pdf");
+      saveFile(await fetchPublicQuotationPdf(token), quotation?.agency_contact ? "fare-quotation.pdf" : "Travelian-fare-quotation.pdf");
     } catch (error) {
       setPdfProblem(quotationProblemMessage(error));
     } finally {
@@ -131,20 +197,21 @@ export default function QuotationSharePage() {
     }
   };
 
+  // A link that can't be opened has no known sender: the site's own page, as for any other address.
   if (problem) {
     return (
-      <Shell>
+      <PublicLayout><Shell>
         <div role="alert" className="flex items-start gap-3 rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-foreground">
           <AlertTriangle aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
           <p className="min-w-0 break-words">{problem}</p>
         </div>
-      </Shell>
+      </Shell></PublicLayout>
     );
   }
 
   if (!quotation) {
     return (
-      <Shell>
+      <Shell agency="">
         {slow ? (
           <div aria-busy="true" aria-label="Loading your quotation" className="space-y-3">
             <Skeleton className="h-16 rounded-xl" /><Skeleton className="h-56 rounded-xl" /><Skeleton className="h-20 rounded-xl" />
@@ -161,8 +228,9 @@ export default function QuotationSharePage() {
       ? { Icon: AlertTriangle, tone: "border-destructive/40 bg-destructive/5", text: "This quotation has expired. Ask the person who sent it for a new one." }
       : { Icon: Clock, tone: "border-border bg-card", text: `Valid until ${validUntil}` };
 
-  return (
-    <Shell logo={quotation.logo_url ? { url: quotation.logo_url, name: quotation.quoted_by } : undefined}>
+  const agencyContact = quotation.agency_contact;
+  const page = (
+    <Shell agency={agencyContact ? quotation.quoted_by : undefined} logo={quotation.logo_url ? { url: quotation.logo_url, name: quotation.quoted_by } : undefined}>
       <p className="-mt-3 min-w-0 break-words text-muted-foreground">
         From {quotation.quoted_by}{quotation.customer_name ? ` · For ${quotation.customer_name}` : ""}
       </p>
@@ -193,6 +261,10 @@ export default function QuotationSharePage() {
         </Button>
         {pdfProblem && <p role="alert" className="basis-full text-sm text-destructive">{pdfProblem}</p>}
       </section>
+      {agencyContact && <AgencyContact name={quotation.quoted_by} contact={agencyContact} />}
     </Shell>
   );
+  return agencyContact
+    ? <main id="main-content" className="min-w-0"><PageErrorBoundary>{page}</PageErrorBoundary></main>
+    : <PublicLayout>{page}</PublicLayout>;
 }

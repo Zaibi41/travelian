@@ -10,6 +10,9 @@ vi.mock("@/lib/public-quotation", async importOriginal => ({ ...(await importOri
 const saveFile = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/admin-bookings/api", () => ({ saveFile }));
 
+// Travelian's header, footer and WhatsApp button live in PublicLayout: here only whether the page is inside it matters.
+vi.mock("@/components/public/PublicLayout", () => ({ PublicLayout: ({ children }: { children: React.ReactNode }) => <div data-testid="travelian-layout">{children}</div> }));
+
 import QuotationSharePage from "./QuotationSharePage";
 
 const flight = (extra = {}) => ({ direction: "outbound", origin: "ISB", destination: "DXB", airline_code: "PK", airline_name: "Pakistan International Airlines", flight_number: "PK 211",
@@ -26,7 +29,8 @@ describe("quotation share page", () => {
   it("shows the trip, flights, who it is from and for, the total and a Download PDF button", async () => {
     api.get.mockResolvedValue(quotation());
     show();
-    expect(await screen.findByRole("heading", { level: 1, name: "Fare quotation" })).toBeInTheDocument();
+    await screen.findByText("Islamabad → Dubai"); // the loading screen has the same heading: wait for the quotation
+    expect(screen.getByRole("heading", { level: 1, name: "Fare quotation" })).toBeInTheDocument();
     expect(api.get).toHaveBeenCalledWith("abc123", expect.anything());
     expect(screen.getByText(/From Sigma Travel Pvt Ltd · For Muhammad Abbas/)).toBeInTheDocument();
     expect(screen.getByText("Islamabad → Dubai")).toBeInTheDocument();
@@ -39,6 +43,40 @@ describe("quotation share page", () => {
     expect(screen.getByText(/Rs\s*185,000/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Download PDF" })).toBeInTheDocument();
     expect(screen.queryByText(/WhatsApp/i)).toBeNull();
+  });
+
+  it("Travelian's own quotation keeps the site's layout, title and PDF name", async () => {
+    api.get.mockResolvedValue(quotation({ quoted_by: "Travelian" }));
+    api.file.mockResolvedValue(new Blob(["pdf"]));
+    show();
+    expect(await screen.findByTestId("travelian-layout")).toBeInTheDocument();
+    await waitFor(() => expect(document.title).toBe("Your fare quotation | Travelian"));
+    fireEvent.click(screen.getByRole("button", { name: "Download PDF" }));
+    await waitFor(() => expect(saveFile).toHaveBeenCalledWith(expect.anything(), "Travelian-fare-quotation.pdf"));
+  });
+
+  it("an agency's quotation shows the agency's filled-in contact details and nothing of Travelian's", async () => {
+    api.get.mockResolvedValue(quotation({ agency_contact: { phone: "+92 300 1234567", website: "https://sigma.example.pk" } }));
+    api.file.mockResolvedValue(new Blob(["pdf"]));
+    show();
+    expect(await screen.findByRole("link", { name: "+92 300 1234567" })).toHaveAttribute("href", "tel:+923001234567");
+    expect(screen.getByRole("link", { name: "https://sigma.example.pk" })).toHaveAttribute("href", "https://sigma.example.pk");
+    expect(screen.getAllByRole("link")).toHaveLength(2); // no email filled in: no email line
+    expect(screen.queryByTestId("travelian-layout")).toBeNull();
+    expect(document.body.textContent).not.toMatch(/travelian/i);
+    await waitFor(() => expect(document.title).toBe("Your fare quotation | Sigma Travel Pvt Ltd"));
+    fireEvent.click(screen.getByRole("button", { name: "Download PDF" }));
+    await waitFor(() => expect(saveFile).toHaveBeenCalledWith(expect.anything(), "fare-quotation.pdf"));
+  });
+
+  it("an agency with nothing filled in shows no contact block, and still nothing of Travelian's", async () => {
+    api.get.mockResolvedValue(quotation({ agency_contact: {} }));
+    show();
+    await screen.findByText("Islamabad → Dubai");
+    expect(screen.queryByRole("contentinfo")).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByTestId("travelian-layout")).toBeNull();
+    expect(document.body.textContent).not.toMatch(/travelian/i);
   });
 
   it("missing baggage and meal are left out, not shown as null or 'not available'", async () => {
