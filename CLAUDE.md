@@ -18,3 +18,8 @@ Full standard: docs/DESIGN_STANDARD.md. It applies to the public site and the ad
 - Confirm destructive actions; errors say what went wrong and how to fix it.
 - Test 390 / 768 / 1440 and wide screens with long names, empty, loading (skeleton after 1s) and error/offline states.
 - Public SEO: unique title, description and canonical per page via `<SEO>`; checkout, account, My Bookings, sign-in and admin are noindex (src/lib/private-paths.ts + public/robots.txt). Static public pages are prerendered (PRERENDER_ROUTES in scripts/prerender.mjs, preloads in src/pages/public/prerendered-pages.ts); keep exactly one h1 on them or the prerender step fails.
+
+## Verify before saying it is done
+- Check the change on the real screen the user sees (browser, production after deploy), not only the API response or the tests. Do this for every screen the issue names: public site, admin and agency.
+- Do not trust an issue's "where to look" or "nothing hard-coded" notes. Search both repos for the old value in every form (for 15 minutes: `15`, `900`, `TTL`) and follow the value from the API to the screen.
+- Check every line of the issue's Wanted and Test sections, and report each as checked or not checked.

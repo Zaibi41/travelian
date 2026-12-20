@@ -133,7 +133,17 @@ type DisplayJourneyLeg = {
   /** Where the passenger stays, e.g. "Abu Dhabi, United Arab Emirates" (#119). */
   stopPlaces?: string;
 };
-const SEARCH_RESULT_TTL_SECONDS = 900;
+/** Group fares have no search expiry from the gateway. */
+const GROUP_RESULT_TTL_SECONDS = 900;
+/** A flight search's validity (issue #395); also the most ever shown, whatever the device clock says. */
+const FLIGHT_SEARCH_TTL_SECONDS = 600;
+
+/** Seconds left until the gateway's `expires_at`. A missing time, or a device clock ahead of it, gives the full validity
+ *  (never zero, which would reload the page over and over). */
+function searchSecondsLeft(expiresAt?: string): number {
+  const left = Math.floor((Date.parse(expiresAt ?? "") - Date.now()) / 1000);
+  return left > 0 ? Math.min(left, FLIGHT_SEARCH_TTL_SECONDS) : FLIGHT_SEARCH_TTL_SECONDS;
+}
 /** Sections hidden on purpose (kept for later, not shown): see CLAUDE.md "Do Not Re-add Removed Features". */
 const SHOW_HIDDEN_SECTIONS = false;
 
@@ -509,7 +519,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
     const childrenCount = Number(travelers.children ?? 0);
     const infantsCount = Number(travelers.infants ?? 0);
     Promise.allSettled([
-      groupsOnly ? Promise.resolve({ flights: [] as TravelianFlight[] }) : searchFlights({
+      groupsOnly ? Promise.resolve({ flights: [] as TravelianFlight[], expiresAt: undefined }) : searchFlights({
         from,
         to,
         tripType,
@@ -576,7 +586,8 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
         setPriceRange(fromUrl ? [Math.min(fromUrl[0], fullRange[1]), Math.min(fromUrl[1], fullRange[1])] : adminMode ? null : fullRange);
         setApiStatus("success");
         setApiMessage(consolidated.length ? "" : "No live bookable fares returned for this search.");
-        setExpirySeconds(consolidated.length ? SEARCH_RESULT_TTL_SECONDS : 0);
+        const flightExpiresAt = flightsOutcome.status === "fulfilled" ? flightsOutcome.value.expiresAt : undefined;
+        setExpirySeconds(!consolidated.length ? 0 : groupsOnly ? GROUP_RESULT_TTL_SECONDS : searchSecondsLeft(flightExpiresAt));
       })
       .catch((error) => {
         if (controller.signal.aborted) return;

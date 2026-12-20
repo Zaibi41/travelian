@@ -17,11 +17,12 @@ const SEARCH = {
   ] }],
 };
 
-async function mock(page: Page) {
+async function mock(page: Page, expiresInMinutes?: number) {
   await page.route("**/*", route => {
     const url = gatewayView(route.request().url());
     if (isGateway(url)) {
-      if (url.pathname === "/v1/public/flights/search") return route.fulfill({ json: SEARCH });
+      if (url.pathname === "/v1/public/flights/search") return route.fulfill({ json: expiresInMinutes === undefined ? SEARCH
+        : { ...SEARCH, expires_at: new Date(Date.now() + expiresInMinutes * 60_000).toISOString() } });
       return route.fulfill({ status: 404, json: { detail: "Not found." } });
     }
     return isLocal(url) ? route.continue() : route.fulfill({ json: {} });
@@ -45,5 +46,14 @@ for (const width of [1440, 390]) {
     // "Expires in" itself keeps the badge's weight; only the time stands out.
     const badgeWeight = Number(await timer.evaluate(element => getComputedStyle(element).fontWeight));
     expect(weight).toBeGreaterThan(badgeWeight);
+  });
+}
+
+// #395: the countdown is the gateway's expires_at, never more than 10 minutes.
+for (const [minutes, shown] of [[10, /Expires in (10:00|9:\d\d)/], [3, /Expires in (3:00|2:\d\d)/], [15, /Expires in (10:00|9:\d\d)/]] as const) {
+  test(`search results: a search expiring in ${minutes} minutes counts from that time`, async ({ page }) => {
+    await mock(page, minutes);
+    await page.goto("/flights-search?from=LHE&to=KHI&depart=2026-12-10&trip=oneway&adults=1");
+    await expect(page.getByRole("timer", { name: "Search expiry" })).toContainText(shown, { timeout: 20_000 });
   });
 }
