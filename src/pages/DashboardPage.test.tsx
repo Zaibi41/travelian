@@ -123,7 +123,7 @@ describe("DashboardPage", () => {
     expect(screen.getByRole("link", { name: /Pending issuance: 2, Needs action/ })).toHaveAttribute("href", "/admin/bookings/flights?card=awaiting_issuance");
     const payment = screen.getByRole("link", { name: /Payment pending: 0, Fine/ });
     expect(within(payment).getByText("Fine")).toBeInTheDocument();
-    expect(payment).toHaveAttribute("href", "/admin/bookings/flights?card=payment_pending");
+    expect(payment).toHaveAttribute("href", "/admin/bookings?card=payment_pending");
     expect(screen.getByRole("link", { name: /Expiring holds: 1, Needs action\. Within 2 hours/ })).toHaveAttribute("href", "/admin/bookings/flights?card=expiring_soon");
     // gateway#85: a real zero is the green Fine stripe.
     expect(screen.getByRole("link", { name: /Unknown issuance: 0, Fine/ })).toHaveAttribute("href", "/admin/bookings/flights?card=unknown_issuance");

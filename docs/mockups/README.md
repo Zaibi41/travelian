@@ -118,3 +118,6 @@ no image is in this folder yet. Add it as `mockup-finance-receiving-accounts.png
   count, as the dashboard mockup says ("Click opens Bookings, already filtered"): Pending issuance
   opens Awaiting issuance, Payment pending opens Payment pending, Expiring holds opens Expiring.
   The gateway counts each pair with the same rule; the dashboard's provider filter is carried over.
+  Changed for issue 368 (20 December 2026): Payment pending counts every product (flights, group,
+  hotels, Umrah, Ticket Sale Entries), so it opens the Product filter's tab (All: All Bookings, which
+  has the same chip).
