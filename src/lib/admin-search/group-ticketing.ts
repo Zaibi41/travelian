@@ -73,7 +73,7 @@ export const searchGroupFares = (search: GroupSearch, options?: GatewayOptions) 
       children: search.children ?? 0, infants: search.infants ?? 0 },
     { unavailableMessage: UNAVAILABLE, ...options },
     // #395: the gateway's validity for this search (typed here until the generated schema has it).
-  ) as Promise<PostResponse<"/v1/group-ticketing/search"> & { expires_at?: string }>;
+  ) as Promise<PostResponse<"/v1/group-ticketing/search"> & { expires_at?: string; expires_in_seconds?: number }>;
 
 const CODE = /^[A-Z]{3}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;

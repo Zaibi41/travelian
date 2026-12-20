@@ -63,7 +63,7 @@ describe("admin Flights search", () => {
     fireEvent.click(within(cards[1]).getByRole("button", { name: "Show 2 more fares" }));
     expect(within(cards[1]).getAllByRole("row")).toHaveLength(5);
     // One status line replaces the provider and expiry cards and the yellow banner.
-    expect(screen.getByLabelText("Search status")).toHaveTextContent(/Fares valid until \d\d:\d\d \(\d\d:\d\d left\) · Prices are revalidated before booking/);
+    expect(screen.getByLabelText("Search status")).toHaveTextContent(/^Prices are revalidated before booking$/);
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
     expect(screen.queryByText(/Search prices are indicative|Search expiry|Available providers/)).not.toBeInTheDocument();
   });
@@ -75,7 +75,7 @@ describe("admin Flights search", () => {
     unmount();
     gateway.search.mockResolvedValue({ ...STAFF, providers: [{ name: "southair", status: "responded" }] });
     renderAt("/admin/bookings/new?tab=flights&from=KHI&to=MUX&date=2026-11-27");
-    expect(await screen.findByLabelText("Search status")).toHaveTextContent(/^Providers responding 1 of 1 · Fares valid until/);
+    expect(await screen.findByLabelText("Search status")).toHaveTextContent(/^Providers responding 1 of 1 · Prices are revalidated before booking$/);
   });
 
   it("shows 'not available yet', never 'Some results may be missing', when nothing came back", async () => {
@@ -240,13 +240,9 @@ describe("mockup elements (Search > Flights)", () => {
     expect(results).not.toHaveTextContent(/Hold left|1 hours for domestic/);
   });
 
-  it("status line: fares valid until (from expires_at); Sort by with the public site's options plus arrival", async () => {
-    const expires = new Date(Date.now() + 9 * 60_000);
-    gateway.search.mockResolvedValue({ ...STAFF, expires_at: expires.toISOString() });
+  it("Sort by with the public site's options plus arrival", async () => {
     renderAt(url);
     const results = await screen.findByRole("region", { name: "Results" });
-    const hhmm = `${String(expires.getHours()).padStart(2, "0")}:${String(expires.getMinutes()).padStart(2, "0")}`;
-    expect(screen.getByLabelText("Search status")).toHaveTextContent(`Fares valid until ${hhmm}`);
     const sort = within(results).getByRole("combobox", { name: "Sort by" });
     expect(sort).toHaveTextContent("Price, low to high");
     fireEvent.keyDown(sort, { key: "ArrowDown" });
@@ -411,18 +407,26 @@ describe("Search > Flights small fixes (item 3)", () => {
     expect(gateway.search).toHaveBeenCalledWith(expect.objectContaining({ date: "2027-01-05" }), expect.anything());
   });
 
-  it("c) a running countdown sits in the status line; once over it says the fares expired, in red text", async () => {
-    gateway.search.mockResolvedValue(STAFF);
+  it("issue 394: no timer and no validity time on the results; one popup once the time is over", async () => {
+    gateway.search.mockResolvedValue({ ...STAFF, expires_in_seconds: 600 });
     const { unmount } = renderAt("/admin/bookings/new?tab=flights&from=KHI&to=MUX&date=2026-11-27");
-    const timer = await screen.findByRole("timer");
-    expect(timer).toHaveTextContent(/\(\d\d:\d\d left\)/);
-    expect(timer).not.toHaveTextContent("Needs action");
+    await screen.findByRole("region", { name: "Results" });
+    expect(screen.queryByRole("timer")).not.toBeInTheDocument();
+    expect(screen.queryByText(/valid until|left\)|Fares expired/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     unmount();
-    gateway.search.mockResolvedValue({ ...STAFF, expires_at: new Date(Date.now() - 1000).toISOString() });
+    gateway.search.mockReset().mockResolvedValueOnce({ ...STAFF, expires_in_seconds: 0 }).mockResolvedValue({ ...STAFF, expires_in_seconds: 600 });
     renderAt("/admin/bookings/new?tab=flights&from=KHI&to=MUX&date=2026-11-28");
-    const expired = await screen.findByRole("timer");
-    expect(expired).toHaveTextContent("Fares expired, search again");
-    expect(expired.className).toMatch(/text-status-critical-text/);
+    const popup = await screen.findByRole("alertdialog", { name: "Your search has expired" });
+    expect(popup).toHaveTextContent("Prices may have changed");
+    expect(within(popup).getByRole("button", { name: "Search again" })).toHaveFocus();
+    fireEvent.keyDown(popup, { key: "Escape" });
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    expect(gateway.search).toHaveBeenCalledTimes(1);  // nothing searches again by itself
+    fireEvent.click(within(popup).getByRole("button", { name: "Search again" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(gateway.search).toHaveBeenCalledTimes(2);
+    expect(gateway.search.mock.calls[1][0]).toEqual(gateway.search.mock.calls[0][0]);
   });
 });
 

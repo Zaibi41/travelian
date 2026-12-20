@@ -4,12 +4,12 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { GroupFareCalendar, type CalendarDay } from "@/components/GroupFareCalendar";
 import { useFareCalendars } from "@/hooks/use-flight-fares";
 import { gatewayGet } from "@/lib/gateway/client";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { SearchExpiredDialog } from "@/components/SearchExpiredDialog";
+import { searchDeadline, useDeadlinePassed } from "@/lib/search-expiry";
 import { format, parseISO } from "date-fns";
-import { Clock, Compass, FileText, Share2 } from "lucide-react";
+import { Compass, FileText, Share2 } from "lucide-react";
 import { QuoteDialog } from "@/components/admin/search/QuoteDialog";
-import { useCountdown } from "@/components/admin/search/FlightsSearch";
-import { expiryPill } from "@/components/admin/ui/expiry-pill";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DashboardErrorNotice } from "@/components/admin/dashboard/DashboardStates";
 import { GroupTravelersPicker } from "@/components/admin/search/GroupTravelersPicker";
@@ -69,22 +69,6 @@ function departure(value?: string | null) {
   return Number.isFinite(date.getTime()) ? format(date, "d MMM yyyy") : value;
 }
 
-/** Issue 395: how long these fares stay valid, as the Flights status line says it. No line without an expiry. */
-function StatusLine({ expiresAt }: { expiresAt: string }) {
-  const countdown = useCountdown(expiresAt);
-  const date = parseISO(expiresAt);
-  if (!countdown || !Number.isFinite(date.getTime())) return null;
-  const expired = countdown.seconds === 0;
-  return (
-    <p aria-label="Search status" className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-body text-muted-foreground">
-      <span role="timer" aria-live="off" className={expiryPill(expired)}>
-        <Clock aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-        {expired ? "Fares expired, search again" : <>Fares valid until {format(date, "HH:mm")} <span className="tabular-nums">({countdown.label} left)</span></>}
-      </span>
-    </p>
-  );
-}
-
 // Search > Group Ticketing (spec 6; mockup PDF docs/2026-11-14 page 9), on the gateway's real
 // group inventory (Skypass and Dhillu & Sahi). Hidden until the gateway provides them
 // (docs/backend-todo.md): the Available providers, Search expiry and Quotes pending cards;
@@ -117,6 +101,9 @@ export function GroupTicketingSearch() {
     enabled: isCompleteSearch(search),
     staleTime: 60_000,
     retry: 1,
+    // issue 394: coming back to an old tab shows the expiry popup, not silently replaced results.
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 
   // B7: the fare calendar for the chosen sector (real supplier prices only, D33), and the same calendar for the sector
@@ -146,9 +133,18 @@ export function GroupTicketingSearch() {
   const rows = results.data ? resultRows(results.data.data, search.route) : [];
   const withKids = Boolean(search.children || search.infants);
   const canSearch = isCompleteSearch(draft);
+  // issue 394: the validity runs unseen; when it ends, one popup asks for a new search.
+  const passed = useDeadlinePassed(rows.length > 0 ? searchDeadline(results.dataUpdatedAt, results.data) : null);
+  const expired = passed && isCompleteSearch(search) && !results.isFetching && !results.error;
+  const queryClient = useQueryClient();
+  const searchAgain = () => {
+    setQuote(null);
+    void queryClient.resetQueries({ queryKey: ["admin-search", "group-search"] });
+  };
 
   return (
     <div className="flex min-w-0 flex-col gap-section-gap">
+      <SearchExpiredDialog open={expired} onSearchAgain={searchAgain} onHome={() => navigate("/admin/bookings/new")} />
       <section aria-label="Search group fares" className="flex flex-col gap-3 rounded-xl border border-border bg-card px-card py-3.5 shadow-card">
         {/* Row 1 (as the website): Available sectors (the first 4 as buttons), the All sectors list and the Travelers
             dropdown (issue 330). The field row below: From, swap, To, Departure Date, search. */}
@@ -247,10 +243,6 @@ export function GroupTicketingSearch() {
           caption={`Fare calendar · ${search.from} → ${search.to}`}
           onPick={date => commit({ ...search, date })}
         />
-      )}
-
-      {isCompleteSearch(search) && !results.error && results.data?.expires_at && rows.length > 0 && (
-        <StatusLine expiresAt={results.data.expires_at} />
       )}
 
       {isCompleteSearch(search) && (
