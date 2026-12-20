@@ -11,7 +11,7 @@ import { AirlineLogo } from "@/components/ui/airline-logo";
 import { formatMoney } from "@/lib/admin-bookings/format";
 import { saveFile } from "@/lib/admin-bookings/api";
 import { GROUP_FARE_NOTICE } from "@/lib/group-fare-terms";
-import { fetchPublicQuotation, fetchPublicQuotationPdf, quotationProblemMessage, type PublicQuotation, type QuoteFlight } from "@/lib/public-quotation";
+import { fetchPublicQuotation, fetchPublicQuotationImage, fetchPublicQuotationPdf, quotationProblemMessage, type PublicQuotation, type QuoteFlight } from "@/lib/public-quotation";
 
 // The page a quotation's share link opens: one quotation, read-only, no sign-in. The gateway decides what a customer sees;
 // nothing here computes a price or adds supplier details.
@@ -169,8 +169,8 @@ export default function QuotationSharePage() {
   const [quotation, setQuotation] = useState<PublicQuotation | null>(null);
   const [problem, setProblem] = useState("");
   const [slow, setSlow] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [pdfProblem, setPdfProblem] = useState("");
+  const [saving, setSaving] = useState<"image" | "pdf" | null>(null);
+  const [fileProblem, setFileProblem] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -185,15 +185,17 @@ export default function QuotationSharePage() {
     return () => { controller.abort(); window.clearTimeout(timer); };
   }, [token]);
 
-  const downloadPdf = async () => {
-    setSaving(true);
-    setPdfProblem("");
+  const download = async (kind: "image" | "pdf") => {
+    setSaving(kind);
+    setFileProblem("");
     try {
-      saveFile(await fetchPublicQuotationPdf(token), quotation?.agency_contact ? "fare-quotation.pdf" : "Travelian-fare-quotation.pdf");
+      const file = await (kind === "image" ? fetchPublicQuotationImage : fetchPublicQuotationPdf)(token);
+      const name = quotation?.agency_contact ? "fare-quotation" : "Travelian-fare-quotation";
+      saveFile(file, `${name}.${kind === "image" ? "png" : "pdf"}`);
     } catch (error) {
-      setPdfProblem(quotationProblemMessage(error));
+      setFileProblem(quotationProblemMessage(error));
     } finally {
-      setSaving(false);
+      setSaving(null);
     }
   };
 
@@ -255,11 +257,17 @@ export default function QuotationSharePage() {
           <p className="text-sm text-muted-foreground">Total</p>
           <p className="text-2xl font-bold tabular-nums text-foreground">{formatMoney(quotation.total)}</p>
         </div>
-        <Button onClick={downloadPdf} disabled={saving} className="min-h-11 rounded-xl">
-          {saving ? <Loader2 aria-hidden="true" className="mr-2 h-4 w-4 animate-spin" /> : <Download aria-hidden="true" className="mr-2 h-4 w-4" />}
-          {saving ? "Preparing PDF…" : "Download PDF"}
-        </Button>
-        {pdfProblem && <p role="alert" className="basis-full text-sm text-destructive">{pdfProblem}</p>}
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => void download("image")} disabled={saving !== null} className="min-h-11 rounded-xl">
+            {saving === "image" ? <Loader2 aria-hidden="true" className="mr-2 h-4 w-4 animate-spin" /> : <Download aria-hidden="true" className="mr-2 h-4 w-4" />}
+            {saving === "image" ? "Preparing image…" : "Download image"}
+          </Button>
+          <Button variant="outline" onClick={() => void download("pdf")} disabled={saving !== null} className="min-h-11 rounded-xl">
+            {saving === "pdf" ? <Loader2 aria-hidden="true" className="mr-2 h-4 w-4 animate-spin" /> : <Download aria-hidden="true" className="mr-2 h-4 w-4" />}
+            {saving === "pdf" ? "Preparing PDF…" : "Download PDF"}
+          </Button>
+        </div>
+        {fileProblem && <p role="alert" className="basis-full text-sm text-destructive">{fileProblem}</p>}
       </section>
       {agencyContact && <AgencyContact name={quotation.quoted_by} contact={agencyContact} />}
     </Shell>

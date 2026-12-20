@@ -33,3 +33,6 @@ export const fetchPublicQuotation = async (token: string, signal?: AbortSignal):
 
 export const fetchPublicQuotationPdf = async (token: string): Promise<Blob> =>
   (await call(`${encodeURIComponent(token)}/pdf`, "application/pdf")).blob();
+
+export const fetchPublicQuotationImage = async (token: string): Promise<Blob> =>
+  (await call(`${encodeURIComponent(token)}/image`, "image/png")).blob();

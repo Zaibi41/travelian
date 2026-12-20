@@ -55,14 +55,13 @@ describe("fare row actions (mockup; #80, #81)", () => {
     gateway.reprice.mockReset().mockResolvedValue(QUOTE);
   });
 
-  it("has Book and Share; no Hold, Revalidate, Quote or Fare rules on a fare (#112)", async () => {
+  it("has Book and Share quote; no Hold, Revalidate, Create quote or Fare rules on a fare (#112, issue 376)", async () => {
     renderAt("/admin/bookings/new?tab=flights&from=KHI&to=MUX&date=2026-11-27");
     expect(await screen.findByRole("button", { name: "Book PA-1 Y" })).toBeEnabled();
     expect(screen.queryByRole("button", { name: /^Hold/ })).not.toBeInTheDocument();
-    const share = screen.getByRole("link", { name: "Share PA-1 Y on WhatsApp" });
-    expect(share).toHaveAttribute("target", "_blank");
-    expect(share.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/\?text=/);
-    expect(decodeURIComponent(share.getAttribute("href")!.split("text=")[1])).toContain("Price: Rs 467");
+    expect(screen.getByRole("button", { name: "Share quote for PA-1 Y" })).toBeEnabled();
+    expect(screen.queryByRole("link", { name: /WhatsApp/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Create quote/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^(Revalidate|Quote|Fare rules|Select)/ })).not.toBeInTheDocument();
     const card = screen.getByRole("article", { name: /PA-1/ });
     expect(card).not.toHaveTextContent(/Revalidate|Quotes aren't available|Fare rules/);
@@ -83,14 +82,14 @@ describe("fare row actions (mockup; #80, #81)", () => {
     renderAt("/admin/bookings/new?tab=flights&from=KHI&to=MUX&date=2026-11-27");
     expect(await screen.findByRole("button", { name: "Request to book PA-1 Y" })).toBeEnabled();
     expect(screen.queryByRole("button", { name: "Book PA-1 Y" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Share PA-1 Y on WhatsApp" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Share quote for PA-1 Y" })).toBeInTheDocument();
   });
 
-  it("can't book a fare with no price (Share still opens, without a price)", async () => {
+  it("can't book or share a fare with no price", async () => {
     gateway.search.mockResolvedValue({ ...ONE_WAY, journeys: [{ ...ONE_WAY.journeys[0], flights: [{ ...flight("1", "fare-out", 0), fares: [{ id: "fare-out", name: "Y" }] }] }] });
     renderAt("/admin/bookings/new?tab=flights&from=KHI&to=MUX&date=2026-11-27");
     expect(await screen.findByRole("button", { name: "Book PA-1 Y" })).toBeDisabled();
-    expect(decodeURIComponent(screen.getByRole("link", { name: "Share PA-1 Y on WhatsApp" }).getAttribute("href")!)).not.toContain("Price:");
+    expect(screen.getByRole("button", { name: "Share quote for PA-1 Y" })).toBeDisabled();
   });
 
   it("round trip: the Selected fare panel asks for the other direction until both are chosen", async () => {

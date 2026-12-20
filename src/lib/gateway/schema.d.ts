@@ -6830,6 +6830,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/quotations/{token}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public Quotation Image */
+        get: operations["public_quotation_image_v1_public_quotations__token__image_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/public/quotations/{token}/logo": {
         parameters: {
             query?: never;
@@ -6912,6 +6929,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/quotations/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Quotation
+         * @description The image and price the customer would get for these search fares and this markup. Nothing is saved.
+         */
+        post: operations["preview_quotation_v1_quotations_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/quotations/summary": {
         parameters: {
             query?: never;
@@ -6988,6 +7025,26 @@ export interface paths {
          *     reference as `booking_id`. One booking per quotation, once.
          */
         post: operations["link_quotation_booking_v1_quotations__quotation_id__booking_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/quotations/{quotation_id}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Quotation Image File
+         * @description The quotation as one portrait PNG, made to be read on a phone (the same content as the PDF).
+         */
+        get: operations["quotation_image_file_v1_quotations__quotation_id__image_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -13587,6 +13644,11 @@ export interface components {
             /** Customer Name */
             customer_name?: string | null;
             /**
+             * Expected Total Minor
+             * @description The total the sender saw in the preview: refused (409 price_changed) when the quotation would cost something else.
+             */
+            expected_total_minor?: number | null;
+            /**
              * Fare Ids
              * @description Outbound fare, then the return fare for a round trip; one per flight for multi-city: the same ids reprice takes.
              */
@@ -13609,6 +13671,11 @@ export interface components {
              */
             markup_minor: number;
             /**
+             * Markup Percent
+             * @description The markup as a percentage of the fare, instead of markup_minor.
+             */
+            markup_percent?: number | null;
+            /**
              * Search Id
              * @description The flight search the fares come from (admin Search > Flights).
              */
@@ -13625,6 +13692,87 @@ export interface components {
             items: components["schemas"]["QuotationView"][];
             /** Total */
             total: number;
+        };
+        /**
+         * QuotationPreview
+         * @description Flight search fares only. Leave markup_minor and markup_percent out to start at the usual markup: the one of the latest
+         *     flight quotation of the caller's scope (an agency's own; back office: Travelian's).
+         */
+        QuotationPreview: {
+            /**
+             * Adults
+             * @description Group fares only: the travelers quoted.
+             * @default 1
+             */
+            adults: number;
+            /**
+             * Children
+             * @description Group fares only.
+             * @default 0
+             */
+            children: number;
+            /** Customer Name */
+            customer_name?: string | null;
+            /**
+             * Expected Total Minor
+             * @description The total the sender saw in the preview: refused (409 price_changed) when the quotation would cost something else.
+             */
+            expected_total_minor?: number | null;
+            /**
+             * Fare Ids
+             * @description Outbound fare, then the return fare for a round trip; one per flight for multi-city: the same ids reprice takes.
+             */
+            fare_ids?: string[] | null;
+            /**
+             * Group Ticket Id
+             * @description A Group Ticketing fare (its id from the group search), instead of search_id and fare_ids. Priced on the server for adults, children and infants.
+             */
+            group_ticket_id?: string | null;
+            /**
+             * Infants
+             * @description Group fares only; at most one per adult.
+             * @default 0
+             */
+            infants: number;
+            /** Markup Minor */
+            markup_minor?: number | null;
+            /**
+             * Markup Percent
+             * @description The markup as a percentage of the fare, instead of markup_minor.
+             */
+            markup_percent?: number | null;
+            /**
+             * Search Id
+             * @description The flight search the fares come from (admin Search > Flights).
+             */
+            search_id?: string | null;
+            /**
+             * Valid Until
+             * @description Default: 24 hours from now. At most 30 days ahead.
+             */
+            valid_until?: string | null;
+        };
+        /** QuotationPreviewView */
+        QuotationPreviewView: {
+            fare: components["schemas"]["FlightMoney"];
+            /**
+             * Image
+             * @description The image the customer would get, as a base64 PNG. Nothing is saved.
+             */
+            image: string;
+            markup: components["schemas"]["FlightMoney"];
+            /**
+             * Markup Percent
+             * @description Set when the markup is a percentage of the fare.
+             */
+            markup_percent?: number | null;
+            total: components["schemas"]["FlightMoney"];
+            /**
+             * Valid Until
+             * Format: date-time
+             * @description Send it back to create the quotation exactly as previewed.
+             */
+            valid_until: string;
         };
         /** QuotationRevise */
         QuotationRevise: {
@@ -13649,6 +13797,16 @@ export interface components {
         };
         /** QuotationShare */
         QuotationShare: {
+            /**
+             * Image Text
+             * @description Short WhatsApp text to send with the quotation image.
+             */
+            image_text: string;
+            /**
+             * Image Whatsapp Url
+             * @description https://wa.me/?text=... for image_text (a wa.me link can't attach the image).
+             */
+            image_whatsapp_url: string;
             /**
              * Page Url
              * @description Public link to the quotation page on the website (PUBLIC_SITE_URL + /quotation/<token>; no sign-in).
@@ -35909,6 +36067,51 @@ export interface operations {
             };
         };
     };
+    public_quotation_image_v1_public_quotations__token__image_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": unknown;
+                };
+            };
+            /** @description No such quotation. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     public_quotation_logo_v1_public_quotations__token__logo_get: {
         parameters: {
             query?: never;
@@ -36149,6 +36352,79 @@ export interface operations {
             };
         };
     };
+    preview_quotation_v1_quotations_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuotationPreview"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationPreviewView"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use quotations. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Search expired. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Fare gone or no selling price. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Selection can't be priced, or a bad valid-until time. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Supplier failed. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Quotations are not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     quotations_summary_v1_quotations_summary_get: {
         parameters: {
             query?: never;
@@ -36370,6 +36646,58 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Quotations are not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    quotation_image_file_v1_quotations__quotation_id__image_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quotation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": unknown;
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use quotations. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
             /** @description Quotations are not available right now. */
             503: {

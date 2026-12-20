@@ -1,17 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, FileText, Share2 } from "lucide-react";
+import { AlertTriangle, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DashboardErrorNotice } from "@/components/admin/dashboard/DashboardStates";
 import { GatewayError } from "@/lib/gateway/client";
 import { formatMoney } from "@/lib/admin-bookings/format";
 import { PASSENGER_LABEL, airlineLabel, parseFlightSearch, repriceFlights, tripLegs, type FlightSearch, type FlightSearchView, type RepriceView } from "@/lib/admin-search/flights";
 import { HOLD_PATH, fareCheckFailure, type FareCheckState, type HoldDraft, type HoldMode, type HoldPick } from "@/lib/admin-search/hold";
-import { flightShareMessage, whatsappShareUrl } from "@/lib/admin-search/share";
-import { useAirports } from "@/hooks/use-airports";
 import { FareCheckDialog } from "./FareCheckDialog";
-import { QuoteDialog } from "./QuoteDialog";
+import { ShareQuoteDialog } from "./ShareQuoteDialog";
 import { FlightsSearch, type FareSelection, type ItinerarySelection } from "./FlightsSearch";
 
 type Selections = Partial<Record<"outbound" | "return", FareSelection>>;
@@ -39,12 +37,10 @@ export function FlightsBooking({ renderHold }: { renderHold?: (quote: RepriceVie
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [params] = useSearchParams();
-  const request = parseFlightSearch(params);
-  const airports = useAirports();
   const [check, setCheck] = useState<{ state: FareCheckState; mode: HoldMode; search: FlightSearchView; picks: Selections; trip?: HoldPick[] } | null>(null);
   const checking = useRef<AbortController | null>(null);
   useEffect(() => () => checking.current?.abort(), []);
-  // Create quote: the selected fare(s) of this search; the gateway prices them and decides who may quote.
+  // Share quote: the selected fare(s) of this search; the gateway prices them and decides who may quote.
   const [quote, setQuote] = useState<{ searchId: string; fareIds: string[]; label: string } | null>(null);
 
   const picksFor = (search: FlightSearchView) => (selected.searchId === search.search_id ? selected.picks : {});
@@ -104,7 +100,7 @@ export function FlightsBooking({ renderHold }: { renderHold?: (quote: RepriceVie
     if (directionsOf(search).every(direction => picks[direction])) void startCheck(mode, search, picks);
   };
   const pickLabel = (pick: FareSelection) => `${airlineLabel(pick.flight)} ${pick.flight.flight_number ?? ""} · ${pick.fare.name}`.trim();
-  /** Create quote on a fare row: select it; once every direction has a fare, the quote dialog opens. */
+  /** Share quote on a fare row: select it; once every direction has a fare, the window opens. */
   const quoteFare = (search: FlightSearchView, pick: FareSelection) => {
     reprice.reset();
     const picks = { ...picksFor(search), [pick.journey.direction]: pick };
@@ -146,15 +142,14 @@ export function FlightsBooking({ renderHold }: { renderHold?: (quote: RepriceVie
         from?.focus();
       }}
     />
-    {quote && <QuoteDialog searchId={quote.searchId} fareIds={quote.fareIds} label={quote.label} onClose={() => setQuote(null)} />}
+    {quote && <ShareQuoteDialog searchId={quote.searchId} fareIds={quote.fareIds} label={quote.label} onClose={() => setQuote(null)} />}
     <FlightsSearch
       renderFareAction={(pick, search) => {
         const label = `${pick.flight.flight_number ?? ""} ${pick.fare.name}`.trim();
         const priced = Boolean(pick.fare.selling_price);
-        const share = whatsappShareUrl(flightShareMessage(pick, request, airports));
         return (
           // One Actions cell, right-aligned. Issue 112: Book (no Hold button; the hold flow stays for the Book path and
-          // existing links) and Share on WhatsApp. Restricted airlines (D32) stay "Request to book": the gateway
+          // existing links) and Share quote (issue 376). Restricted airlines (D32) stay "Request to book": the gateway
           // refuses a supplier hold for them, so a Book button there could not book.
           <div className="flex flex-wrap justify-end gap-1.5">
             {pick.fare.booking_mode === "request" ? (
@@ -168,14 +163,9 @@ export function FlightsBooking({ renderHold }: { renderHold?: (quote: RepriceVie
                 Book
               </Button>
             )}
-            <Button asChild size="control-sm" variant="outline">
-              <a href={share} target="_blank" rel="noopener noreferrer" aria-label={`Share ${label} on WhatsApp`} title="Send the flight details and price on WhatsApp">
-                <Share2 className="h-3.5 w-3.5" aria-hidden="true" />Share
-              </a>
-            </Button>
-            <Button type="button" size="control-sm" variant="outline" disabled={!priced} title={priced ? "Save this fare as a quotation to share with the customer" : "Price not available"}
-              aria-label={`Create quote for ${label}`} onClick={() => quoteFare(search, pick)}>
-              <FileText className="h-3.5 w-3.5" aria-hidden="true" />Create quote
+            <Button type="button" size="control-sm" variant="outline" disabled={!priced} title={priced ? "Send this fare to the customer with your margin" : "Price not available"}
+              aria-label={`Share quote for ${label}`} onClick={() => quoteFare(search, pick)}>
+              <Share2 className="h-3.5 w-3.5" aria-hidden="true" />Share quote
             </Button>
           </div>
         );
@@ -196,9 +186,9 @@ export function FlightsBooking({ renderHold }: { renderHold?: (quote: RepriceVie
                 Book
               </Button>
             )}
-            <Button type="button" size="control-sm" variant="outline" disabled={!priced} title={priced ? "Save this fare as a quotation to share with the customer" : "Price not available"}
-              aria-label={`Create quote for ${label}`} onClick={() => quoteItinerary(search, { itinerary, fare })}>
-              <FileText className="h-3.5 w-3.5" aria-hidden="true" />Create quote
+            <Button type="button" size="control-sm" variant="outline" disabled={!priced} title={priced ? "Send this fare to the customer with your margin" : "Price not available"}
+              aria-label={`Share quote for ${label}`} onClick={() => quoteItinerary(search, { itinerary, fare })}>
+              <Share2 className="h-3.5 w-3.5" aria-hidden="true" />Share quote
             </Button>
           </div>
         );

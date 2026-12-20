@@ -49,23 +49,74 @@ export async function downloadQuotationPdf(id: string) {
   saveFile(file, "travelian-quotation.pdf");
 }
 
-/** Opens WhatsApp with the quotation's message (the gateway's wa.me link). The tab is opened first, inside the click, so a
- *  pop-up blocker lets it through; it is closed again if the link can't be fetched. */
-export async function shareOnWhatsApp(id: string) {
-  const tab = window.open("", "_blank");
+export type QuotationPreview = components["schemas"]["QuotationPreview"];
+export type QuotationPreviewView = components["schemas"]["QuotationPreviewView"];
+
+/** The image and price the customer would get for these fares and this margin; nothing is saved. */
+export const previewQuotation = (body: QuotationPreview, signal?: AbortSignal) =>
+  gatewayPost("/v1/quotations/preview", body, { signal, unavailableMessage: "The preview can't be made right now. Try again." });
+
+const IMAGE_NAME = "fare-quotation.png";
+
+/** The preview's base64 PNG as a file. */
+export const previewFile = (base64: string) =>
+  new File([Uint8Array.from(atob(base64), char => char.charCodeAt(0))], IMAGE_NAME, { type: "image/png" });
+
+export const quotationImage = async (id: string) =>
+  new File([await gatewayGetFile("/v1/quotations/{quotation_id}/image", "image/png", idOptions(id))], IMAGE_NAME, { type: "image/png" });
+
+export async function downloadQuotationImage(id: string) {
+  saveFile(await quotationImage(id), IMAGE_NAME);
+}
+
+export type PreparedShare = { file: File; text: string; whatsappUrl: string };
+
+/** A saved quotation's image with the gateway's short message for it. `file`: when the image is already at hand. */
+export async function prepareImageShare(id: string, file?: File): Promise<PreparedShare> {
+  const [image, share] = await Promise.all([file ?? quotationImage(id), shareQuotation(id)]);
+  return { file: image, text: share.image_text, whatsappUrl: share.image_whatsapp_url };
+}
+
+export type ImageShare = "shared" | "cancelled" | "tap_again" | "downloaded";
+
+/** Sends the quotation image on WhatsApp. A wa.me link can't attach a file, so on a phone the share sheet gets the image
+ *  (the person picks WhatsApp); on a computer the image is downloaded and WhatsApp opens with the short message, to attach
+ *  it there. The tab is opened first, inside the click, so a pop-up blocker lets it through. "tap_again": the phone no
+ *  longer counts the click (preparing took too long); a second tap with the prepared image opens the share sheet. */
+export async function shareImageOnWhatsApp(prepare: () => Promise<PreparedShare>): Promise<ImageShare> {
+  const phone = typeof navigator.share === "function" && Boolean(window.matchMedia?.("(pointer: coarse)").matches);
+  const tab = phone ? null : window.open("", "_blank");
   try {
-    const share = await shareQuotation(id);
+    const { file, text, whatsappUrl } = await prepare();
+    if (phone && navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], text });
+        return "shared";
+      } catch (error) {
+        const name = (error as { name?: string }).name;
+        if (name === "AbortError") return "cancelled";
+        if (name === "NotAllowedError") return "tap_again";
+        throw error;
+      }
+    }
+    saveFile(file, file.name);
     if (tab) {
       tab.opener = null;
-      tab.location.href = share.whatsapp_url;
+      tab.location.href = whatsappUrl;
     } else {
-      window.location.assign(share.whatsapp_url);
+      window.location.assign(whatsappUrl);
     }
+    return "downloaded";
   } catch (error) {
     tab?.close();
     throw error;
   }
 }
+
+export const SHARE_NOTE: Partial<Record<ImageShare, string>> = {
+  tap_again: "The image is ready. Tap Share on WhatsApp again.",
+  downloaded: "Image downloaded. Attach it to the message in WhatsApp.",
+};
 
 /** Rs typed by the person -> integer paisa; null when it isn't an amount of 0 or more. */
 export function markupToMinor(text: string): number | null {

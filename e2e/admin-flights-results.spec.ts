@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { gatewayView, isGateway, isLocal } from "./support/gateway";
 
@@ -153,31 +154,17 @@ for (const width of [1440, 390]) {
 }
 
 for (const width of [1440, 1024, 768, 390]) {
-  test(`actions: Book and Share on WhatsApp, no Hold; restricted airlines stay Request to book at ${width}px (#112)`, async ({ page }) => {
+  test(`actions: Book and Share quote, no Hold; restricted airlines stay Request to book at ${width}px (#112, #376)`, async ({ page }) => {
     await openFlights(page, width, ROUND_TRIP);
     const results = page.getByRole("region", { name: "Results" });
     await expect(results.getByRole("button", { name: /^Hold / })).toHaveCount(0);
     await expect(results.getByRole("button", { name: /^Revalidate/ })).toHaveCount(0);
+    await expect(results.getByRole("button", { name: /^Create quote/ })).toHaveCount(0);
     for (const [flight, fareName, action] of [["PA410", "Value", "Book"], ["Z8266", "EB", "Book"], ["EK624", "Saver", "Book"],
       ["QR629", "Economy Classic", "Request to book"], ["EY242", "Economy Saver", "Request to book"]]) {
       await expect(card(page, flight).getByRole("button", { name: `${action} ${flight} ${fareName}` })).toBeVisible();
-      const share = card(page, flight).getByRole("link", { name: `Share ${flight} ${fareName} on WhatsApp` });
-      await expect(share).toHaveAttribute("target", "_blank");
-      const href = (await share.getAttribute("href"))!;
-      expect(href.startsWith("https://wa.me/?text=")).toBe(true);
-      const text = decodeURIComponent(href.slice("https://wa.me/?text=".length));
-      expect(text).toContain(`${flight}\n`);
-      expect(text).toMatch(/\nPrice: Rs [\d,]+$/);
-      expect(text).not.toMatch(/sooperfare|supplier|margin|null|undefined/i);
+      await expect(card(page, flight).getByRole("button", { name: `Share quote for ${flight} ${fareName}` })).toBeVisible();
     }
-    const qatar = decodeURIComponent((await card(page, "QR629").getByRole("link", { name: /^Share/ }).getAttribute("href"))!.split("text=")[1]);
-    expect(qatar).toContain("Outbound flight\nQatar Airways QR629\nLahore (LHE) to Dubai (DXB)");
-    expect(qatar).toContain("Price: Rs 132,400");
-    // The share link opens WhatsApp in a new tab; nothing is sent by the page itself.
-    await page.context().route("https://wa.me/**", route => route.fulfill({ body: "WhatsApp" }));
-    const [popup] = await Promise.all([page.waitForEvent("popup"), card(page, "PA410").getByRole("link", { name: /^Share PA410 Value/ }).click()]);
-    await popup.waitForURL(/wa\.me\/\?text=/);
-    await popup.close();
     // Round trip: Book on each direction opens the booking page (the hold flow behind it is unchanged).
     await card(page, "PA410").getByRole("button", { name: "Book PA410 Value" }).click();
     await expect(page.getByRole("region", { name: "Selected fare" })).toContainText("Return: choose a fare");
@@ -241,5 +228,39 @@ for (const width of [1440, 1024, 768, 390]) {
     await expect(dialog).not.toContainText("Stay");
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
+  });
+}
+
+// Issue 376: the Share quote window. SHARE_IMAGE=<png> shows a real gateway image in the screenshots.
+for (const width of [1440, 768, 390]) {
+  test(`Share quote window: margin, preview and both buttons at ${width}px (#376)`, async ({ page }) => {
+    const image = process.env.SHARE_IMAGE ? readFileSync(process.env.SHARE_IMAGE).toString("base64")
+      : "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+P+/HgAFhAJ/wlseKgAAAABJRU5ErkJggg==";
+    await openFlights(page, width);
+    await page.route(url => gatewayView(url.href).pathname === "/v1/quotations/preview", route => route.fulfill({
+      json: { image, fare: rs(85_000), markup: rs(1_500), total: rs(86_500), valid_until: "2027-12-01T10:00:00Z" },
+    }));
+    await card(page, "PA410").getByRole("button", { name: "Share quote for PA410 Value" }).click();
+    const dialog = page.getByRole("dialog", { name: "Share quote" });
+    await expect(dialog.getByRole("img", { name: "The image the customer will get" })).toBeVisible();
+    await expect(dialog).toContainText("Rs 86,500");
+    await expect(dialog.getByLabel("Margin", { exact: true })).toHaveValue("1500");
+    for (const name of ["Share on WhatsApp", "Download image"]) {
+      const button = dialog.getByRole("button", { name });
+      await button.scrollIntoViewIfNeeded();
+      await expect(button).toBeInViewport();
+      await expect(button).toBeEnabled();
+    }
+    await expect(dialog.getByRole("button", { name: "Close" })).toBeInViewport();
+    const box = (await dialog.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    expect(await dialog.evaluate(node => node.scrollWidth - node.clientWidth)).toBe(0);
+    if (process.env.SHOTS_DIR) {
+      await dialog.evaluate(node => node.scrollTo(0, 0));
+      await page.screenshot({ path: `${process.env.SHOTS_DIR}/share-${width}.png` });
+      await dialog.evaluate(node => node.scrollTo(0, node.scrollHeight));
+      await page.screenshot({ path: `${process.env.SHOTS_DIR}/share-${width}-end.png` });
+    }
   });
 }

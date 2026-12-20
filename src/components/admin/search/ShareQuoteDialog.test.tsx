@@ -1,0 +1,119 @@
+import "@testing-library/jest-dom/vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const gateway = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), file: vi.fn() }));
+vi.mock("@/lib/gateway/client", async importOriginal => ({
+  ...(await importOriginal<typeof import("@/lib/gateway/client")>()), gatewayGet: gateway.get, gatewayPost: gateway.post, gatewayGetFile: gateway.file,
+}));
+const saveFile = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/admin-bookings/api", () => ({ saveFile }));
+
+import { GatewayError } from "@/lib/gateway/client";
+import { shareImageOnWhatsApp } from "@/lib/quotations";
+import { ShareQuoteDialog } from "./ShareQuoteDialog";
+
+const rs = (rupees: number) => ({ amount_minor: rupees * 100, currency: "PKR" });
+const PREVIEW = { image: btoa("png"), fare: rs(90_000), markup: rs(4_500), markup_percent: 5, total: rs(94_500), valid_until: "2026-12-21T10:00:00Z" };
+const SHARE = { image_text: "Fare quotation", image_whatsapp_url: "https://wa.me/?text=Fare%20quotation" };
+
+const open = () => render(
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <MemoryRouter><ShareQuoteDialog searchId="search-123" fareIds={["f1"]} label="PK300 · Value" onClose={vi.fn()} /></MemoryRouter>
+  </QueryClientProvider>);
+const creates = () => gateway.post.mock.calls.filter(([path]) => path === "/v1/quotations");
+const share = () => screen.getByRole("button", { name: "Share on WhatsApp" });
+const image = () => screen.getByRole("button", { name: "Download image" });
+
+beforeEach(() => {
+  gateway.post.mockReset().mockImplementation(async (path: string) => (path === "/v1/quotations/preview" ? PREVIEW : { id: "q1" }));
+  gateway.get.mockReset().mockResolvedValue(SHARE);
+  saveFile.mockReset();
+});
+afterEach(() => vi.unstubAllGlobals());
+
+describe("Share quote (issue 376)", () => {
+  it("starts at the usual margin, shows the gateway's price and image, and saves nothing yet", async () => {
+    open();
+    expect(await screen.findByRole("img", { name: "The image the customer will get" })).toHaveAttribute("src", `data:image/png;base64,${PREVIEW.image}`);
+    expect(screen.getByLabelText("Margin")).toHaveValue("5");
+    expect(screen.getByRole("button", { name: "Margin in percent" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("Rs 94,500")).toBeInTheDocument();
+    expect(gateway.post).toHaveBeenCalledWith("/v1/quotations/preview", { search_id: "search-123", fare_ids: ["f1"] }, expect.anything());
+    expect(creates()).toHaveLength(0);
+  });
+
+  it("asks the gateway again for a typed Rs margin, and can't share until that price is shown", async () => {
+    open();
+    await screen.findByRole("img");
+    fireEvent.click(screen.getByRole("button", { name: "Margin in Rs" }));
+    fireEvent.change(screen.getByLabelText("Margin"), { target: { value: "1,500" } });
+    expect(share()).toBeDisabled();
+    await waitFor(() => expect(gateway.post).toHaveBeenLastCalledWith("/v1/quotations/preview",
+      { search_id: "search-123", fare_ids: ["f1"], markup_minor: 150_000 }, expect.anything()), { timeout: 2000 });
+    await waitFor(() => expect(share()).toBeEnabled());
+  });
+
+  it("refuses a margin that isn't one", async () => {
+    open();
+    await screen.findByRole("img");
+    fireEvent.change(screen.getByLabelText("Margin"), { target: { value: "150" } });
+    expect(screen.getByText("Enter a percentage from 0 to 100.")).toBeInTheDocument();
+    expect(share()).toBeDisabled();
+  });
+
+  it("on a computer: saves the quotation once, downloads the previewed image and opens WhatsApp", async () => {
+    const tab = { location: { href: "" }, close: vi.fn(), opener: {} };
+    vi.stubGlobal("open", vi.fn(() => tab));
+    open();
+    await screen.findByRole("img");
+    fireEvent.click(share());
+    await waitFor(() => expect(tab.location.href).toBe(SHARE.image_whatsapp_url));
+    expect(creates()[0][1]).toEqual({ search_id: "search-123", fare_ids: ["f1"], valid_until: PREVIEW.valid_until, expected_total_minor: 9_450_000, markup_percent: 5 });
+    expect(saveFile).toHaveBeenCalledWith(expect.any(File), "fare-quotation.png");
+    await waitFor(() => expect(image()).toBeEnabled());
+    fireEvent.click(image());
+    await waitFor(() => expect(saveFile).toHaveBeenCalledTimes(2));
+    expect(creates()).toHaveLength(1);
+  });
+
+  it("says when the fare changed and shows the new preview", async () => {
+    gateway.post.mockImplementation(async (path: string) => {
+      if (path === "/v1/quotations/preview") return { ...PREVIEW };
+      throw new GatewayError("unavailable", "The fare changed since the preview. Check the new price, then share it again.", 409, "price_changed");
+    });
+    open();
+    await screen.findByRole("img");
+    fireEvent.click(image());
+    expect(await screen.findByRole("alert")).toHaveTextContent("The fare changed since the preview.");
+    expect(saveFile).not.toHaveBeenCalled();
+    await waitFor(() => expect(gateway.post.mock.calls.filter(([path]) => path === "/v1/quotations/preview")).toHaveLength(2));
+  });
+});
+
+describe("sharing the image on a phone", () => {
+  const file = new File(["png"], "fare-quotation.png", { type: "image/png" });
+  const prepare = async () => ({ file, text: "Fare quotation", whatsappUrl: SHARE.image_whatsapp_url });
+  const phone = (shareSheet: () => Promise<void>) => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    vi.stubGlobal("navigator", { share: vi.fn(shareSheet), canShare: () => true });
+    vi.stubGlobal("open", vi.fn());
+  };
+
+  it("hands the PNG to the share sheet, with no download and no new tab", async () => {
+    phone(async () => undefined);
+    expect(await shareImageOnWhatsApp(prepare)).toBe("shared");
+    expect(navigator.share).toHaveBeenCalledWith({ files: [file], text: "Fare quotation" });
+    expect(saveFile).not.toHaveBeenCalled();
+    expect(window.open).not.toHaveBeenCalled();
+  });
+
+  it("asks for a second tap when the phone no longer counts the first, and is quiet when the sheet is closed", async () => {
+    phone(async () => { throw Object.assign(new Error(), { name: "NotAllowedError" }); });
+    expect(await shareImageOnWhatsApp(prepare)).toBe("tap_again");
+    phone(async () => { throw Object.assign(new Error(), { name: "AbortError" }); });
+    expect(await shareImageOnWhatsApp(prepare)).toBe("cancelled");
+  });
+});

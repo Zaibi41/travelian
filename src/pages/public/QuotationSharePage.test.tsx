@@ -5,8 +5,8 @@ import { HelmetProvider } from "react-helmet-async";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QuotationLinkError } from "@/lib/public-quotation";
 
-const api = vi.hoisted(() => ({ get: vi.fn(), file: vi.fn() }));
-vi.mock("@/lib/public-quotation", async importOriginal => ({ ...(await importOriginal<object>()), fetchPublicQuotation: api.get, fetchPublicQuotationPdf: api.file }));
+const api = vi.hoisted(() => ({ get: vi.fn(), file: vi.fn(), image: vi.fn() }));
+vi.mock("@/lib/public-quotation", async importOriginal => ({ ...(await importOriginal<object>()), fetchPublicQuotation: api.get, fetchPublicQuotationPdf: api.file, fetchPublicQuotationImage: api.image }));
 const saveFile = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/admin-bookings/api", () => ({ saveFile }));
 
@@ -22,7 +22,7 @@ const quotation = (extra = {}) => ({ quoted_by: "Sigma Travel Pvt Ltd", customer
   total: { amount_minor: 18_500_000, currency: "PKR" }, valid_until: "2099-01-01T10:00:00Z", expired: false, accepted: false, ...extra });
 const show = () => render(<HelmetProvider><MemoryRouter initialEntries={["/quotation/abc123"]}><Routes><Route path="/quotation/:token" element={<QuotationSharePage />} /></Routes></MemoryRouter></HelmetProvider>);
 
-beforeEach(() => { api.get.mockReset(); api.file.mockReset(); saveFile.mockReset(); });
+beforeEach(() => { api.get.mockReset(); api.file.mockReset(); api.image.mockReset(); saveFile.mockReset(); });
 afterEach(() => vi.useRealTimers());
 
 describe("quotation share page", () => {
@@ -124,6 +124,16 @@ describe("quotation share page", () => {
     expect(screen.queryByLabelText("Loading your quotation")).toBeNull();
     act(() => { vi.advanceTimersByTime(1_100); });
     expect(screen.getByLabelText("Loading your quotation")).toHaveAttribute("aria-busy", "true");
+  });
+
+  it("Download image saves the PNG (issue 372); the PDF stays beside it", async () => {
+    api.get.mockResolvedValue(quotation());
+    api.image.mockResolvedValue(new Blob(["png"]));
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Download image" }));
+    await waitFor(() => expect(saveFile).toHaveBeenCalledWith(expect.anything(), "Travelian-fare-quotation.png"));
+    expect(api.image).toHaveBeenCalledWith("abc123");
+    expect(screen.getByRole("button", { name: "Download PDF" })).toBeInTheDocument();
   });
 
   it("Download PDF saves the file, and a failure says so", async () => {
