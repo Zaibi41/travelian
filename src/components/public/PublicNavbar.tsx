@@ -14,13 +14,23 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { CURRENCIES, LANGUAGES, useLocale } from "@/contexts/LocaleContext";
-import { whatsappUrlFor } from "@/lib/site-config";
+import { SITE_URL, whatsappUrlFor } from "@/lib/site-config";
+import { currentPortal } from "@/lib/portal";
 import { useSiteContact } from "@/lib/site-switches";
 import { useBookingLink } from "@/hooks/use-booking-link";
 
 const quickLinks = [
   { label: "About Us", href: "/about", icon: Info, match: ["/about"] },
 ];
+
+// On the agency and staff addresses "/" is their own sign-in or dashboard, so the logo opens the website (issue 411).
+function HomeLogo({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
+  const props = { onClick, className: "flex w-fit shrink-0 items-center justify-self-start", "aria-label": "Travelian home" };
+  const portal = currentPortal();
+  return portal === "b2b" || portal === "admin"
+    ? <a href={`${SITE_URL}/`} {...props}>{children}</a>
+    : <Link to="/" {...props}>{children}</Link>;
+}
 
 // One control for currency and language (was two side-by-side dropdowns).
 function LocaleControls({ compact = false }: { compact?: boolean }) {
@@ -180,9 +190,9 @@ export function PublicNavbar() {
         <div className="travelian-container relative">
           <nav aria-label="Main navigation">
             <div className={cn("flex items-center gap-4 transition-[height] duration-200 motion-reduce:transition-none lg:grid lg:grid-cols-[1fr_auto_1fr]", "h-14")}>
-              <Link to="/" onClick={() => setMobileOpen(false)} className="flex w-fit shrink-0 items-center justify-self-start" aria-label="Travelian home">
+              <HomeLogo onClick={() => setMobileOpen(false)}>
                 <img src={logoUrl ?? "/travelian-logo-navbar.png"} alt="Travelian" width={720} height={206} {...{ fetchpriority: "high" }} className="h-8 w-auto max-w-[10rem] object-contain sm:h-9 sm:max-w-[12rem]" />
-              </Link>
+              </HomeLogo>
               <div className="hidden h-full items-center justify-center lg:flex">{headerState === "sticky" && <div className="flex items-center gap-1">{renderLinks(serviceLinks)}</div>}</div>
               <div aria-hidden="true" className="hidden lg:block" />
               <button ref={menuButtonRef} type="button" className="ml-auto flex h-11 w-11 items-center justify-center rounded-full border border-border/70 text-foreground transition-colors duration-200 hover:bg-muted/60 active:bg-muted lg:hidden" aria-label={mobileOpen ? "Close menu" : "Open menu"} aria-expanded={mobileOpen} aria-controls="mobile-navigation" onClick={() => setMobileOpen(open => !open)}>
