@@ -621,3 +621,35 @@ describe("date price bar above the results (issue 329)", () => {
     });
   });
 });
+
+describe("Travelian Test flights (issue 380)", () => {
+  const test = { ...STAFF.journeys[0].flights[0], id: "t1", flight_number: "PF901", airline_name: "AirSial",
+    fares: [{ ...fare("t", 9999), name: "TEST Success", test: true }] };
+  const WITH_TEST: FlightSearchView = { ...STAFF, journeys: [{ ...STAFF.journeys[0], flights: [...STAFF.journeys[0].flights, test] }] };
+
+  it("puts test fares first under any sort, and the filter keeps only them", () => {
+    const flights = WITH_TEST.journeys[0].flights;
+    for (const sort of ["price", "departure", "price_desc"] as const) {
+      expect(filterFlights(flights, { ...DEFAULT_FILTERS, sort })[0].id).toBe("t1");
+    }
+    expect(filterFlights(flights, { ...DEFAULT_FILTERS, test: "only" }).map(f => f.id)).toEqual(["t1"]);
+  });
+
+  it("labels the fare TEST and offers the Test flights filter only when there are test fares", async () => {
+    gateway.search.mockReset().mockResolvedValue(WITH_TEST);
+    gateway.calendar.mockReset().mockResolvedValue({ pending: false, days: [] });
+    const { unmount } = renderAt("/admin/bookings/new?tab=flights&from=KHI&to=MUX&date=2026-11-27");
+    const results = await screen.findByRole("region", { name: "Results" });
+    const cards = within(results).getAllByRole("article");
+    expect(cards[0]).toHaveTextContent("PF901");
+    expect(within(cards[0]).getByText("TEST")).toBeInTheDocument();
+    expect(within(cards[1]).queryByText("TEST")).not.toBeInTheDocument();
+    expect(screen.getAllByText("Test flights").length).toBeGreaterThan(0);
+    unmount();
+    gateway.search.mockResolvedValue(STAFF);
+    renderAt("/admin/bookings/new?tab=flights&from=KHI&to=MUX&date=2026-11-27");
+    await screen.findByRole("region", { name: "Results" });
+    expect(screen.queryByText("Test flights")).not.toBeInTheDocument();
+    expect(screen.queryByText("TEST")).not.toBeInTheDocument();
+  });
+});

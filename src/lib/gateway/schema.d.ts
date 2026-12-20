@@ -8661,6 +8661,11 @@ export interface components {
             supplier_booking?: components["schemas"]["SupplierBookingView"] | null;
             /** @description Omitted without the cost and margin permission. */
             supplier_payment?: components["schemas"]["SupplierPayment"] | null;
+            /**
+             * Test
+             * @description A booking of the Travelian Test provider (travelian#380): show it as TEST. It is in no total, ledger or report.
+             */
+            test?: boolean | null;
             /** Updated At */
             updated_at?: string | null;
         };
@@ -8886,6 +8891,11 @@ export interface components {
              */
             sample: boolean;
             statuses: components["schemas"]["BookingStatuses"];
+            /**
+             * Test
+             * @description A booking of the Travelian Test provider (travelian#380): show it as TEST. It is in no total, ledger or report.
+             */
+            test?: boolean | null;
         };
         /** BookingMoney */
         BookingMoney: {
@@ -10138,6 +10148,11 @@ export interface components {
             supplier_cost?: components["schemas"]["FlightMoney"] | null;
             /** @description Taxes and fees for every traveler searched: total_price less base_total. Sent with base_total. */
             taxes_total?: components["schemas"]["FlightMoney"] | null;
+            /**
+             * Test
+             * @description True for a made-up fare of the Travelian Test provider (travelian#380): show it as TEST. Booking it calls no supplier and moves no money.
+             */
+            test?: boolean | null;
             /**
              * Testing
              * @description True when this fare comes from a provider that is still Testing. Only sent to Super Admin and Admin (who may see supplier names); never to agencies or the website.
@@ -12407,6 +12422,11 @@ export interface components {
             supplier_cost?: components["schemas"]["FlightMoney"] | null;
             /** @description total_price less base_total. Sent with base_total. */
             taxes_total?: components["schemas"]["FlightMoney"] | null;
+            /**
+             * Test
+             * @description True for a made-up fare of the Travelian Test provider (travelian#380): show it as TEST. Booking it calls no supplier and moves no money.
+             */
+            test?: boolean | null;
             /**
              * Testing
              * @description True when this fare comes from a provider that is still Testing. Only sent to Super Admin and Admin; never to agencies or the website.
