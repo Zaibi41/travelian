@@ -11,6 +11,7 @@ import { DayFirstDateField } from "@/components/ui/day-first-date-field";
 import { AIRPORT_FIELD, AIRPORT_LIST_PANEL, FieldLabel, SEARCH_FIELD, SearchSubmitButton, airportOptionClass } from "@/components/admin/ui/search-form";
 import { Chip, Notice } from "@/components/ui/feedback";
 import { Button } from "@/components/ui/button";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { useCountdown } from "@/components/admin/search/FlightsSearch";
 import { HotelBookDialog } from "@/components/admin/search/HotelBookDialog";
 import { todayIso } from "@/lib/admin-search/date-display";
@@ -208,6 +209,7 @@ function ResultsTable({ data, search }: { data: HotelSearchView; search: HotelSe
                   <td className="px-2.5 py-2 align-top">
                     <span className="block truncate font-semibold text-foreground" title={hotel.name}>{hotel.name}</span>
                     <span className="block truncate text-label text-muted-foreground" title={hotel.address ?? undefined}>{hotelSubline(hotel) || "—"}</span>
+                    {hotel.testing && <StatusBadge severity="action" className="mt-1 flex w-fit">Testing</StatusBadge>}
                   </td>
                   <td className="px-2.5 py-2 align-top">
                     <span className="line-clamp-2 text-foreground" title={rate.room_type}>{rate.room_type}</span>

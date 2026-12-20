@@ -130,6 +130,14 @@ describe("Search > Hotels", () => {
     expect(within(results).getByText(/Providers connected 1 \(admin only\)/)).toBeInTheDocument();
   });
 
+  it("labels a hotel from a Testing provider, and only when the gateway says so", async () => {
+    gateway.search.mockResolvedValue({ ...STAFF_VIEW, hotels: STAFF_VIEW.hotels.map((hotel, index) => ({ ...hotel, testing: index === 0 ? true : undefined })) });
+    renderAt(SEARCH_URL);
+    const results = await screen.findByRole("region", { name: "Results" });
+    await within(results).findByText("Samaya Hotel");
+    expect(within(results).getAllByText("Testing")).toHaveLength(1);
+  });
+
   it("a filter narrows the list without searching again and is kept in the URL", async () => {
     renderAt(`${SEARCH_URL}&cancel=free`);
     const results = await screen.findByRole("region", { name: "Results" });

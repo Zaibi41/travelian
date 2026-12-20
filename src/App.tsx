@@ -150,7 +150,8 @@ const App = () => (
             <Route path="/payment/alfalah/*" element={<PublicLayout><AlfalahReturnPage /></PublicLayout>} />
             <Route path="/find-booking" element={<PublicLayout><FindBookingPage /></PublicLayout>} />
             <Route path="/my-bookings/view/:token" element={<PublicLayout><BookingLinkPage /></PublicLayout>} />
-            <Route path="/quotation/:token" element={<PublicLayout><QuotationSharePage /></PublicLayout>} />
+            {/* Wraps itself: PublicLayout for Travelian's quotations, none of Travelian's chrome for an agency's. */}
+            <Route path="/quotation/:token" element={<QuotationSharePage />} />
             <Route path="/signin" element={<PublicLayout showFooter={false}><SignInPage /></PublicLayout>} />
             <Route path="/reset-password" element={<PublicLayout showFooter={false}><ResetPasswordPage /></PublicLayout>} />
             <Route path="/register" element={<PublicLayout showFooter={false}><RegisterPage /></PublicLayout>} />
