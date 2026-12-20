@@ -13,7 +13,7 @@ const money = { amount_minor: 9_000_000, currency: "PKR" };
 const leg = (over: Record<string, unknown>) => ({ direction: "outbound", baggage: "20", hand_carry: "5", baggage_label: "5+20 kg", meal: "No", ...over });
 const terms = { notice: "Group fares are non-refundable and non-changeable.", refund: "Non-refundable" };
 const SEARCH = {
-  data: [
+  expires_in_seconds: 600, data: [
     { id: "g1", sector: "LHE - MCT - JED", airline: "SALAM AIR", tickets: [{
       id: "t1", sector: "LHE - MCT - JED", airline: "SALAM AIR", flight_number: "OV522", departure_date: "2026-12-27", departure_time: "03:25",
       ticket_type: "KSA ONEWAY", remaining: 3, baggage: "20", hand_carry: "5", baggage_label: "5+20 kg", selling_price: money, fare_terms: terms, legs: [

@@ -1,6 +1,6 @@
 import { phoneCodes } from "@/data/phone-codes";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { bookGroupFare, countryCode, getPublicBooking, searchPublicGroups, toGatewayPassenger, GATEWAY_GROUP_PROVIDER, isPayFastReturn, PublicBookingError } from "./public-booking";
+import { bookGroupFare, countryCode, getPublicBooking, searchPublicGroups, searchPublicGroupsWithExpiry, toGatewayPassenger, GATEWAY_GROUP_PROVIDER, isPayFastReturn, PublicBookingError } from "./public-booking";
 import { groupTicketToFlight } from "@/lib/provider-systems";
 import { renewSession } from "@/lib/session-renewal";
 
@@ -62,6 +62,11 @@ describe("public booking client", () => {
     expect(tickets).toHaveLength(1); // a fare without a price is not offered
     expect(tickets[0]).toMatchObject({ id: "t-1", provider: GATEWAY_GROUP_PROVIDER, fare: 178000, tripType: "round-trip", returnDate: "2026-12-21",
       baggage: "10+20 kg", airlineLogo: "https://api.example.test/v1/logos/abc" });
+  });
+
+  it("passes on the gateway's validity of a group search (issue 395)", async () => {
+    fetchMock.mockReturnValueOnce(json({ expires_in_seconds: 600, data: [] }));
+    expect(await searchPublicGroupsWithExpiry({})).toEqual({ tickets: [], expiresInSeconds: 600 });
   });
 
   it("searches with children and infants and keeps the party total or the adults-only flag (gateway#105)", async () => {

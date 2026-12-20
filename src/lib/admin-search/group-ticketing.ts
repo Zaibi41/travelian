@@ -4,7 +4,7 @@
 // only the selling price, never supplier cost.
 import { todayIso } from "@/lib/admin-search/date-display";
 
-import { gatewayGet, gatewayPost, type GatewayOptions } from "@/lib/gateway/client";
+import { gatewayGet, gatewayPost, type GatewayOptions, type PostResponse } from "@/lib/gateway/client";
 import { groupBaggageText, type BaggageText } from "@/lib/baggage";
 import type { components } from "@/lib/gateway/schema";
 import { extractAvailableSectors, groupTicketRoute, type AvailableSector, type GroupTicket as RouteTicket } from "@/lib/group-ticketing";
@@ -72,7 +72,8 @@ export const searchGroupFares = (search: GroupSearch, options?: GatewayOptions) 
     { origin: search.from ?? null, destination: search.to ?? null, departure_date: search.date ?? null, adults: search.adults,
       children: search.children ?? 0, infants: search.infants ?? 0 },
     { unavailableMessage: UNAVAILABLE, ...options },
-  );
+    // #395: the gateway's validity for this search (typed here until the generated schema has it).
+  ) as Promise<PostResponse<"/v1/group-ticketing/search"> & { expires_at?: string }>;
 
 const CODE = /^[A-Z]{3}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;

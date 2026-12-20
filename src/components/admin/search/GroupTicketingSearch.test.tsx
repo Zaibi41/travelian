@@ -32,6 +32,33 @@ const renderAt = (query = "from=LHE&to=DMM&date=2026-11-20&adults=1") =>
     </QueryClientProvider>,
   );
 
+describe("Group Ticketing results: validity line (issue 395)", () => {
+  beforeEach(() => {
+    gateway.inventory.mockReset().mockResolvedValue({ data: [] });
+    gateway.search.mockReset();
+  });
+  const answer = async (expires_at?: string) => {
+    gateway.search.mockResolvedValue({ ...view(), ...(expires_at ? { expires_at } : {}) });
+    renderAt();
+    await within(await screen.findByRole("region", { name: "Results" })).findByRole("button", { name: /Hold seats/ });
+  };
+
+  it("counts down to the gateway's expires_at", async () => {
+    await answer(new Date(Date.now() + 7 * 60_000).toISOString());
+    expect(screen.getByRole("timer")).toHaveTextContent(/^Fares valid until \d\d:\d\d \((07:00|06:5\d) left\)$/);
+  });
+
+  it("says the fares expired once the time is over", async () => {
+    await answer(new Date(Date.now() - 1000).toISOString());
+    expect(screen.getByRole("timer")).toHaveTextContent("Fares expired, search again");
+  });
+
+  it("shows no line when the gateway sends no expiry", async () => {
+    await answer();
+    expect(screen.queryByRole("timer")).not.toBeInTheDocument();
+  });
+});
+
 describe("Group Ticketing results: Source line", () => {
   beforeEach(() => {
     gateway.inventory.mockReset().mockResolvedValue({ data: [] });

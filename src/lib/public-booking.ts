@@ -134,14 +134,24 @@ function toGroupTicket(group: PublicGroup, ticket: PublicTicket): GroupTicket {
   };
 }
 
-export async function searchPublicGroups(query: { origin?: string; destination?: string; departureDate?: string; adults?: number; children?: number; infants?: number }, signal?: AbortSignal): Promise<GroupTicket[]> {
-  const body = await call<{ data: PublicGroup[] }>("/group-ticketing/search", {
+type PublicGroupQuery = { origin?: string; destination?: string; departureDate?: string; adults?: number; children?: number; infants?: number };
+
+/** The group fares with the gateway's validity for this search (issue #395): no timer length is set on the website. */
+export async function searchPublicGroupsWithExpiry(query: PublicGroupQuery, signal?: AbortSignal): Promise<{ tickets: GroupTicket[]; expiresInSeconds?: number }> {
+  const body = await call<{ data: PublicGroup[]; expires_in_seconds?: number }>("/group-ticketing/search", {
     body: { origin: query.origin || null, destination: query.destination || null, departure_date: query.departureDate || null, adults: query.adults || 1,
       // gateway#105: children and infants are priced where the supplier prices them.
       ...(query.children ? { children: query.children } : {}), ...(query.infants ? { infants: query.infants } : {}) },
     signal, signedIn: true,
   });
-  return (body.data || []).flatMap((group) => group.tickets.filter((ticket) => ticket.selling_price).map((ticket) => toGroupTicket(group, ticket)));
+  return {
+    tickets: (body.data || []).flatMap((group) => group.tickets.filter((ticket) => ticket.selling_price).map((ticket) => toGroupTicket(group, ticket))),
+    expiresInSeconds: body.expires_in_seconds,
+  };
+}
+
+export async function searchPublicGroups(query: PublicGroupQuery, signal?: AbortSignal): Promise<GroupTicket[]> {
+  return (await searchPublicGroupsWithExpiry(query, signal)).tickets;
 }
 
 // ---------- book ----------

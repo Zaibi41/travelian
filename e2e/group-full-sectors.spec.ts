@@ -19,7 +19,7 @@ const group = (id: string, sector: string, airline: string, legs: ReturnType<typ
   id: `t-${id}`, sector, airline, flight_number: legs[0].flight_number, departure_date: legs[0].departure_date, departure_time: "10:00",
   remaining: 5, baggage: "20", hand_carry: "7", selling_price: money, fare_terms: { notice: "Non-refundable.", refund: "Non-refundable" }, legs }] });
 
-const SEARCH = { data: [
+const SEARCH = { expires_in_seconds: 600, data: [
   group("n1", "ISB - RUH", "PA", [leg("PA270", "ISB", "RUH", day(20))]),
   group("n2", "ISB - RUH", "PA", [leg("PA270", "ISB", "RUH", day(22))]),
   group("v1", "ISB - MCT - RUH", "SALAM AIR", [leg("OV562", "ISB", "MCT", day(21)), leg("OV401", "MCT", "RUH", day(21))]),

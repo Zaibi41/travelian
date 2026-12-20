@@ -27,7 +27,7 @@ const flights = () => ({ search_id: "s-touch", expires_at: new Date(Date.now() +
 ] });
 const money = { amount_minor: 9_000_000, currency: "PKR" };
 const leg = (over: Record<string, unknown>) => ({ direction: "outbound", baggage: "20", hand_carry: "7", baggage_label: "7+20 kg", meal: "No", ...over });
-const GROUPS = { data: [
+const GROUPS = { expires_in_seconds: 600, data: [
   { id: "g1", sector: "LHE - JED", airline: "Very Long Regional Airline Name International Airways Limited", tickets: [{
     id: "t1", sector: "LHE - JED", airline: "Very Long Regional Airline Name International Airways Limited", flight_number: "PA470", departure_date: "2026-12-28",
     departure_time: "23:00", remaining: 9, selling_price: money, fare_terms: { refund: "Non-refundable" },

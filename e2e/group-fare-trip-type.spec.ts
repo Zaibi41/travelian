@@ -11,7 +11,7 @@ const leg = (direction: string, from: string, to: string, date: string) =>
 const group = (id: string, price: number, legs: ReturnType<typeof leg>[]) => ({ id, sector: "LHE - DXB", airline: "PF", tickets: [{
   id: `t-${id}`, sector: "LHE - DXB", airline: "PF", flight_number: "PF718", departure_date: "2026-12-17", departure_time: "11:10", remaining: 9,
   baggage: "20", hand_carry: "7", selling_price: money(price), fare_terms: { notice: "Non-refundable.", refund: "Non-refundable" }, legs }] });
-const GROUPS = { data: [
+const GROUPS = { expires_in_seconds: 600, data: [
   group("one", 68_000, [leg("outbound", "LHE", "DXB", "2026-12-17")]),
   group("ret", 99_000, [leg("outbound", "LHE", "DXB", "2026-12-17"), leg("return", "DXB", "LHE", "2027-01-22")]),
 ] };

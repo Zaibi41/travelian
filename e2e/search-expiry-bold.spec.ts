@@ -56,3 +56,19 @@ for (const [seconds, shown] of [[600, /Expires in (10:00|9:\d\d)/], [180, /Expir
     await expect(page.getByRole("timer", { name: "Search expiry" })).toContainText(shown, { timeout: 20_000 });
   });
 }
+
+// #395: group results count down from the group search's expires_in_seconds too.
+test("group results: the gateway's seconds are what counts down", async ({ page }) => {
+  const groups = { expires_in_seconds: 180, data: [{ id: "g1", sector: "LHE - DXB", airline: "PF", tickets: [{ id: "t1", sector: "LHE - DXB",
+    airline: "PF", departure_date: "2026-12-24", remaining: 9, selling_price: { amount_minor: 6_800_000, currency: "PKR" } }] }] };
+  await page.route("**/*", route => {
+    const url = gatewayView(route.request().url());
+    if (isGateway(url)) {
+      if (url.pathname === "/v1/public/group-ticketing/search") return route.fulfill({ json: groups });
+      return route.fulfill({ status: 404, json: { detail: "Not found." } });
+    }
+    return isLocal(url) ? route.continue() : route.fulfill({ json: {} });
+  });
+  await page.goto("/group-ticketing/results?from=LHE&to=DXB&adults=1");
+  await expect(page.getByRole("timer", { name: "Search expiry" })).toContainText(/Expires in (3:00|2:\d\d)/, { timeout: 20_000 });
+});
