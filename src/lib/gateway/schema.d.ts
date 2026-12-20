@@ -7204,6 +7204,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/agencies/{agency_id}/pricing-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Pricing Rules */
+        get: operations["list_pricing_rules_v1_admin_agencies__agency_id__pricing_rules_get"];
+        put?: never;
+        /** Create Pricing Rule */
+        post: operations["create_pricing_rule_v1_admin_agencies__agency_id__pricing_rules_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/agencies/{agency_id}/pricing-rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Pricing Rule */
+        put: operations["update_pricing_rule_v1_admin_agencies__agency_id__pricing_rules__rule_id__put"];
+        post?: never;
+        /** Delete Pricing Rule */
+        delete: operations["delete_pricing_rule_v1_admin_agencies__agency_id__pricing_rules__rule_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -16871,6 +16907,187 @@ export interface components {
         app__schemas__suppliers__SupplierList: {
             /** Suppliers */
             suppliers: components["schemas"]["SupplierRow"][];
+        };
+        /** AgencyPricingProvider */
+        AgencyPricingProvider: {
+            /**
+             * Base Fare
+             * @description Whether its fares come with a base fare.
+             * @default false
+             */
+            base_fare: boolean;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Product
+             * @enum {string}
+             */
+            product: "flights" | "groups" | "hotels";
+        };
+        /** AgencyPricingRule */
+        AgencyPricingRule: {
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+            /**
+             * Airline Code
+             * @description IATA code; empty = any airline. Not for hotels.
+             */
+            airline_code?: string | null;
+            /**
+             * Amount Minor
+             * @description kind fixed: paisa (whole rupees), per passenger (hotels: per stay).
+             * @default 0
+             */
+            amount_minor: number;
+            /**
+             * Basis
+             * @description What a percentage is taken from: the supplier's base fare (flights; the total fare when the supplier sends no base fare) or its total fare.
+             * @default total
+             * @enum {string}
+             */
+            basis: "base" | "total";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by?: string | null;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "discount" | "markup";
+            /**
+             * Ends On
+             * @description Last day; empty = no end.
+             */
+            ends_on?: string | null;
+            /**
+             * Floor Hit At
+             * @description The last time a real price was limited to Travelian's cost.
+             */
+            floor_hit_at?: string | null;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "percent" | "fixed";
+            /**
+             * Percent Bp
+             * @description kind percent: hundredths of a percent (100 = 1%), at most 5000.
+             */
+            percent_bp?: number | null;
+            /**
+             * Product
+             * @enum {string}
+             */
+            product: "flights" | "groups" | "hotels";
+            /**
+             * Starts On
+             * @description First day (Pakistan time) prices get the rule; empty = from now.
+             */
+            starts_on?: string | null;
+            /**
+             * Supplier
+             * @description Provider code; empty = any provider.
+             */
+            supplier?: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Warning
+             * @description The discount is (or would be) limited to Travelian's cost.
+             */
+            warning?: string | null;
+        };
+        /** AgencyPricingRuleInput */
+        AgencyPricingRuleInput: {
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+            /**
+             * Airline Code
+             * @description IATA code; empty = any airline. Not for hotels.
+             */
+            airline_code?: string | null;
+            /**
+             * Amount Minor
+             * @description kind fixed: paisa (whole rupees), per passenger (hotels: per stay).
+             * @default 0
+             */
+            amount_minor: number;
+            /**
+             * Basis
+             * @description What a percentage is taken from: the supplier's base fare (flights; the total fare when the supplier sends no base fare) or its total fare.
+             * @default total
+             * @enum {string}
+             */
+            basis: "base" | "total";
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "discount" | "markup";
+            /**
+             * Ends On
+             * @description Last day; empty = no end.
+             */
+            ends_on?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "percent" | "fixed";
+            /**
+             * Percent Bp
+             * @description kind percent: hundredths of a percent (100 = 1%), at most 5000.
+             */
+            percent_bp?: number | null;
+            /**
+             * Product
+             * @enum {string}
+             */
+            product: "flights" | "groups" | "hotels";
+            /**
+             * Starts On
+             * @description First day (Pakistan time) prices get the rule; empty = from now.
+             */
+            starts_on?: string | null;
+            /**
+             * Supplier
+             * @description Provider code; empty = any provider.
+             */
+            supplier?: string | null;
+        };
+        /** AgencyPricingRules */
+        AgencyPricingRules: {
+            /** Providers */
+            providers: components["schemas"]["AgencyPricingProvider"][];
+            /** Rules */
+            rules: components["schemas"]["AgencyPricingRule"][];
+        };
+        /** DeletedAgencyPricingRule */
+        DeletedAgencyPricingRule: {
+            /**
+             * Deleted
+             * @default true
+             */
+            deleted: boolean;
+            /** Id */
+            id: string;
         };
     };
     responses: never;
@@ -37174,6 +37391,259 @@ export interface operations {
             };
             /** @description Not signed by SNS for our topic. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_pricing_rules_v1_admin_agencies__agency_id__pricing_rules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agency_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyPricingRules"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Needs the cost and margin and supplier names permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Pricing rules unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_pricing_rule_v1_admin_agencies__agency_id__pricing_rules_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agency_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgencyPricingRuleInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyPricingRule"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Needs the cost and margin and supplier names permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Overlaps another rule. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Pricing rules unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_pricing_rule_v1_admin_agencies__agency_id__pricing_rules__rule_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agency_id: string;
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgencyPricingRuleInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyPricingRule"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Needs the cost and margin and supplier names permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Overlaps another rule. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Pricing rules unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_pricing_rule_v1_admin_agencies__agency_id__pricing_rules__rule_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agency_id: string;
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletedAgencyPricingRule"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Needs the cost and margin and supplier names permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Pricing rules unavailable. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
