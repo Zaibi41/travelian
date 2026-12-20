@@ -105,6 +105,7 @@ test("add a person, see the possible duplicate, keep separate", async ({ page })
   await dialog.getByLabel("First name").fill("New");
   await dialog.getByLabel("Last name").fill("Person");
   await dialog.getByLabel("Phone", { exact: true }).fill("3001234567");
+  await dialog.getByLabel("Email").fill("new.person@example.invalid");  // the default would ask to confirm (issue 424)
   await dialog.getByRole("button", { name: "Save" }).click();
   const notice = dialog.getByRole("region", { name: "Possible duplicate" });
   await expect(notice).toContainText("Possible duplicate: Same phone");
@@ -221,7 +222,60 @@ for (const width of [390, 768, 1024, 1440]) {
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/single-name-${width}.png` });
     await expect(dialog.getByRole("button", { name: "Save" })).toBeInViewport();
     await dialog.getByRole("button", { name: "Save" }).click();
+    await dialog.getByRole("button", { name: "Save with default details" }).click();  // issue 424
     await expect.poll(() => posts.filter(r => r.url().endsWith("/v1/admin/customers")).length).toBe(1);
     expect(posts.find(r => r.url().endsWith("/v1/admin/customers"))!.postDataJSON()).toMatchObject({ first_name: "Aqsa", last_name: "", passport_single_name: true });
+  });
+}
+
+// Issue 424: +92 and the default contact details; on a desktop or tablet the whole form shows without scrolling.
+for (const [width, height] of [[390, 844], [768, 1024], [1024, 768], [1366, 768], [1440, 900]]) {
+  test(`Add Customer contact details, compact at ${width}x${height}`, async ({ page }) => {
+    const posts = await open(page, width, "/admin/customers");
+    await page.setViewportSize({ width, height });
+    await page.getByRole("button", { name: "Add Customer" }).click();
+    const dialog = page.getByRole("dialog", { name: "Add Customer" });
+    const code = dialog.getByLabel("Country code");
+    await expect(code).toContainText("+92");
+    await expect(dialog.getByLabel("Phone", { exact: true })).toHaveValue("3244440014");
+    await expect(dialog.getByLabel("Email")).toHaveValue("travelian4@gmail.com");
+    const body = dialog.locator("form > div").first();
+    const hidden = () => body.evaluate(node => node.scrollHeight - node.clientHeight);
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/add-customer-424-${width}.png` });
+    if (width >= 768) expect(await hidden()).toBeLessThanOrEqual(0);
+    await expect(dialog.getByRole("button", { name: "Cancel" })).toBeInViewport();
+    await expect(dialog.getByRole("button", { name: "Save" })).toBeInViewport();
+    expect(await dialog.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(0);
+
+    // The website's country code list opens over the popup, scrolls and can be chosen from.
+    await code.click();
+    const search = page.getByPlaceholder("Search country...");
+    await expect(search).toBeFocused();
+    const list = search.locator("xpath=ancestor::div[2]/following-sibling::div");
+    await list.hover();
+    await page.mouse.wheel(0, 300);
+    await expect.poll(() => list.evaluate(node => node.scrollTop)).toBeGreaterThan(0);
+    await search.fill("UAE");
+    await page.getByRole("button", { name: /UAE/ }).click();
+    await expect(code).toContainText("+971");
+    await code.click();
+    await search.fill("Pakistan");
+    await page.getByRole("button", { name: /Pakistan/ }).click();
+
+    await dialog.getByLabel("First name").fill("New");
+    await dialog.getByLabel("Last name").fill("Person");
+    await dialog.getByLabel("Phone", { exact: true }).fill("30012");
+    await dialog.getByLabel("Email").fill("name@");
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(dialog.getByText("Enter a 10-digit mobile number")).toBeVisible();
+    await expect(dialog.getByText("Enter a valid email address, e.g. name@example.com")).toBeVisible();
+    if (width >= 1024) expect(await hidden()).toBeLessThanOrEqual(0);
+
+    await dialog.getByLabel("Phone", { exact: true }).fill("3244440014");
+    await dialog.getByLabel("Email").fill("travelian4@gmail.com");
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(dialog.getByRole("region", { name: "Default contact details" })).toContainText("still the default");
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/default-confirm-424-${width}.png` });
+    expect(posts.filter(r => r.url().endsWith("/v1/admin/customers"))).toHaveLength(0);
   });
 }

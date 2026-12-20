@@ -4,10 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CountryCodePicker } from "@/components/ui/country-code-picker";
 import { changeBookingContact, PublicBookingError } from "@/lib/public-booking";
+import { mobileInput, mobileProblem, validEmail } from "@/lib/contact-validation";
 
 export interface ContactValues { phoneCode: string; phone: string; email: string }
-
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * #56 (part 1): the customer's contact details on the payment step, editable in place with the booking's private access
@@ -32,11 +31,11 @@ export function BookingContactDetails({ reference, token, initial, onSaved }: {
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
 
-  const phoneError = !/^\d{6,15}$/.test(phone) ? "Enter the mobile number in digits (6 to 15), e.g. 3001234567." : "";
-  const emailError = email.trim() && !EMAIL.test(email.trim()) ? "Enter a valid email address, e.g. name@example.com." : "";
+  const phoneError = mobileProblem(phone, phoneCode, { min: 6, max: 15, message: "Enter the mobile number in digits (6 to 15), e.g. 3001234567." });
+  const emailError = email.trim() && !validEmail(email.trim()) ? "Enter a valid email address, e.g. name@example.com." : "";
 
   const startEdit = () => {
-    setPhoneCode(current.phoneCode || "+92"); setPhone(current.phone || ""); setEmail(current.email || "");
+    setPhoneCode(current.phoneCode || "+92"); setPhone(mobileInput(current.phone || "", current.phoneCode || "+92")); setEmail(current.email || "");
     setTouched(false); setError(""); setSaved(false); setEditing(true);
   };
 
@@ -83,7 +82,7 @@ export function BookingContactDetails({ reference, token, initial, onSaved }: {
             <div className="mt-1.5 flex gap-2">
               <CountryCodePicker value={phoneCode} onChange={setPhoneCode} />
               <Input id={`${id}-phone`} inputMode="numeric" autoComplete="tel-national" placeholder="3001234567" className="h-11 flex-1 rounded-xl aria-[invalid=true]:border-destructive"
-                value={phone} onChange={(event) => setPhone(event.target.value.replace(/\D/g, ""))}
+                value={phone} onChange={(event) => setPhone(mobileInput(event.target.value, phoneCode))}
                 aria-invalid={touched && phoneError ? true : undefined} aria-describedby={touched && phoneError ? `${id}-phone-error` : undefined} />
             </div>
             {touched && phoneError && <p id={`${id}-phone-error`} className="mt-1 text-xs text-destructive">{phoneError}</p>}
