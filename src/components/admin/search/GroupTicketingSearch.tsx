@@ -212,7 +212,11 @@ export function GroupTicketingSearch() {
           className="admin-search-form flex min-w-0 flex-col gap-3"
           onSubmit={event => {
             event.preventDefault();
-            if (canSearch) commit(draft);
+            if (!canSearch) return;
+            // The same search again (an expired one, say) keeps the same address, so it has to be asked for again.
+            const asked = (value: GroupSearch) => JSON.stringify([value.from, value.to, value.date, value.adults, value.children, value.infants]);
+            if (asked(draft) === asked(search)) void results.refetch();
+            commit(draft);
           }}
         >
           {/* The same field row as Search > Flights (theme.css, .admin-search-row): From and To (limited to the
