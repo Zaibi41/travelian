@@ -7174,6 +7174,8 @@ export interface components {
             /** Active */
             active: boolean;
             /** Bank Name */
+            /** @description Approved agency deposits paid into it. */
+            agency_deposits?: components["schemas"]["BookingMoney"] | null;
             bank_name?: string | null;
             current_balance: components["schemas"]["BookingMoney"];
             /** @description Finance > Expenses paid from it (not voided). */

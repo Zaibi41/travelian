@@ -78,6 +78,7 @@ const NotificationsPage = lazy(() => import("./pages/NotificationsPage"));
 const AnnouncementsPage = lazy(() => import("./pages/AnnouncementsPage"));
 const StaffSettingsPage = lazy(() => import("./pages/SettingsPage"));
 const AgencyWalletPage = lazy(() => import("./pages/AgencyWalletPage"));
+const DepositsPage = lazy(() => import("./pages/DepositsPage"));
 const AgencyProfilePage = lazy(() => import("./pages/AgencyProfilePage"));
 // System > Settings is the staff settings; an agency's own version of the same address is its Agency Profile.
 const SettingsPage = () => (isAgencyRole(useRole().currentRole) ? <AgencyProfilePage /> : <StaffSettingsPage />);
@@ -209,6 +210,7 @@ const App = () => (
             <Route path="/admin/payments" element={<AdminLayout><PaymentsPage /></AdminLayout>} />
             <Route path="/admin/finance/accounts-ledgers" element={<AdminLayout><AccountsLedgersPage /></AdminLayout>} />
             <Route path="/admin/finance/wallet" element={<AdminLayout><AgencyWalletPage /></AdminLayout>} />
+            <Route path="/admin/finance/deposits" element={<AdminLayout><DepositsPage /></AdminLayout>} />
             <Route path="/admin/finance" element={<AdminLayout><FinanceOverviewPage /></AdminLayout>} />
             <Route path="/admin/finance/supplier-balances" element={<AdminLayout><SupplierBalancesPage /></AdminLayout>} />
             <Route path="/admin/finance/ticket-sales" element={<AdminLayout><TicketSaleEntryPage /></AdminLayout>} />
