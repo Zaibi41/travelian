@@ -8697,7 +8697,7 @@ export interface components {
             paid_not_issued?: number | null;
             /**
              * Payment Pending
-             * @description Flights tab only: open holds not fully paid and not past their deadline (the dashboard's Payment pending).
+             * @description The dashboard's Payment pending, on every tab: open holds not fully paid and not past their deadline, and Ticket Sale Entries sold with money still to collect.
              */
             payment_pending?: number | null;
             /**

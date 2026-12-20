@@ -158,6 +158,14 @@ describe("Bookings register", () => {
     expect(picked).toHaveAttribute("href", "/admin/bookings/flights");  // clicking again clears it
   });
 
+  it("All Bookings: the dashboard's Payment pending link opens with its chip picked (issue 368)", () => {
+    list.current = ok({ ...ADMIN_LIST, cards: { ...ADMIN_LIST.cards, payment_pending: 3 } });
+    renderPage("", "/admin/bookings?card=payment_pending");
+    const picked = screen.getByRole("link", { name: /^Payment pending: 3, Needs action/ });
+    expect(picked).toHaveAttribute("aria-current", "true");
+    expect(picked).toHaveAttribute("href", "/admin/bookings");
+  });
+
   it("Group Ticketing tab lists group bookings in the Flights layout", () => {
     list.current = ok({ ...ADMIN_LIST, cards: { ...ADMIN_LIST.cards, hold_deadlines: 1 } });
     renderPage("group-ticketing", "/admin/bookings/group-ticketing");
@@ -167,6 +175,12 @@ describe("Bookings register", () => {
     expect(screen.queryByRole("link", { name: /^Awaiting issuance:/ })).not.toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "Time left" })).toBeInTheDocument();
     expect(screen.queryByRole("columnheader", { name: "Amount" })).not.toBeInTheDocument();
+  });
+
+  it("a dashboard Unknown issuance link opens with its card picked", () => {
+    list.current = ok({ ...ADMIN_LIST, cards: { ...ADMIN_LIST.cards, unknown_issuance: 1 } });
+    renderPage("flights", "/admin/bookings/flights?card=unknown_issuance");
+    expect(screen.getByRole("link", { name: /^Unknown issuance:/ })).toHaveAttribute("aria-current", "true");
   });
 
   it("tabs without recorded data say so instead of showing empty tables", () => {
