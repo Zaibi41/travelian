@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const pending = vi.hoisted(() => ({ count: undefined as number | undefined }));
 vi.mock("@/lib/admin-agencies", () => ({ usePendingAgencyRequestCount: () => pending.count }));
 vi.mock("@/contexts/RoleContext", () => ({ useRole: () => ({ currentRole: "super_admin", modules: null }) }));
+vi.mock("@/lib/deposits", () => ({ usePendingDepositCount: () => undefined }));
 vi.mock("@/lib/site-switches", () => ({ useSiteSwitches: () => ({ umrah: false }) }));
 
 import { AdminSidebar } from "./AdminSidebar";

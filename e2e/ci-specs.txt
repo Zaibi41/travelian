@@ -33,6 +33,7 @@ e2e/checkout-traveler-details.spec.ts
 e2e/checkout-wording.spec.ts
 e2e/dashboard-final-pnr-tracker.spec.ts
 e2e/finance-audit-log.spec.ts
+e2e/finance-deposits.spec.ts
 e2e/finance-not-built.spec.ts
 e2e/finance-payments.spec.ts
 e2e/finance-reconciliation.spec.ts

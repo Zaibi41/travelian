@@ -26,7 +26,7 @@ export function AccountBalances() {
     <Card className="rounded-xl shadow-card">
       <CardHeader className="space-y-1 p-5">
         <CardTitle className="font-display text-section" id="account-balances">Account balances</CardTitle>
-        <p className="text-label text-muted-foreground">Opening balance + sales received − supplier top-ups paid from the account. Personal accounts aren't in the company totals.</p>
+        <p className="text-label text-muted-foreground">Opening balance + sales received + approved agency deposits − supplier top-ups paid from the account. Personal accounts aren't in the company totals.</p>
       </CardHeader>
       <CardContent className="flex flex-col gap-5 p-5 pt-0">
         {accounts.isPending && <LoadingCards count={2} label="Loading account balances" itemClassName="h-10" />}
@@ -53,11 +53,11 @@ function Section({ title, total, totalLabel, rows, onEdit }: { title: string; to
       </div>
       {rows.length === 0 ? <EmptyState title={`No ${title.toLowerCase()} account.`} className="py-4">{title === "Personal" ? "Mark an account as personal to keep it out of the company totals." : undefined}</EmptyState> : (
         <div className={cn(TABLE.wrap, "relative shadow-none")}>
-          <table className={cn(TABLE.table, "min-w-[60rem]")}>
+          <table className={cn(TABLE.table, "min-w-[68rem]")}>
             <thead>
               <tr className={TABLE.headRow}>
-                {["Account", "Account / IBAN", "Opening balance", "Sales received", "Top-ups paid", "Supplier payments", "Expenses", "Current balance", ""].map(column => (
-                  <th key={column || "actions"} scope="col" className={cn(TABLE.th, ["Opening balance", "Sales received", "Top-ups paid", "Supplier payments", "Expenses", "Current balance"].includes(column) && "text-right")}>
+                {["Account", "Account / IBAN", "Opening balance", "Sales received", "Agency deposits", "Top-ups paid", "Supplier payments", "Expenses", "Current balance", ""].map(column => (
+                  <th key={column || "actions"} scope="col" className={cn(TABLE.th, ["Opening balance", "Sales received", "Agency deposits", "Top-ups paid", "Supplier payments", "Expenses", "Current balance"].includes(column) && "text-right")}>
                     {column || <span className="sr-only">Actions</span>}
                   </th>
                 ))}
@@ -73,6 +73,7 @@ function Section({ title, total, totalLabel, rows, onEdit }: { title: string; to
                   <td className={cn(TABLE.td, "max-w-[14rem] truncate tabular-nums")} title={account.iban ?? account.account_number ?? undefined}>{account.iban ?? account.account_number ?? "—"}</td>
                   <td className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(account.opening_balance)}</td>
                   <td className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(account.sales_received)}</td>
+                  <td className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(account.agency_deposits)}</td>
                   <td className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(account.top_ups_paid)}</td>
                   <td className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(account.supplier_payments)}</td>
                   <td className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(account.expenses)}</td>

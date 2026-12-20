@@ -56,6 +56,7 @@ The previous long-form list (sections 1 to 10) is in git history before 21 Novem
 | Public `/blog` articles; `/blog` and `/deals` in the sitemap (10) | [travelian#127](https://github.com/Zaibi41/travelian/issues/127) |
 | API host not marked for crawlers: `robots.txt`, `X-Robots-Tag` (10) | [gateway#81](https://github.com/Zaibi41/travelian-api-gateway/issues/81) |
 | "Upload Passport or ID" in the admin Saved Travelers popup (read a passport / ID scan into the traveler's fields, PDF / JPG / PNG up to 10 MB): needs a gateway upload + document-reading endpoint (none exists); the button is not shown until then | [travelian#167](https://github.com/Zaibi41/travelian/issues/167) |
+| Finance > Deposits, left out of phase 1 (travelian#381): "Ask for correction"; WhatsApp or in-app notice to the agency (email only today; needs WhatsApp Cloud API sending or a new table); self top-up by card (phase 2) | [travelian#381](https://github.com/Zaibi41/travelian/issues/381) |
 
 ## Done
 
@@ -79,3 +80,4 @@ The previous long-form list (sections 1 to 10) is in git history before 21 Novem
 | Lambda PayFast routes and group feed blocked (9) | Gateway `deploy/Caddyfile` answers 410; removing them from the Lambda is part of gateway#82 |
 | Receiving account edit endpoint (9) | Gateway `PATCH /v1/admin/finance/payment-accounts/{id}`; the page's edit control is in gateway#95 |
 | Agencies > an agency > Access: providers per agency (travelian#378) | [gateway PR#276](https://github.com/Zaibi41/travelian-api-gateway/pull/276): `GET /v1/admin/agencies/{id}/access`, `PUT /v1/admin/agencies/{id}/access/{code}` (deploy the gateway first) |
+| Agency deposits: submit, queue, approve, reject, receipts, bank and cash book (travelian#381) | [gateway PR#271](https://github.com/Zaibi41/travelian-api-gateway/pull/271), [gateway PR#284](https://github.com/Zaibi41/travelian-api-gateway/pull/284) (migration 0064) |

@@ -158,6 +158,7 @@ export const adminNavigation: AdminNavSection[] = [
     category: "Financial",
     items: [
       item("Wallets", "/admin/wallet", Wallet, internalAdminRoles),
+      item("Deposits", "/admin/finance/deposits", Banknote, financeRoles),
       item("Payments", "/admin/payments", CreditCard, internalAdminRoles),
       item("Transactions Ledger", "/admin/wallet", Receipt, internalAdminRoles),
       item("Refunds", "/admin/flight-bookings?tab=refund", RefreshCw, internalAdminRoles),
@@ -173,6 +174,7 @@ export const adminNavigation: AdminNavSection[] = [
     category: "Agency Finance",
     items: [
       item("Wallet", "/admin/wallet", Wallet, agencyOwnerRoles),
+      item("Deposits", "/admin/finance/deposits", Banknote, agencyOwnerRoles),
       item("Payments", "/admin/payments", CreditCard, agencyOwnerRoles),
       item("Transactions", "/admin/wallet", Receipt, agencyOwnerRoles),
       item("Invoices", "/admin/flight-bookings?tab=issued", Receipt, agencyOwnerRoles),
@@ -183,6 +185,7 @@ export const adminNavigation: AdminNavSection[] = [
     category: "Finance",
     items: [
       item("Wallet", "/admin/wallet", Wallet, agencyStaffRoles),
+      item("Deposits", "/admin/finance/deposits", Banknote, agencyStaffRoles),
       item("Transactions", "/admin/wallet", Receipt, agencyStaffRoles),
       item("Invoices", "/admin/flight-bookings?tab=issued", Receipt, agencyStaffRoles),
     ],
@@ -397,6 +400,7 @@ const internalSidebarMenus: SidebarMenuEntry[] = [
       item("Expenses", "/admin/finance/expenses", Banknote, financeRoles),
       item("Accounts & Ledgers", "/admin/finance/accounts-ledgers", BookOpen, financeAccountRoles),
       item("Wallets", "/admin/wallet", Wallet, internalAdminRoles),
+      item("Deposits", "/admin/finance/deposits", Banknote, [...financeRoles, ...agencyRoles]),
       item("Payments", "/admin/payments", CreditCard, [...internalAdminRoles, "staff"]),
       item("Reconciliation", "/admin/finance/reconciliation", Receipt, platformOwnerRoles),
       item("Supplier Refunds", "/admin/finance/supplier-refunds", Undo2, financeRoles),

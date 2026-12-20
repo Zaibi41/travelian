@@ -165,6 +165,12 @@ export default function NotificationsPage() {
                         </p>
                         <p className="whitespace-pre-wrap break-words text-foreground">{d.message}</p>
                       </div>
+                    ) : alert.kind === "agency_deposit" ? (
+                      // Issue 381: an agency sent a bank-transfer receipt; it is approved or rejected under Finance > Deposits.
+                      <div className="flex min-w-0 flex-col gap-1 text-body">
+                        {d.reference && <p className="break-all text-muted-foreground">Reference {d.reference}</p>}
+                        <Link to="/admin/finance/deposits?status=pending" className="w-fit font-semibold text-teal hover:underline">Review in Deposits</Link>
+                      </div>
                     ) : alert.kind === "agency_application" ? (
                       // A Travel Partner applied: who, how to reach them, and where it is approved.
                       <div className="flex min-w-0 flex-col gap-1 text-body">

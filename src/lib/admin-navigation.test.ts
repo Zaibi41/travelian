@@ -36,7 +36,7 @@ describe("internal sidebar: the 11 menus (menu cleanup 2026-11-27)", () => {
 
   it("Finance: the D50 order, Accounts & Ledgers for Super Admin only", () => {
     const finance = (role: UserRole) => getInternalSidebarForRole(role).find((menu) => menu.title === "Finance")?.items.map((item) => item.title) ?? [];
-    expect(finance("super_admin")).toEqual(["Supplier Balances", "Ticket Sale Entry", "Expenses", "Accounts & Ledgers", "Wallets", "Payments", "Reconciliation",
+    expect(finance("super_admin")).toEqual(["Supplier Balances", "Ticket Sale Entry", "Expenses", "Accounts & Ledgers", "Wallets", "Deposits", "Payments", "Reconciliation",
       "Supplier Refunds", "Customer Dues"]);
     for (const role of ALL_ROLES) {
       expect(canAccessAdminPath(role, "/admin/finance/accounts-ledgers"), role).toBe(role === "super_admin");
@@ -184,7 +184,7 @@ describe("agency sidebar is a subset of the super admin sidebar", () => {
         const parentUrls = parent!.items.map((entry) => entry.url);
         // System: an agency has only Agency Profile (at the same address as the staff Settings).
         if (menu.title === "System") expect(menu.items.map((entry) => entry.title)).toEqual(["Agency Profile"]);
-        if (menu.title === "Finance") expect(menu.items.map((entry) => entry.title)).toEqual(["Wallet"]);
+        if (menu.title === "Finance") expect(menu.items.map((entry) => entry.title)).toEqual(["Wallet", "Deposits"]);
         if (menu.title === "Users") expect(menu.items.map((entry) => entry.title)).toEqual(["Staff"]);
         if (!["System", "Finance", "Users"].includes(menu.title)) expect(menu.items.every((entry) => parentUrls.includes(entry.url))).toBe(true);
         if (!["System", "Finance", "Users"].includes(menu.title)) expect(menu.items.map((entry) => entry.url)).toEqual(parentUrls);
@@ -223,7 +223,7 @@ describe("Finance: Wallets (#68) and Payments (#69) are built, no Coming soon ta
   it("marks nothing", () => {
     const finance = getInternalSidebarForRole("super_admin").find(menu => menu.title === "Finance")!;
     expect(finance.items.map(item => [item.title, !!item.comingSoon])).toEqual([
-      ["Supplier Balances", false], ["Ticket Sale Entry", false], ["Expenses", false], ["Accounts & Ledgers", false], ["Wallets", false], ["Payments", false],
+      ["Supplier Balances", false], ["Ticket Sale Entry", false], ["Expenses", false], ["Accounts & Ledgers", false], ["Wallets", false], ["Deposits", false], ["Payments", false],
       ["Reconciliation", false], ["Supplier Refunds", false], ["Customer Dues", false],
     ]);
   });
