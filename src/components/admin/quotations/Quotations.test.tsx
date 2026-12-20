@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const gateway = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+vi.mock("@/lib/deposits", () => ({ usePendingDepositCount: () => undefined }));
 vi.mock("@/lib/gateway/client", async importOriginal => ({ ...(await importOriginal<typeof import("@/lib/gateway/client")>()), gatewayGet: gateway.get, gatewayPost: gateway.post }));
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => false }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));

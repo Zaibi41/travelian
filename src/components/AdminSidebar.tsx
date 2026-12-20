@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { NavLink } from "@/components/NavLink";
 import { useRole } from "@/contexts/RoleContext";
 import { useSiteSwitches } from "@/lib/site-switches";
+import { usePendingDepositCount } from "@/lib/deposits";
 import { cn } from "@/lib/utils";
 import { getInternalSidebarForRole, getNavigationForRole, isAgencyRole, isInternalRole, sidebarPathFor, type AdminNavItem } from "@/lib/admin-navigation";
 import { usePendingAgencyRequestCount } from "@/lib/admin-agencies";
@@ -27,6 +28,7 @@ import {
 } from "@/components/ui/sidebar";
 
 const UMRAH_ADMIN_PATH = "/admin/packages";
+const DEPOSITS_PATH = "/admin/finance/deposits";
 
 export function AdminSidebar() {
   const { state, isMobile } = useSidebar();
@@ -37,6 +39,9 @@ export function AdminSidebar() {
   // Internal and agency roles share the same menus and design; an agency sees only its own. Customer: unchanged sidebar.
   const internal = isInternalRole(currentRole) || isAgencyRole(currentRole);
   const { umrah } = useSiteSwitches();
+  // Issue 381: deposits waiting for Finance, counted on the Finance menu. Nothing shows when unknown, not allowed or zero.
+  const waiting = usePendingDepositCount() ?? 0;
+  const holdsDeposits = (section: SidebarSection) => internal && section.items.some((item) => item.url === DEPOSITS_PATH);
   const sections = useMemo<SidebarSection[]>(
     () => (internal
       ? getInternalSidebarForRole(currentRole, modules).map((menu) => ({ category: menu.title, items: menu.items, icon: menu.icon, overview: menu.overview }))
@@ -107,10 +112,11 @@ export function AdminSidebar() {
                   asChild
                   isActive={item.menuActive ?? isActive(item.category, item.url, item.title)}
                   tooltip={item.comingSoon ? `${item.title} (coming soon)` : item.title}
-                  className="mx-auto h-10 w-10 rounded-xl p-0 data-[active=true]:bg-sidebar-primary data-[active=true]:text-sidebar-primary-foreground data-[active=true]:shadow-sm hover:bg-sidebar-accent/80"
+                  className="relative mx-auto h-10 w-10 overflow-visible rounded-xl p-0 data-[active=true]:bg-sidebar-primary data-[active=true]:text-sidebar-primary-foreground data-[active=true]:shadow-sm hover:bg-sidebar-accent/80"
                 >
                   <NavLink to={item.opens ?? item.url} end={item.url === "/admin"} activeClassName="text-sidebar-primary-foreground" className="flex h-full w-full items-center justify-center">
                     <item.icon className="h-5 w-5 shrink-0" />
+                    {waiting > 0 && internal && item.category === "Finance" && <AttentionCount count={waiting} active={!!item.menuActive} className="absolute -right-0.5 -top-0.5 ring-2 ring-card" />}
                   </NavLink>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -180,6 +186,7 @@ export function AdminSidebar() {
                     {internal
                       ? <span className="min-w-0 break-words text-left">{section.category}</span>
                       : <span>{section.category}</span>}
+                    {waiting > 0 && holdsDeposits(section) && <AttentionCount count={waiting} active={onOverview} className="ml-auto" />}
                     <ChevronRight className="h-4 w-4 transition-transform duration-200 group-data-[state=open]:rotate-90" />
                   </CollapsibleTrigger>
                   <CollapsibleContent className="ml-2 overflow-hidden border-l border-sidebar-border/70 pl-1.5 data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down">
@@ -195,6 +202,7 @@ export function AdminSidebar() {
                               {!internal && <item.icon className="h-5 w-5 shrink-0" />}
                               <span>{item.title}</span>
                               {item.comingSoon && <ComingSoon />}
+                              {waiting > 0 && item.url === DEPOSITS_PATH && <AttentionCount count={waiting} active={isActive(section.category, item.url, item.title)} className="ml-auto" />}
                             </NavLink>
                           </SidebarMenuButton>
                         </SidebarMenuItem>
@@ -227,6 +235,16 @@ export function AdminSidebar() {
 }
 
 /** "Coming soon" next to a menu item whose page isn't built yet (#73). Read as part of the link's name. */
+/** Finance menu and Deposits: how many deposits wait for approval (issue 381). Looks like the Agencies badge. */
+function AttentionCount({ count, active, className }: { count: number; active: boolean; className?: string }) {
+  return (
+    <span className={cn("shrink-0 rounded-full px-2 py-px text-label font-bold leading-tight tabular-nums",
+      active ? "bg-sidebar-primary-foreground text-sidebar-primary" : "bg-sidebar-primary text-sidebar-primary-foreground", className)}>
+      {count > 99 ? "99+" : count}<span className="sr-only"> pending {count === 1 ? "deposit" : "deposits"}</span>
+    </span>
+  );
+}
+
 /** Agencies menu: how many sign-ups wait for approval. Nothing when there are none (a real zero needs no badge). */
 function PendingRequestsBadge({ active }: { active: boolean }) {
   const count = usePendingAgencyRequestCount();
