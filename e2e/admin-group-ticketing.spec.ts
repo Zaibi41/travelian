@@ -150,16 +150,13 @@ for (const width of [1280, 1440, 390]) {
   });
 }
 
-// #395: the results say how long they stay valid, from the gateway's expires_at.
+// Issue 394: the results show no validity time or timer (the expiry popup is in search-expired-popup.spec.ts).
 for (const width of [1440, 390]) {
-  test(`results show the validity time above the table at ${width}px`, async ({ page }) => {
+  test(`results show no validity time at ${width}px`, async ({ page }) => {
     await open(page, width, { query: "&from=LHE&to=JED&adults=1", expiresInSeconds: 600 });
-    const timer = page.getByRole("timer");
-    await expect(timer).toContainText(/Fares valid until \d\d:\d\d \((10:00|09:\d\d) left\)/);
-    const results = await page.getByRole("region", { name: "Results" }).boundingBox();
-    const line = await timer.boundingBox();
-    expect(line!.y + line!.height).toBeLessThanOrEqual(results!.y);
+    await expect(page.getByRole("region", { name: "Results" })).toBeVisible();
+    await expect(page.getByRole("timer")).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText(/valid until|left\)/);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
-    if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/admin-group-timer-${width}.png`, fullPage: true });
   });
 }

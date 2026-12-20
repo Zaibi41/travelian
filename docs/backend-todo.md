@@ -28,7 +28,7 @@ The previous long-form list (sections 1 to 10) is in git history before 21 Novem
 | Ticket number column, Issued by filter, Issued today card, ticket/passenger/phone search, Tickets tab issue time and issued by (4) | [gateway#94](https://github.com/Zaibi41/travelian-api-gateway/issues/94) |
 | Accounts & Ledgers for a Finance role, who deactivated a receiving account, edit control (4, 9) | [gateway#95](https://github.com/Zaibi41/travelian-api-gateway/issues/95) |
 | Accounts & Ledgers: Chart of accounts, Provider accounts, General ledger, Manual journals tabs (4) | [travelian#72](https://github.com/Zaibi41/travelian/issues/72) (existing) |
-| Bookings → Group Ticketing columns, actions, Awaiting issuance and Payment pending cards (4) | [gateway#96](https://github.com/Zaibi41/travelian-api-gateway/issues/96) |
+| Bookings → Group Ticketing columns, actions, and Awaiting issuance card (4) | [gateway#96](https://github.com/Zaibi41/travelian-api-gateway/issues/96) |
 | Hotels: Book, Hold, hotel bookings sub-menu, voucher, rates in Rs, popular destinations (4, 6) | [gateway#97](https://github.com/Zaibi41/travelian-api-gateway/issues/97) |
 | Hotel Inventory hotels in the hotel search, D25 (6) | [gateway#98](https://github.com/Zaibi41/travelian-api-gateway/issues/98) |
 | Umrah tab and Umrah sub-menu (4, 6) | [gateway#99](https://github.com/Zaibi41/travelian-api-gateway/issues/99) |

@@ -32,38 +32,38 @@ const renderAt = (query = "from=LHE&to=DMM&date=2026-11-20&adults=1") =>
     </QueryClientProvider>,
   );
 
-describe("Group Ticketing results: validity line (issue 395)", () => {
+describe("Group Ticketing results: expiry (issues 394, 395)", () => {
   beforeEach(() => {
     gateway.inventory.mockReset().mockResolvedValue({ data: [] });
     gateway.search.mockReset();
   });
-  const answer = async (expires_at?: string) => {
-    gateway.search.mockResolvedValue({ ...view(), ...(expires_at ? { expires_at } : {}) });
+  const shown = async () => within(await screen.findByRole("region", { name: "Results", hidden: true })).findByRole("button", { name: /Hold seats/, hidden: true });
+
+  it("shows no time on the results while they are valid", async () => {
+    gateway.search.mockResolvedValue({ ...view(), expires_in_seconds: 600 });
     renderAt();
-    await within(await screen.findByRole("region", { name: "Results" })).findByRole("button", { name: /Hold seats/ });
-  };
-
-  it("counts down to the gateway's expires_at", async () => {
-    await answer(new Date(Date.now() + 7 * 60_000).toISOString());
-    expect(screen.getByRole("timer")).toHaveTextContent(/^Fares valid until \d\d:\d\d \((07:00|06:5\d) left\)$/);
-  });
-
-  it("says the fares expired once the time is over", async () => {
-    await answer(new Date(Date.now() - 1000).toISOString());
-    expect(screen.getByRole("timer")).toHaveTextContent("Fares expired, search again");
-  });
-
-  it("pressing Search again with the same fields asks again and restarts the time", async () => {
-    await answer(new Date(Date.now() - 1000).toISOString());
-    gateway.search.mockResolvedValue({ ...view(), expires_at: new Date(Date.now() + 10 * 60_000).toISOString() });
-    fireEvent.click(screen.getByRole("button", { name: "Search group fares" }));
-    await waitFor(() => expect(screen.getByRole("timer")).toHaveTextContent("Fares valid until"));
-    expect(gateway.search).toHaveBeenCalledTimes(2);
-  });
-
-  it("shows no line when the gateway sends no expiry", async () => {
-    await answer();
+    await shown();
     expect(screen.queryByRole("timer")).not.toBeInTheDocument();
+    expect(screen.queryByText(/valid until|left\)/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("shows the popup once over (expires_at when no seconds are sent); Search again asks the same search", async () => {
+    gateway.search.mockResolvedValueOnce({ ...view(), expires_at: new Date(Date.now() - 1000).toISOString() })
+      .mockResolvedValue({ ...view(), expires_in_seconds: 600 });
+    renderAt();
+    await shown();
+    fireEvent.click(await screen.findByRole("button", { name: "Search again" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(gateway.search).toHaveBeenCalledTimes(2);
+    expect(gateway.search.mock.calls[1][0]).toEqual(gateway.search.mock.calls[0][0]);
+  });
+
+  it("shows no popup when the gateway sends no expiry", async () => {
+    gateway.search.mockResolvedValue(view());
+    renderAt();
+    await shown();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
 });
 
