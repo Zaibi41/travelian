@@ -26,6 +26,9 @@ import { AgencyApplicationPopup } from "@/components/admin/AgencyApplicationPopu
 import { useLiveAnnouncements } from "@/lib/admin-announcements";
 import { AdminAnnouncementTicker } from "@/components/AdminAnnouncementTicker";
 import { PageErrorBoundary } from "@/components/PageErrorBoundary";
+import { TotpSetup } from "@/components/security/TotpSetup";
+import { AgencyAuthenticatorBanner, StaffAuthenticatorBanner } from "@/components/security/AuthenticatorReminder";
+import { useIdleSignOut } from "@/lib/idle-session";
 
 /** Admin route guard: with no session, or one known to be expired, no admin page, menu or header
  *  renders. An expired session with a refresh token gets one refresh attempt first; otherwise the
@@ -80,7 +83,9 @@ function AdminShell({ children }: { children: React.ReactNode }) {
   const unreadCount = notifications.filter(notification => !notification.read).length + alerts.unseen;
   const navigate = useNavigate();
   const location = useLocation();
-  const { currentRole, currentUser, modules, accessLoading, accountDisabled } = useRole();
+  const { currentRole, currentUser, modules, accessLoading, accountDisabled, mfa, idleMinutes, refreshAccess } = useRole();
+  // Issue 383, both off unless the gateway says so. Ending the session is enough: the guard goes to sign-in.
+  useIdleSignOut(idleMinutes, clearSession);
   // Top bar: sidebar toggle, the announcements from the gateway (#92: staff, and agency users see the ones for agencies; nothing when
   // there are none) and the user menu. No Wallet chip (#73): it returns when the gateway serves wallets.
   const announcements = useLiveAnnouncements(currentRole !== "customer");
@@ -150,6 +155,29 @@ function AdminShell({ children }: { children: React.ReactNode }) {
               <Button size="control" variant="primary" onClick={handleLogout}>Sign out</Button>
               <Button size="control" variant="outline" asChild><Link to="/">Public site</Link></Button>
             </div>
+          </div>
+        </main>
+      </>
+    );
+  }
+
+  // Enforced staff without an authenticator see only its setup (the gateway refuses everything else too).
+  if (isAuthenticated && !accessLoading && mfa?.enforced && mfa.enrolled !== true) {
+    return (
+      <>
+        <Helmet>
+          <title>Set up your authenticator · Travelian Admin</title>
+          <meta name="robots" content="noindex, nofollow" />
+        </Helmet>
+        <main id="admin-main-content" className="flex min-h-svh items-center justify-center bg-muted/20 p-4 sm:p-6">
+          <div className="w-full max-w-md rounded-xl border bg-card p-6 shadow-card sm:p-8">
+            <h1 className="font-display text-page-title font-bold text-foreground">Set up your authenticator</h1>
+            <p className="mb-5 mt-2 text-body text-muted-foreground">
+              {mfa.enrolled === false ? "Travelian staff sign in with a password and a code from an authenticator app. Set it up to continue."
+                : "Your authenticator couldn't be checked. Sign out, then sign in again with your email and password."}
+            </p>
+            {mfa.enrolled === false && <TotpSetup onDone={() => void refreshAccess()} />}
+            <Button size="control" variant="outline" className="mt-4 w-full" onClick={handleLogout}>Sign out</Button>
           </div>
         </main>
       </>
@@ -227,6 +255,11 @@ function AdminShell({ children }: { children: React.ReactNode }) {
           </header>
           {/* Bottom padding keeps content scrollable clear of the fixed Move-to-top button. */}
           <main id="admin-main-content" tabIndex={-1} className="flex-1 bg-muted/20 p-4 pb-24 focus:outline-none md:p-6 md:pb-24">
+            {isAuthenticated && !accessLoading && mfa?.enrolled === false && (
+              mfa.required ? <StaffAuthenticatorBanner onDone={() => void refreshAccess()} />
+                : location.pathname === "/admin" && isAgencyRole(currentRole) && canAccessAdminPath(currentRole, "/admin/system/settings", modules)
+                  && <AgencyAuthenticatorBanner account={session.email} />
+            )}
             {!isAuthenticated ? null : accessLoading ? <div role="status" className="text-body text-muted-foreground">Loading your access…</div> : allowed ? <PageErrorBoundary key={location.pathname}>
               {/* A page's code loads here, inside the admin: the sidebar and header stay as they are (a menu folded or
                   opened by hand isn't reset, and a click during the load isn't lost). */}

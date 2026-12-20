@@ -4890,6 +4890,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/users/{user_id}/reset-authenticator": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Authenticator
+         * @description Lost phone: turns the user's authenticator app off; they set it up again at their next sign-in. The reason says
+         *     how the person was checked. Audited.
+         */
+        post: operations["reset_authenticator_v1_admin_users__user_id__reset_authenticator_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/users/{user_id}/reset-password": {
         parameters: {
             query?: never;
@@ -9465,8 +9486,11 @@ export interface components {
             application_status?: string | null;
             /** Client Id */
             client_id: string;
+            /** Idle Timeout Minutes */
+            idle_timeout_minutes?: number | null;
             /** Issuer */
             issuer: string;
+            mfa?: components["schemas"]["MfaState"] | null;
             /** Modules */
             modules?: {
                 [key: string]: "view" | "edit";
@@ -12629,6 +12653,15 @@ export interface components {
             count: number;
             /** Method */
             method: string;
+        };
+        /** MfaState */
+        MfaState: {
+            /** Enforced */
+            enforced: boolean;
+            /** Enrolled */
+            enrolled: boolean | null;
+            /** Required */
+            required: boolean;
         };
         /** MismatchList */
         MismatchList: {
@@ -31944,6 +31977,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgencyApplicationResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_authenticator_v1_admin_users__user_id__reset_authenticator_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordReset"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserRecord"];
                 };
             };
             /** @description Validation Error */

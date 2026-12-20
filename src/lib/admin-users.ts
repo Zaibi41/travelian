@@ -61,7 +61,12 @@ export function useUserActions() {
       gatewayPost("/v1/admin/users/{user_id}/reset-password", { reason },
         { pathParams: { user_id: user.user_id }, unavailableMessage: saveMessage }),
   });
-  return { changeRole, setActive, resetPassword };
+  const resetAuthenticator = useMutation({
+    mutationFn: ({ user, reason }: { user: AdminUser; reason: string }) =>
+      gatewayPost("/v1/admin/users/{user_id}/reset-authenticator", { reason },
+        { pathParams: { user_id: user.user_id }, unavailableMessage: saveMessage }),
+  });
+  return { changeRole, setActive, resetPassword, resetAuthenticator };
 }
 
 export function useRoleAccess() {

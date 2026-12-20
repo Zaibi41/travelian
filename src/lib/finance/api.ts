@@ -56,6 +56,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   user_enabled: "User enabled",
   user_disabled: "User disabled",
   user_password_reset: "Password reset",
+  user_mfa_reset: "Authenticator reset",
   role_permissions_changed: "Role permissions changed",
   agency_created: "Agency added",
   agency_updated: "Agency changed",
