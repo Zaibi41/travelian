@@ -14,6 +14,7 @@ import { LabeledSelect } from "@/components/ui/labeled-select";
 import { HoldExpiry } from "@/components/admin/bookings/HoldExpiry";
 import { NotAvailableNotice } from "@/components/admin/bookings/NotAvailable";
 import { QuotationsList } from "@/components/admin/quotations/QuotationsList";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { PaidChip, SampleDataBadge, StatusChips } from "@/components/admin/bookings/BookingChips";
 import { GatewayError } from "@/lib/gateway/client";
 import { bookingReportPeriods } from "@/lib/booking-report-period";
@@ -371,6 +372,7 @@ export function BookingsTable({ data, loading, flights, filters, onPage, onClear
                     )}
                     {!flights && <span className="block truncate text-label text-muted-foreground" title={item.booking_id}>{item.booking_id}</span>}
                     {item.sample && <SampleDataBadge className="mt-1" label={item.data_label} />}
+                    {item.test && <StatusBadge severity="action" className="mt-1 flex w-fit">TEST</StatusBadge>}
                     </span>
                     </span>
                   </td>
@@ -436,6 +438,7 @@ function BookingCardList({ items, flights, showSource }: { items: BookingList["i
                 {airline && <span className="block truncate text-label text-muted-foreground" title={airline}>{airline}</span>}
                 {!flights && <span className="block truncate text-label text-muted-foreground" title={item.booking_id}>{item.booking_id}</span>}
                 {item.sample && <SampleDataBadge className="mt-1" label={item.data_label} />}
+                {item.test && <StatusBadge severity="action" className="mt-1 flex w-fit">TEST</StatusBadge>}
               </span>
             </div>
             {!flights && <span className="block truncate text-foreground" title={item.customer_or_agency ?? undefined}>{item.customer_or_agency ?? "—"}</span>}

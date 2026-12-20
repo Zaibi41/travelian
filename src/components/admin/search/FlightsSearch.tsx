@@ -286,7 +286,7 @@ function cheapestOutbound(data: FlightSearchView | undefined, provider: string):
     if (journey.direction !== "outbound") continue;
     for (const flight of journey.flights) {
       for (const fare of flight.fares) {
-        if (!fare.selling_price || (provider !== "any" && fare.supplier !== provider)) continue;
+        if (fare.test || !fare.selling_price || (provider !== "any" && fare.supplier !== provider)) continue;
         if (!best || fare.selling_price.amount_minor < best.amount_minor) best = fare.selling_price;
       }
     }
@@ -538,6 +538,7 @@ function Results({ data, search, filters, onFilters, renderFareAction, actionNot
   const baggage = useMemo(() => baggageOptions(allFlights), [allFlights]);
   const bands = useMemo(() => priceBands(allFlights), [allFlights]);
   const providers = (data.providers ?? []).map(provider => provider.name);
+  const hasTest = allFlights.some(flight => flight.fares.some(fare => fare.test));
   // D24: a provider failed or timed out. Its notice replaces the "no flights" message.
   const providerFailed = Boolean(data.notice) || Boolean(data.providers?.some(provider => provider.status === "failed"));
   const partialNotice = "Some results may be missing.";
@@ -551,7 +552,7 @@ function Results({ data, search, filters, onFilters, renderFareAction, actionNot
       </NotAvailableNotice>
     );
   }
-  // All seven filters. Refundable stays visible but off while no supplier sends refund data;
+  // All seven filters (and Test flights when there are test fares). Refundable stays visible but off while no supplier sends refund data;
   // Provider only for roles the gateway sends provider names to.
   const groups: FilterGroup[] = [
     { key: "airline", title: "Airline", options: [{ value: "any", label: "All" }, ...airlines.map(name => ({ value: name, label: name }))] },
@@ -562,6 +563,7 @@ function Results({ data, search, filters, onFilters, renderFareAction, actionNot
     { key: "price", title: "Price range", options: [{ value: "any", label: "Any" }, ...bands.map(band => ({ value: band.value, label: band.label }))],
       disabledReason: bands.length === 0 ? "Not enough prices to filter" : undefined },
     ...(providers.length ? [{ key: "provider" as const, title: "Provider", options: [{ value: "any", label: "All providers" }, ...providers.map(name => ({ value: name, label: name }))] }] : []),
+    ...(hasTest ? [{ key: "test" as const, title: "Test flights", options: [{ value: "any", label: "All" }, { value: "only", label: "Test flights only" }] }] : []),
   ];
   const active = groups.flatMap(group => {
     const value = filters[group.key];
@@ -876,6 +878,7 @@ function FlightCard({ journey, flight, data, renderFareAction, actionNotes, trav
                 <tr key={fare.id} className="border-t border-border align-middle">
                   <td className="px-2.5 py-2 font-semibold text-foreground">
                     {fare.name}
+                    {fare.test && <StatusBadge severity="action" className="mt-1 flex w-fit">TEST</StatusBadge>}
                     {fare.testing && <StatusBadge severity="action" className="mt-1 flex w-fit">Testing</StatusBadge>}
                   </td>
                   <td className="max-w-[9rem] px-2.5 py-2"><Missing value={fare.meal} fallback="No Meal" /></td>
@@ -1076,6 +1079,7 @@ function FarePicker({ itinerary, data, legs, labels, travelers, renderItineraryA
           {selected?.supplier && (
             <div className="flex min-w-0 gap-1.5"><dt className="text-muted-foreground">Provider:</dt><dd className="truncate text-foreground">{selected.supplier}</dd></div>
           )}
+          {selected?.test && <div><dt className="sr-only">Fare type</dt><dd><StatusBadge severity="action">TEST</StatusBadge></dd></div>}
           {selected?.testing && <div><dt className="sr-only">Status</dt><dd><StatusBadge severity="action">Testing</StatusBadge></dd></div>}
         </dl>
         <div className="flex items-center gap-3">

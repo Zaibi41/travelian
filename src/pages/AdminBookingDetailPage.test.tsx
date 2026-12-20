@@ -62,6 +62,15 @@ describe("Booking detail", () => {
     gateway.fetchBookingNotes.mockReset().mockResolvedValue({ notes: [] });
   });
 
+  it("issue 380: a test booking is labelled TEST and its supplier card carries the gateway's supplier name", async () => {
+    detail.current = ok({ ...ADMIN_VIEW, test: true, supplier_booking: { supplier: "Travelian Test", booking_id: "TEST-abc", cancel_state: "none", can_cancel: true, can_rehold: false } });
+    renderAt("/admin/bookings/TRV-1");
+    expect(screen.getByText("TEST")).toBeInTheDocument();
+    const card = screen.getByRole("region", { name: "Travelian Test booking" });
+    expect(within(card).getByRole("button", { name: "Cancel at Travelian Test" })).toBeInTheDocument();
+    expect(screen.queryByText(/SooperFare/)).not.toBeInTheDocument();
+  });
+
   it("gateway#89: Overview has Notes: add one (trimmed), newest first, with who and when; empty is refused at the field", async () => {
     gateway.fetchBookingNotes.mockResolvedValueOnce({ notes: [] }).mockResolvedValue({ notes: [
       { id: "n2", body: "Customer will pay by Friday.", created_at: "2026-11-26T06:00:00Z", created_by_user_id: "0901a7ce-ef7d", created_by_role: "staff" },
