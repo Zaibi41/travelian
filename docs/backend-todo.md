@@ -79,3 +79,4 @@ The previous long-form list (sections 1 to 10) is in git history before 21 Novem
 | Lambda PayFast routes and group feed blocked (9) | Gateway `deploy/Caddyfile` answers 410; removing them from the Lambda is part of gateway#82 |
 | Receiving account edit endpoint (9) | Gateway `PATCH /v1/admin/finance/payment-accounts/{id}`; the page's edit control is in gateway#95 |
 | Agencies > an agency > Access: providers per agency (travelian#378) | [gateway PR#276](https://github.com/Zaibi41/travelian-api-gateway/pull/276): `GET /v1/admin/agencies/{id}/access`, `PUT /v1/admin/agencies/{id}/access/{code}` (deploy the gateway first) |
+| Agencies > an agency > Pricing: per-agency pricing rules (travelian#379) | [gateway#288](https://github.com/Zaibi41/travelian-api-gateway/issues/288): `GET/POST /v1/admin/agencies/{id}/pricing-rules`, `PUT/DELETE .../{rule_id}`, migration 0066 (deploy the gateway first, then run the migration) |

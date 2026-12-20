@@ -1,19 +1,18 @@
 import { PageHeading } from "@/components/admin/TabbedAdminPage";
 import { useMemo, useState } from "react";
-import { Check, ChevronDown, Plane } from "lucide-react";
+import { Plane } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
 import { EmptyState, LoadingCards, Notice, Panel, PanelHeader } from "@/components/ui/feedback";
 import { FieldShell, Input } from "@/components/ui/field";
+import { ANY_AIRLINE as ANY, AirlineSelect } from "@/components/admin/AirlineSelect";
 import { LabeledSelect } from "@/components/ui/labeled-select";
 import { Tag } from "@/components/ui/status-badge";
-import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import {
-  AIRLINE_OPTIONS, airlineName, ruleIsNegative, ruleValueText, useFlightPricingActions, useFlightPricingRules, useFlightSuppliers,
+  airlineName, ruleIsNegative, ruleValueText, useFlightPricingActions, useFlightPricingRules, useFlightSuppliers,
   type FlightPricingRule, type FlightPricingRuleInput, type FlightSupplier,
 } from "@/lib/flight-pricing";
 import { cn } from "@/lib/utils";
@@ -22,7 +21,6 @@ import { cn } from "@/lib/utils";
 // (a flat Rs amount or a percentage of the base or total fare, plus or minus, per passenger) (optionally one SooperFare source and/or one airline). The gateway stores the rules, applies them
 // to live searches and booking prices (a negative rule takes its full amount off, even below cost); this page only shows and sends.
 
-const ANY = "any";
 const STATUS: Record<FlightSupplier["status"], { label: string; tone: "teal" | "navy" | "neutral" }> = {
   live: { label: "Live", tone: "teal" },
   not_public: { label: "Staff searches only", tone: "navy" },
@@ -50,38 +48,6 @@ interface Draft {
 const EMPTY: Draft = { product: "flights", channel: "both", supplier: "southair", source: ANY, airline: ANY, kind: "fixed", basis: "total", amount: "", active: true };
 /** A percentage with at most two decimals, e.g. "-5" or "2.5". */
 const PERCENT = /^-?\d{1,2}(\.\d{1,2})?$/;
-
-function AirlineSelect({ id, value, onChange }: { id: string; value: string; onChange: (code: string) => void }) {
-  const [open, setOpen] = useState(false);
-  const label = value === ANY ? "Any airline" : `${airlineName(value)} (${value})`;
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button id={id} type="button" role="combobox" aria-expanded={open} aria-haspopup="listbox"
-          className="flex h-control w-full min-w-0 items-center justify-between gap-2 rounded-md border border-border bg-card px-3 text-left text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
-          <span className="truncate" title={label}>{label}</span>
-          <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-        </button>
-      </PopoverTrigger>
-      <PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] min-w-[16rem] max-w-[calc(100vw-2rem)] p-0" collisionPadding={16}>
-        <Command label="Search airline" filter={(itemValue, search) => (itemValue.toLowerCase().includes(search.trim().toLowerCase()) ? 1 : 0)}>
-          <CommandInput placeholder="Search airline or code" aria-label="Search airline" className="text-body" />
-          <CommandList className="max-h-64">
-            <CommandEmpty className="py-4 text-center text-body text-muted-foreground">No airline found.</CommandEmpty>
-            {[{ code: ANY, name: "Any airline" }, ...AIRLINE_OPTIONS].map(option => (
-              <CommandItem key={option.code} value={`${option.name} ${option.code === ANY ? "" : option.code}`}
-                onSelect={() => { onChange(option.code); setOpen(false); }} className="gap-2 text-body">
-                <Check className={cn("h-4 w-4 shrink-0", value === option.code ? "opacity-100" : "opacity-0")} aria-hidden="true" />
-                <span className="truncate">{option.name}</span>
-                {option.code !== ANY && <span className="ml-auto shrink-0 text-helper text-muted-foreground">{option.code}</span>}
-              </CommandItem>
-            ))}
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
-  );
-}
 
 export default function FlightPricingPage() {
   const suppliersQuery = useFlightSuppliers();

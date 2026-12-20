@@ -17,6 +17,25 @@ const A2 = agency("a2", "Sky Travels", { agency_status: "suspended", city: null,
 const REQUEST = agency("r1", "New Website Agency", { application_status: "pending_review", agency_status: "suspended" });
 const SUB = agency("s1", "Al Haider Multan", { parent_agency_id: "a1", parent_agency_name: LONG, city: "Multan" });
 
+const pricingRule = (id: string, extra: Record<string, unknown>) => ({
+  id, product: "flights", supplier: null, airline_code: "PF", direction: "discount", kind: "percent", amount_minor: 0, percent_bp: 100, basis: "base",
+  starts_on: null, ends_on: null, active: true, created_by: "Sana Khan", created_at: "2026-12-20T09:00:00Z", updated_at: "2026-12-20T09:00:00Z",
+  warning: null, floor_hit_at: null, ...extra,
+});
+const PRICING = {
+  rules: [
+    pricingRule("p1", {}),
+    pricingRule("p2", { product: "hotels", supplier: "hotelbeds", airline_code: null, kind: "fixed", amount_minor: 500_000, percent_bp: null, basis: "total",
+      starts_on: "2027-01-01", ends_on: "2027-03-31", created_by: "a.very.long.staff.email.address.for.wrapping@travelian-international.example.com",
+      warning: "Travelian adds no margin to these fares, so this discount is limited to Travelian's cost: the agency pays the normal price.",
+      floor_hit_at: "2026-12-20T10:00:00Z" }),
+  ],
+  providers: [
+    { code: "southair", name: "Southair", product: "flights", base_fare: false }, { code: "sooperfare", name: "SooperFare", product: "flights", base_fare: true },
+    { code: "al_haider", name: "Al Haider", product: "groups", base_fare: false }, { code: "hotelbeds", name: "Hotelbeds", product: "hotels", base_fare: false },
+  ],
+};
+
 const provider = (code: string, name: string, product: string, status = "live", allowed = false) => ({ code, name, product, status, allowed });
 const PROVIDERS = [
   provider("southair", "Southair", "flights"), provider("sooperfare", "SooperFare", "flights", "live", true), provider("kyte", "Kyte", "flights", "testing"),
@@ -34,6 +53,11 @@ async function open(page: Page, path: string, { width = 1440, walletStatus = 200
     if (request.method() !== "GET") sent.push({ method: request.method(), path: at, body: request.postDataJSON() });
     if (at === "/v1/auth/me") return route.fulfill({ json: me });
     if (at === "/v1/admin/agencies/a1/access") return route.fulfill({ json: { providers: PROVIDERS } });
+    if (at.startsWith("/v1/admin/agencies/a1/pricing-rules")) {
+      if (request.method() === "GET") return route.fulfill({ json: PRICING });
+      if (request.method() === "DELETE") return route.fulfill({ json: { id: "p1", deleted: true } });
+      return route.fulfill({ status: request.method() === "POST" ? 201 : 200, json: pricingRule("p3", {}) });
+    }
     if (at === "/v1/admin/agencies/r1/access") return route.fulfill({ json: { providers: PROVIDERS.map(p => ({ ...p, allowed: false })) } });
     if (at === "/v1/admin/agencies/a1/welcome-email") return route.fulfill({ json: { sent_at: "2026-12-20T09:00:00Z", sent_to: "bilal@alhaider.pk", last_error: null } });
     if (at === "/v1/admin/agencies/a1/access/southair") return route.fulfill({ json: { providers: PROVIDERS.map(p => p.code === "southair" ? { ...p, allowed: request.postDataJSON().allowed } : p) } });
@@ -122,7 +146,7 @@ test("one agency: Profile, Users (add explains a refusal), Sub-agencies, Wallet,
   const sent = await open(page, "/admin/agencies/a1", { addUserStatus: 409 });
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(LONG);
   const tabs = page.getByRole("navigation", { name: "Agency" });
-  await expect(tabs.getByRole("link")).toHaveText(["Profile", "Users", "Sub-agencies", "Wallet", "Bookings", "Access"]);
+  await expect(tabs.getByRole("link")).toHaveText(["Profile", "Users", "Sub-agencies", "Wallet", "Bookings", "Access", "Pricing"]);
   await page.getByRole("button", { name: "Block" }).click();
   await page.getByRole("dialog").getByLabel("Reason").fill("Unpaid dues");
   await page.getByRole("dialog").getByRole("button", { name: "Block" }).click();
@@ -223,5 +247,54 @@ for (const width of [390, 768, 1440]) {
     await expectReadableText(page, `agency access at ${width}px`);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
     await page.screenshot({ path: `${process.env.SHOT_DIR ?? "test-results"}/access-${width}.png`, fullPage: true });
+  });
+}
+
+test("Pricing: an agency's rules are listed, added, edited and deleted", async ({ page }) => {
+  const sent = await open(page, "/admin/agencies/a1?tab=pricing");
+  const rules = page.getByTestId("agency-rule");
+  await expect(rules.first()).toContainText("Flights · Any provider · AirSial (PF)");
+  await expect(rules.first()).toContainText("Discount 1% of the base fare");
+  await expect(rules.first()).toContainText("Added by Sana Khan on 20 Dec 2026");
+  await expect(rules.nth(1)).toContainText("Discount Rs 5,000 per stay");
+  await expect(rules.nth(1)).toContainText("1 Jan 2027 to 31 Mar 2027");
+  await expect(rules.nth(1)).toContainText("A price was limited to Travelian's cost on 20 Dec 2026");
+  const form = page.getByRole("region", { name: "New rule" });
+  await form.getByRole("button", { name: "Save rule" }).click();
+  await expect(form.getByText("Choose a provider, an airline, or both.")).toBeVisible();
+  await form.getByRole("combobox", { name: "Airline" }).click();
+  await page.getByPlaceholder("Search airline or code").fill("AirSial");
+  await page.getByRole("option", { name: /AirSial/ }).click();
+  await form.getByRole("combobox", { name: "Applies to" }).click();
+  await page.getByRole("option", { name: "Base fare" }).click();
+  await expect(form.getByText("Only SooperFare sends a base fare.")).toBeVisible();
+  await form.getByLabel("Percentage").fill("1");
+  await form.getByRole("button", { name: "Save rule" }).click();
+  await expect.poll(() => sent.at(-1)).toEqual({ method: "POST", path: "/v1/admin/agencies/a1/pricing-rules", body: {
+    product: "flights", supplier: null, airline_code: "PF", direction: "discount", kind: "percent", amount_minor: 0, percent_bp: 100,
+    basis: "base", starts_on: null, ends_on: null, active: true } });
+  await rules.nth(1).getByRole("button", { name: /^Edit rule/ }).click();
+  await page.getByRole("button", { name: "Update rule" }).click();
+  await expect.poll(() => sent.at(-1)).toMatchObject({ method: "PUT", path: "/v1/admin/agencies/a1/pricing-rules/p2",
+    body: { product: "hotels", supplier: "hotelbeds", airline_code: null, amount_minor: 500_000, percent_bp: null, starts_on: "2027-01-01" } });
+  await rules.first().getByRole("button", { name: /^Delete rule/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  await expect.poll(() => sent.at(-1)).toEqual({ method: "DELETE", path: "/v1/admin/agencies/a1/pricing-rules/p1", body: null });
+});
+
+test("Pricing is view only for a role that may only view Agencies", async ({ page }) => {
+  await open(page, "/admin/agencies/a1?tab=pricing", { me: { role: "admin", modules: { b2b: "view" } } });
+  await expect(page.getByTestId("agency-rule")).toHaveCount(2);
+  await expect(page.getByRole("button", { name: "Save rule" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^(Edit|Delete) rule/ })).toHaveCount(0);
+});
+
+for (const width of [390, 768, 1024, 1440]) {
+  test(`Pricing fits at ${width}px`, async ({ page }) => {
+    await open(page, "/admin/agencies/a1?tab=pricing", { width });
+    await expect(page.getByTestId("agency-rule")).toHaveCount(2);
+    await expectReadableText(page, `agency pricing at ${width}px`);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    await page.screenshot({ path: `${process.env.SHOT_DIR ?? "test-results"}/pricing-${width}.png`, fullPage: true });
   });
 }

@@ -7,6 +7,7 @@ import { TabbedAdminPage } from "@/components/admin/TabbedAdminPage";
 import { InviteUserDialog } from "@/components/admin/InviteUserDialog";
 import { ReasonDialog } from "@/components/admin/ReasonDialog";
 import { AgencyAccess } from "@/components/admin/agencies/AgencyAccess";
+import { AgencyPricing } from "@/components/admin/agencies/AgencyPricing";
 import { AgencyForm } from "@/components/admin/agencies/AgencyForm";
 import { AgencyTable } from "@/components/admin/agencies/AgencyTable";
 import { WelcomeEmail } from "@/components/admin/agencies/WelcomeEmail";
@@ -24,7 +25,7 @@ import { agencyPath, rupees, useAgencies, useAgency, useAgencyActions, useAgency
 import { formatDateTime, formatMoney } from "@/lib/admin-bookings/format";
 import { fetchAgencyWalletStatement } from "@/lib/finance/ops-api";
 
-// One agency (Agencies > View): Profile, Users, Sub-agencies, Wallet, Bookings, Access. Data: travelian-api-gateway.
+// One agency (Agencies > View): Profile, Users, Sub-agencies, Wallet, Bookings, Access, Pricing. Data: travelian-api-gateway.
 
 const STATUS_LABEL = { active: "Active", suspended: "Blocked" } as const;
 const APPLICATION_LABEL = { pending_review: "Waiting for approval", more_information_required: "More information asked", approved: "Approved", rejected: "Rejected" } as const;
@@ -34,6 +35,8 @@ export default function AgencyDetailPage() {
   const { currentRole, modules } = useRole();
   const canEdit = currentRole === "super_admin" || canEditModule(modules, "b2b");
   const query = useAgency(agencyId);
+  // Pricing rules show margins: Super Admin and Admin only (who see cost and supplier names; the gateway checks again).
+  const seesPricing = currentRole === "super_admin" || currentRole === "admin";
   const back = <Link to="/admin/agencies" className="inline-flex min-h-11 items-center gap-1.5 text-body font-medium text-primary hover:underline"><ArrowLeft className="h-4 w-4" aria-hidden="true" />All agencies</Link>;
   if (query.isLoading) return <div className="flex flex-col gap-3">{back}<LoadingCards count={3} label="Loading the agency" /></div>;
   if (query.error || !query.data) {
@@ -65,6 +68,7 @@ export default function AgencyDetailPage() {
           { id: "wallet", label: "Wallet", render: () => <Wallet agency={agency} /> },
           { id: "bookings", label: "Bookings", render: () => <Bookings agency={agency} /> },
           { id: "access", label: "Access", render: () => <AgencyAccess agency={agency} canEdit={canEdit} /> },
+          ...(seesPricing ? [{ id: "pricing", label: "Pricing", render: () => <AgencyPricing agency={agency} canEdit={canEdit} /> }] : []),
         ]} />
     </div>
   );
