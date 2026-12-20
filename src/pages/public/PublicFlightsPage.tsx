@@ -9,8 +9,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Calendar } from "@/components/ui/calendar";
 import { CalendarPopup, CalendarPopupContent, CalendarPopupTrigger } from "@/components/ui/calendar-popup";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { ArrowRight, Plane, Search, Wifi, Coffee, ArrowLeftRight, Shield, Luggage, CalendarIcon, Pencil, Calculator, Clock, FileText, TimerReset, Utensils, UtensilsCrossed, ChevronDown, ChevronUp, Check, Users, Loader2, SlidersHorizontal, ArrowUpDown, X } from "lucide-react";
-import { Link, useSearchParams } from "react-router-dom";
+import { ArrowRight, Plane, Search, Wifi, Coffee, ArrowLeftRight, Shield, Luggage, CalendarIcon, Pencil, Calculator, Clock, FileText, Utensils, UtensilsCrossed, ChevronDown, ChevronUp, Check, Users, Loader2, SlidersHorizontal, ArrowUpDown, X } from "lucide-react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { format, addDays, parseISO, startOfDay } from "date-fns";
 import { GroupFareCalendar } from "@/components/GroupFareCalendar";
 import { FlightDateBar } from "@/components/FlightDateBar";
@@ -29,6 +29,8 @@ import { AirlineLogo } from "@/components/ui/airline-logo";
 import { WhatsAppIcon } from "@/components/public/WhatsAppIcon";
 import { flightHelpMessage } from "@/lib/flight-whatsapp";
 import { ResultsSheet } from "@/components/public/ResultsSheet";
+import { SearchExpiredDialog } from "@/components/SearchExpiredDialog";
+import { searchDeadline, useDeadlinePassed } from "@/lib/search-expiry";
 import { formatDateOnly, parseDateOnly } from "@/lib/date-only";
 import { keepReturnDate, returnDateError, RETURN_CLEARED_MESSAGE } from "@/lib/return-date";
 import { firstLegError, legErrors, nextLeg, remainingLegErrors, updateLeg, type Leg, type LegErrors } from "@/lib/multi-city";
@@ -257,6 +259,7 @@ function CardAirlineLogos({ flight, adminMode }: { flight: TravelianFlight; admi
 
 export default function PublicFlightsPage({ bookingPath = "/booking", adminMode = false, groupsOnly = false }: { bookingPath?: string; adminMode?: boolean; groupsOnly?: boolean } = {}) {
   useSiteContact(); // keeps the WhatsApp links current
+  const navigate = useNavigate();
   const { currency: selectedCurrency } = useLocale();
   const [params, setParams] = useSearchParams();
   const initFrom = params.get("from") || "LHE";
@@ -328,9 +331,8 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
   const [apiFlights, setApiFlights] = useState<TravelianFlight[]>([]);
   const [apiStatus, setApiStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [apiMessage, setApiMessage] = useState("");
-  const [expirySeconds, setExpirySeconds] = useState(0);
-  const expiryReloaded = useRef(false);
-  const adminRerun = useRef("");
+  // issue 394: when the results stop being valid (from the gateway); nothing on the page shows the time.
+  const [deadline, setDeadline] = useState<number | null>(null);
   const [fareCalculatorOpen, setFareCalculatorOpen] = useState(false);
   const [addToQuotations, setAddToQuotations] = useState(false);
   const [detailsFlight, setDetailsFlight] = useState<TravelianFlight | null>(null);
@@ -490,6 +492,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
     const controller = new AbortController();
     setApiStatus("loading");
     setApiMessage("Searching live providers...");
+    setDeadline(null);
 
     // Persist recent searches for future quick-access surfaces.
     try {
@@ -559,7 +562,6 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
           setPriceRange(adminMode ? null : [0, 700]);
           setApiStatus("error");
           setApiMessage(err instanceof Error ? err.message : "Live flight search is unavailable. Please modify your search and try again.");
-          setExpirySeconds(0);
           return;
         }
 
@@ -577,8 +579,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
         setApiMessage(consolidated.length ? "" : "No live bookable fares returned for this search.");
         // A search's time is the gateway's alone (issue #395): no length is set here.
         const answer = groupsOnly ? groupsOutcome : flightsOutcome;
-        const seconds = answer.status === "fulfilled" ? answer.value.expiresInSeconds ?? 0 : 0;
-        setExpirySeconds(!consolidated.length ? 0 : seconds);
+        setDeadline(consolidated.length && answer.status === "fulfilled" ? searchDeadline(Date.now(), { expires_in_seconds: answer.value.expiresInSeconds }) : null);
       })
       .catch((error) => {
         if (controller.signal.aborted) return;
@@ -586,35 +587,10 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
         setPriceRange(adminMode ? null : [0, 700]);
         setApiStatus("error");
         setApiMessage(error instanceof Error ? error.message : "Live flight search is unavailable. Please modify your search and try again.");
-        setExpirySeconds(0);
       });
 
     return () => controller.abort();
   }, [from, to, departDate, returnDate, tripType, segments, travelers, currency, searchRefreshKey, anyDate, groupsOnly, groupRoute]);
-
-  useEffect(() => {
-    if (expirySeconds <= 0 || apiStatus !== "success") return;
-    const interval = window.setInterval(() => setExpirySeconds((seconds) => Math.max(0, seconds - 1)), 1000);
-    return () => window.clearInterval(interval);
-  }, [apiStatus, expirySeconds]);
-
-
-  useEffect(() => {
-    if (expirySeconds > 0) {
-      expiryReloaded.current = false;
-      return;
-    }
-    if (!adminMode && apiStatus === "success" && apiFlights.length > 0 && !expiryReloaded.current) {
-      expiryReloaded.current = true;
-      window.location.reload();
-    }
-    // Admin: the search runs again by itself, once per search (an open tab never keeps asking the suppliers).
-    const searchKey = JSON.stringify([from, to, departDate, returnDate, tripType, travelers]);
-    if (adminMode && apiStatus === "success" && apiFlights.length > 0 && adminRerun.current !== searchKey) {
-      adminRerun.current = searchKey;
-      setSearchRefreshKey((value) => value + 1);
-    }
-  }, [adminMode, apiStatus, apiFlights.length, expirySeconds, from, to, departDate, returnDate, tripType, travelers]);
 
   const flights = apiFlights;
   const maxPrice = Math.max(700, ...flights.map(f => f.price));
@@ -923,13 +899,9 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
             <SaveLine save={pickedPrice.save} />
           </div>
           <div className="w-36 shrink-0 sm:w-40">
-            {searchExpired ? (
-              <Button className="h-11 w-full rounded-xl px-4 font-semibold" onClick={revalidateSearch}>Revalidate</Button>
-            ) : (
-              <Link to={bookingHref(flight, picked)} className="block min-w-0">
-                <Button className="h-11 w-full rounded-xl px-4 font-semibold">Book</Button>
-              </Link>
-            )}
+            <Link to={bookingHref(flight, picked)} className="block min-w-0">
+              <Button className="h-11 w-full rounded-xl px-4 font-semibold">Book</Button>
+            </Link>
           </div>
         </div>
       </div>
@@ -1092,13 +1064,9 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
             <SaveLine save={pickedPrice.save} />
           </div>
           <div className="w-36 shrink-0 sm:w-40">
-            {searchExpired ? (
-              <Button className="h-11 w-full rounded-xl px-4 font-semibold" onClick={revalidateSearch}>Revalidate</Button>
-            ) : (
-              <Link to={bookingHref(flight, picked)} className="block min-w-0">
-                <Button className="h-11 w-full rounded-xl px-4 font-semibold">Book</Button>
-              </Link>
-            )}
+            <Link to={bookingHref(flight, picked)} className="block min-w-0">
+              <Button className="h-11 w-full rounded-xl px-4 font-semibold">Book</Button>
+            </Link>
           </div>
         </div>
       </div>
@@ -1162,15 +1130,22 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
 
   const formatProviderGroup = (_provider?: string) => "Live API";
 
-  const expiryLabel = `${Math.floor(expirySeconds / 60)}:${String(expirySeconds % 60).padStart(2, "0")}`;
-  const searchExpired = apiStatus === "success" && flights.length > 0 && expirySeconds === 0;
-  /** The expiry badge's words: the time left (bold), or why there is none. */
+  const searchExpired = useDeadlinePassed(deadline) && apiStatus === "success" && flights.length > 0;
   /** Flight Details on the public site shows Flight Info only. */
   const shownDetailsTab = adminMode ? fareDetailsTab : "flight";
-  const expiryContent = apiStatus === "success" && flights.length > 0
-    ? searchExpired ? "Search expired" : <>Expires in <span className="font-extrabold">{expiryLabel}</span></>
-    : apiStatus === "error" ? "Expiry unavailable"
-    : apiStatus === "success" ? "No active fares" : "Waiting for fares";
+  /** "Search again" on the expiry popup: the same search with the same filters; every window over the old results closes. */
+  const searchAgain = () => {
+    setModifyOpen(false);
+    setFareCalculatorOpen(false);
+    setMobileFiltersOpen(false);
+    setMobileSortOpen(false);
+    setDetailsFlight(null);
+    setFareDetails(null);
+    setSelectedFlight(null);
+    setModalFaresCache({});
+    urlPrice.current = priceRangeState ? [priceRangeState[0], priceRangeState[1]] : null;
+    setSearchRefreshKey((value) => value + 1);
+  };
   const calculatorTotal = (Number(calculatorBase) || 0) + (Number(calculatorTaxes) || 0) + (Number(calculatorServiceFee) || 0);
 
   /** #53: one WhatsApp link per flight: each journey's flight numbers, route and date, the cabin, and the lowest price
@@ -1341,7 +1316,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
     setParams((current) => withFilterParams(current, urlFilters), { replace: true });
   }, [urlFiltersKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const mobileFilterCount = activeFilterCount(urlFilters);
-  const showPhoneBar = !searchExpired && apiStatus === "success" && flights.length > 0;
+  const showPhoneBar = apiStatus === "success" && flights.length > 0;
   useEffect(() => {
     const place = phoneBarPlace.current;
     if (!showPhoneBar || !place) return;
@@ -1758,12 +1733,6 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
     const fare = dateFareMap[dateKey];
     return fare ? formatFare(fare.price, fare.currency) : "-";
   };
-  const revalidateSearch = () => {
-    setSelectedFlight(null);
-    setModalFaresCache({});
-    setSearchRefreshKey((value) => value + 1);
-  };
-
   const openFlightDetails = async (flight: TravelianFlight, primaryFare: DisplayFare) => {
     setFareDetailsTab("flight");
     setExpandedFareRule(primaryFare.tier);
@@ -1948,16 +1917,12 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                       <span className={cn("text-primary-foreground text-xs")}>-</span>
                       <span className={cn("text-primary-foreground text-xs whitespace-nowrap")}>Searching live fares</span>
                     </>
-                  ) : !searchExpired ? (
+                  ) : (
                     <>
                       <span className={cn("text-primary-foreground text-xs")}>-</span>
                       <span className={cn("text-primary-foreground text-xs whitespace-nowrap")}>{filtered.length} live {filtered.length === 1 ? "fare" : "fares"}</span>
                     </>
-                  ) : null}
-                  <Badge role="timer" aria-label="Search expiry" aria-live="off" className={cn("gap-1 rounded-full border-0 whitespace-nowrap tabular-nums", searchExpired ? "bg-status-critical-soft text-status-critical-text hover:bg-status-critical-soft" : "bg-status-action-soft text-status-action-text hover:bg-status-action-soft")}>
-                    <Clock className="h-3 w-3" aria-hidden="true" />
-                    {expiryContent}
-                  </Badge>
+                  )}
                 </div>
                 <Button
                   size="sm"
@@ -1970,7 +1935,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
               </div>
             </div>
           ) : (
-            /* Public: the route (codes and cities, swap between), the trip as chips, then fares, expiry and Modify Search. */
+            /* Public: the route (codes and cities, swap between), the trip as chips, then fares and Modify Search. */
             <div className="flex flex-col gap-3 rounded-2xl border border-primary-foreground/10 bg-primary-foreground/[0.07] px-3.5 py-3.5 text-primary-foreground sm:px-5 lg:flex-row lg:items-center lg:gap-6 lg:py-3.5">
               {tripType === "multicity" && segments.length ? (
                 <ol aria-label="Route" className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 lg:shrink-0">
@@ -2018,21 +1983,8 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
               <div className="flex items-center justify-between gap-3 border-t border-primary-foreground/10 pt-3 lg:shrink-0 lg:border-0 lg:pt-0">
                 <div className="flex min-w-0 flex-col gap-1 lg:items-end">
                   <span className="text-xs text-primary-foreground/80 sm:text-sm">
-                    {apiStatus === "loading" ? "Searching live fares" : !searchExpired ? `${filtered.length} live ${filtered.length === 1 ? "fare" : "fares"}` : null}
-                    {apiStatus === "loading" || !searchExpired ? " · " : ""}{currency}
-                  </span>
-                  <span
-                    role="timer"
-                    aria-label="Search expiry"
-                    aria-live="off"
-                    className={cn(
-                      "inline-flex w-fit items-center gap-1.5 whitespace-nowrap text-xs tabular-nums sm:text-sm",
-                      searchExpired ? "rounded-full bg-destructive/25 px-2 py-0.5 font-bold text-on-dark-alert"
-                        : apiStatus === "success" && flights.length > 0 ? "text-on-dark-highlight" : "text-primary-foreground/80",
-                    )}
-                  >
-                    <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    {expiryContent}
+                    {apiStatus === "loading" ? "Searching live fares" : `${filtered.length} live ${filtered.length === 1 ? "fare" : "fares"}`}
+                    {" · "}{currency}
                   </span>
                 </div>
                 <Button onClick={openModify} className="h-11 shrink-0 gap-2 rounded-xl bg-card px-4 font-bold text-primary hover:bg-card/90 active:bg-card/80">
@@ -2103,19 +2055,11 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
             <p className="text-sm font-semibold text-foreground">
               {apiStatus === "loading"
                 ? "Searching live fares"
-                : searchExpired
-                  ? "Search results expired"
-                  : `${filtered.length} live ${filtered.length === 1 ? "fare" : "fares"}`}
+                : `${filtered.length} live ${filtered.length === 1 ? "fare" : "fares"}`}
             </p>
             <p className="text-xs text-muted-foreground">{from} to {to} · {format(departDate, "dd MMM yyyy")}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {apiStatus === "success" && flights.length > 0 && (
-              <Badge className={cn("gap-1 rounded-full border-0", searchExpired ? "bg-destructive/10 text-destructive" : "bg-success/10 text-success")}>
-                <Clock className="h-3 w-3" />
-                {searchExpired ? "Search expired" : <>Expires in <span className="font-extrabold">{expiryLabel}</span></>}
-              </Badge>
-            )}
             <Button variant="outline" size="sm" className="gap-2 rounded-xl" onClick={() => setFareCalculatorOpen(true)}>
               <Calculator className="h-4 w-4" /> Fare Calculator
             </Button>
@@ -2139,7 +2083,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
           </div>
         </div>}
 
-        {!searchExpired && (activeFilterLabels.length > 0 || hasFilterChanges) && (
+        {(activeFilterLabels.length > 0 || hasFilterChanges) && (
           <div className="mb-4 flex flex-wrap items-center gap-2">
             {activeFilterLabels.map(filter => (
               <button key={filter.key} type="button" onClick={filter.onRemove} className="rounded-full border bg-card px-3 py-1 text-xs font-medium text-muted-foreground hover:text-foreground">
@@ -2158,7 +2102,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
         )}
 
         {/* Sort Tags */}
-        {SHOW_HIDDEN_SECTIONS && !searchExpired && <div className="flex items-center gap-3 mb-6 overflow-x-auto scrollbar-hide">
+        {SHOW_HIDDEN_SECTIONS && <div className="flex items-center gap-3 mb-6 overflow-x-auto scrollbar-hide">
           {[
             { id: "best", label: "Best", sub: bestFlight ? formatFare(bestFlight.price, bestFlight.currency) : "" },
             { id: "price-asc", label: "Cheapest", sub: bestFlight ? formatFare(bestFlight.price, bestFlight.currency) : "" },
@@ -2185,31 +2129,6 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
           </div>
         )}
 
-        {searchExpired ? (
-          <Card className="mx-auto max-w-3xl rounded-[28px] border-0 shadow-[var(--shadow-expired)]">
-            <CardContent className="p-8 text-center sm:p-10">
-              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border-4 border-highlight text-highlight">
-                <TimerReset className="h-8 w-8" />
-              </div>
-              <h2 className="mt-7 text-3xl font-black text-ink-heading">Search Results Expired</h2>
-              <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-ink-soft">
-                To ensure you have access to the most up-to-date flight information, please start a new search.
-              </p>
-              <div className="mt-8 flex flex-wrap justify-center gap-3">
-                <Button
-                  size="lg"
-                  className="rounded-full bg-alert px-9 text-white hover:bg-destructive"
-                  onClick={revalidateSearch}
-                >
-                  Search Again
-                </Button>
-                <Button size="lg" variant="outline" className="rounded-full px-8" onClick={openModify}>
-                  Modify Search
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        ) : (
         <div className="flex gap-4 xl:gap-5">
           {/* Sidebar Filters */}
           <aside className="hidden w-48 shrink-0 space-y-4 self-start md:sticky md:top-24 md:block xl:w-52">
@@ -2444,13 +2363,9 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                                 <td className="overflow-hidden px-4 py-3 text-right align-middle">
                                   <div className="flex min-w-0 flex-col items-stretch gap-2">
                                     <FarePriceText fare={fare} flight={flight} align="right" className="text-base font-black text-foreground" />
-                                    {searchExpired ? (
-                                      <Button size="sm" className="w-full rounded-xl px-3" onClick={revalidateSearch}>Revalidate</Button>
-                                    ) : (
-                                      <Link to={bookingHref(flight, fare)} className="min-w-0">
-                                        <Button size="sm" className="w-full rounded-xl px-3">Book</Button>
-                                      </Link>
-                                    )}
+                                    <Link to={bookingHref(flight, fare)} className="min-w-0">
+                                      <Button size="sm" className="w-full rounded-xl px-3">Book</Button>
+                                    </Link>
                                   </div>
                                 </td>
                               </tr>
@@ -2479,13 +2394,9 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                                 <FarePriceText fare={fare} flight={flight} className="text-lg font-black text-primary" />
                                 <div className="w-36 max-w-[50%] shrink-0">
-                                  {searchExpired ? (
-                                    <Button size="sm" className="h-11 w-full rounded-xl px-3 font-semibold sm:h-9" onClick={revalidateSearch}>Revalidate</Button>
-                                  ) : (
-                                    <Link to={bookingHref(flight, fare)} className="min-w-0">
-                                      <Button size="sm" className="h-11 w-full rounded-xl px-3 font-semibold sm:h-9">Book</Button>
-                                    </Link>
-                                  )}
+                                  <Link to={bookingHref(flight, fare)} className="min-w-0">
+                                    <Button size="sm" className="h-11 w-full rounded-xl px-3 font-semibold sm:h-9">Book</Button>
+                                  </Link>
                                 </div>
                               </div>
                             </div>
@@ -2512,13 +2423,9 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                         <div className="flex flex-col gap-2">
                           {SHOW_HIDDEN_SECTIONS && (
                             <>
-                              {searchExpired ? (
-                                <Button className="rounded-xl h-11 px-5" onClick={revalidateSearch}>Revalidate Fare</Button>
-                              ) : (
-                                <Link to={bookingHref(flight)}>
-                                  <Button className="gradient-primary text-primary-foreground rounded-xl h-11 px-5">{hasFareOptions ? "Book Fare" : "Continue Booking"}</Button>
-                                </Link>
-                              )}
+                              <Link to={bookingHref(flight)}>
+                                <Button className="gradient-primary text-primary-foreground rounded-xl h-11 px-5">{hasFareOptions ? "Book Fare" : "Continue Booking"}</Button>
+                              </Link>
                               <Button
                                 type="button"
                                 variant="outline"
@@ -2593,13 +2500,9 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                               {/* Price and button - prominent on mobile */}
                               <div className="flex items-center justify-between gap-3 md:justify-end">
                                 <span className="whitespace-nowrap text-lg font-black text-primary md:text-base md:text-foreground">{formatFare(fare.price.total, fare.price.currency || flight.currency)}</span>
-                                {searchExpired ? (
-                                  <Button size="sm" className="rounded-lg h-9 px-4 text-xs font-semibold md:h-8" onClick={revalidateSearch}>Revalidate</Button>
-                                ) : (
-                                  <Link to={bookingHref(flight, fare)}>
-                                    <Button size="sm" className="rounded-lg h-9 px-4 text-xs font-semibold md:h-8">Book Fare</Button>
-                                  </Link>
-                                )}
+                                <Link to={bookingHref(flight, fare)}>
+                                  <Button size="sm" className="rounded-lg h-9 px-4 text-xs font-semibold md:h-8">Book Fare</Button>
+                                </Link>
                               </div>
                             </div>
                           ))}
@@ -2639,8 +2542,9 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
             )}
           </div>
         </div>
-        )}
       </div>
+
+      <SearchExpiredDialog open={searchExpired} onSearchAgain={searchAgain} onHome={() => navigate(adminMode ? "/admin/bookings/new" : "/")} />
 
       {/* Modify Search Dialog */}
       <Dialog open={modifyOpen} onOpenChange={setModifyOpen}>

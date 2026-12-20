@@ -148,6 +148,14 @@ export function FlightsBooking({ renderHold }: { renderHold?: (quote: RepriceVie
     />
     {quote && <QuoteDialog searchId={quote.searchId} fareIds={quote.fareIds} label={quote.label} onClose={() => setQuote(null)} />}
     <FlightsSearch
+      // issue 394: a fare check still running when the search expires must not open the booking page behind the popup.
+      onExpired={() => { if (check?.state.kind === "checking") closeCheck(); }}
+      onSearchAgain={() => {
+        closeCheck();
+        setQuote(null);
+        setSelected({ searchId: "", picks: {} });
+        reprice.reset();
+      }}
       renderFareAction={(pick, search) => {
         const label = `${pick.flight.flight_number ?? ""} ${pick.fare.name}`.trim();
         const priced = Boolean(pick.fare.selling_price);

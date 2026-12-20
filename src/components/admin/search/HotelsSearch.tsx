@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { SearchExpiredDialog } from "@/components/SearchExpiredDialog";
+import { searchDeadline, useDeadlinePassed } from "@/lib/search-expiry";
 import { addDays, format, parseISO } from "date-fns";
 import { BedDouble, ChevronDown, MapPin, Minus, Plus } from "lucide-react";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -12,7 +14,6 @@ import { AIRPORT_FIELD, AIRPORT_LIST_PANEL, FieldLabel, SEARCH_FIELD, SearchSubm
 import { Chip, Notice } from "@/components/ui/feedback";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { useCountdown } from "@/components/admin/search/FlightsSearch";
 import { HotelBookDialog } from "@/components/admin/search/HotelBookDialog";
 import { todayIso } from "@/lib/admin-search/date-display";
 import { GatewayError } from "@/lib/gateway/client";
@@ -51,6 +52,9 @@ export function HotelsSearch() {
     enabled: complete,
     staleTime: 60_000,
     retry: false, // the supplier's search limit is low (10 a minute); never repeat a failed search by itself
+    // issue 394: coming back to an old tab shows the expiry popup, not silently replaced results.
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 
   const commit = (next: HotelSearch) => setParams(writeHotelSearch(params, next), { replace: true });
@@ -60,10 +64,19 @@ export function HotelsSearch() {
     commit({ ...search, ...change });
   };
   const problem = stayProblem(draft);
+  // issue 394: the validity runs unseen; when it ends, one popup asks for a new search. Never over a booking being made.
+  const [bookingHold, setBookingHold] = useState(false);
+  const found = results.data?.status === "complete" && results.data.hotels.length > 0;
+  const passed = useDeadlinePassed(found ? searchDeadline(results.dataUpdatedAt, results.data) : null);
+  const expired = passed && complete && !bookingHold && !results.isFetching && !results.error;
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const searchAgain = () => void queryClient.resetQueries({ queryKey: ["admin-search", "hotels"] });
   const currency = results.data?.hotels[0]?.rates[0]?.total.currency;
 
   return (
     <div className="flex min-w-0 flex-col gap-section-gap">
+      <SearchExpiredDialog open={expired} onSearchAgain={searchAgain} onHome={() => navigate("/admin/bookings/new")} />
       <section aria-label="Search hotels" className="flex flex-col gap-3 rounded-xl border border-border bg-card px-card py-3.5 shadow-card">
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           <span className="whitespace-nowrap text-label font-medium text-muted-foreground">Popular destinations:</span>
@@ -145,7 +158,7 @@ export function HotelsSearch() {
           ) : results.data.status === "unavailable" ? (
             <DashboardErrorNotice message="Hotel search isn't available right now. Try again in a few minutes." />
           ) : (
-            <ResultsTable data={results.data} search={search} />
+            <ResultsTable data={results.data} search={search} expired={passed} onBookingHold={setBookingHold} />
           )}
         </section>
       )}
@@ -153,24 +166,14 @@ export function HotelsSearch() {
   );
 }
 
-/** "Providers connected 1 (admin only) · Rate valid until 14:52 (09:12 left)". Providers only when the gateway sends them. */
+/** "Providers connected 1 (admin only)", only when the gateway sends providers. No countdown (issue 394). */
 function StatusLine({ data }: { data: HotelSearchView }) {
-  const countdown = useCountdown(data.expires_at);
-  const expired = countdown !== null && countdown.seconds === 0;
   const connected = data.providers?.filter(provider => provider.status === "responded").length;
-  return (
-    <p aria-label="Search status" className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-body text-muted-foreground">
-      {connected !== undefined && <><span>Providers connected {connected} (admin only)</span><span aria-hidden="true">·</span></>}
-      {data.status === "complete" && (
-        <span role="timer" aria-live="off" className={cn(expired && "font-semibold text-status-critical-text")}>
-          {expired ? "Rates expired, search again" : <>Rate valid until {clock(data.expires_at)} <span className="tabular-nums">({countdown?.label} left)</span></>}
-        </span>
-      )}
-    </p>
-  );
+  if (connected === undefined) return null;
+  return <p aria-label="Search status" className="text-body text-muted-foreground">Providers connected {connected} (admin only)</p>;
 }
 
-function ResultsTable({ data, search }: { data: HotelSearchView; search: HotelSearch }) {
+function ResultsTable({ data, search, expired, onBookingHold }: { data: HotelSearchView; search: HotelSearch; expired: boolean; onBookingHold: (hold: boolean) => void }) {
   const rows = hotelRows(data.hotels, search);
   const showSource = data.hotels.some(hotel => hotel.source);
   const columns = ["Hotel", "Room type", "Board", "Rate", "Cancellation", ...(showSource ? ["Source"] : []), "Rate valid until", "Action"];
@@ -184,7 +187,8 @@ function ResultsTable({ data, search }: { data: HotelSearchView; search: HotelSe
     <>
       {data.notice && <Notice tone="action">{data.notice}</Notice>}
       {unbookable && <Notice tone="action">Rates are in {data.hotels[0]?.rates[0]?.total.currency}: set the USD to PKR rate in Settings to book in Rs.</Notice>}
-      {booking && <HotelBookDialog searchId={data.search_id} rateId={booking.rateId} hotelName={booking.hotelName} onClose={() => setBooking(null)} />}
+      {booking && <HotelBookDialog searchId={data.search_id} rateId={booking.rateId} hotelName={booking.hotelName} expired={expired} onBookingHold={onBookingHold}
+        onClose={() => { onBookingHold(false); setBooking(null); }} />}
       <p className="text-body text-muted-foreground">
         {rows.length === data.hotels.length ? `${rows.length} hotels` : `${rows.length} of ${data.hotels.length} hotels`} in {data.destination}, cheapest first.
       </p>
