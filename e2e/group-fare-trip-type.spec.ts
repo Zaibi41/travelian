@@ -19,7 +19,7 @@ const GROUPS = { data: [
 const live = (id: string, number: string, dep: string, arr: string) => ({ id, airline_code: "PF", airline_name: "AirSial", flight_number: number,
   departure_local: dep, arrival_local: arr, duration_minutes: 225, stops: 0, stop_cities: [],
   fares: [{ id: `${id}-std`, name: "Standard", baggage: "7+20 kg", selling_price: money(59_000), booking_mode: "hold" }] });
-const EMPTY = (roundTrip: boolean) => ({ search_id: "s", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), status: "complete",
+const EMPTY = (roundTrip: boolean) => ({ search_id: "s", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), expires_in_seconds: 900, status: "complete",
   journeys: [{ direction: "outbound", origin: "LHE", destination: "DXB", flights: [live("o", "PF718", "2026-12-17T11:10", "2026-12-17T13:55")] },
     ...(roundTrip ? [{ direction: "return", origin: "DXB", destination: "LHE", flights: [live("r", "PF719", "2027-01-22T15:40", "2027-01-22T19:50")] }] : [])] });
 

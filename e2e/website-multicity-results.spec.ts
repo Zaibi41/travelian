@@ -17,7 +17,7 @@ const tripFare = (id: string, name: string, price: number, bags: [string, string
   legs: [{ name, baggage: bags[0] }, { name, baggage: bags[1] }],
 });
 const answer = () => ({
-  search_id: "s-multi", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), status: "complete", journeys: [],
+  search_id: "s-multi", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), expires_in_seconds: 900, status: "complete", journeys: [],
   itineraries: [{
     id: "i1", flights: [flight("a", "PA410", "LHE", "DXB", "2026-12-20T08:00", "2026-12-20T10:30"), flight("b", "PA111", "DXB", "KHI", "2026-12-27T12:00", "2026-12-27T15:20")],
     fares: [tripFare("v", "Value", 104_702, ["20 kg", "30 kg"]), tripFare("f", "Flexi", 120_000, ["30 kg", "30 kg"])],

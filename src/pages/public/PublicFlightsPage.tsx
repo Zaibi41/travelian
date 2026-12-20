@@ -133,7 +133,8 @@ type DisplayJourneyLeg = {
   /** Where the passenger stays, e.g. "Abu Dhabi, United Arab Emirates" (#119). */
   stopPlaces?: string;
 };
-const SEARCH_RESULT_TTL_SECONDS = 900;
+/** Group fares have no search expiry from the gateway. */
+const GROUP_RESULT_TTL_SECONDS = 900;
 /** Sections hidden on purpose (kept for later, not shown): see CLAUDE.md "Do Not Re-add Removed Features". */
 const SHOW_HIDDEN_SECTIONS = false;
 
@@ -509,7 +510,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
     const childrenCount = Number(travelers.children ?? 0);
     const infantsCount = Number(travelers.infants ?? 0);
     Promise.allSettled([
-      groupsOnly ? Promise.resolve({ flights: [] as TravelianFlight[] }) : searchFlights({
+      groupsOnly ? Promise.resolve({ flights: [] as TravelianFlight[], expiresInSeconds: undefined }) : searchFlights({
         from,
         to,
         tripType,
@@ -576,7 +577,9 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
         setPriceRange(fromUrl ? [Math.min(fromUrl[0], fullRange[1]), Math.min(fromUrl[1], fullRange[1])] : adminMode ? null : fullRange);
         setApiStatus("success");
         setApiMessage(consolidated.length ? "" : "No live bookable fares returned for this search.");
-        setExpirySeconds(consolidated.length ? SEARCH_RESULT_TTL_SECONDS : 0);
+        // A flight search's time is the gateway's alone (issue #395): no length is set here.
+        const flightSeconds = flightsOutcome.status === "fulfilled" ? flightsOutcome.value.expiresInSeconds ?? 0 : 0;
+        setExpirySeconds(!consolidated.length ? 0 : groupsOnly ? GROUP_RESULT_TTL_SECONDS : flightSeconds);
       })
       .catch((error) => {
         if (controller.signal.aborted) return;

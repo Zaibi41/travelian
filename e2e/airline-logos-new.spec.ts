@@ -28,7 +28,7 @@ const FLIGHTS = [
 ];
 const EXPECTED = [["AirSial", "/airline-logos/airsial-mark.png"], ["British Airways", "/airline-logos/british-airways.png"],
   ["SriLankan Airlines", "/airline-logos/srilankan-airlines.png"], ["Centrum Air", "/airline-logos/centrum-air.png"]] as const;
-const answer = () => ({ search_id: "s-logos", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), status: "complete",
+const answer = () => ({ search_id: "s-logos", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), expires_in_seconds: 900, status: "complete",
   providers: [{ name: "sooperfare", status: "responded" }],
   journeys: [{ direction: "outbound", origin: "LHE", destination: "DXB", flights: FLIGHTS }] });
 

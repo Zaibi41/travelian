@@ -6,7 +6,7 @@ import { gatewayView, isGateway, isLocal } from "./support/gateway";
 if (process.env.PLAYWRIGHT_CHANNEL) test.use({ channel: process.env.PLAYWRIGHT_CHANNEL });
 test.use({ launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } });
 
-const SEARCH = { search_id: "s-e2e", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), status: "complete", providers: [], journeys: [] };
+const SEARCH = { search_id: "s-e2e", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), expires_in_seconds: 900, status: "complete", providers: [], journeys: [] };
 
 async function open(page: Page, width = 1440, query = "") {
   const searches: Request[] = [];

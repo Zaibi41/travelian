@@ -39,7 +39,7 @@ async function open(page: Page, width: number, trip: keyof typeof TRIPS) {
     const url = gatewayView(route.request().url());
     if (isGateway(url)) {
       if (url.pathname === "/v1/public/flights/search") {
-        return route.fulfill({ json: { search_id: "s-fc", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), status: "complete", journeys: TRIPS[trip].journeys } });
+        return route.fulfill({ json: { search_id: "s-fc", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), expires_in_seconds: 900, status: "complete", journeys: TRIPS[trip].journeys } });
       }
       return route.fulfill({ status: 404, json: { detail: "Not found." } });
     }

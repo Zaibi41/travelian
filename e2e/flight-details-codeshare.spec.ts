@@ -27,7 +27,7 @@ const EY = { id: "ey", airline_code: "EY", airline_name: "Etihad Airways", fligh
     { flight_number: "EY244", airline_code: "EY", airline_name: "Etihad Airways", origin: "LHE", destination: "AUH",
       departure_local: "2026-12-05T04:00", arrival_local: "2026-12-05T06:30", duration_minutes: 210 }],
   fares: [{ id: "e1", name: "Economy", selling_price: rs(170_000) }] };
-const answer = { search_id: "s-cs", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), status: "complete",
+const answer = { search_id: "s-cs", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), expires_in_seconds: 900, status: "complete",
   journeys: [{ direction: "outbound", origin: "LHE", destination: "AUH", flights: [TK, PK, EY] }] };
 
 async function open(page: Page, width: number) {

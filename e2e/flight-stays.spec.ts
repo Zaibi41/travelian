@@ -37,7 +37,7 @@ const STOP_CITY_ONLY = { id: "f-z8", airline_code: "Z8", airline_name: "South Ai
   fares: [fare("z81", "EV", 160_000)] };
 
 const ONE_WAY = {
-  search_id: "s-stays", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), status: "complete",
+  search_id: "s-stays", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), expires_in_seconds: 900, status: "complete",
   journeys: [{ direction: "outbound", origin: "LHE", destination: "LHR", flights: [NON_STOP, ONE_STOP, TWO_STOPS, STOP_CITY_ONLY] }],
 };
 const ROUND_TRIP = {

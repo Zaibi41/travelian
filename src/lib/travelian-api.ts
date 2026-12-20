@@ -246,6 +246,8 @@ export interface FlightSearchResult {
   searchId: string;
   providerStatus: Record<string, string>;
   flights: TravelianFlight[];
+  /** How long the gateway keeps accepting this search, from when it answered. */
+  expiresInSeconds?: number;
 }
 
 export interface HotelSearchInput {
@@ -321,6 +323,7 @@ interface GatewayItineraryFare {
 interface GatewayItinerary { id: string; flights: GatewayFlight[]; fares: GatewayItineraryFare[] }
 interface GatewaySearchView {
   search_id: string; status: "complete" | "unavailable"; notice?: string; journeys: GatewayJourney[]; itineraries?: GatewayItinerary[];
+  expires_in_seconds?: number;
 }
 
 function gatewayBaseUrl() {
@@ -623,6 +626,7 @@ export async function searchFlights(input: FlightSearchInput, signal?: AbortSign
   }
   return {
     searchId: payload.search_id,
+    expiresInSeconds: payload.expires_in_seconds,
     providerStatus: {},
     flights: (legs.length
       ? gatewayItineraryOffers(payload, input.cabin || "Economy", legs as { origin: string; destination: string }[])
