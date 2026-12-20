@@ -31,7 +31,7 @@ const PK = { id: "o3", airline_code: "PK", airline_name: "Pakistan International
 const BACK = { id: "r1", airline_code: "PK", airline_name: "Pakistan International Airlines", flight_number: "PK758", departure_local: "2026-12-15T16:00",
   arrival_local: "2026-12-16T05:00", duration_minutes: 480, stops: 0, stop_cities: [], segments: [seg("PK758", "LHR", "LHE", "2026-12-15T16:00", "2026-12-16T05:00", 480)],
   fares: fares("r1", [250_000]) };
-const answer = (round: boolean) => ({ search_id: "s-194", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), status: "complete",
+const answer = (round: boolean) => ({ search_id: "s-194", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), expires_in_seconds: 900, status: "complete",
   journeys: [{ direction: "outbound", origin: "LHE", destination: "LHR", flights: [TK, QR, PK] },
              ...(round ? [{ direction: "return", origin: "LHR", destination: "LHE", flights: [BACK] }] : [])] });
 

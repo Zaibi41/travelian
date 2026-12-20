@@ -11,7 +11,7 @@ test.use({ launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } });
 const rs = (rupees: number) => ({ amount_minor: rupees * 100, currency: "PKR" });
 const FARE = { id: "x1", name: "EB", baggage: "No checked baggage", selling_price: rs(13_597), supplier: "southair", supplier_cost: rs(13_330) };
 const SEARCH = {
-  search_id: "s-e2e", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), status: "complete",
+  search_id: "s-e2e", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), expires_in_seconds: 900, status: "complete",
   providers: [{ name: "southair", status: "responded" }],
   journeys: [{
     direction: "outbound", origin: "LHE", destination: "KHI",

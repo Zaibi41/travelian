@@ -27,7 +27,7 @@ const FLIGHTS = [
     duration_minutes: 210, stops: 0, stop_cities: [], segments: [seg("Z8266", "2026-12-15T09:00", "2026-12-15T11:30", 210)],
     fares: [{ id: "z", name: "EV", baggage: "7+20 kg", selling_price: rs(90_000) }] },
 ];
-const answer = () => ({ search_id: "s-total", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), status: "complete",
+const answer = () => ({ search_id: "s-total", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), expires_in_seconds: 900, status: "complete",
   journeys: [{ direction: "outbound", origin: "LHE", destination: "DXB", flights: FLIGHTS }] });
 
 async function mock(page: Page) {

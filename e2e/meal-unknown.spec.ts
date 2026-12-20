@@ -23,7 +23,7 @@ const FLIGHTS = [
   flight("f2", "PA", "Airblue", "PA410", "2026-12-08T09:00", "2026-12-08T11:30", [{ id: "a", name: "Value", baggage: "7 kg", meal: "No meal", selling_price: rs(70_000) }]),
   flight("f3", "Z8", "South Air", "Z8266", "2026-12-08T13:00", "2026-12-08T15:30", [{ id: "z", name: "EP", baggage: "7+30 kg", meal: "Snacks", selling_price: rs(90_000) }]),
 ];
-const answer = () => ({ search_id: "s-meal", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), status: "complete",
+const answer = () => ({ search_id: "s-meal", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), expires_in_seconds: 900, status: "complete",
   journeys: [{ direction: "outbound", origin: "LHE", destination: "DXB", flights: FLIGHTS }] });
 
 async function mock(page: Page) {

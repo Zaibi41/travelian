@@ -32,7 +32,7 @@ const fare = (id: string, name: string, bag: Bag, price: number) => {
 };
 
 const SEARCH = {
-  search_id: "s-e2e", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), status: "complete",
+  search_id: "s-e2e", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), expires_in_seconds: 900, status: "complete",
   providers: [{ name: "southair", status: "responded" }],
   journeys: [{
     direction: "outbound", origin: "LHE", destination: "KHI",

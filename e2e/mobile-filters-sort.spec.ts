@@ -29,8 +29,8 @@ const RETURNS = [
   flight("r2", "EK", "Emirates", "EK624", "2026-12-15T13:00", "2026-12-15T17:15", 195, 0, 100_000, "DXB", "LHE"),
 ];
 const expires = () => new Date(Date.now() + 15 * 60_000).toISOString();
-const ONE_WAY = { search_id: "s-mfs", status: "complete", journeys: [{ direction: "outbound", origin: "LHE", destination: "DXB", flights: FLIGHTS }] };
-const ROUND_TRIP = { search_id: "s-mfs-rt", status: "complete", journeys: [...ONE_WAY.journeys, { direction: "return", origin: "DXB", destination: "LHE", flights: RETURNS }] };
+const ONE_WAY = { search_id: "s-mfs", expires_in_seconds: 900, status: "complete", journeys: [{ direction: "outbound", origin: "LHE", destination: "DXB", flights: FLIGHTS }] };
+const ROUND_TRIP = { search_id: "s-mfs-rt", expires_in_seconds: 900, status: "complete", journeys: [...ONE_WAY.journeys, { direction: "return", origin: "DXB", destination: "LHE", flights: RETURNS }] };
 
 async function mock(page: Page, answer: object) {
   await page.route("**/*", route => {

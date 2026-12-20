@@ -31,7 +31,7 @@ const GROUPS = { expires_in_seconds: 600, data: [
     leg({ flight_number: "SV1020", origin: "RUH", destination: "JED", departure_date: "2026-12-08", departure_time: "09:10", arrival_time: "10:50" }),
   ]),
 ] };
-const NO_FLIGHTS = () => ({ search_id: "s-gr", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), status: "complete",
+const NO_FLIGHTS = () => ({ search_id: "s-gr", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), expires_in_seconds: 900, status: "complete",
   journeys: [{ direction: "outbound", origin: "LHE", destination: "JED", flights: [] }] });
 
 async function open(page: Page, width: number) {

@@ -25,7 +25,7 @@ const FLIGHTS = [
   flight("f2", "J2", "Azerbaijan Airlines", "J2140", 81_000),
 ];
 const EXPECTED = [["Uzbekistan Airways", "/airline-logos/uzbekistan-airways.png"], ["Azerbaijan Airlines", "/airline-logos/azerbaijan-airlines.png"]] as const;
-const answer = () => ({ search_id: "s-logos-uzaz", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), status: "complete",
+const answer = () => ({ search_id: "s-logos-uzaz", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), expires_in_seconds: 900, status: "complete",
   providers: [{ name: "sooperfare", status: "responded" }],
   journeys: [{ direction: "outbound", origin: "LHE", destination: "DXB", flights: FLIGHTS }] });
 

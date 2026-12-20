@@ -25,7 +25,7 @@ async function mockGateway(page: Page) {
     const request = route.request();
     const url = gatewayView(request.url());
     if (!isGateway(url)) return isLocal(request.url()) ? route.continue() : route.fulfill({ json: {} });
-    if (url.pathname === "/v1/public/flights/search") return route.fulfill({ json: { search_id: "s-1", expires_at: new Date(Date.now() + 900_000).toISOString(),
+    if (url.pathname === "/v1/public/flights/search") return route.fulfill({ json: { search_id: "s-1", expires_at: new Date(Date.now() + 900_000).toISOString(), expires_in_seconds: 900,
       status: "complete", journeys: [{ direction: "outbound", origin: "LHE", destination: "DXB", flights: [] }] } });
     if (url.pathname === "/v1/public/group-ticketing/search") return route.fulfill({ json: GROUPS });
     if (url.pathname.endsWith("/payment-methods")) return route.fulfill({ json: { card: false, bank_transfer: true, jazzcash: false, flights: true,

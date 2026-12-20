@@ -19,7 +19,7 @@ const fare = (id: string, name: string, baggage: string | null, price: number) =
   ({ id, name, ...(baggage ? { baggage } : {}), selling_price: rs(price), supplier: "southair", supplier_cost: rs(price - 600) });
 
 const SEARCH = {
-  search_id: "s-e2e", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), status: "complete",
+  search_id: "s-e2e", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), expires_in_seconds: 900, status: "complete",
   providers: [{ name: "southair", status: "responded" }],
   journeys: [{
     direction: "outbound", origin: "LHE", destination: "KHI",

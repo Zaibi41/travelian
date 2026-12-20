@@ -17,7 +17,7 @@ const tripFare = (id: string, name: string, price: number, bags: [string, string
   supplier: "sooperfare", supplier_cost: rs(price - 2000), legs: [{ name, baggage: bags[0] }, { name, baggage: bags[1] }],
 });
 const SEARCH = {
-  search_id: "m-e2e", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), status: "complete",
+  search_id: "m-e2e", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), expires_in_seconds: 900, status: "complete",
   providers: [{ name: "sooperfare", status: "responded" }], journeys: [],
   itineraries: [
     { id: "i1", flights: [flight("a", "Airblue", "PA410", "2026-11-20T08:00", "2026-11-20T10:30"), flight("b", "Airblue", "PA111", "2026-11-27T12:00", "2026-11-27T15:20")],
