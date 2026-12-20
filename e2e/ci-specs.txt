@@ -1,4 +1,4 @@
-# Playwright specs CI runs on every push and pull request (.github/workflows/ci.yml, job e2e). All of them must pass.
+# Playwright specs CI runs on main after each merge (.github/workflows/ci.yml, job e2e). All of them must pass.
 # A spec not listed here is out of date (issue #128 lists them); update it to the current approved layout, then add it.
 e2e/admin-announcements.spec.ts
 e2e/admin-booking-detail.spec.ts

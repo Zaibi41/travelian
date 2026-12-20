@@ -1,0 +1,15 @@
+# The short set CI runs on each pull request: sign-in, search and booking. The full list (ci-specs.txt) runs on main
+# after the merge. A spec listed here must also be listed there.
+# Sign-in
+e2e/admin-session.spec.ts
+# Search
+e2e/admin-flights-search.spec.ts
+e2e/agency-flights-search.spec.ts
+e2e/admin-hotels-search.spec.ts
+e2e/search-expiry-bold.spec.ts
+e2e/modify-search-popovers.spec.ts
+# Booking
+e2e/checkout-traveler-details.spec.ts
+e2e/alfalah-checkout.spec.ts
+e2e/hotel-booking.spec.ts
+e2e/admin-booking-detail.spec.ts
