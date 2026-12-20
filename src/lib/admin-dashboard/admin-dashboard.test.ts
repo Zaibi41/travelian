@@ -53,10 +53,10 @@ describe("URL filters", () => {
 });
 
 describe("card links: only to lists whose counts match", () => {
-  it("opens Bookings > Flights with the matching card picked", () => {
+  it("opens Bookings with the matching card picked", () => {
     expect(needsActionLinks({ period: "all" })).toEqual({
       pendingIssuance: "/admin/bookings/flights?card=awaiting_issuance",
-      paymentPending: "/admin/bookings/flights?card=payment_pending",
+      paymentPending: "/admin/bookings?card=payment_pending",
       expiringHolds: "/admin/bookings/flights?card=expiring_soon",
       unknownIssuance: "/admin/bookings/flights?card=unknown_issuance",
     });
@@ -66,9 +66,13 @@ describe("card links: only to lists whose counts match", () => {
   });
   it("falls back to the placeholder for another product", () => {
     expect(needsActionLinks({ period: "all", product: "group" })).toEqual({
-      pendingIssuance: ATTENTION_QUEUE_PLACEHOLDER, paymentPending: ATTENTION_QUEUE_PLACEHOLDER, expiringHolds: ATTENTION_QUEUE_PLACEHOLDER,
+      pendingIssuance: ATTENTION_QUEUE_PLACEHOLDER, paymentPending: "/admin/bookings/group-ticketing?card=payment_pending", expiringHolds: ATTENTION_QUEUE_PLACEHOLDER,
       unknownIssuance: ATTENTION_QUEUE_PLACEHOLDER,
     });
+  });
+  it("Payment pending opens the Product filter's tab, with the provider (issue 368)", () => {
+    expect(needsActionLinks({ period: "all", product: "flight" }).paymentPending).toBe("/admin/bookings/flights?card=payment_pending");
+    expect(needsActionLinks({ period: "all", provider: "airsial" }).paymentPending).toBe("/admin/bookings?card=payment_pending&provider=airsial");
   });
   it("opens the row's booking", () => {
     expect(attentionRowHref({ booking_id: "b 1", reference: "TR7K2P", type: "hold_expiring" })).toBe("/admin/bookings/b%201");

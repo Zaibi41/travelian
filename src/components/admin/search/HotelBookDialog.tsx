@@ -23,7 +23,13 @@ const message = (error: unknown, fallback: string) => (error instanceof GatewayE
 
 /** Search > Hotels > Book (gateway#97): the hotel's own price check, then one name per guest and the customer's contact.
  *  Booked at once at the hotel on Travelian's balance; the customer pays Travelian (Payments tab on the booking). */
-export function HotelBookDialog({ searchId, rateId, hotelName, onClose }: { searchId: string; rateId: string; hotelName: string; onClose: () => void }) {
+export function HotelBookDialog({ searchId, rateId, hotelName, expired = false, onBookingHold, onClose }: {
+  searchId: string; rateId: string; hotelName: string; onClose: () => void;
+  /** issue 394: the search's validity has ended; no new booking is sent from it. */
+  expired?: boolean;
+  /** issue 394: true while a booking is being sent or its outcome is unknown: no expiry popup over it. */
+  onBookingHold?: (hold: boolean) => void;
+}) {
   const quote = useQuery({
     queryKey: ["admin-hotel-price-check", searchId, rateId],
     queryFn: ({ signal }) => checkHotelPrice(searchId, rateId, { signal }),
@@ -47,14 +53,16 @@ export function HotelBookDialog({ searchId, rateId, hotelName, onClose }: { sear
             <DialogFooter className="shrink-0 border-t px-6 py-4"><Button size="control" variant="outline" onClick={onClose}>Close</Button></DialogFooter>
           </>
         ) : (
-          <BookForm quote={quote.data} onClose={onClose} />
+          <BookForm quote={quote.data} expired={expired} onBookingHold={onBookingHold} onClose={onClose} />
         )}
       </DialogContent>
     </Dialog>
   );
 }
 
-function BookForm({ quote, onClose }: { quote: HotelQuoteView; onClose: () => void }) {
+function BookForm({ quote, expired, onBookingHold, onClose }: {
+  quote: HotelQuoteView; expired: boolean; onBookingHold?: (hold: boolean) => void; onClose: () => void;
+}) {
   const navigate = useNavigate();
   const [rooms, setRooms] = useState<Guest[][]>(() =>
     quote.rooms.map(room => Array.from({ length: room.adults + (room.children_ages?.length ?? 0) }, () => ({ first_name: "", last_name: "" }))));
@@ -81,10 +89,11 @@ function BookForm({ quote, onClose }: { quote: HotelQuoteView; onClose: () => vo
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setTried(true);
-    if (!valid || sending.current) return;
+    if (!valid || sending.current || expired) return;
     sending.current = true;
     setBusy(true);
     setError("");
+    onBookingHold?.(true);
     try {
       const result = await bookHotel({
         quote_id: quote.quote_id, confirmed_total: quote.total,
@@ -92,7 +101,7 @@ function BookForm({ quote, onClose }: { quote: HotelQuoteView; onClose: () => vo
         rooms: rooms.map(guests => ({ guests: guests.map(g => ({ first_name: g.first_name.trim(), last_name: g.last_name.trim() })) })),
       });
       if (!active.current) return;
-      if (result.status === "failed") { setError(result.message); return; }
+      if (result.status === "failed") { setError(result.message); onBookingHold?.(false); return; }
       navigate(`/admin/bookings/${encodeURIComponent(result.reference)}`);
     } catch (failure) {
       if (active.current) setError(message(failure, "The booking couldn't be sent. Check the booking list before trying again."));
@@ -175,7 +184,7 @@ function BookForm({ quote, onClose }: { quote: HotelQuoteView; onClose: () => vo
       </div>
       <DialogFooter className="shrink-0 gap-2 border-t px-6 py-4">
         <Button size="control" type="button" variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
-        <Button size="control" type="submit" disabled={busy || !quote.booking_enabled}>
+        <Button size="control" type="submit" disabled={busy || expired || !quote.booking_enabled}>
           {busy && <Loader2 aria-hidden="true" className="mr-2 h-4 w-4 animate-spin motion-reduce:animate-none" />}
           {busy ? "Booking…" : `Book for ${hotelMoney(quote.total)}`}
         </Button>

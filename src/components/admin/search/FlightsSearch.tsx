@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { SearchExpiredDialog } from "@/components/SearchExpiredDialog";
+import { searchDeadline, useDeadlinePassed } from "@/lib/search-expiry";
 import { format, parseISO } from "date-fns";
-import { ChevronDown, Clock, Luggage, Minus, Plus, Trash2, Users, X } from "lucide-react";
+import { ChevronDown, Luggage, Minus, Plus, Trash2, Users, X } from "lucide-react";
 import { AirlineLogo } from "@/components/ui/airline-logo";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -26,7 +28,6 @@ import { NotAvailableNotice } from "@/components/admin/bookings/NotAvailable";
 import { GatewayError } from "@/lib/gateway/client";
 import { formatMoney } from "@/lib/admin-bookings/format";
 import { baggageText, underBaggageLabel } from "@/lib/baggage";
-import { expiryPill } from "@/components/admin/ui/expiry-pill";
 import { cn } from "@/lib/utils";
 import {
   DEFAULT_FILTERS, airlineLabel, airlineNames, baggageOptions, fareBaggage, filterFlights, flightAirlines, formatDuration, isCompleteFlightSearch, isRefundable, parseFlightSearch,
@@ -111,13 +112,17 @@ interface FlightsSearchProps {
   renderBelow?: (search: FlightSearchView, request: FlightSearch) => React.ReactNode;
   /** Visible reasons for disabled fare actions, shown once under each card's fare table. */
   actionNotes?: string[];
+  /** issue 394: the results' validity has ended (the expiry popup is up). */
+  onExpired?: () => void;
+  /** issue 394: "Search again" on the expiry popup; drop anything that belongs to the old results. */
+  onSearchAgain?: () => void;
 }
 
 // Search > Flights (spec 6, D26, mockup search-flights) on the gateway's live search (Southair).
 // Shown but disabled, with the reason (REASONS): Refundable
 // filter without refund data, Fare rules, Book, Hold, Quote. Hidden until there is data
 // (docs/backend-todo.md, Search): Quotes pending card, "Staff fare" tag, gateway-served logos (airlines without our logo file show their code).
-export function FlightsSearch({ renderFareAction, renderItineraryAction, renderBelow, actionNotes }: FlightsSearchProps) {
+export function FlightsSearch({ renderFareAction, renderItineraryAction, renderBelow, actionNotes, onExpired, onSearchAgain }: FlightsSearchProps) {
   const [params, setParams] = useSearchParams();
   const search = parseFlightSearch(params);
   const [draft, setDraft] = useState<FlightSearch>(search);
@@ -137,23 +142,20 @@ export function FlightsSearch({ renderFareAction, renderItineraryAction, renderB
     staleTime: 5 * 60_000,
     retry: false,
     refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
-  // When the fares expire the search runs again by itself, once per search made here (an open tab never keeps asking
-  // the suppliers); after that the status line says the fares expired.
-  const searchKey = JSON.stringify(search);
-  const rerun = useRef<string | null>(null);
-  const { refetch } = results;
-  const expiresAt = results.data?.status === "complete" ? results.data.expires_at : undefined;
-  useEffect(() => {
-    if (!expiresAt || rerun.current === searchKey) return undefined;
-    const wait = new Date(expiresAt).getTime() - Date.now();
-    if (!Number.isFinite(wait)) return undefined;
-    const timer = window.setTimeout(() => {
-      rerun.current = searchKey;
-      void refetch();
-    }, Math.max(0, wait) + 500);
-    return () => window.clearTimeout(timer);
-  }, [expiresAt, searchKey, refetch]);
+  // issue 394: the validity runs unseen; when it ends, one popup asks for a new search. No search repeats by itself.
+  const found = results.data?.status === "complete"
+    && (results.data.journeys.some(journey => journey.flights.length > 0) || Boolean(results.data.itineraries?.length));
+  const passed = useDeadlinePassed(found ? searchDeadline(results.dataUpdatedAt, results.data) : null);
+  const expired = passed && complete && !results.isFetching && !results.error;
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  useEffect(() => { if (expired) onExpired?.(); }, [expired]); // eslint-disable-line react-hooks/exhaustive-deps
+  const searchAgain = () => {
+    onSearchAgain?.();
+    void queryClient.resetQueries({ queryKey: ["admin-search", "flights", search], exact: true });
+  };
   // Provider names come only to roles the gateway allows (D23); nothing is shown otherwise.
   const providerNames = (results.data?.providers ?? []).map(provider => provider.name);
   const canSearch = isCompleteFlightSearch(draft);
@@ -177,6 +179,7 @@ export function FlightsSearch({ renderFareAction, renderItineraryAction, renderB
 
   return (
     <div className="flex min-w-0 flex-col gap-section-gap">
+      <SearchExpiredDialog open={expired} onSearchAgain={searchAgain} onHome={() => navigate("/admin/bookings/new")} />
       <section aria-label="Search flights" className="flex flex-col gap-3 rounded-xl border border-border bg-card px-card py-3.5 shadow-card">
         <form
           className="admin-search-form flex min-w-0 flex-col gap-3"
@@ -660,21 +663,12 @@ function Results({ data, search, filters, onFilters, renderFareAction, actionNot
   );
 }
 
-/** One compact line above the results: "Providers responding 1 of 1 · Fares valid until 14:52 (09:12 left) ·
- *  Prices are revalidated before booking". Provider counts only when the gateway sends providers. */
+/** One compact line above the results: "Providers responding 1 of 1 · Prices are revalidated before booking".
+ *  Provider counts only when the gateway sends providers. No validity time or countdown (issue 394). */
 function StatusLine({ data }: { data: FlightSearchView }) {
-  const countdown = useCountdown(data.expires_at);
   const responding = data.providers ? `${data.providers.filter(p => p.status === "responded").length} of ${data.providers.length}` : null;
-  const until = clock(data.expires_at);
-  const expired = countdown !== null && countdown.seconds === 0;
   const parts: React.ReactNode[] = [
     responding && <span key="providers">Providers responding {responding}</span>,
-    until && data.status === "complete" && (
-      <span key="valid" role="timer" aria-live="off" className={expiryPill(expired)}>
-        <Clock aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-        {expired ? "Fares expired, search again" : <>Fares valid until {until} <span className="tabular-nums">({countdown?.label} left)</span></>}
-      </span>
-    ),
     <span key="revalidate">Prices are revalidated before booking</span>,
   ].filter(Boolean);
   return (

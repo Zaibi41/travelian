@@ -6,7 +6,7 @@ e2e/admin-session.spec.ts
 e2e/admin-flights-search.spec.ts
 e2e/agency-flights-search.spec.ts
 e2e/admin-hotels-search.spec.ts
-e2e/search-expiry-bold.spec.ts
+e2e/search-expired-popup.spec.ts
 e2e/modify-search-popovers.spec.ts
 # Booking
 e2e/checkout-traveler-details.spec.ts

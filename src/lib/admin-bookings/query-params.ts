@@ -24,7 +24,7 @@ const BOOKING_STATUSES: BookingStatus[] = ["held", "pending_payment", "payment_r
 const PAYMENT_STATUSES: PaymentStatus[] = ["paid", "part_paid", "unpaid"];
 const ISSUANCE_STATUSES: IssuanceStatus[] = ["not_issued", "requested", "processing", "issued", "unknown"];
 const CARDS: BookingCard[] = ["confirmed", "on_hold", "cancelled", "unpaid", "expiring_soon", "awaiting_issuance", "hold_deadlines", "payment_pending",
-  "paid_not_issued"];
+  "paid_not_issued", "unknown_issuance"];
 
 const pick = <T extends string>(value: string | null, allowed: T[]) => (allowed.includes(value as T) ? (value as T) : undefined);
 const text = (value: string | null) => value?.trim() || undefined;
