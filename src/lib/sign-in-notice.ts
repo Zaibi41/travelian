@@ -1,9 +1,10 @@
 /** What /register tells /signin when it sends someone there (kept in router state, never in the URL). */
-export type SignInNotice = { kind: "customer" | "partner" | "already-verified"; email?: string };
+export type SignInNotice = { kind: "customer" | "partner" | "partner-unsent" | "already-verified"; email?: string };
 
 export const SIGN_IN_NOTICE_TEXT: Record<SignInNotice["kind"], string> = {
   customer: "Your account is verified. Please sign in to continue.",
-  partner: "Your account is verified and your partner application has been submitted. Sign in to check its status.",
+  partner: "Your email is verified. Your Travel Partner application has been sent to Travelian. We will review it and email you.",
+  "partner-unsent": "Your email is verified, but your Travel Partner application has not reached Travelian yet. Sign in to send it.",
   "already-verified": "This account is already verified. Please sign in.",
 };
 

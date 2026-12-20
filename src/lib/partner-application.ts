@@ -1,9 +1,11 @@
-// A Travel Partner sign-up registers an agency (a pending application the Travelian team reviews). The
-// gateway needs the person's own token for that, so the details typed on the sign-up form are kept in this
-// browser and sent on the first sign-in after the email is verified. The gateway decides everything else.
+// A Travel Partner sign-up registers an agency (a pending application the Travelian team reviews). The gateway
+// needs the person's own token for that, so it is sent as soon as the email code is accepted, with a token that
+// is never stored (issue 410). The details typed on the sign-up form are also kept in this browser until the
+// gateway has them, so the first sign-in sends them if that try failed. The gateway decides everything else.
 
 import { gatewayPost, GatewayError } from "@/lib/gateway/client";
 import type { AuthSession } from "@/lib/auth-session";
+import { tokensWithoutSigningIn } from "@/lib/cognito-auth";
 
 const STORAGE_KEY = "travelian.partner.application.v1";
 
@@ -54,31 +56,63 @@ export function rememberPartnerApplication(email: string, application: PendingPa
   if (key) write({ ...read(), [key]: application });
 }
 
+/** How long the verify step waits for Cognito and the gateway before saying it couldn't send. */
+export const SEND_TIMEOUT_MS = 20_000;
+
+function forget(email: string) {
+  const { [keyFor(email)]: _done, ...rest } = read();
+  write(rest);
+}
+
+async function post(email: string, application: PendingPartnerApplication, accessToken?: string, signal?: AbortSignal): Promise<"created" | "exists"> {
+  let outcome: "created" | "exists" = "created";
+  try {
+    const body = {
+      agency_name: application.agencyName,
+      contact_email: email.trim(),
+      contact_name: application.contactName,
+      contact_phone: partnerPhoneForGateway(application.contactPhone),
+    };
+    await (accessToken ? gatewayPost("/v1/agencies/applications", body, { accessToken, signal }) : gatewayPost("/v1/agencies/applications", body));
+  } catch (error) {
+    // 409: the gateway already has it (e.g. a retry after an answer that was lost).
+    if (!(error instanceof GatewayError && error.status === 409)) throw error;
+    outcome = "exists";
+  }
+  forget(email);
+  return outcome;
+}
+
+/** Right after the email code is accepted. True only when the gateway has the application; on failure the details
+ *  stay in this browser for another try or the first sign-in. Never throws. */
+export async function sendVerifiedPartnerApplication(email: string, password: string, application: PendingPartnerApplication): Promise<boolean> {
+  const signal = AbortSignal.timeout(SEND_TIMEOUT_MS);
+  const send = async () => {
+    const { accessToken, idToken } = await tokensWithoutSigningIn(email, password);
+    await post(email, application, accessToken, signal);
+    // The account's verified email and name, which the approval email is sent to. Also sent at every sign-in.
+    void gatewayPost("/v1/auth/me/profile", { id_token: idToken }, { accessToken }).catch(() => undefined);
+    return true;
+  };
+  const timedOut = new Promise<boolean>(resolve => signal.addEventListener("abort", () => resolve(false)));
+  return Promise.race([send().catch(() => false), timedOut]);
+}
+
 /** Sends the agency application once: the details in the sign-in token (any browser) or, failing that, the ones kept
  *  in this browser at sign-up. Kept for the next sign-in when it fails (offline, gateway down); the gateway answers
  *  409 once an application exists, which ends it. Never throws. */
 export async function submitPendingPartnerApplication(session: Pick<AuthSession, "email" | "name" | "agencyApplication">): Promise<boolean> {
   const email = session.email;
-  const key = keyFor(email);
-  const stored = read()[key];
+  const stored = read()[keyFor(email)];
   const pending = session.agencyApplication
     ? { agencyName: session.agencyApplication.agencyName, contactName: session.name || email, contactPhone: session.agencyApplication.contactPhone }
     : stored;
   if (!pending) return false;
   // A number the gateway would refuse (no country code) is never sent: it would fail again on every sign-in.
   if (!isPartnerPhoneValid(pending.contactPhone)) return false;
-  const finish = () => { const { [key]: _done, ...rest } = read(); write(rest); };
   try {
-    await gatewayPost("/v1/agencies/applications", {
-      agency_name: pending.agencyName,
-      contact_email: email.trim(),
-      contact_name: pending.contactName,
-      contact_phone: partnerPhoneForGateway(pending.contactPhone),
-    });
-    finish();
-    return true;
-  } catch (error) {
-    if (error instanceof GatewayError && error.status === 409) finish();
+    return await post(email, pending) === "created";
+  } catch {
     return false;
   }
 }

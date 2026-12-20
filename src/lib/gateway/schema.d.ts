@@ -299,6 +299,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/agencies/{agency_id}/welcome-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Agency Welcome Email */
+        get: operations["agency_welcome_email_v1_admin_agencies__agency_id__welcome_email_get"];
+        put?: never;
+        /**
+         * Resend Agency Welcome Email
+         * @description Send the welcome email once more to the Agency Owner. Every try is audited.
+         */
+        post: operations["resend_agency_welcome_email_v1_admin_agencies__agency_id__welcome_email_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/agency-integrations": {
         parameters: {
             query?: never;
@@ -7537,6 +7558,15 @@ export interface components {
             /** Website */
             website?: string | null;
         };
+        /** AgencyApproval */
+        AgencyApproval: {
+            /** Expected Revision */
+            expected_revision: number;
+            /** Provider Codes */
+            provider_codes?: string[];
+            /** Reason */
+            reason: string;
+        };
         /** AgencyBookingDetail */
         AgencyBookingDetail: {
             amount: components["schemas"]["BookingMoney"];
@@ -8027,6 +8057,18 @@ export interface components {
              */
             low?: boolean | null;
             low_threshold?: components["schemas"]["BookingMoney"] | null;
+        };
+        /**
+         * AgencyWelcomeEmail
+         * @description travelian#413: the welcome email's last delivery, from the audit log.
+         */
+        AgencyWelcomeEmail: {
+            /** Last Error */
+            last_error: string | null;
+            /** Sent At */
+            sent_at: string | null;
+            /** Sent To */
+            sent_to: string | null;
         };
         /** AirlineTicketName */
         AirlineTicketName: {
@@ -16955,7 +16997,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AgencyAction"];
+                "application/json": components["schemas"]["AgencyApproval"];
             };
         };
         responses: {
@@ -17530,6 +17572,82 @@ export interface operations {
             };
             /** @description No rule for this airline. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    agency_welcome_email_v1_admin_agencies__agency_id__welcome_email_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agency_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyWelcomeEmail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resend_agency_welcome_email_v1_admin_agencies__agency_id__welcome_email_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agency_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyWelcomeEmail"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not an approved, active agency with a sign-in. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

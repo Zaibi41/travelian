@@ -5,8 +5,10 @@ import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialo
 import { FieldShell, Textarea } from "@/components/ui/field";
 
 /** Asks for a reason (saved in the audit log) before an action; a failure stays in the dialog. */
-export function ReasonDialog({ title, description, confirm, danger = false, maxLength = 1000, onConfirm, onClose }: {
+export function ReasonDialog({ title, description, confirm, danger = false, maxLength = 1000, onConfirm, onClose, children }: {
   title: string; description: string; confirm: string; danger?: boolean; maxLength?: number; onConfirm: (reason: string) => Promise<unknown>; onClose: () => void;
+  /** Anything else to choose before confirming, shown above the reason. */
+  children?: React.ReactNode;
 }) {
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -27,6 +29,7 @@ export function ReasonDialog({ title, description, confirm, danger = false, maxL
     <Dialog open onOpenChange={open => { if (!open && !pending) onClose(); }}>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md">
         <DialogHeader><DialogTitle className="break-words">{title}</DialogTitle><DialogDescription className="break-words">{description}</DialogDescription></DialogHeader>
+        {children}
         <FieldShell id="action-reason" label="Reason" hint="Saved in the audit log." error={error ?? undefined}>
           <Textarea id="action-reason" value={reason} maxLength={maxLength} onChange={event => setReason(event.target.value)}
             aria-invalid={error ? true : undefined} aria-describedby={error ? "action-reason-error" : "action-reason-hint"} />
