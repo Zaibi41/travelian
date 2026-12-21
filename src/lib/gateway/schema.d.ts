@@ -10648,7 +10648,7 @@ export interface components {
              * Supplier
              * @enum {string}
              */
-            supplier: "southair" | "sooperfare" | "kyte" | "hitit" | "dhillu_sahi" | "skypass" | "al_haider" | "al_ayyan";
+            supplier: "southair" | "sooperfare" | "kyte" | "hitit" | "dhillu_sahi" | "skypass" | "al_haider" | "al_ayyan" | "fsd_ameer_e_millat";
             /**
              * Updated At
              * Format: date-time
@@ -10715,7 +10715,7 @@ export interface components {
              * Supplier
              * @enum {string}
              */
-            supplier: "southair" | "sooperfare" | "kyte" | "hitit" | "dhillu_sahi" | "skypass" | "al_haider" | "al_ayyan";
+            supplier: "southair" | "sooperfare" | "kyte" | "hitit" | "dhillu_sahi" | "skypass" | "al_haider" | "al_ayyan" | "fsd_ameer_e_millat";
         };
         /** FlightPricingRuleList */
         FlightPricingRuleList: {
@@ -10817,7 +10817,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "southair" | "sooperfare" | "kyte" | "hitit" | "dhillu_sahi" | "skypass" | "al_haider" | "al_ayyan";
+            code: "southair" | "sooperfare" | "kyte" | "hitit" | "dhillu_sahi" | "skypass" | "al_haider" | "al_ayyan" | "fsd_ameer_e_millat";
             /** Name */
             name: string;
             /**
