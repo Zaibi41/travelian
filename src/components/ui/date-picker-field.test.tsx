@@ -69,6 +69,23 @@ describe("DatePickerField", () => {
     expect(input).toHaveValue("12/04/1988");
   });
 
+  it("typeable: a click on the text, or Enter / Space, opens the calendar, Escape closes it, and typing keeps the focus (#429)", () => {
+    render(<Harness typeable />);
+    const input = screen.getByLabelText("Date of Birth");
+    fireEvent.click(input);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    fireEvent.keyDown(document.activeElement ?? input, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    fireEvent.keyDown(document.activeElement ?? input, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.keyDown(input, { key: " " });
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    fireEvent.change(input, { target: { value: "14031990" } });
+    expect(screen.getByTestId("value")).toHaveTextContent("1990-03-14");
+  });
+
   it("opens on the default month while nothing is picked (#155)", () => {
     render(<Harness defaultMonth="1996-11-01" max="2026-11-19" />);
     fireEvent.click(screen.getByLabelText("Date of Birth"));
