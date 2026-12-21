@@ -28,6 +28,7 @@ import { AdminAnnouncementTicker } from "@/components/AdminAnnouncementTicker";
 import { PageErrorBoundary } from "@/components/PageErrorBoundary";
 import { TotpSetup } from "@/components/security/TotpSetup";
 import { AgencyAuthenticatorBanner, StaffAuthenticatorBanner } from "@/components/security/AuthenticatorReminder";
+import { SITE_URL } from "@/lib/site-config";
 import { useIdleSignOut } from "@/lib/idle-session";
 
 /** Admin route guard: with no session, or one known to be expired, no admin page, menu or header
@@ -242,7 +243,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
                 {/* Internal and agency roles: moved here from the sidebar. The customer sidebar keeps its link. */}
                 {(isInternalRole(currentRole) || isAgencyRole(currentRole)) && (
                   <DropdownMenuItem asChild className="min-h-10 gap-2 rounded-lg">
-                    <Link to="/"><Globe aria-hidden="true" className="h-4 w-4" /> View public site</Link>
+                    <a href={SITE_URL} target="_blank" rel="noopener noreferrer"><Globe aria-hidden="true" className="h-4 w-4" /> View public site</a>
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuSeparator />
