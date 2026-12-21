@@ -92,10 +92,17 @@ export function DatePickerField({
     else if (max && iso > max) setTypedWrong(`Choose ${formatPickedDate(max)} or earlier.`);
     else setTypedWrong("");
   };
+  // Typeable: a click anywhere in the field (text or icon) opens the calendar; the focus stays in the text while it was
+  // opened from there, so typing keeps working. Enter / Space on the text opens it too; Escape closes (the popover).
+  const fieldRef = React.useRef<HTMLDivElement>(null);
+  const openedFromText = React.useRef(false);
+  const openFromText = () => { if (disabled) return; openedFromText.current = true; setOpen(true); };
   const wrongId = id ? `${id}-typed` : undefined;
 
   const trigger = typeable ? (
     <div
+      ref={fieldRef}
+      onClick={event => { if (!(event.target as HTMLElement).closest("button")) openFromText(); }}
       className={cn(
         "flex w-full min-w-0 items-center border bg-background transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 hover:border-primary/50",
         appearance === "public" ? "h-11 rounded-xl border-input text-sm" : "h-control rounded-md border-input text-body",
@@ -117,7 +124,11 @@ export function DatePickerField({
         value={text}
         onChange={event => typed(event.target.value)}
         onBlur={typedOut}
-        className="h-full min-w-0 flex-1 rounded-[inherit] bg-transparent px-3 text-foreground outline-none placeholder:text-muted-foreground"
+        onKeyDown={event => {
+          if (event.key === "Enter") { event.preventDefault(); openFromText(); }
+          else if (event.key === " ") { event.preventDefault(); openFromText(); }
+        }}
+        className="h-full cursor-pointer min-w-0 flex-1 rounded-[inherit] bg-transparent px-3 text-foreground outline-none placeholder:text-muted-foreground"
       />
       <PopoverTrigger asChild>
         <button
@@ -125,6 +136,7 @@ export function DatePickerField({
           disabled={disabled}
           aria-label="Open calendar"
           aria-haspopup="dialog"
+          onClick={() => { openedFromText.current = false; }}
           className="flex h-full w-11 shrink-0 items-center justify-center rounded-r-[inherit] text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <CalendarIcon className="h-4 w-4" aria-hidden="true" />
@@ -169,10 +181,13 @@ export function DatePickerField({
         sideOffset={6}
         collisionPadding={12}
         flip
+        // Typeable: a click on the field's own text isn't an outside click (it would close and reopen the calendar).
+        onInteractOutside={event => { if (typeable && fieldRef.current?.contains(event.target as Node)) event.preventDefault(); }}
         // The calendar opens below its field, or above it when there's more room there (flip); then the chosen day (or
         // today) takes the focus for the arrow keys, without scrolling, so the month and year lists stay in view.
         onOpenAutoFocus={event => {
           event.preventDefault();
+          if (typeable && openedFromText.current) return;
           const content = event.currentTarget as HTMLElement;
           window.requestAnimationFrame(() => {
             const day = content.querySelector<HTMLElement>('button[name="day"][tabindex="0"]') ?? content.querySelector<HTMLElement>('button[name="day"]:not([disabled])');
