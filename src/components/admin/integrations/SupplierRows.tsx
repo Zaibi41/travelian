@@ -13,7 +13,7 @@ import { formatDateTime } from "@/lib/admin-bookings/format";
 import { ENVIRONMENT_LABEL, HEALTH, STATUS_LABEL, useSupplierActions, type Supplier } from "@/lib/integrations";
 import { cn } from "@/lib/utils";
 
-/** The Travelian Test provider has no Testing or Live status: its switches are on the Test flight card (travelian#432). */
+/** The Travelian Test provider has no Testing or Live status: its switches are on the Test flight card (issue 432). */
 const TEST_PROVIDER = "travelian_test";
 
 export function HealthBadge({ health }: { health: Supplier["health"] }) {
