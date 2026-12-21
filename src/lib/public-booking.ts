@@ -82,6 +82,8 @@ interface PublicTicket {
   /** gateway#105: the searched travelers' total; only when every searched type is priced. */
   party_total?: Money;
   only_adult_fares?: boolean;
+  /** The Travelian test group (Rs 20 a seat): show the Test flight badge. */
+  test?: boolean;
 }
 interface PublicGroup { id: string; sector?: string; airline?: string; logo_url?: string; tickets: PublicTicket[] }
 
@@ -131,6 +133,7 @@ function toGroupTicket(group: PublicGroup, ticket: PublicTicket): GroupTicket {
     ...(ticket.needs_passport_issue_date ? { needsPassportIssueDate: true } : {}),
     ...(ticket.party_total ? { partyTotal: ticket.party_total.amount_minor / 100 } : {}),
     ...(ticket.only_adult_fares ? { onlyAdultFares: true } : {}),
+    ...(ticket.test ? { testFlight: true } : {}),
   };
 }
 

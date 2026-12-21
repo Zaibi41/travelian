@@ -2,6 +2,7 @@ import { MAX_MULTI_CITY_FLIGHTS } from "@/lib/flight-search-limits";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Slider } from "@/components/ui/slider";
@@ -1882,6 +1883,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
         title={groupsOnly ? `Group fares ${from} to ${to} - Travelian` : `Flights ${from} to ${to} - Travelian`}
         description={groupsOnly ? `Book available ${from} to ${to} group ticket fares with Travelian.` : `Compare available ${from} to ${to} flight fares for ${format(departDate, "PPP")}.`}
         {...(groupsOnly ? { breadcrumbs: [{ name: "Group Ticketing", path: "/group-ticketing" }] } : {})}
+        noIndex={flights.some(flight => flight.testFlight)} /* a page that shows a Travelian test flight is never indexed (travelian#432) */
       />
       {/* Visually-hidden H1 for SEO/a11y, keeps premium look intact */}
       <h1 className="sr-only">{groupsOnly ? "Group fare results" : "Flight search results"}: {from} to {to}</h1>
@@ -2225,6 +2227,10 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                               )}
                             </div>
                             <div className="mt-0.5 flex flex-wrap items-center gap-1">
+                              {/* A Travelian test fare: a badge with text, never colour alone (travelian#432). */}
+                              {flight.testFlight && (
+                                <StatusBadge severity="action">Test flight</StatusBadge>
+                              )}
                               {/* Refundable/Non-refundable badge */}
                               {flight.refundable !== undefined && (
                                 <Badge variant={flight.refundable ? "outline" : "secondary"} className={cn("rounded-md border-0 text-xs sm:text-xs", flight.refundable ? "bg-positive-soft text-positive-text" : "bg-surface-sunken text-ink-soft")}>

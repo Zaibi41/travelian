@@ -23,6 +23,20 @@ describe("flights through the gateway", () => {
     expect(offers[0].fareOptions?.map((o) => o.tier)).toEqual(["Value", "Xtra"]);
   });
 
+  it("marks a flight whose fares are all Travelian test fares, and no other (travelian#432)", () => {
+    const test = (id: string, name: string) => ({ ...fare(id, name, 20), test: true });
+    const offers = gatewayOffers({ search_id: "s", status: "complete", journeys: [{ direction: "outbound", origin: "KHI", destination: "LHE", flights: [
+      flight("t1", "PA", "PA901", "2026-12-12T07:00", [test("a", "TEST Success"), test("b", "TEST Price change")]),
+      flight("r1", "PK", "PK302", "2026-12-12T09:00", [fare("c", "Value", 22050)]),
+    ] }] }, "Economy");
+    const [first, second] = offers;
+    expect(first.price.total).toBe(20);
+    expect(first).toMatchObject({ testFlight: true });
+    expect(first.fareOptions?.every((option) => option.test)).toBe(true);
+    expect(second.testFlight).toBeUndefined();
+    expect(second.fareOptions?.[0].test).toBeUndefined();
+  });
+
   it("keeps the supplier's hold time on a fare when it sends one (gateway#227)", () => {
     const offers = gatewayOffers({ search_id: "s", status: "complete", journeys: [{ direction: "outbound", origin: "KHI", destination: "LHE", flights: [
       flight("f1", "PK", "PK302", "2026-12-12T09:00", [Object.assign(fare("a", "Value", 22050), { time_limit: "1 hours for domestic" }), fare("b", "Xtra", 25050)]),

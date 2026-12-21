@@ -878,7 +878,7 @@ function FlightCard({ journey, flight, data, renderFareAction, actionNotes, trav
                 <tr key={fare.id} className="border-t border-border align-middle">
                   <td className="px-2.5 py-2 font-semibold text-foreground">
                     {fare.name}
-                    {fare.test && <StatusBadge severity="action" className="mt-1 flex w-fit">TEST</StatusBadge>}
+                    {fare.test && <StatusBadge severity="action" className="mt-1 flex w-fit">Test flight</StatusBadge>}
                     {fare.testing && <StatusBadge severity="action" className="mt-1 flex w-fit">Testing</StatusBadge>}
                   </td>
                   <td className="max-w-[9rem] px-2.5 py-2"><Missing value={fare.meal} fallback="No Meal" /></td>
@@ -1079,7 +1079,7 @@ function FarePicker({ itinerary, data, legs, labels, travelers, renderItineraryA
           {selected?.supplier && (
             <div className="flex min-w-0 gap-1.5"><dt className="text-muted-foreground">Provider:</dt><dd className="truncate text-foreground">{selected.supplier}</dd></div>
           )}
-          {selected?.test && <div><dt className="sr-only">Fare type</dt><dd><StatusBadge severity="action">TEST</StatusBadge></dd></div>}
+          {selected?.test && <div><dt className="sr-only">Fare type</dt><dd><StatusBadge severity="action">Test flight</StatusBadge></dd></div>}
           {selected?.testing && <div><dt className="sr-only">Status</dt><dd><StatusBadge severity="action">Testing</StatusBadge></dd></div>}
         </dl>
         <div className="flex items-center gap-3">

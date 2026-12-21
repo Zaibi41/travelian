@@ -182,6 +182,8 @@ export interface GroupTicket {
   partyTotal?: number;
   /** Children or infants were searched and the supplier prices this fare for adults only. */
   onlyAdultFares?: boolean;
+  /** The Travelian test group: shown with a Test flight badge. */
+  testFlight?: boolean;
 }
 
 export function groupTicketPrimaryDate(group: GroupTicket): string | undefined {

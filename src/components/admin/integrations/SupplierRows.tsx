@@ -13,6 +13,9 @@ import { formatDateTime } from "@/lib/admin-bookings/format";
 import { ENVIRONMENT_LABEL, HEALTH, STATUS_LABEL, useSupplierActions, type Supplier } from "@/lib/integrations";
 import { cn } from "@/lib/utils";
 
+/** The Travelian Test provider has no Testing or Live status: its switches are on the Test flight card (travelian#432). */
+const TEST_PROVIDER = "travelian_test";
+
 export function HealthBadge({ health }: { health: Supplier["health"] }) {
   const { label, severity } = HEALTH[health];
   return severity ? <StatusBadge severity={severity}>{label}</StatusBadge> : <Tag>{label}</Tag>;
@@ -41,7 +44,7 @@ export function SupplierRows({ suppliers, ordered }: { suppliers: Supplier[]; or
         {suppliers.map((supplier, index) => (
           <SupplierItem key={supplier.code} supplier={supplier} busy={change.isPending || reorder.isPending}
             onSwitch={on => on ? turnOn(supplier) : setTurningOff(supplier)}
-            onSwitchStatus={isPayment ? undefined : () => setSwitching(supplier)}
+            onSwitchStatus={isPayment || supplier.code === TEST_PROVIDER ? undefined : () => setSwitching(supplier)}
             order={ordered && suppliers.length > 1 ? { first: index === 0, last: index === suppliers.length - 1, move: by => move(index, by) } : undefined} />
         ))}
       </ul>

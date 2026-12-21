@@ -37,6 +37,30 @@ export function useSupplierActions() {
   return { change, reorder };
 }
 
+export type TestFlightSwitches = components["schemas"]["TestFlightSwitches"];
+const SWITCHES_KEY = ["integrations", "test-flight"] as const;
+
+/** Where the Travelian Test flight (Rs 20) is shown: the admin panel, agency accounts and the public website. Super Admin only. */
+export function useTestFlightSwitches() {
+  return useQuery({
+    queryKey: SWITCHES_KEY,
+    queryFn: ({ signal }) => gatewayGet("/v1/admin/suppliers/test-flight", undefined, { signal, unavailableMessage: "The test flight switches can't be reached right now. Try again in a minute." }),
+    retry: 1,
+  });
+}
+
+export function useChangeTestFlightSwitches() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Partial<TestFlightSwitches>) => gatewayPut("/v1/admin/suppliers/test-flight", body, { unavailableMessage: saveMessage }),
+    onSuccess: switches => {
+      queryClient.setQueryData(SWITCHES_KEY, switches);
+      // The row of the provider in the list shows the admin panel switch as its On or Off.
+      void queryClient.invalidateQueries({ queryKey: KEY });
+    },
+  });
+}
+
 /** Testing: searched and shown to Super Admin and Admin only; Live: everyone (issue 377). Not the environment above. */
 export const STATUS_LABEL: Record<Supplier["status"], string> = { testing: "Testing", live: "Live" };
 
