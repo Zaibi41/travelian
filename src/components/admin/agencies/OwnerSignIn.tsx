@@ -13,7 +13,7 @@ import { formatDateTime } from "@/lib/admin-bookings/format";
 // they have signed in. The gateway makes the password; it is shown here once and kept nowhere.
 
 /** The sign-in details, right after the gateway made the temporary password. */
-export function IssuedDetails({ issued }: { issued: IssuedLogin }) {
+export function IssuedDetails({ issued, recipient = "the agent" }: { issued: Pick<IssuedLogin, "username" | "sign_in_url" | "email_sent" | "email_error"> & { temporary_password: string; expires_at: string }; recipient?: string }) {
   const facts = [["Sign-in link", issued.sign_in_url], ["Username", issued.username], ["Temporary password", issued.temporary_password]] as const;
   const copy = async () => {
     try {
@@ -34,7 +34,7 @@ export function IssuedDetails({ issued }: { issued: IssuedLogin }) {
         ))}
       </dl>
       <p className="text-body text-foreground">
-        The password is shown only now. Share it with the agent, for example on WhatsApp. It expires {formatDateTime(issued.expires_at)} if they don't update it.
+        {`The password is shown only now. Share it with ${recipient}, for example on WhatsApp. It expires ${formatDateTime(issued.expires_at)} if they don't update it.`}
       </p>
       {issued.email_sent && <p className="text-body text-muted-foreground">The email to {issued.username} was sent.</p>}
       {issued.email_error && <p role="alert" className="text-body text-destructive">Email not sent. {issued.email_error}</p>}

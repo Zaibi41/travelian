@@ -97,8 +97,8 @@ test("Edit changes the role with a reason; Reset password shows the gateway's re
     method: "PATCH", path: "/v1/admin/users/u2/role", body: { role_id: 5, expected_revision: 1, reason: "Promoted to team lead" },
   });
   await page.getByRole("button", { name: /^Reset password for Sana/ }).click();
-  await page.getByRole("dialog").getByRole("textbox", { name: "Reason" }).fill("Forgot password");
-  await page.getByRole("dialog").getByRole("button", { name: "Send reset" }).click();
+  // Admin and Staff users get a temporary password from a Super Admin (issue 426): no reason box, a Reset password button.
+  await page.getByRole("dialog").getByRole("button", { name: "Reset password" }).click();
   await expect(page.getByRole("dialog").getByText("Password reset isn't set up on the server yet.")).toBeVisible();
 });
 
@@ -228,17 +228,23 @@ test("another refusal from the gateway isn't read as a disabled account", async 
 
 test("Add user invites a new person with a role; the reason is required", async ({ page }) => {
   await open(page, "/admin/users");
-  await page.route(/\/v1\/admin\/users\/invite$/, route => route.fulfill({ status: 201, json: user("u9", "staff", { display_name: "Hanzala Ahmed", email: "hanzala@travelian.pk" }) }));
+  await page.route(/\/v1\/admin\/staff-logins$/, route => route.fulfill({ status: 201, json: {
+    user_id: "u9", username: "hanzala@travelian.pk", temporary_password: "Trv-Example12345", expires_at: "2026-12-28T09:00:00Z",
+    sign_in_url: "https://admin.example.test/signin", email_sent: true, email_error: null, existing_account: false } }));
   await page.getByRole("button", { name: "Add user" }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Email").fill("hanzala@travelian.pk");
+  await dialog.getByLabel("Email", { exact: true }).fill("hanzala@travelian.pk");
   await dialog.getByLabel("Full name").fill("Hanzala Ahmed");
   await dialog.getByRole("button", { name: "Add user" }).click();
   await expect(dialog.getByRole("alert")).toHaveText("Write a reason. It is saved in the audit log.");
   await dialog.getByLabel("Reason").fill("Joined the ops team");
-  const request = page.waitForRequest(/\/v1\/admin\/users\/invite$/);
+  const request = page.waitForRequest(/\/v1\/admin\/staff-logins$/);
   await dialog.getByRole("button", { name: "Add user" }).click();
-  expect((await request).postDataJSON()).toEqual({ email: "hanzala@travelian.pk", name: "Hanzala Ahmed", role: "staff", agency_id: null, reason: "Joined the ops team" });
+  expect((await request).postDataJSON()).toEqual({ email: "hanzala@travelian.pk", name: "Hanzala Ahmed", phone: null, role: "staff", include_password_in_email: false, reason: "Joined the ops team" });
+  // The temporary password is shown once, with the sign-in link and username.
+  await expect(dialog.getByText("Trv-Example12345")).toBeVisible();
+  await expect(dialog.getByText("https://admin.example.test/signin")).toBeVisible();
+  await dialog.getByRole("button", { name: "Done" }).click();
   await expect(dialog).toHaveCount(0);
 });
 
@@ -250,7 +256,7 @@ test("an agency role asks for the agency", async ({ page }) => {
   await dialog.getByRole("combobox", { name: "Role" }).click();
   await page.getByRole("option", { name: "Agency Owner" }).click();
   await expect(dialog.getByRole("combobox", { name: "Agency" })).toBeVisible();
-  await dialog.getByLabel("Email").fill("owner@alhaider.pk");
+  await dialog.getByLabel("Email", { exact: true }).fill("owner@alhaider.pk");
   await dialog.getByLabel("Full name").fill("Bilal");
   await dialog.getByLabel("Reason").fill("Agency owner");
   await dialog.getByRole("button", { name: "Add user" }).click();

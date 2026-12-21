@@ -24,8 +24,8 @@ export const ROLE_IDS: Record<GatewayRole, 1 | 2 | 3 | 4 | 5 | 6> = {
   customer: 1, agency_owner: 2, super_admin: 3, staff: 4, admin: 5, agency_staff: 6,
 };
 
-/** Only a Super Admin may give these roles or change someone who has one (the gateway enforces it). */
-export const PROTECTED_ROLES: GatewayRole[] = ["super_admin", "admin"];
+/** Only a Super Admin may give these roles (every Travelian staff role) or change someone who has one (the gateway enforces it). */
+export const PROTECTED_ROLES: GatewayRole[] = ["super_admin", "admin", "staff"];
 
 const KEY = ["admin-users"] as const;
 const PAGE = 100;
@@ -68,6 +68,38 @@ export function useUserActions() {
   });
   return { changeRole, setActive, resetPassword, resetAuthenticator };
 }
+
+/** Travelian staff sign-ins (issue 426): add an Admin or Staff user, issue a new temporary password, send the details
+ *  again. Super Admin only (the gateway refuses anyone else). The answers that carry a temporary password are dropped
+ *  from the query cache as soon as the screen showing them closes (gcTime 0). */
+export function useStaffLoginActions() {
+  const queryClient = useQueryClient();
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: [...KEY, "list"] });
+  const at = (userId: string) => ({ pathParams: { user_id: userId }, unavailableMessage: saveMessage });
+  return {
+    createStaff: useMutation({
+      gcTime: 0,
+      mutationFn: (body: components["schemas"]["StaffLoginRequest"]) => gatewayPost("/v1/admin/staff-logins", body, { unavailableMessage: saveMessage }),
+      onSuccess: refresh,
+    }),
+    resetStaff: useMutation({
+      gcTime: 0,
+      mutationFn: ({ userId, includePassword }: { userId: string; includePassword: boolean }) =>
+        gatewayPost("/v1/admin/users/{user_id}/staff-login/reset-password", { include_password_in_email: includePassword }, at(userId)),
+      onSuccess: refresh,
+    }),
+    sendStaffDetails: useMutation({
+      mutationFn: ({ userId }: { userId: string }) =>
+        gatewayPost("/v1/admin/users/{user_id}/staff-login/send-details", undefined as never, at(userId)),
+      onSuccess: refresh,
+    }),
+  };
+}
+
+export type StaffLoginIssued = components["schemas"]["StaffLoginIssued"];
+
+/** Admin and Staff users get a temporary password from a Super Admin; only these can be reset that way. */
+export const isTeamLoginRole = (role: GatewayRole) => role === "admin" || role === "staff";
 
 export function useRoleAccess() {
   return useQuery({

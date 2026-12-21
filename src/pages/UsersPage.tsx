@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { Plus, Search } from "lucide-react";
 import { toast } from "sonner";
 import { InviteUserDialog } from "@/components/admin/InviteUserDialog";
+import { ResendStaffDetailsButton, StaffResetDialog, StaffSignInState } from "@/components/admin/StaffSignIn";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
@@ -13,7 +14,7 @@ import { Tag } from "@/components/ui/status-badge";
 import { useRole } from "@/contexts/RoleContext";
 import { isInternalRole } from "@/lib/admin-navigation";
 import {
-  PROTECTED_ROLES, ROLE_LABELS, USERS_PAGE_SIZE, useAdminUsers, useUserActions, userLabel,
+  PROTECTED_ROLES, ROLE_LABELS, isTeamLoginRole, USERS_PAGE_SIZE, useAdminUsers, useUserActions, userLabel,
   type AdminUser, type Audience, type GatewayRole,
 } from "@/lib/admin-users";
 
@@ -34,6 +35,7 @@ const AGENCY_ROLES: GatewayRole[] = ["agency_owner", "agency_staff"];
 type Action =
   | { kind: "role"; user: AdminUser }
   | { kind: "reset"; user: AdminUser }
+  | { kind: "teamReset"; user: AdminUser }
   | { kind: "authenticator"; user: AdminUser }
   | { kind: "status"; user: AdminUser };
 
@@ -67,6 +69,8 @@ function StaffUsers() {
   };
 
   // An Admin can't act on Super Admin or Admin accounts; the gateway refuses it too.
+  // Admin and Staff users get a temporary password from a Super Admin (issue 426); anyone else keeps the emailed-code reset.
+  const teamLogin = (user: AdminUser) => isSuperAdmin && isTeamLoginRole(user.role);
   const canManage = (user: AdminUser) => isSuperAdmin || !PROTECTED_ROLES.includes(user.role);
   // Lost phone (issue 383), only while authenticator sign-in is on: a Super Admin for Travelian users, Super Admin or
   // Admin for agency users. Nobody resets their own.
@@ -135,6 +139,7 @@ function StaffUsers() {
                     <td className="min-w-0 md:px-4 md:py-3">
                       <p className={user.display_name || user.email ? "truncate font-semibold text-foreground" : "truncate italic text-muted-foreground"} title={label}>{label}</p>
                       {user.display_name && user.email && <p className="truncate text-table text-muted-foreground" title={user.email}>{user.email}</p>}
+                      {teamLogin(user) && <StaffSignInState user={user} />}
                     </td>
                     <td className="md:px-4 md:py-3"><Tag tone={STAFF_ROLES.includes(user.role) ? "navy" : "neutral"}>{ROLE_LABELS[user.role]}</Tag></td>
                     <td className={user.agency_name ? "min-w-0 truncate text-muted-foreground md:px-4 md:py-3" : "hidden md:table-cell md:px-4 md:py-3"} title={user.agency_name ?? undefined}>
@@ -145,8 +150,9 @@ function StaffUsers() {
                       <div className={`flex flex-wrap gap-2 md:justify-end ${mfa ? "" : "xl:flex-nowrap"}`}>
                         <Button size="control" variant="outline" disabled={!manage} onClick={() => setAction({ kind: "role", user })}
                           aria-label={`Edit ${label}`} title={manage ? undefined : "Only a Super Admin can change this account"}>Edit</Button>
-                        <Button size="control" variant="outline" disabled={!manage || !user.active} onClick={() => setAction({ kind: "reset", user })}
+                        <Button size="control" variant="outline" disabled={!manage || !user.active} onClick={() => setAction({ kind: teamLogin(user) ? "teamReset" : "reset", user })}
                           aria-label={`Reset password for ${label}`}>Reset password</Button>
+                        {teamLogin(user) && user.active && <ResendStaffDetailsButton user={user} />}
                         {canResetAuthenticator(user) && (
                           <Button size="control" variant="outline" onClick={() => setAction({ kind: "authenticator", user })}
                             aria-label={`Reset authenticator for ${label}`}>Reset authenticator</Button>
@@ -167,7 +173,8 @@ function StaffUsers() {
         <p className="text-helper text-muted-foreground">Showing the first {USERS_PAGE_SIZE}. Search to find someone else.</p>
       )}
 
-      <ActionDialog action={action} isSuperAdmin={isSuperAdmin} onClose={() => setAction(null)} />
+      {action?.kind === "teamReset" && <StaffResetDialog user={action.user} onClose={() => setAction(null)} />}
+      <ActionDialog action={action?.kind === "teamReset" ? null : action} isSuperAdmin={isSuperAdmin} onClose={() => setAction(null)} />
       {inviting && <InviteUserDialog isSuperAdmin={isSuperAdmin} onClose={() => setInviting(false)} />}
     </div>
   );
