@@ -3311,6 +3311,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/staff-logins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Staff Login
+         * @description Super Admin only: add an Admin or Staff user with a temporary password (returned this once, never stored), the
+         *     sign-in link and username emailed. Someone who already has an account just gets the role.
+         */
+        post: operations["create_staff_login_v1_admin_staff_logins_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/suppliers": {
         parameters: {
             query?: never;
@@ -4946,6 +4967,44 @@ export interface paths {
         head?: never;
         /** Change Role */
         patch: operations["change_role_v1_admin_users__user_id__role_patch"];
+        trace?: never;
+    };
+    "/v1/admin/users/{user_id}/staff-login/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Staff Password
+         * @description Super Admin only, Admin and Staff users: a new temporary password, returned this once. Emailed only when
+         *     include_password_in_email is set.
+         */
+        post: operations["reset_staff_password_v1_admin_users__user_id__staff_login_reset_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{user_id}/staff-login/send-details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send Staff Sign In Details */
+        post: operations["send_staff_sign_in_details_v1_admin_users__user_id__staff_login_send_details_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/admin/users/{user_id}/status": {
@@ -15871,6 +15930,70 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** StaffLoginAction */
+        StaffLoginAction: {
+            /**
+             * Include Password In Email
+             * @default false
+             */
+            include_password_in_email: boolean;
+        };
+        /** StaffLoginIssued */
+        StaffLoginIssued: {
+            /** Email Error */
+            email_error: string | null;
+            /** Email Sent */
+            email_sent: boolean;
+            /**
+             * Existing Account
+             * @default false
+             */
+            existing_account: boolean;
+            /** Expires At */
+            expires_at: string | null;
+            /** Sign In Url */
+            sign_in_url: string;
+            /** Temporary Password */
+            temporary_password: string | null;
+            /** User Id */
+            user_id: string;
+            /** Username */
+            username: string;
+        };
+        /**
+         * StaffLoginRequest
+         * @description Add a Travelian staff member with a temporary password (travelian#426). Only a Super Admin may.
+         */
+        StaffLoginRequest: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /**
+             * Include Password In Email
+             * @default false
+             */
+            include_password_in_email: boolean;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone?: string | null;
+            /** Reason */
+            reason?: string | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "admin" | "staff";
+        };
+        /** StaffSignInDetailsSent */
+        StaffSignInDetailsSent: {
+            /** Error */
+            error: string | null;
+            /** Sent */
+            sent: boolean;
+        };
         /** StaffStatus */
         StaffStatus: {
             /** Active */
@@ -16768,6 +16891,12 @@ export interface components {
             role: "customer" | "agency_owner" | "super_admin" | "staff" | "admin" | "agency_staff";
             /** Role Id */
             role_id: number;
+            /** Signed In */
+            signed_in?: boolean | null;
+            /** Temporary Password */
+            temporary_password?: ("open" | "expired") | null;
+            /** Temporary Password Expires At */
+            temporary_password_expires_at?: string | null;
             /** User Id */
             user_id: string;
         };
@@ -26434,6 +26563,60 @@ export interface operations {
             };
         };
     };
+    create_staff_login_v1_admin_staff_logins_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffLoginRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffLoginIssued"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description More than one account uses the email. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_suppliers_v1_admin_suppliers_get: {
         parameters: {
             query?: never;
@@ -32179,6 +32362,121 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["UserRecord"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_staff_password_v1_admin_users__user_id__staff_login_reset_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffLoginAction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffLoginIssued"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    send_staff_sign_in_details_v1_admin_users__user_id__staff_login_send_details_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffSignInDetailsSent"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
