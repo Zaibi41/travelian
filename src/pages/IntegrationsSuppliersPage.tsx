@@ -1,5 +1,6 @@
 import { PageHeading } from "@/components/admin/TabbedAdminPage";
 import { SupplierRows } from "@/components/admin/integrations/SupplierRows";
+import { TestFlightSwitches } from "@/components/admin/integrations/TestFlightSwitches";
 import { EmptyState, LoadingCards, Notice } from "@/components/ui/feedback";
 import { useSuppliers, type SupplierProduct } from "@/lib/integrations";
 
@@ -28,6 +29,7 @@ export default function IntegrationsSuppliersPage() {
           </section>
         );
       })}
+      {data && data.suppliers.some(supplier => supplier.code === "travelian_test") && <TestFlightSwitches />}
       {data && data.suppliers.length === 0 && <EmptyState title="No suppliers are connected." />}
     </div>
   );

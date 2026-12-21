@@ -84,6 +84,14 @@ describe("public booking client", () => {
     expect(groupTicketToFlight(adultOnly).fareOptions?.[0].allTravelersTotal).toBeUndefined(); // never an adult price for a child
   });
 
+  it("keeps the Test flight mark of the test group (travelian#432)", async () => {
+    const money = (rupees: number) => ({ amount_minor: rupees * 100, currency: "PKR" });
+    fetchMock.mockReturnValueOnce(json({ data: [{ id: "g1", tickets: [{ id: "t-test", selling_price: money(20), test: true }, { id: "t-real", selling_price: money(90_000) }] }] }));
+    const [test, real] = await searchPublicGroups({ adults: 1 });
+    expect(groupTicketToFlight(test)).toMatchObject({ testFlight: true });
+    expect(groupTicketToFlight(real).testFlight).toBeUndefined();
+  });
+
   it("books each traveler with their own type and the counts (a request when children or infants come)", async () => {
     fetchMock.mockReturnValueOnce(json({ reference: "TRV-G-1", access_token: "t", booking: { status: "requested" } }, 201));
     const person = { title: "mr", firstName: "Ali", lastName: "Khan", dob: "1990-01-01", docNumber: "AB1234567" };

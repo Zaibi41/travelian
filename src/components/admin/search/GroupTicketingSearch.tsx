@@ -300,6 +300,7 @@ export function GroupTicketingSearch() {
                               <span className="block truncate font-semibold text-foreground" title={row.airline ?? undefined}>{row.airline ?? "—"}</span>
                               {row.flightNumber && <span className="block truncate text-label text-muted-foreground">{row.flightNumber}{back?.flightNumber ? ` / ${back.flightNumber}` : ""}</span>}
                               {row.testing && <StatusBadge severity="action">Testing</StatusBadge>}
+                              {row.test && <StatusBadge severity="action">Test flight</StatusBadge>}
                             </span>
                           </span>
                         </td>

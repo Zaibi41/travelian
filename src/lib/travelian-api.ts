@@ -26,6 +26,8 @@ export interface FlightSearchInput {
 }
 
 interface FlightOffer {
+  /** Every fare of this flight is a Travelian test fare. */
+  testFlight?: boolean;
   provider: string;
   offerId: string;
   airline: string;
@@ -103,6 +105,8 @@ export interface FareOption {
   travelerCount?: number;
   /** gateway#105: a group fare priced for adults only while children or infants were searched. */
   onlyAdultFares?: boolean;
+  /** A Travelian test fare (Rs 20, nothing real is booked). */
+  test?: boolean;
   /** #300: the airline's base fare and the taxes and fees within allTravelersTotal, in rupees, as the gateway sent them
    *  (the supplier's own base fare). Missing when the supplier sent no base fare: show the total only, never an estimate. */
   allTravelersBase?: number;
@@ -143,6 +147,8 @@ export type TravelianFlight = Flight & {
   gatewaySearchId?: string;
   /** A group fare whose booking needs every traveler's passport issue date (the gateway says so). */
   needsPassportIssueDate?: boolean;
+  /** Every fare of this flight is a Travelian test fare: the card shows a Test flight badge. */
+  testFlight?: boolean;
 };
 
 export async function fetchFlightFares(flight: TravelianFlight, signal?: AbortSignal): Promise<FareOption[]> {
@@ -297,6 +303,8 @@ interface GatewayPassengerPrice { type: "ADT" | "CHD" | "INF"; count: number; se
  *  supplier priced every passenger type. */
 interface GatewayFare {
   id: string; name: string; meal?: string; baggage?: string; baggage_detail?: string; refund?: string; refundable?: boolean | null; selling_price?: GatewayMoney;
+  /** A Travelian test fare. */
+  test?: boolean | null;
   /** The supplier's hold time, in its own words ("1 hours for domestic"), when it sends one (gateway#227). */
   time_limit?: string;
   total_price?: GatewayMoney; passenger_prices?: GatewayPassengerPrice[]; base_total?: GatewayMoney; taxes_total?: GatewayMoney;
@@ -316,7 +324,7 @@ interface GatewayFlight {
 interface GatewayJourney { direction: "outbound" | "return"; origin: string; destination: string; flights: GatewayFlight[] }
 /** Multi-city: one fare per flight, booked together; prices are for the whole trip. */
 interface GatewayItineraryFare {
-  id: string; fare_ids: string[]; name: string; refundable?: boolean | null; selling_price?: GatewayMoney; total_price?: GatewayMoney;
+  id: string; fare_ids: string[]; name: string; refundable?: boolean | null; selling_price?: GatewayMoney; total_price?: GatewayMoney; test?: boolean | null;
   passenger_prices?: GatewayPassengerPrice[]; base_total?: GatewayMoney; taxes_total?: GatewayMoney; saving?: GatewayMoney;
   legs: { name: string; baggage?: string; baggage_detail?: string; refund?: string; refundable?: boolean | null; selling_price?: GatewayMoney; total_price?: GatewayMoney }[];
 }
@@ -384,6 +392,7 @@ function fareOption(fare: GatewayFare, extra?: GatewayFare): FareOption {
     refund: fare.refund || "As per airline fare rules",
     refundable: fare.refundable,
     ...(fare.time_limit && !extra ? { holdTime: fare.time_limit } : {}),
+    ...(fare.test || extra?.test ? { test: true } : {}),
     meal: fare.meal || undefined,
     ...(extra ? { legBags: legBags(fare, extra) } : {}),
     gatewayFareIds: [fare.id, extra?.id].filter((id): id is string => Boolean(id)),
@@ -502,6 +511,7 @@ export function gatewayOffers(view: GatewaySearchView, cabin: string): FlightOff
       layovers: gatewayLayovers(flight),
       returnDepartureTime: returnFlight?.departure_local || null, returnArrivalTime: returnFlight?.arrival_local || null,
       price: lowest.price, fareOptions: options, ...(combos?.length ? { fareCombos: combos } : {}),
+      ...(options.every((option) => option.test) ? { testFlight: true } : {}),
     });
   }
   return offers;
@@ -534,6 +544,7 @@ export function gatewayItineraryOffers(view: GatewaySearchView, cabin: string, l
         change: "As per airline fare rules",
         refund: fare.legs.length && fare.legs.every((leg) => leg.refund === fare.legs[0].refund) ? fare.legs[0].refund || "As per airline fare rules" : "As per airline fare rules",
         refundable: fare.refundable,
+        ...(fare.test ? { test: true } : {}),
         legBags: bags.map((bag, index) => ({ label: label(index), bags: bag.short, bagsDetail: bag.detail })),
         gatewayFareIds: fare.fare_ids,
         ...(fare.total_price ? { allTravelersTotal: rupees(fare.total_price), travelerCount: (fare.passenger_prices || []).reduce((sum, row) => sum + row.count, 0), ...baseSplit([fare]),
@@ -567,6 +578,7 @@ export function gatewayItineraryOffers(view: GatewaySearchView, cabin: string, l
       segments: segments as FlightOffer["segments"],
       layovers: gatewayLayovers(first),
       price: lowest.price, fareOptions: options, ...(combos?.length ? { fareCombos: combos } : {}),
+      ...(options.every((option) => option.test) ? { testFlight: true } : {}),
     });
   }
   return offers;

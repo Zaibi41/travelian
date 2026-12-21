@@ -4657,6 +4657,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/suppliers/test-flight": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Test Flight Switches
+         * @description Where the Travelian Test flight is shown: admin panel, agency accounts, public website.
+         */
+        get: operations["get_test_flight_switches_v1_admin_suppliers_test_flight_get"];
+        /**
+         * Change Test Flight Switches
+         * @description Turn the test flight on or off for the admin panel, agency accounts and the public website, each on its own (travelian#432).
+         *     Super Admin only; every change is audited. Off removes it from new searches; test bookings already made keep working.
+         */
+        put: operations["change_test_flight_switches_v1_admin_suppliers_test_flight_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/suppliers/{code}": {
         parameters: {
             query?: never;
@@ -11773,6 +11798,11 @@ export interface components {
             /** @description Only with the cost and margin permission. */
             supplier_cost?: components["schemas"]["GroupMoney"] | null;
             /**
+             * Test
+             * @description True on the Travelian test group (Rs 20 a seat, nothing real is booked): show a "Test flight" badge with text. Sent to everyone who is shown it; it names no supplier.
+             */
+            test?: boolean | null;
+            /**
              * Testing
              * @description True when this fare's supplier is still Testing. Only sent to Super Admin and Admin (with supplier names); never to agencies or the website.
              */
@@ -16562,6 +16592,39 @@ export interface components {
             message: string;
             /** Sent */
             sent: boolean;
+        };
+        /**
+         * TestFlightSwitches
+         * @description Where the Travelian Test flight (Rs 20 per passenger, flights and a test group) is shown (travelian#432). Super Admin only.
+         */
+        TestFlightSwitches: {
+            /**
+             * Admin Panel
+             * @description Staff in the admin panel. On by default.
+             */
+            admin_panel: boolean;
+            /**
+             * Agencies
+             * @description Agency accounts that have the Travelian Test provider turned on for them. On by default.
+             */
+            agencies: boolean;
+            /**
+             * Website
+             * @description The public website, for real customers. Off by default.
+             */
+            website: boolean;
+        };
+        /**
+         * TestFlightSwitchesChange
+         * @description Switches left out keep their value.
+         */
+        TestFlightSwitchesChange: {
+            /** Admin Panel */
+            admin_panel?: boolean | null;
+            /** Agencies */
+            agencies?: boolean | null;
+            /** Website */
+            website?: boolean | null;
         };
         /** TicketNamePreview */
         TicketNamePreview: {
@@ -31807,6 +31870,101 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_test_flight_switches_v1_admin_suppliers_test_flight_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestFlightSwitches"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Super Admin only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    change_test_flight_switches_v1_admin_suppliers_test_flight_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestFlightSwitchesChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestFlightSwitches"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Super Admin only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
             /** @description Not available. */
             503: {

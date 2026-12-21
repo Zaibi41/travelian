@@ -635,21 +635,21 @@ describe("Travelian Test flights (issue 380)", () => {
     expect(filterFlights(flights, { ...DEFAULT_FILTERS, test: "only" }).map(f => f.id)).toEqual(["t1"]);
   });
 
-  it("labels the fare TEST and offers the Test flights filter only when there are test fares", async () => {
+  it("labels the fare Test flight and offers the Test flights filter only when there are test fares", async () => {
     gateway.search.mockReset().mockResolvedValue(WITH_TEST);
     gateway.calendar.mockReset().mockResolvedValue({ pending: false, days: [] });
     const { unmount } = renderAt("/admin/bookings/new?tab=flights&from=KHI&to=MUX&date=2026-11-27");
     const results = await screen.findByRole("region", { name: "Results" });
     const cards = within(results).getAllByRole("article");
     expect(cards[0]).toHaveTextContent("PF901");
-    expect(within(cards[0]).getByText("TEST")).toBeInTheDocument();
-    expect(within(cards[1]).queryByText("TEST")).not.toBeInTheDocument();
+    expect(within(cards[0]).getByText("Test flight")).toBeInTheDocument();
+    expect(within(cards[1]).queryByText("Test flight")).not.toBeInTheDocument();
     expect(screen.getAllByText("Test flights").length).toBeGreaterThan(0);
     unmount();
     gateway.search.mockResolvedValue(STAFF);
     renderAt("/admin/bookings/new?tab=flights&from=KHI&to=MUX&date=2026-11-27");
     await screen.findByRole("region", { name: "Results" });
     expect(screen.queryByText("Test flights")).not.toBeInTheDocument();
-    expect(screen.queryByText("TEST")).not.toBeInTheDocument();
+    expect(screen.queryByText("Test flight")).not.toBeInTheDocument();
   });
 });

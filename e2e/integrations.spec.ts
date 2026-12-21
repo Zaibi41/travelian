@@ -12,14 +12,16 @@ const row = (code: string, name: string, product: string, priority: number, extr
   last_ok_at: "2026-11-29T09:00:00Z", failing_since: null, error: null, secret: "SUPPLIER_USERNAME, SUPPLIER_PASSWORD", public_label: null, category: null, ...extra,
 });
 
-async function open(page: Page, tab: string, { width = 1440, status = 200 } = {}) {
+async function open(page: Page, tab: string, { width = 1440, status = 200, withTest = false } = {}) {
   const sent: { method: string; path: string; body: unknown }[] = [];
   let suppliers = [
     row("southair", "Southair", "flights", 1, { health: "failing", failing_since: "2026-11-27T11:44:00Z", error: "login_failed", last_ok_at: "2026-11-27T11:30:00Z" }),
     row("sooperfare", "SooperFare", "flights", 2), row("kyte", "Kyte", "flights", 3, { health: "not_set_up", configured: false, environment: "test" }),
     row("dhillu_sahi", LONG, "groups", 1), row("ratehawk", "RateHawk", "hotels", 1, { health: "unknown" }),
     row("payfast", "PayFast", "payments", 1), row("alfalah", "Bank Alfalah", "payments", 2, { environment: "test", enabled: false }),
+    ...(withTest ? [row("travelian_test", "Travelian Test", "flights", 4, { secret: "none" })] : []),
   ];
+  let switches = { admin_panel: true, agencies: true, website: false };
   await page.setViewportSize({ width, height: 900 });
   await page.route("**/*", route => {
     const request = route.request();
@@ -29,6 +31,10 @@ async function open(page: Page, tab: string, { width = 1440, status = 200 } = {}
     if (request.method() !== "GET") sent.push({ method: request.method(), path: at, body });
     if (at === "/v1/auth/me") return route.fulfill({ json: { role: "super_admin", modules: {} } });
     if (at === "/v1/admin/suppliers" && status !== 200) return route.fulfill({ status, json: { detail: "Suppliers are not available right now. Nothing was changed." } });
+    if (at === "/v1/admin/suppliers/test-flight") {
+      if (request.method() === "PUT") switches = { ...switches, ...body };
+      return route.fulfill({ json: switches });
+    }
     if (at === "/v1/admin/suppliers/order") {
       suppliers = [...body.codes.map((code: string, i: number) => ({ ...suppliers.find(s => s.code === code)!, priority: i + 1 })), ...suppliers.filter(s => s.product !== body.product)];
     } else if (at.startsWith("/v1/admin/suppliers/")) suppliers = suppliers.map(s => s.code === at.split("/").pop() ? { ...s, ...body } : s);
@@ -148,3 +154,24 @@ for (const width of [1440, 1024, 768, 390]) {
     await docsShot(page, `integrations-payments-${width}`);
   });
 }
+
+test("Suppliers: the Travelian Test flight card has three switches, the website one asks first, nothing overflows", async ({ page }) => {
+  const sent = await open(page, "suppliers", { withTest: true });
+  const card = page.getByRole("region", { name: "Travelian Test flight" });
+  await expect(card).toBeVisible();
+  await expect(card.getByText("Test flight", { exact: true })).toBeVisible(); // the badge has words
+  await expect(page.getByRole("switch", { name: "Travelian Test Testing or Live" })).toHaveCount(0); // no status for it any more
+  await expect(card.getByRole("switch", { name: "Test flight on Admin panel" })).toBeChecked();
+  await expect(card.getByRole("switch", { name: "Test flight on Public website" })).not.toBeChecked();
+  await card.getByRole("switch", { name: "Test flight on Agency accounts" }).click();
+  await expect.poll(() => sent.at(-1)).toEqual({ method: "PUT", path: "/v1/admin/suppliers/test-flight", body: { agencies: false } });
+  await card.getByRole("switch", { name: "Test flight on Public website" }).click();
+  const dialog = page.getByRole("dialog", { name: "Show the test flight on the public website?" });
+  await expect(dialog).toContainText("Real customers will see a Rs 20 test flight");
+  await dialog.getByRole("button", { name: "Turn on" }).click();
+  await expect(card.getByRole("switch", { name: "Test flight on Public website" })).toBeChecked();
+  for (const width of [1440, 768, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await overflow(page)).toBe(0);
+  }
+});

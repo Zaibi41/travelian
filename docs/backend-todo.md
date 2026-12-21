@@ -57,6 +57,7 @@ The previous long-form list (sections 1 to 10) is in git history before 21 Novem
 | API host not marked for crawlers: `robots.txt`, `X-Robots-Tag` (10) | [gateway#81](https://github.com/Zaibi41/travelian-api-gateway/issues/81) |
 | "Upload Passport or ID" in the admin Saved Travelers popup (read a passport / ID scan into the traveler's fields, PDF / JPG / PNG up to 10 MB): needs a gateway upload + document-reading endpoint (none exists); the button is not shown until then | [travelian#167](https://github.com/Zaibi41/travelian/issues/167) |
 | Finance > Deposits, left out of phase 1 (travelian#381): "Ask for correction"; WhatsApp or in-app notice to the agency (email only today; needs WhatsApp Cloud API sending or a new table); self top-up by card (phase 2) | [travelian#381](https://github.com/Zaibi41/travelian/issues/381) |
+| Travelian Test flight (travelian#432), left out because the gateway has no matching flow: **Void** a test booking (no booking void exists, only Ticket Sale Entry void and expense void; nothing was invented); cancelling a test booking after it is issued (Cancel is held bookings only); quotes of a test fare and emails of a test booking (kept off by travelian#380 so a made-up fare is never sent to a customer) | [travelian#432](https://github.com/Zaibi41/travelian/issues/432) |
 
 ## Done
 
