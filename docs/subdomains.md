@@ -21,3 +21,5 @@ Do this only after: ACM certificate (us-east-1) for both subdomains; both names 
 Local check: `VITE_PUBLIC_HOST=localhost VITE_B2B_HOST=b2b.localhost VITE_ADMIN_HOST=admin.localhost npx vite --port 8123`, then open `http://admin.localhost:8123/`. (An agency/staff role on the wrong subdomain redirects without the dev port, so that one only works with real hosts.)
 
 Known limits: `robots.txt` is one file for all hosts (admin and b2b pages carry `noindex` on the page itself; a CloudFront function can serve a `Disallow: /` robots.txt on those two hosts); the prerender guard reads the hosts from `.env.production`.
+
+**New site address checklist:** every new site address (a new subdomain or domain) must also be added to the assets bucket CORS allowed origins (method POST), otherwise image uploads (profile picture, logos, payment proofs, receipts) fail with "the storage server couldn't be reached". Currently allowed: travelian.pk, b2b and admin.
