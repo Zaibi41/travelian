@@ -39,7 +39,7 @@ describe("quotation share page", () => {
     expect(screen.getAllByText("08:30")).toHaveLength(2);
     expect(screen.getByText(/Non-stop · Economy Value · Baggage 30 kg · Meal Meal/)).toBeInTheDocument();
     expect(screen.getByText(/1 stop \(DOH\)/)).toBeInTheDocument();
-    expect(screen.getByText(/Valid until/)).toBeInTheDocument();
+    expect(screen.queryByText(/valid until/i)).toBeNull();
     expect(screen.getByText(/Rs\s*185,000/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Download PDF" })).toBeInTheDocument();
     expect(screen.queryByText(/WhatsApp/i)).toBeNull();

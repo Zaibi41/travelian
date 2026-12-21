@@ -8,13 +8,17 @@ interface CountryCodePickerProps {
   value: string;
   onChange: (code: string) => void;
   className?: string;
+  id?: string;
+  contentClassName?: string;
+  /** Inside a dialog: the list keeps focus and scrolls. */
+  modal?: boolean;
 }
 
 /**
  * Searchable country dial-code picker. Items show "Country (+code)"
  * so typing the country name (e.g. "P" → Pakistan) jumps to it.
  */
-export function CountryCodePicker({ value, onChange, className }: CountryCodePickerProps) {
+export function CountryCodePicker({ value, onChange, className, id, contentClassName, modal }: CountryCodePickerProps) {
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState("");
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -41,9 +45,10 @@ export function CountryCodePicker({ value, onChange, className }: CountryCodePic
   }, [open]);
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={setOpen} modal={modal}>
       <PopoverTrigger asChild>
         <button
+          id={id}
           type="button"
           className={cn(
             "flex items-center gap-1.5 h-11 bg-background border border-input rounded-xl px-3 text-sm text-left transition-colors hover:border-primary/50 focus:outline-none focus:ring-2 focus:ring-ring whitespace-nowrap",
@@ -55,7 +60,7 @@ export function CountryCodePicker({ value, onChange, className }: CountryCodePic
           <ChevronDown className="h-3.5 w-3.5 opacity-60 ml-auto" />
         </button>
       </PopoverTrigger>
-      <PopoverContent className="w-72 p-0 z-[200]" align="start">
+      <PopoverContent className={cn("w-72 p-0 z-[200]", contentClassName)} align="start">
         <div className="p-2 border-b">
           <div className="relative">
             <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />

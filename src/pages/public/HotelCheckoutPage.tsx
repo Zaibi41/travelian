@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CountryCodePicker } from "@/components/ui/country-code-picker";
+import { mobileInput, mobileProblem, validEmail } from "@/lib/contact-validation";
 import { SEO } from "@/components/SEO";
 import { cancellationText } from "@/lib/admin-search/hotels";
 import { saveGatewayBooking } from "@/lib/booking-store";
@@ -101,8 +102,8 @@ function CheckoutForm({ quote, back, onDone, onRecheck }: { quote: PublicHotelQu
 
   const lead = rooms[0]?.[0] ?? { firstName: "", lastName: "" };
   const phoneDigits = phone.replace(/\D/g, "").replace(/^0+/, "");
-  const phoneProblem = /^\d{6,15}$/.test(phoneDigits) ? "" : "Enter your mobile number, 6 to 15 digits.";
-  const emailProblem = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ? "" : "Enter a valid email address. Your voucher is sent here.";
+  const phoneProblem = mobileProblem(phoneDigits, phoneCode, { min: 6, max: 15, message: "Enter your mobile number, 6 to 15 digits." });
+  const emailProblem = validEmail(email.trim()) ? "" : "Enter a valid email address. Your voucher is sent here.";
   const valid = rooms.every(room => room.every(guest => !nameProblem(guest.firstName) && !nameProblem(guest.lastName))) && !phoneProblem && !emailProblem;
   const setGuest = (room: number, index: number, change: Partial<Guest>) =>
     setRooms(current => current.map((guests, r) => (r !== room ? guests : guests.map((guest, i) => (i === index ? { ...guest, ...change } : guest)))));
@@ -214,7 +215,7 @@ function CheckoutForm({ quote, back, onDone, onRecheck }: { quote: PublicHotelQu
               <div className="mt-1.5 flex gap-2">
                 <CountryCodePicker value={phoneCode} onChange={setPhoneCode} />
                 <Input id="hotel-contact-phone" inputMode="numeric" autoComplete="tel-national" placeholder="3001234567" className="h-11 flex-1" maxLength={16} value={phone} disabled={busy}
-                  aria-invalid={tried && !!phoneProblem} onChange={event => setPhone(event.target.value.replace(/[^\d]/g, ""))} />
+                  aria-invalid={tried && !!phoneProblem} onChange={event => setPhone(mobileInput(event.target.value, phoneCode))} />
               </div>
               {fieldError(phoneProblem)}
             </div>

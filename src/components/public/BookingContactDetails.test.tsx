@@ -37,7 +37,7 @@ describe("BookingContactDetails (#56)", () => {
     fireEvent.change(screen.getByLabelText("Mobile Number *"), { target: { value: "12" } });
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "bad" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(screen.getByText(/Enter the mobile number in digits/)).toBeInTheDocument();
+    expect(screen.getByText("Enter a 10-digit mobile number")).toBeInTheDocument();
     expect(screen.getByText(/Enter a valid email address/)).toBeInTheDocument();
     expect(screen.getByLabelText("Mobile Number *")).toHaveAttribute("aria-invalid", "true");
     expect(booking.changeBookingContact).not.toHaveBeenCalled();

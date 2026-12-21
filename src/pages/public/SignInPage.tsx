@@ -21,6 +21,7 @@ import { partnerSignInBlock } from "@/lib/agency-application";
 import { renewSession } from "@/lib/session-renewal";
 import { SEO } from "@/components/SEO";
 import { readSignInNotice, SIGN_IN_NOTICE_TEXT } from "@/lib/sign-in-notice";
+import { TEMPORARY_PREFIX, temporaryPasswordStatus, updateTemporaryPassword } from "@/lib/temporary-password";
 
 
 /** How long sign-in waits for the gateway (the partner application and the role) before it goes on with the token's role. */
@@ -57,11 +58,35 @@ export default function SignInPage() {
   /** Non-null while the authenticator code is asked (after the password). */
   const [totp, setTotp] = useState<{ code: string; error: string } | null>(null);
 
-  const finish = async (session: AuthSession) => {
+  /** The password just typed, kept only while "Update your password" may need it (issue 426). */
+  const typed = useRef("");
+  /** Non-null while a staff-issued temporary password is offered for update. */
+  const [update, setUpdate] = useState<{ session: AuthSession; first: string; again: string; error: string } | null>(null);
+
+  const finish = async (session: AuthSession, later = false) => {
     const role = roleForSession(session);
     // One shared deadline for everything asked of the gateway below.
     const deadline = Date.now() + GATEWAY_WAIT_MS;
     const left = () => deadline - Date.now();
+    // A temporary password from Travelian staff is offered for update at every sign-in until it is changed.
+    const temporary = later ? null : await within(temporaryPasswordStatus(session.accessToken), left(), null);
+    if (temporary?.expired) {
+      clearSession();
+      typed.current = "";
+      setLoading(false);
+      setChoosing(false);
+      setTotp(null);
+      setServerError("Your temporary password has expired. Ask Travelian to reset it.");
+      return;
+    }
+    if (temporary?.must_change && typed.current) {
+      setLoading(false);
+      setChoosing(false);
+      setTotp(null);
+      setUpdate({ session, first: "", again: "", error: "" });
+      return;
+    }
+    typed.current = "";
     if (role === "customer") {
       // A Travel Partner whose agency is not approved yet cannot sign in: send the request kept at sign-up first, then
       // check it. (An approved Agency Owner has no Cognito group yet; the gateway's role is applied after sign-in.)
@@ -112,6 +137,34 @@ export default function SignInPage() {
     } catch (error) {
       setLoading(false);
       setNewPassword(current => ({ ...current, error: error instanceof Error ? error.message : "The password couldn't be set. Try again." }));
+    }
+  };
+  const updatePassword = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!update || submitting.current) return;
+    if (update.first.length < 8) return setUpdate({ ...update, error: "Choose a password of at least 8 characters." });
+    if (update.first !== update.again) return setUpdate({ ...update, error: "The two passwords don't match." });
+    submitting.current = true;
+    setLoading(true);
+    try {
+      await updateTemporaryPassword(typed.current, update.first);
+      toast.success("Password updated");
+      await finish(update.session, true);
+    } catch (error) {
+      setLoading(false);
+      setUpdate({ ...update, error: error instanceof Error ? error.message : "The password couldn't be set. Try again." });
+    } finally {
+      submitting.current = false;
+    }
+  };
+  const updateLater = async () => {
+    if (!update || submitting.current) return;
+    submitting.current = true;
+    setLoading(true);
+    try {
+      await finish(update.session, true);
+    } finally {
+      submitting.current = false;
     }
   };
   const [serverError, setServerError] = useState("");
@@ -177,6 +230,7 @@ export default function SignInPage() {
     try {
       submitting.current = true;
       setLoading(true);
+      typed.current = password;
       await finish(await signInWithPassword(email, password));
     } catch (error) {
       setLoading(false);
@@ -186,6 +240,18 @@ export default function SignInPage() {
         return;
       }
       if ((error as { code?: string })?.code === "NEW_PASSWORD_REQUIRED") {
+        // A temporary password from Travelian staff may be updated later, but Cognito gives no session until a password
+        // is set: keep this one for now; the gateway still counts it as temporary and expires it.
+        if (password.startsWith(TEMPORARY_PREFIX)) {
+          setLoading(true);
+          try {
+            await finish(await completeNewPassword(password));
+          } catch (failure) {
+            setLoading(false);
+            setServerError(failure instanceof Error ? failure.message : "Sign in failed. Please try again.");
+          }
+          return;
+        }
         // An invited person's first sign-in with the emailed temporary password: they choose their own now.
         setChoosing(true);
         setServerError("");
@@ -230,7 +296,27 @@ export default function SignInPage() {
                 <p role="status" className="mt-4 rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 text-sm text-foreground">{EXPIRED_MESSAGE}</p>
               )}
 
-              {totp ? (
+              {update ? (
+                <form onSubmit={updatePassword} noValidate aria-busy={loading} className="mt-7 flex flex-col gap-4">
+                  <h2 className="font-display text-lg font-semibold text-foreground">Update your password</h2>
+                  <p role="status" className="rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 text-sm text-foreground">You signed in with a temporary password. Choose your own now, or do it later.</p>
+                  <div>
+                    <label htmlFor="update-password" className="text-sm font-medium text-foreground">New password</label>
+                    <PasswordInput id="update-password" autoComplete="new-password" value={update.first} onChange={event => setUpdate({ ...update, first: event.target.value, error: "" })}
+                      aria-describedby="update-password-hint" className="mt-1.5 h-12 rounded-lg bg-white pr-12" />
+                    <p id="update-password-hint" className="pt-1 text-xs leading-5 text-muted-foreground">At least 8 characters, with upper- and lowercase letters and a number.</p>
+                  </div>
+                  <div>
+                    <label htmlFor="update-password-again" className="text-sm font-medium text-foreground">New password again</label>
+                    <PasswordInput id="update-password-again" autoComplete="new-password" value={update.again} onChange={event => setUpdate({ ...update, again: event.target.value, error: "" })} className="mt-1.5 h-12 rounded-lg bg-white pr-12" />
+                  </div>
+                  <p role="alert" className="min-h-6 text-sm leading-5 text-destructive">{update.error}</p>
+                  <Button type="submit" disabled={loading} className="h-12 w-full rounded-lg text-sm font-semibold">
+                    {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}{loading ? "Please wait…" : "Update password"}
+                  </Button>
+                  <Button type="button" variant="outline" disabled={loading} onClick={() => void updateLater()} className="h-12 w-full rounded-lg text-sm font-semibold">Update later</Button>
+                </form>
+              ) : totp ? (
                 <form onSubmit={verifyCode} noValidate aria-busy={loading} className="mt-7 flex flex-col gap-4">
                   <p role="status" className="rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 text-sm text-foreground">Open your authenticator app and enter the code for Travelian.</p>
                   <TotpCodeField id="totp-code" autoFocus value={totp.code} invalid={!!totp.error} onChange={code => setTotp({ code, error: "" })} />

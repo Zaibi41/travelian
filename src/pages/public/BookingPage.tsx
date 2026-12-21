@@ -21,6 +21,7 @@ import { bookGroupFare, chooseReceivingAccount, getCardFee, getFlightDocuments, 
 import { BankAccounts, HoldCountdown } from "@/components/public/BankTransferDetails";
 import { PaymentSlipUpload } from "@/components/public/PaymentSlipUpload";
 import { BookingContactDetails } from "@/components/public/BookingContactDetails";
+import { mobileInput, mobileProblem, validEmail } from "@/lib/contact-validation";
 import { saveBooking, saveGatewayBooking, type BookingRecord, type BookingTraveler } from "@/lib/booking-store";
 import { submitHostedPayment } from "@/lib/payment-api";
 import { downloadETicket } from "@/lib/eticket-pdf-lazy";
@@ -433,8 +434,8 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
   };
 
   // Validation
-  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-  const phoneValid = /^\d{6,15}$/.test(phone);
+  const emailValid = validEmail(email);
+  const phoneProblem = mobileProblem(phone, phoneCode);
   const errors = useMemo(() => {
     const e: Record<string, string> = {};
     passengerForms.forEach((passenger, index) => {
@@ -442,9 +443,9 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
     });
     if (email.trim() && !emailValid) e.email = "Enter a valid email address";
     if (!phone.trim()) e.phone = "Mobile number is required";
-    else if (!phoneValid) e.phone = "Enter a valid numeric phone (6-15 digits)";
+    else if (phoneProblem) e.phone = phoneProblem;
     return e;
-  }, [passengerForms, email, emailValid, phone, phoneValid, travelDateIso, requiredDocs, needsIssueDate]);
+  }, [passengerForms, email, emailValid, phone, phoneProblem, travelDateIso, requiredDocs, needsIssueDate]);
 
   const isStep1Valid = Object.keys(errors).length === 0;
 
@@ -504,7 +505,7 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
       }
       if (draft.email) setEmail(draft.email);
       if (draft.phoneCode) setPhoneCode(draft.phoneCode);
-      if (draft.phone) setPhone(draft.phone);
+      if (draft.phone) setPhone(mobileInput(draft.phone, draft.phoneCode || "+92"));
     } catch {
       localStorage.removeItem(draftKey);
     }
@@ -516,7 +517,7 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
 
   // Numeric-only phone handler
   const onPhoneChange = (setter: (v: string) => void) => (e: React.ChangeEvent<HTMLInputElement>) => {
-    setter(e.target.value.replace(/[^\d]/g, ""));
+    setter(mobileInput(e.target.value, phoneCode));
   };
 
   // Hosted online payments are collected on PayFast, not inside Travelian.

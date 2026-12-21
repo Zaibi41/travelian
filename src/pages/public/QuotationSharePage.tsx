@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { AlertTriangle, CheckCircle2, Clock, Download, Globe, Loader2, Mail, Phone, Plane } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Download, Globe, Loader2, Mail, Phone, Plane } from "lucide-react";
 import { Helmet } from "react-helmet-async";
 import { SEO } from "@/components/SEO";
 import { PageErrorBoundary } from "@/components/PageErrorBoundary";
@@ -223,12 +223,12 @@ export default function QuotationSharePage() {
     );
   }
 
-  const validUntil = new Date(quotation.valid_until).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  // Nothing about validity is shown while the quotation is open (issue 423).
   const status = quotation.accepted
     ? { Icon: CheckCircle2, tone: "border-success/40 bg-success/5", text: "This quotation has been accepted." }
     : quotation.expired
       ? { Icon: AlertTriangle, tone: "border-destructive/40 bg-destructive/5", text: "This quotation has expired. Ask the person who sent it for a new one." }
-      : { Icon: Clock, tone: "border-border bg-card", text: `Valid until ${validUntil}` };
+      : null;
 
   const agencyContact = quotation.agency_contact;
   const page = (
@@ -236,10 +236,12 @@ export default function QuotationSharePage() {
       <p className="-mt-3 min-w-0 break-words text-muted-foreground">
         From {quotation.quoted_by}{quotation.customer_name ? ` · For ${quotation.customer_name}` : ""}
       </p>
-      <p role="status" className={`flex items-center gap-2 rounded-xl border p-3 text-sm font-medium text-foreground ${status.tone}`}>
-        <status.Icon aria-hidden="true" className="h-5 w-5 shrink-0" />
-        <span className="min-w-0 break-words">{status.text}</span>
-      </p>
+      {status && (
+        <p role="status" className={`flex items-center gap-2 rounded-xl border p-3 text-sm font-medium text-foreground ${status.tone}`}>
+          <status.Icon aria-hidden="true" className="h-5 w-5 shrink-0" />
+          <span className="min-w-0 break-words">{status.text}</span>
+        </p>
+      )}
       <section aria-labelledby="trip" className="rounded-xl border border-border bg-card p-4 shadow-card sm:p-5">
         <h2 id="trip" className="min-w-0 break-words font-display text-lg font-bold text-foreground">
           {quotation.trip.origin} → {quotation.trip.destination}

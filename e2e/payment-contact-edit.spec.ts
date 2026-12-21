@@ -88,7 +88,7 @@ test("a refused contact change shows the gateway's plain message", async ({ page
   await contact.getByRole("button", { name: "Edit" }).click();
   await contact.getByLabel("Mobile Number *").fill("12");
   await contact.getByRole("button", { name: "Save" }).click();
-  await expect(contact.getByText(/Enter the mobile number in digits/)).toBeVisible();
+  await expect(contact.getByText("Enter a 10-digit mobile number")).toBeVisible();
   await contact.getByLabel("Mobile Number *").fill("3009876543");
   await contact.getByRole("button", { name: "Save" }).click();
   await expect(contact.getByRole("alert")).toHaveText(/can't be changed online any more/);

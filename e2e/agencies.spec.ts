@@ -65,6 +65,12 @@ async function open(page: Page, path: string, { width = 1440, walletStatus = 200
       const view = url.searchParams.get("view"), parent = url.searchParams.get("parent_agency_id");
       return route.fulfill({ json: view === "requests" ? [REQUEST] : parent ? [SUB] : [A1, A2] });
     }
+    if (at.endsWith("/owner-logins")) {
+      if (request.method() === "GET") return route.fulfill({ json: [{ user_id: "u1", email: "bilal@alhaider.pk", display_name: "Bilal Haider", active: true,
+        signed_in: false, temporary_password: "open", temporary_password_expires_at: "2026-12-28T09:00:00Z" }] });
+      return route.fulfill({ status: 201, json: { user_id: "u9", username: "sana@greenline.pk", temporary_password: "Trv-Example12345",
+        expires_at: "2026-12-28T09:00:00Z", sign_in_url: "https://b2b.travelian.pk/signin", email_sent: true, email_error: null } });
+    }
     if (at === "/v1/admin/agencies" && request.method() === "POST") return route.fulfill({ status: 201, json: agency("n1", request.postDataJSON().agency_name) });
     if (at === "/v1/admin/bookings") {
       sent.push({ method: "GET", path: `${at}?agency=${url.searchParams.get("agency")}`, body: null });
@@ -108,12 +114,16 @@ test("the list shows name, city, wallet balance and Active/Blocked; Add agency s
   await expect(form.getByText("Enter the agency's name.")).toBeVisible();
   await form.getByLabel("Agency name").fill("Green Line Travels");
   await form.getByLabel("City (optional)").fill("Karachi");
-  await form.getByLabel("Contact person").fill("Sana Khan");
+  await form.getByLabel("Contact person", { exact: true }).fill("Sana Khan");
   await form.getByLabel("Contact email").fill("sana@greenline.pk");
   await form.getByLabel("Contact phone").fill("0300 1234567");
   await form.getByRole("button", { name: "Add agency" }).click();
+  // The owner's sign-in is made next; its temporary password is shown once (issue 426).
+  await expect(form.getByText("Trv-Example12345")).toBeVisible();
+  await form.getByRole("button", { name: "Done" }).click();
   await expect(form).toHaveCount(0);
-  expect(sent.at(-1)).toEqual({ method: "POST", path: "/v1/admin/agencies", body: {
+  expect(sent.at(-1)).toEqual({ method: "POST", path: "/v1/admin/agencies/n1/owner-logins", body: { include_password_in_email: false } });
+  expect(sent.at(-2)).toEqual({ method: "POST", path: "/v1/admin/agencies", body: {
     agency_name: "Green Line Travels", city: "Karachi", contact_name: "Sana Khan", contact_email: "sana@greenline.pk", contact_phone: "+923001234567", parent_agency_id: null } });
   await page.reload();
   await expect(page.getByTestId("agency-row")).toHaveCount(2); // the list always comes from the gateway
@@ -177,6 +187,35 @@ test("one agency: Profile, Users (add explains a refusal), Sub-agencies, Wallet,
   expect(sent.some(entry => entry.path === "/v1/admin/bookings?agency=a1")).toBe(true);
 });
 
+for (const width of [390, 768, 1440]) {
+  test(`owner sign-in: Add agency dialog, password shown once, Users tab actions fit at ${width}px`, async ({ page }) => {
+    const shots = process.env.SHOT_DIR ?? "test-results";
+    const fits = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    await open(page, "/admin/agencies", { width });
+    await page.getByRole("button", { name: "Add agency" }).click();
+    const form = page.getByRole("dialog");
+    await form.getByLabel("Agency name").fill(LONG);
+    await form.getByLabel("Contact person", { exact: true }).fill("Sana Khan");
+    await form.getByLabel("Contact email").fill("a.very.long.agency.owner.email.address@travel-and-tours-international.example.com");
+    await form.getByLabel("Contact phone").fill("0300 1234567");
+    await page.screenshot({ path: `${shots}/426-add-${width}.png` });
+    await form.getByRole("button", { name: "Add agency" }).click();
+    await expect(form.getByText("Trv-Example12345")).toBeVisible();
+    await page.screenshot({ path: `${shots}/426-password-${width}.png` });
+    await fits();
+    await page.goto("/admin/agencies/a1");
+    await expect(page.getByText("Not signed in yet")).toBeVisible();
+    await page.screenshot({ path: `${shots}/426-profile-${width}.png`, fullPage: true });
+    await fits();
+    await page.goto("/admin/agencies/a1?tab=users");
+    await expect(page.getByRole("button", { name: "Resend sign-in details to Bilal Haider" })).toBeVisible();
+    await page.screenshot({ path: `${shots}/426-users-${width}.png`, fullPage: true });
+    await fits();
+    await page.getByRole("button", { name: "Reset password for Bilal Haider" }).click();
+    await expect(page.getByRole("dialog")).toContainText("Their current password stops working.");
+  });
+}
+
 test("Wallet without Finance access says so instead of failing", async ({ page }) => {
   await open(page, "/admin/agencies/a1?tab=wallet", { walletStatus: 403 });
   await expect(page.getByText("History needs Finance access")).toBeVisible();
@@ -212,7 +251,7 @@ test("Super Admin edits the agency profile: Edit profile, Save changes, Cancel",
   await page.getByLabel("Email", { exact: true }).fill("sana@greenline.pk");
   await page.getByLabel("Agency name").fill("Green Line Travels");
   await page.getByLabel("Phone").fill("0333 1112222");
-  await page.getByLabel("Contact person").fill("Sana Khan");
+  await page.getByLabel("Contact person", { exact: true }).fill("Sana Khan");
   await page.getByLabel("City").fill("Karachi");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect.poll(() => sent.find(call => call.method === "PATCH")?.body).toEqual({

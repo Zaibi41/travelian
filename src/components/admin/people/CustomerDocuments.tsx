@@ -131,13 +131,15 @@ function HolderWarning({ holder, what }: { holder: PersonSummary | null; what: s
 
 const expired = (expiry: string) => Boolean(expiry) && expiry < todayIso();
 
-export function CustomerDocumentFields({ draft, onChange, problems, showProblems, personId }: {
+export function CustomerDocumentFields({ draft, onChange, problems, showProblems, personId, sideBySide }: {
   draft: DocumentsDraft;
   onChange: (next: DocumentsDraft) => void;
   problems: DocumentProblems;
   showProblems: boolean;
   /** Editing: this customer's own documents are not "already saved on" someone else. */
   personId?: string;
+  /** Add Customer (issue 424): the ID card and passport columns next to each other from tablet width. */
+  sideBySide?: boolean;
 }) {
   const card = draft.idCard;
   const passport = draft.passport;
@@ -147,7 +149,7 @@ export function CustomerDocumentFields({ draft, onChange, problems, showProblems
   const passportHolder = useHolder(passportNumber(passport.number), "PSPT", personId);
   const shown = (message?: string) => (showProblems ? message : undefined);
   return (
-    <>
+    <div className={sideBySide ? "grid grid-cols-1 items-start gap-3 md:grid-cols-2 md:gap-4" : "contents"}>
       <fieldset className="flex min-w-0 flex-col gap-3 border-t border-border pt-3">
         <legend className="text-body font-semibold text-foreground">ID card (optional)</legend>
         <Field id="person-cnic" label="CNIC / B-Form number" error={shown(problems.idCard.number)}>
@@ -200,6 +202,6 @@ export function CustomerDocumentFields({ draft, onChange, problems, showProblems
         </div>
         {expired(passport.expiry) && <Warning>This passport has expired.</Warning>}
       </fieldset>
-    </>
+    </div>
   );
 }

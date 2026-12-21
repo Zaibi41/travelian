@@ -12,7 +12,8 @@ import { useRole } from "@/contexts/RoleContext";
 import { getSession } from "@/lib/auth-session";
 import { changeAccountPassword, updateAccountName, updateAccountPicture } from "@/lib/cognito-auth";
 import { uploadImage } from "@/lib/admin-uploads";
-import { roleLabel } from "@/lib/admin-navigation";
+import { isInternalRole, roleLabel } from "@/lib/admin-navigation";
+import { temporaryPasswordStatus, updateTemporaryPassword } from "@/lib/temporary-password";
 
 export type ProfileAction = "view" | "edit" | "password";
 
@@ -56,7 +57,12 @@ export function AdminProfileDialog({ action, onClose, onEdit, onRestoreFocus }: 
         }
         await updateAccountName(name);
       }
-      else await changeAccountPassword(currentPassword, newPassword);
+      else {
+        // A temporary password from Travelian staff is replaced through the gateway, so it stops counting as one (issue 426).
+        const temporary = isInternalRole(currentRole) ? null : await temporaryPasswordStatus().catch(() => null);
+        if (temporary?.must_change) await updateTemporaryPassword(currentPassword, newPassword);
+        else await changeAccountPassword(currentPassword, newPassword);
+      }
       if (!active.current) return;
       toast.success(action === "edit" ? "Profile updated" : "Password changed", { id: "account-update" });
       onClose();
