@@ -6,6 +6,7 @@ import { useRole } from "@/contexts/RoleContext";
 import { useSiteSwitches } from "@/lib/site-switches";
 import { usePendingDepositCount } from "@/lib/deposits";
 import { cn } from "@/lib/utils";
+import { useBooksAccess, type BooksAccess } from "@/lib/agency-books";
 import { getInternalSidebarForRole, getNavigationForRole, isAgencyRole, isInternalRole, sidebarPathFor, type AdminNavItem } from "@/lib/admin-navigation";
 import { usePendingAgencyRequestCount } from "@/lib/admin-agencies";
 
@@ -30,6 +31,11 @@ import {
 const UMRAH_ADMIN_PATH = "/admin/packages";
 const DEPOSITS_PATH = "/admin/finance/deposits";
 
+
+const BOOKS_MENUS: Record<string, keyof BooksAccess> = {
+  "/admin/finance/ticket-sales": "ticket_sales", "/admin/finance/expenses": "expenses",
+  "/admin/finance/accounts-ledgers": "accounts", "/admin/finance/customer-dues": "customer_dues",
+};
 export function AdminSidebar() {
   const { state, isMobile } = useSidebar();
   const collapsed = state === "collapsed" && !isMobile;
@@ -41,15 +47,18 @@ export function AdminSidebar() {
   const { umrah } = useSiteSwitches();
   // Issue 381: deposits waiting for Finance, counted on the Finance menu. Nothing shows when unknown, not allowed or zero.
   const waiting = usePendingDepositCount() ?? 0;
+  // issue 443: agency staff see only the Finance screens their owner switched on.
+  const books = useBooksAccess().data;
   const holdsDeposits = (section: SidebarSection) => internal && section.items.some((item) => item.url === DEPOSITS_PATH);
   const sections = useMemo<SidebarSection[]>(
     () => (internal
       ? getInternalSidebarForRole(currentRole, modules).map((menu) => ({ category: menu.title, items: menu.items, icon: menu.icon, overview: menu.overview }))
       : getNavigationForRole(currentRole, modules))
       // D39: "Umrah Packages" is hidden with the rest of Umrah until the gateway's switch is on.
-      .map((section) => ({ ...section, items: section.items.filter((navItem) => umrah || navItem.url !== UMRAH_ADMIN_PATH) }))
+      .map((section) => ({ ...section, items: section.items.filter((navItem) => (umrah || navItem.url !== UMRAH_ADMIN_PATH)
+        && (currentRole !== "agency_staff" || !(navItem.url in BOOKS_MENUS) || books?.[BOOKS_MENUS[navItem.url]] === true)) }))
       .filter((section) => section.items.length > 0),
-    [currentRole, internal, umrah, modules],
+    [currentRole, internal, umrah, modules, books],
   );
   const currentPath = sidebarPathFor(location.pathname);
   const isPathActive = (path: string) =>

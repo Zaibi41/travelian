@@ -82,6 +82,15 @@ const DepositsPage = lazy(() => import("./pages/DepositsPage"));
 const AgencyProfilePage = lazy(() => import("./pages/AgencyProfilePage"));
 // System > Settings is the staff settings; an agency's own version of the same address is its Agency Profile.
 const SettingsPage = () => (isAgencyRole(useRole().currentRole) ? <AgencyProfilePage /> : <StaffSettingsPage />);
+const AgencyTicketSalesPage = lazy(() => import("./pages/agency-books/AgencyTicketSalesPage"));
+const AgencyExpensesPage = lazy(() => import("./pages/agency-books/AgencyExpensesPage"));
+const AgencyLedgerPage = lazy(() => import("./pages/agency-books/AgencyLedgerPage"));
+const AgencyDuesPage = lazy(() => import("./pages/agency-books/AgencyDuesPage"));
+// Finance (issue 443): an agency's version of these addresses is its own back office.
+const TicketSalesRoute = () => (isAgencyRole(useRole().currentRole) ? <AgencyTicketSalesPage /> : <TicketSaleEntryPage />);
+const ExpensesRoute = () => (isAgencyRole(useRole().currentRole) ? <AgencyExpensesPage /> : <ExpensesPage />);
+const LedgerRoute = () => (isAgencyRole(useRole().currentRole) ? <AgencyLedgerPage /> : <AccountsLedgersPage />);
+const DuesRoute = () => (isAgencyRole(useRole().currentRole) ? <AgencyDuesPage /> : <CustomerDuesPage />);
 const NotFound = lazy(() => import("./pages/NotFound"));
 const BookingsRoute = lazy(() => import("./pages/AdminBookingsRoutes").then(m => ({ default: m.BookingsRoute })));
 const BookingDetailRoute = lazy(() => import("./pages/AdminBookingsRoutes").then(m => ({ default: m.BookingDetailRoute })));
@@ -208,15 +217,15 @@ const App = () => (
             <Route path="/admin/booking" element={<AdminLayout><BookingPage adminMode /></AdminLayout>} />
             <Route path="/admin/wallet" element={<AdminLayout><WalletPage /></AdminLayout>} />
             <Route path="/admin/payments" element={<AdminLayout><PaymentsPage /></AdminLayout>} />
-            <Route path="/admin/finance/accounts-ledgers" element={<AdminLayout><AccountsLedgersPage /></AdminLayout>} />
+            <Route path="/admin/finance/accounts-ledgers" element={<AdminLayout><LedgerRoute /></AdminLayout>} />
             <Route path="/admin/finance/wallet" element={<AdminLayout><AgencyWalletPage /></AdminLayout>} />
             <Route path="/admin/finance/deposits" element={<AdminLayout><DepositsPage /></AdminLayout>} />
             <Route path="/admin/finance" element={<AdminLayout><FinanceOverviewPage /></AdminLayout>} />
             <Route path="/admin/finance/supplier-balances" element={<AdminLayout><SupplierBalancesPage /></AdminLayout>} />
-            <Route path="/admin/finance/ticket-sales" element={<AdminLayout><TicketSaleEntryPage /></AdminLayout>} />
-            <Route path="/admin/finance/expenses" element={<AdminLayout><ExpensesPage /></AdminLayout>} />
+            <Route path="/admin/finance/ticket-sales" element={<AdminLayout><TicketSalesRoute /></AdminLayout>} />
+            <Route path="/admin/finance/expenses" element={<AdminLayout><ExpensesRoute /></AdminLayout>} />
             <Route path="/admin/finance/supplier-refunds" element={<AdminLayout><SupplierRefundsPage /></AdminLayout>} />
-            <Route path="/admin/finance/customer-dues" element={<AdminLayout><CustomerDuesPage /></AdminLayout>} />
+            <Route path="/admin/finance/customer-dues" element={<AdminLayout><DuesRoute /></AdminLayout>} />
             <Route path="/admin/customers" element={<AdminLayout><CustomersTravelersPage /></AdminLayout>} />
             <Route path="/admin/customers/travelers" element={<AdminLayout><CustomersTravelersPage tab="travelers" /></AdminLayout>} />
             <Route path="/admin/customers/communications" element={<AdminLayout><CustomersTravelersPage tab="communications" /></AdminLayout>} />
