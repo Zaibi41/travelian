@@ -1,3 +1,4 @@
+import AgencyBooksView from "@/components/admin/agency-books/AgencyBooksView";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -72,6 +73,8 @@ export default function AgencyDetailPage() {
           { id: "wallet", label: "Wallet", render: () => <Wallet agency={agency} /> },
           { id: "bookings", label: "Bookings", render: () => <Bookings agency={agency} /> },
           { id: "access", label: "Access", render: () => <AgencyAccess agency={agency} canEdit={canEdit} /> },
+          // The agency's own records (issue 443): Super Admin only, read only.
+          ...(currentRole === "super_admin" ? [{ id: "ledger", label: "Ledger", render: () => <AgencyBooksView agencyId={agency.agency_id} /> }] : []),
           ...(seesPricing ? [{ id: "pricing", label: "Pricing", render: () => <AgencyPricing agency={agency} canEdit={canEdit} /> }] : []),
         ]} />
     </div>

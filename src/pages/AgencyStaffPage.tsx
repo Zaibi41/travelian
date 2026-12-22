@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FieldShell, Input } from "@/components/ui/field";
 import { LoadingCards, Notice } from "@/components/ui/feedback";
+import StaffBooksAccess from "@/components/admin/agency-books/StaffBooksAccess";
 import { useRole } from "@/contexts/RoleContext";
 import { formatDateTime } from "@/lib/admin-bookings/format";
 import { GatewayError } from "@/lib/gateway/client";
@@ -108,6 +109,8 @@ function StaffManager() {
           </table>
         </div>
       )}
+
+      <StaffBooksAccess />
     </div>
   );
 }

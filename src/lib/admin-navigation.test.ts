@@ -39,8 +39,9 @@ describe("internal sidebar: the 11 menus (menu cleanup 2026-11-27)", () => {
     expect(finance("super_admin")).toEqual(["Supplier Balances", "Ticket Sale Entry", "Expenses", "Accounts & Ledgers", "Wallets", "Deposits", "Payments", "Reconciliation",
       "Supplier Refunds", "Customer Dues"]);
     for (const role of ALL_ROLES) {
-      expect(canAccessAdminPath(role, "/admin/finance/accounts-ledgers"), role).toBe(role === "super_admin");
-      if (role !== "super_admin") expect(finance(role)).not.toContain("Accounts & Ledgers");
+      expect(canAccessAdminPath(role, "/admin/finance/accounts-ledgers"), role).toBe(role === "super_admin" || role.startsWith("agency_"));
+      // An agency's "Accounts & Ledgers" is its own books (issue 443), not Travelian's.
+      if (role !== "super_admin" && !role.startsWith("agency_")) expect(finance(role)).not.toContain("Accounts & Ledgers");
     }
     expect(adminPageTitle("super_admin", "/admin/finance/accounts-ledgers")).toBe("Accounts & Ledgers");
   });
@@ -184,7 +185,7 @@ describe("agency sidebar is a subset of the super admin sidebar", () => {
         const parentUrls = parent!.items.map((entry) => entry.url);
         // System: an agency has only Agency Profile (at the same address as the staff Settings).
         if (menu.title === "System") expect(menu.items.map((entry) => entry.title)).toEqual(["Agency Profile"]);
-        if (menu.title === "Finance") expect(menu.items.map((entry) => entry.title)).toEqual(["Wallet", "Deposits"]);
+        if (menu.title === "Finance") expect(menu.items.map((entry) => entry.title)).toEqual(["Wallet", "Ticket Sale Entry", "Expenses", "Accounts & Ledgers", "Deposits", "Customer Dues"]);
         if (menu.title === "Users") expect(menu.items.map((entry) => entry.title)).toEqual(["Staff"]);
         if (!["System", "Finance", "Users"].includes(menu.title)) expect(menu.items.every((entry) => parentUrls.includes(entry.url))).toBe(true);
         if (!["System", "Finance", "Users"].includes(menu.title)) expect(menu.items.map((entry) => entry.url)).toEqual(parentUrls);
@@ -240,6 +241,6 @@ describe("Finance: Wallets (#68) and Payments (#69) are built, no Coming soon ta
     expect(canAccessAdminPath("staff", "/admin/finance/reconciliation")).toBe(false);
     expect(canAccessAdminPath("staff", "/admin/finance/ticket-sales")).toBe(true);
     expect(canAccessAdminPath("staff", "/admin/finance/expenses")).toBe(true); // the gateway refuses staff without Finance
-    expect(canAccessAdminPath("agency_owner", "/admin/finance/expenses")).toBe(false);
+    expect(canAccessAdminPath("agency_owner", "/admin/finance/expenses")).toBe(true); // the agency's own expenses (issue 443)
   });
 });
