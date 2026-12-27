@@ -6,7 +6,7 @@
 
 import { format, parseISO } from "date-fns";
 import { formatMoney } from "@/lib/admin-bookings/format";
-import { underBaggageLabel } from "@/lib/baggage";
+import { returnBaggage, underBaggageLabel } from "@/lib/baggage";
 import { GROUP_FARE_REFUND } from "@/lib/group-fare-terms";
 import type { GroupResultRow } from "./group-ticketing";
 
@@ -50,8 +50,8 @@ export function groupShareMessage(row: GroupResultRow, contact: string) {
     clean(row.airline),
     ...legLines,
     "",
-    `Baggage: ${baggage(row.baggage.known, row.baggage.detail, row.baggage.short)}`,
-    ...(back ? [`Return baggage: ${baggage(back.baggage.known, back.baggage.detail, back.baggage.short)}`] : []),
+    ...(returnBaggage(row.baggage, back?.baggage) ?? [{ label: "", baggage: row.baggage }])
+      .map(way => `${way.label ? `${way.label} baggage` : "Baggage"}: ${baggage(way.baggage.known, way.baggage.detail, way.baggage.short)}`),
     `Meal: ${meal(row.meal)}`,
     `${GROUP_FARE_REFUND} and non-changeable`,
     ...(price ? [`Price per adult: ${price}`] : []),

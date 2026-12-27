@@ -20,7 +20,7 @@ function sooperfare(policies: Record<string, unknown>[]): BaggageParts {
 function read(test: Case): BaggageParts {
   const input = test.input as Record<string, never>;
   switch (test.source) {
-    case "parts": return { handKg: input.hand_kg, checkedKg: input.checked_kg, pieces: input.pieces, pieceKg: input.piece_kg };
+    case "parts": return { handKg: input.hand_kg, checkedKg: input.checked_kg, pieces: input.pieces, pieceKg: input.piece_kg, bagsKg: input.bag_kgs };
     case "southair": {
       // The gateway reads Southair; its fares include 7 kg hand carry when the checked text is understood.
       const checked = parseBaggageText(input.checked);

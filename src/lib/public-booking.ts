@@ -115,11 +115,14 @@ function toGroupTicket(group: PublicGroup, ticket: PublicTicket): GroupTicket {
     airlineLogo: logoUrl(group.logo_url),
     sector: ticket.sector || group.sector,
     tripType: returning ? "round-trip" : "one-way",
-    itinerary: legs.map((leg, index) => ({
+    itinerary: legs.map((leg, index) => {
+      const legBaggage = groupBaggageText(leg.baggage, leg.hand_carry, leg.baggage_label, leg.baggage_detail);
+      return {
       sequence: index + 1, flightNumber: leg.flight_number, flightDate: leg.departure_date, arrivalDate: leg.arrival_date,
       direction: leg.direction === "return" ? "return" as const : "outbound" as const, origin: leg.origin,
-      destination: leg.destination, baggage: groupBaggageText(leg.baggage, leg.hand_carry, leg.baggage_label, leg.baggage_detail).short, departureTime: leg.departure_time, arrivalTime: leg.arrival_time,
-    })),
+      destination: leg.destination, baggage: legBaggage.short, baggageDetail: legBaggage.detail, departureTime: leg.departure_time, arrivalTime: leg.arrival_time,
+      };
+    }),
     departureDate: ticket.departure_date,
     returnDate: legs.find((leg) => leg.direction === "return")?.departure_date,
     flightNumber: ticket.flight_number,

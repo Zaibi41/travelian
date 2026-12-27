@@ -48,6 +48,7 @@ e2e/flight-stays.spec.ts
 e2e/flight-trip-height.spec.ts
 e2e/flight-whatsapp.spec.ts
 e2e/group-connections.spec.ts
+e2e/group-return-baggage-441.spec.ts
 e2e/group-return-on-flights.spec.ts
 e2e/homepage-top.spec.ts
 e2e/meal-unknown.spec.ts

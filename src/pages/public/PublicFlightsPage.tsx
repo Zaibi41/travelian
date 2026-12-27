@@ -1,5 +1,5 @@
 import { MAX_MULTI_CITY_FLIGHTS } from "@/lib/flight-search-limits";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -759,7 +759,13 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
   };
 
   // Shown under a "Baggage" heading: "Check with airline" rather than repeating "Baggage:".
-  const baggageLabel = (fare: DisplayFare, flight: TravelianFlight) => underBaggageLabel(fareBaggage(fare, flight).short);
+  // issue 441: a return group fare with another allowance on the way back shows each direction on its own line.
+  const byDirection = (fare: DisplayFare, flight: TravelianFlight) => flight.flightId.startsWith("group-") && !!fare.legBags?.length;
+  // Two lines are never clamped or cut off: the return line must stay readable.
+  const bagClass = (fare: DisplayFare, flight: TravelianFlight, oneLine: string) => (byDirection(fare, flight) ? "min-w-0 break-words" : oneLine);
+  const baggageLabel = (fare: DisplayFare, flight: TravelianFlight): ReactNode => (byDirection(fare, flight)
+    ? fare.legBags!.map(leg => <span key={leg.label} className="block">{leg.label}: {underBaggageLabel(leg.bags)}</span>)
+    : underBaggageLabel(fareBaggage(fare, flight).short));
   const baggageWords = (fare: DisplayFare, flight: TravelianFlight) => fareBaggage(fare, flight).detail;
 
   const hasBaggage = (fare: DisplayFare, flight: TravelianFlight) => fareBaggage(fare, flight).known;
@@ -871,7 +877,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                     <span className="flex min-w-0 flex-col items-start gap-1 text-xs text-muted-foreground">
                       <span className="flex min-w-0 items-start gap-1.5" title={baggageWords(fare, flight)}>
                         <Luggage aria-hidden="true" className={cn("h-3.5 w-3.5 shrink-0", hasBaggage(fare, flight) ? "text-included" : "text-muted-foreground opacity-50")} />
-                        <span className="line-clamp-2 break-words" aria-hidden="true">{baggageLabel(fare, flight)}</span>
+                        <span className={bagClass(fare, flight, "line-clamp-2 break-words")} aria-hidden="true">{baggageLabel(fare, flight)}</span>
                         <span className="sr-only">{baggageWords(fare, flight)}</span>
                       </span>
                       <RefundTag fare={fare} flight={flight} />
@@ -891,7 +897,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
             <span className="min-w-0 break-words text-sm font-bold text-foreground" title={picked.tier}>{picked.tier}</span>
             <span className="flex min-w-0 items-center gap-1.5" title={baggageWords(picked, flight)}>
               <Luggage aria-hidden="true" className={cn("h-3.5 w-3.5 shrink-0", hasBaggage(picked, flight) ? "text-included" : "text-muted-foreground opacity-50")} />
-              <span className="break-words" aria-hidden="true">{baggageLabel(picked, flight)}</span>
+              <span className={bagClass(picked, flight, "break-words")} aria-hidden="true">{baggageLabel(picked, flight)}</span>
               <span className="sr-only">{baggageWords(picked, flight)}</span>
             </span>
             <RefundTag fare={picked} flight={flight} />
@@ -1036,7 +1042,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                   <span className="flex min-w-0 flex-col items-start gap-1 text-xs text-muted-foreground">
                     <span className="flex min-w-0 items-start gap-1.5" title={baggageWords(tile, flight)}>
                       <Luggage aria-hidden="true" className={cn("h-3.5 w-3.5 shrink-0", hasBaggage(tile, flight) ? "text-included" : "text-muted-foreground opacity-50")} />
-                      <span className="line-clamp-2 break-words" aria-hidden="true">{baggageLabel(tile, flight)}</span>
+                      <span className={bagClass(tile, flight, "line-clamp-2 break-words")} aria-hidden="true">{baggageLabel(tile, flight)}</span>
                       <span className="sr-only">{baggageWords(tile, flight)}</span>
                     </span>
                     <RefundTag fare={tile} flight={flight} />
@@ -2426,7 +2432,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                                 <td className="px-4 py-3 align-middle">
                                   <p className="flex min-w-0 items-center gap-1.5 text-muted-foreground" title={baggageWords(fare, flight)}>
                                     <Luggage aria-hidden="true" className={cn("h-3.5 w-3.5 shrink-0", hasBaggage(fare, flight) ? "text-included" : "text-muted-foreground opacity-50")} />
-                                    <span className="truncate" aria-hidden="true">{baggageLabel(fare, flight)}</span>
+                                    <span className={bagClass(fare, flight, "truncate")} aria-hidden="true">{baggageLabel(fare, flight)}</span>
                                     <span className="sr-only">{baggageWords(fare, flight)}</span>
                                   </p>
                                 </td>
@@ -2455,7 +2461,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                               <div className="grid grid-cols-2 items-center gap-3">
                                 <p className="flex min-w-0 items-center gap-2 text-muted-foreground text-xs" title={baggageWords(fare, flight)}>
                                   <Luggage aria-hidden="true" className={cn("h-4 w-4 shrink-0", hasBaggage(fare, flight) ? "text-included" : "text-muted-foreground opacity-50")} />
-                                  <span className="truncate" aria-hidden="true">{baggageLabel(fare, flight)}</span>
+                                  <span className={bagClass(fare, flight, "truncate")} aria-hidden="true">{baggageLabel(fare, flight)}</span>
                                   <span className="sr-only">{baggageWords(fare, flight)}</span>
                                 </p>
                                 <span className="flex flex-wrap gap-1"><RefundTag fare={fare} flight={flight} /><MealIncludedTag fare={fare} flight={flight} /></span>
@@ -2557,7 +2563,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                               <div className="mb-3 grid grid-cols-2 gap-3 text-xs md:mb-0 md:contents">
                                 <span className="flex items-center gap-1.5 text-muted-foreground md:text-sm">
                                   <Luggage className="h-3.5 w-3.5 text-primary shrink-0" /> 
-                                  <span className="truncate" title={fareBaggage(fare, flight).detail}>{baggageLabel(fare, flight)}</span>
+                                  <span className={bagClass(fare, flight, "truncate")} title={fareBaggage(fare, flight).detail}>{baggageLabel(fare, flight)}</span>
                                 </span>
                                 <span className="flex items-center gap-1.5 text-muted-foreground md:text-sm">
                                   <Coffee className="h-3.5 w-3.5 text-primary shrink-0" /> 

@@ -1,5 +1,5 @@
 import { GROUP_FARE_CUSTOMER_LINE } from "./group-fare-terms";
-import { baggageText, groupBaggageText, underBaggageLabel } from "@/lib/baggage";
+import { baggageText, groupBaggageText, returnBaggage, underBaggageLabel, type DirectionBaggage } from "@/lib/baggage";
 import { normalizeAirlineName } from "@/lib/airline-normalization";
 
 export interface GroupTicketLeg {
@@ -14,6 +14,8 @@ export interface GroupTicketLeg {
   origin?: string;
   destination?: string;
   baggage?: string;
+  /** The leg's baggage in full words. */
+  baggageDetail?: string;
   departureTime?: string;
   arrivalTime?: string;
 }
@@ -551,8 +553,9 @@ function titleize(input: string) {
 /** Supplier group baggage sends checked first ("20+7" = 20 kg checked, 7 kg hand carry); shown hand carry first (#36). */
 function legacyGroupBaggage(raw: unknown): string | undefined {
   if (raw === null || raw === undefined || raw === "") return undefined;
-  const pair = String(raw).match(/^\s*(\d+)\s*\+\s*(\d+)\s*(kgs?)?\s*$/i);
-  return pair ? groupBaggageText(pair[1], pair[2]).short : baggageText(raw).short;
+  // The last number is the hand carry; "23+23+07" is two checked bags (issue 441).
+  const parts = String(raw).match(/^\s*(\d+(?:\s*\+\s*\d+)*?)\s*\+\s*(\d+)\s*(kgs?)?\s*$/i);
+  return parts ? groupBaggageText(parts[1].replace(/\s/g, ""), parts[2]).short : baggageText(raw).short;
 }
 
 function normalizeLeg(input: unknown): GroupTicketLeg {
@@ -647,6 +650,14 @@ export function deriveGroupTicketCategories(groups: GroupTicket[]): GroupTicketC
   return Array.from(bySlug.values()).sort((a, b) => a.label.localeCompare(b.label));
 }
 
+/** A return group fare whose way back has another allowance (issue 441): its outbound and return baggage, else null. */
+export function groupReturnBaggage(group: Pick<GroupTicket, "itinerary">): DirectionBaggage[] | null {
+  const legs = group.itinerary || [];
+  const first = (direction: "outbound" | "return") => legs.find(leg => leg.direction === direction && leg.baggage);
+  const read = (leg?: GroupTicketLeg) => (leg ? baggageText(leg.baggage, leg.baggageDetail) : undefined);
+  return returnBaggage(read(first("outbound")), read(first("return")));
+}
+
 export function groupTicketWhatsAppMessage(category: string, group: GroupTicket) {
   const display = maskGroupTicketForDisplay(group);
   const itinerary = display.itinerary?.length
@@ -661,7 +672,8 @@ export function groupTicketWhatsAppMessage(category: string, group: GroupTicket)
     `Trip Type: ${display.tripType === "round-trip" ? "Return" : "One-Way"}`,
     `Departure Date: ${display.departureDate || "Please confirm"}`,
     ...(display.returnDate ? [`Return Date: ${display.returnDate}`] : []),
-    `Baggage: ${underBaggageLabel(baggageText(display.baggage, display.baggageDetail).short)}`,
+    ...(groupReturnBaggage(display)?.map(way => `${way.label} baggage: ${underBaggageLabel(way.baggage.short)}`)
+      ?? [`Baggage: ${underBaggageLabel(baggageText(display.baggage, display.baggageDetail).short)}`]),
     `Seats Available: ${display.seatsAvailable || "Please confirm"}`,
     `Fare: ${display.fare ? `${display.currency || "PKR"} ${display.fare}` : "Please confirm"}`,
     ...itinerary,
