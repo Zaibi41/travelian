@@ -215,7 +215,7 @@ function PeopleTable({ customers, searching, loading, data, onEdit, onMerge, onA
         </p>
       )}
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[48rem] border-collapse text-table">
+        <table className="stack-rows w-full min-w-[48rem] border-collapse text-table">
           <thead>
             {customers ? (
               <tr className="bg-muted text-left">
@@ -247,18 +247,18 @@ function PeopleTable({ customers, searching, loading, data, onEdit, onMerge, onA
                   </td>
                   {customers ? (
                     <>
-                      <td className={`${TD} whitespace-nowrap text-foreground`}>{person.phone ?? "—"}</td>
-                      <td className={`${TD} max-w-[14rem]`}><span className="block truncate text-foreground" title={person.email ?? undefined}>{person.email ?? "—"}</span></td>
-                      <td className={`${TD} whitespace-nowrap tabular-nums text-foreground`}>{formatDateTime(person.last_booking_at)}</td>
+                      <td data-label="Phone" className={`${TD} whitespace-nowrap text-foreground`}>{person.phone ?? "—"}</td>
+                      <td data-label="Email" className={`${TD} max-w-[14rem]`}><span className="block truncate text-foreground" title={person.email ?? undefined}>{person.email ?? "—"}</span></td>
+                      <td data-label="Last booking" className={`${TD} whitespace-nowrap tabular-nums text-foreground`}>{formatDateTime(person.last_booking_at)}</td>
                     </>
                   ) : (
                     <>
-                      <td className={`${TD} whitespace-nowrap text-foreground`}>{person.nationality ?? "—"}</td>
-                      <td className={`${TD} whitespace-nowrap tabular-nums text-foreground`}>{formatDay(person.date_of_birth) || "—"}</td>
-                      <td className={`${TD} whitespace-nowrap text-foreground`}>
+                      <td data-label="Nationality" className={`${TD} whitespace-nowrap text-foreground`}>{person.nationality ?? "—"}</td>
+                      <td data-label="Date of birth" className={`${TD} whitespace-nowrap tabular-nums text-foreground`}>{formatDay(person.date_of_birth) || "—"}</td>
+                      <td data-label="Document type" className={`${TD} whitespace-nowrap text-foreground`}>
                         {documents.length ? documents.map(document => <span key={document.id} className="block">{ID_TYPE_LABEL[document.id_type]} {document.document_number}</span>) : "—"}
                       </td>
-                      <td className={`${TD} text-foreground`}>
+                      <td data-label="Document expiry" className={`${TD} text-foreground`}>
                         {documents.length ? documents.map(document => (
                           <span key={document.id} className="flex items-center gap-1.5 whitespace-nowrap tabular-nums">
                             {formatDay(document.document_expiry) || "—"}<ValidityBadge validity={document.document_validity} />

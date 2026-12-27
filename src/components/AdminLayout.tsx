@@ -268,7 +268,8 @@ function AdminShell({ children }: { children: React.ReactNode }) {
             </PageErrorBoundary> : <AccessDeniedPage />}
           </main>
           {/* No WhatsApp chat button in the admin: it is a public-site help channel. */}
-          <MoveToTopButton className="bottom-6" />
+          {/* Phones: no scroll-to-top, it sat on top of rows and buttons (issue 468). */}
+          <MoveToTopButton className="bottom-6 max-md:hidden" />
           {profileAction && <AdminProfileDialog key={profileAction} action={profileAction} onRestoreFocus={() => { if (!profileActionRef.current && accountTriggerRef.current?.getAttribute("aria-expanded") !== "true") accountTriggerRef.current?.focus(); }} onClose={() => setProfileAction(null)} onEdit={() => setProfileAction("edit")} />}
         </div>
       </div>

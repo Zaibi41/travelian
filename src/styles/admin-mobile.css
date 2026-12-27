@@ -44,8 +44,8 @@
   /* Text links: padding takes the tap, the negative margin keeps the text where it was (truncation still works). */
   :root[data-app-theme="admin"] :is(a.underline, a[class*="hover:underline"]):not([class*="min-h-"]) {
     min-width: 44px;
-    padding-block: 0.875rem;
-    margin-block: -0.875rem;
+    padding-block: 0.9375rem;
+    margin-block: -0.9375rem;
   }
 }
 
@@ -62,5 +62,46 @@
   }
   :root[data-app-theme="admin"] [role="dialog"] h2 {
     padding-right: 2.5rem;
+  }
+}
+
+/* ---------- Wide tables as stacked rows on phones (issue 467) ----------
+ * Give the table "stack-rows" and each value cell data-label. Cells without a label (the name, the actions) stand alone. */
+@media (max-width: 767px) {
+  :root[data-app-theme="admin"] .stack-rows:is(table),
+  :root[data-app-theme="admin"] .stack-rows :is(tbody, tr) {
+    display: block;
+    min-width: 0;
+  }
+  :root[data-app-theme="admin"] .stack-rows thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  :root[data-app-theme="admin"] .stack-rows tr {
+    padding-block: 0.5rem;
+  }
+  :root[data-app-theme="admin"] .stack-rows td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    height: auto;
+    max-width: none;
+    padding-block: 0.25rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: right;
+  }
+  :root[data-app-theme="admin"] .stack-rows td:not([data-label]) {
+    text-align: left;
+  }
+  :root[data-app-theme="admin"] .stack-rows td[data-label]::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    text-align: left;
+    color: hsl(var(--muted-foreground));
   }
 }

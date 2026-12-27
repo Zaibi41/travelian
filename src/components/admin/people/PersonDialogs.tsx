@@ -417,7 +417,7 @@ export function PersonFormDialog({ open, onOpenChange, person, onSaved }: {
               <CustomerDocumentFields draft={documents} onChange={setDocuments} problems={problems} showProblems={touched} personId={person?.id} sideBySide={!editing} />
               <ErrorText message={state?.kind === "error" ? state.message : null} />
             </div>
-            {missing && <p className="text-label text-muted-foreground">Enter the name to save.</p>}
+            {missing && <p className="text-label text-muted-foreground sm:hidden">Enter the name to save.</p>}
             <DialogFooter className="gap-2">
               <Button size="control" type="button" variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>Cancel</Button>
               <Button size="control" variant="primary" type="submit" disabled={busy || missing}>{busy ? "Saving…" : "Save"}</Button>
