@@ -1,6 +1,6 @@
 import AgencyBooksView from "@/components/admin/agency-books/AgencyBooksView";
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -141,7 +141,9 @@ function ProfileEditor({ agency, onClose }: { agency: Agency; onClose: () => voi
 
 function Profile({ agency, canEdit, isSuperAdmin }: { agency: Agency; canEdit: boolean; isSuperAdmin: boolean }) {
   const [editing, setEditing] = useState(false);
-  const { setCity, review } = useAgencyActions();
+  const { setCity, review, remove } = useAgencyActions();
+  const navigate = useNavigate();
+  const [deleting, setDeleting] = useState(false);
   const [city, setCityText] = useState(agency.city ?? "");
   const [error, setError] = useState<string | null>(null);
   const [blocking, setBlocking] = useState(false);
@@ -186,6 +188,25 @@ function Profile({ agency, canEdit, isSuperAdmin }: { agency: Agency; canEdit: b
           </div>
           <Button size="control" variant={active ? "destructive" : "primary"} onClick={() => setBlocking(true)}>{active ? "Block" : "Unblock"}</Button>
         </Panel>
+      )}
+      {isSuperAdmin && (
+        <Panel as="section" aria-labelledby="agency-delete" className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 id="agency-delete" className="text-section font-semibold text-foreground">Delete this agency</h2>
+            <p className="text-body text-muted-foreground">Removes the agency, its users and their sign-in accounts for good. Not possible once it has bookings, money or other records.</p>
+          </div>
+          <Button size="control" variant="destructive" onClick={() => setDeleting(true)}>Delete agency</Button>
+        </Panel>
+      )}
+      {deleting && (
+        <ReasonDialog title={`Delete ${agency.agency_name}?`}
+          description="The agency, its users and their sign-in accounts are deleted for good. This can't be undone."
+          confirm="Delete agency" danger onClose={() => setDeleting(false)}
+          onConfirm={async reason => {
+            await remove.mutateAsync({ agency, reason });
+            toast.success(`${agency.agency_name} is deleted.`);
+            navigate("/admin/agencies");
+          }} />
       )}
       {blocking && (
         <ReasonDialog title={`${active ? "Block" : "Unblock"} ${agency.agency_name}?`}

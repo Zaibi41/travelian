@@ -136,6 +136,12 @@ export function useAgencyActions() {
         gatewayPatch("/v1/admin/agencies/{agency_id}/profile", { ...change, expected_revision: agency.revision }, path(agency)),
       onSuccess: refresh,
     }),
+    // Super Admin only: the agency, its users and their sign-in accounts. Nothing is refetched for the deleted agency.
+    remove: useMutation({
+      mutationFn: ({ agency, reason }: { agency: Agency; reason: string }) =>
+        gatewayPost("/v1/admin/agencies/{agency_id}/delete", { reason }, path(agency)),
+      onSuccess: () => void queryClient.invalidateQueries({ queryKey: KEY, refetchType: "none" }),
+    }),
     review: useMutation({
       mutationFn: ({ agency, action, reason, providerCodes }: { agency: Agency; action: "approve" | "reject" | "suspend" | "reactivate"; reason: string; providerCodes?: string[] }) => {
         const body = { expected_revision: agency.revision, reason };
