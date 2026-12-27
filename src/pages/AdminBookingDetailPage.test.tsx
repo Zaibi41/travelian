@@ -88,7 +88,7 @@ describe("Booking detail", () => {
     await waitFor(() => expect(gateway.addBookingNote).toHaveBeenCalledWith("TRV-1", "Customer will pay by Friday."));
     const items = await within(notes).findAllByRole("listitem");
     expect(items.map(item => item.querySelector("p")?.textContent)).toEqual(["Customer will pay by Friday.", "Called the airline."]);
-    expect(items[0]).toHaveTextContent("Staff · 0901a7ce");
+    expect(items[0]).toHaveTextContent("Staff");
     expect(items[1]).toHaveTextContent("System");
   });
 
@@ -223,7 +223,7 @@ describe("Booking detail", () => {
     renderAt("/admin/bookings/TRV-1/passengers");
     const table = screen.getByRole("table");
     expect(within(table).getByRole("columnheader", { name: "Document" })).toBeInTheDocument();
-    expect(table.parentElement).toHaveTextContent("Not available yet. The gateway doesn't record passengers for bookings yet.");
+    expect(table.parentElement).toHaveTextContent("Passengers aren't available for this booking.");
   });
 
   it("itinerary: the flights as held, day-first local times, Fare instead of Cabin; older bookings say they weren't recorded", () => {
@@ -282,7 +282,7 @@ const HOLD_VIEW: BookingDetail = {
       document_number: "AB7654321", nationality: "PAK", infant_of_position: 0 },
   ],
   audit: [
-    { action: "hold_created", actor_user_id: "0901a7ce-ef7d-4af6-8ca4-31fd1252137a", actor_role: "super_admin", at: "2026-11-09T13:22:54Z",
+    { action: "hold_created", actor_user_id: "0901a7ce-ef7d-4af6-8ca4-31fd1252137a", actor_role: "super_admin", actor_name: "Sample Person", at: "2026-11-09T13:22:54Z",
       details: { label: "UAT test data", pnr: "CAEDEC", time_limit: "2026-11-10 13:28 UTC", travelers: 2, fare_info: "matches" } },
     { action: "identity_revealed", actor_user_id: "11111111-2222-4333-8444-555555555555", actor_role: "staff", at: "2026-11-09T14:00:00Z",
       details: { traveler_position: 0, fields: ["date_of_birth", "document_number"], reason: "Ticketing needs it" } },
@@ -434,7 +434,7 @@ describe("Passengers and Audit tabs", () => {
     first.unmount();
     renderAt("/admin/bookings/TRV-1/audit");
     const row = within(screen.getByRole("region", { name: "Audit" })).getAllByRole("row")[1];
-    expect(row).toHaveTextContent("Staff · 0901a7ce");
+    expect(row).toHaveTextContent("Staff");
     expect(row).toHaveTextContent("Fare terms acknowledged");
     expect(row).toHaveTextContent(`${text} · version group-fare-terms-v1 · ticked by staff`);
   });
@@ -448,10 +448,11 @@ describe("Passengers and Audit tabs", () => {
     renderAt("/admin/bookings/TRV-1/audit");
     const tab = screen.getByRole("region", { name: "Audit" });
     const [created, revealed] = within(tab).getAllByRole("row").slice(1);
-    expect(created).toHaveTextContent("Super Admin · 0901a7ce");
+    expect(created).toHaveTextContent("Sample Person · Super Admin");
     expect(created).toHaveTextContent("Hold created");
     expect(created).toHaveTextContent("PNR CAEDEC · time limit 2026-11-10 13:28 UTC · 2 travelers · total verified · UAT test data");
-    expect(revealed).toHaveTextContent("Staff · 11111111");
+    expect(revealed).toHaveTextContent("Staff");
+    expect(revealed).not.toHaveTextContent("11111111");
     expect(revealed).toHaveTextContent("Identity revealed");
     expect(revealed).toHaveTextContent("Passenger 1 · date of birth, document number · Reason: Ticketing needs it");
   });
@@ -459,6 +460,6 @@ describe("Passengers and Audit tabs", () => {
   it("keeps the not-available table when the gateway sends no passengers or audit", () => {
     detail.current = ok(STAFF_VIEW);
     renderAt("/admin/bookings/TRV-1/passengers");
-    expect(screen.getByText(/Not available yet/)).toBeInTheDocument();
+    expect(screen.getByText("Passengers aren't available for this booking.")).toBeInTheDocument();
   });
 });

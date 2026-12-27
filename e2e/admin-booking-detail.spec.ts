@@ -17,7 +17,7 @@ const DETAIL = {
     { position: 1, type: "INF", title: "MISS", first_name: "Baby", last_name: "Passenger", date_of_birth: "2026-03-02", id_type: "PSPT",
       document_number: "AB7654321", nationality: "PAK", infant_of_position: 0 },
   ],
-  audit: [{ action: "hold_created", actor_user_id: "0901a7ce-ef7d-4af6-8ca4-31fd1252137a", actor_role: "super_admin", at: "2026-11-09T13:28:58Z",
+  audit: [{ action: "hold_created", actor_user_id: "0901a7ce-ef7d-4af6-8ca4-31fd1252137a", actor_role: "super_admin", actor_name: "Muhammad Abdullah Rehmanullah Khan Durrani", at: "2026-11-09T13:28:58Z",
     details: { label: "UAT test data", pnr: "CAEDEC", time_limit: "2026-11-10 13:28 UTC", travelers: 2, fare_info: "matches" } }],
   sections_not_available: ["itinerary", "payments", "tickets", "servicing"],
 };
@@ -75,5 +75,25 @@ for (const width of [1440, 1024, 768, 390]) {
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     DETAIL_WITH_CORRECT.ready = false;
+  });
+}
+
+// #471: phones stack the Audit rows and Servicing has no sideways table; no user IDs or server words on screen.
+for (const width of [390, 768, 1440]) {
+  test(`audit and servicing read without internal wording at ${width}px`, async ({ page }) => {
+    const inner = (name: string) => page.locator(name).evaluate(node => node.scrollWidth - node.clientWidth);
+    await open(page, width, "audit");
+    const audit = page.getByRole("region", { name: "Audit" });
+    await expect(audit).toContainText("Muhammad Abdullah Rehmanullah Khan Durrani · Super Admin");
+    await expect(audit).not.toContainText("0901a7ce");
+    if (width === 390) expect(await inner("section[aria-label=Audit]")).toBeLessThanOrEqual(0);
+    await page.screenshot({ path: `test-results/audit-471-${width}.png`, fullPage: true });
+    await open(page, width, "servicing");
+    const main = page.locator("#admin-main-content");
+    await expect(main).toContainText("Refunds, reissues, voids and cancellations aren't available yet.");
+    await expect(main).not.toContainText(/gateway|server|migration/i);
+    if (width === 390) await expect(page.getByRole("columnheader", { name: "Type" })).toBeHidden();
+    expect(await overflow(page)).toBe(0);
+    await page.screenshot({ path: `test-results/servicing-471-${width}.png`, fullPage: true });
   });
 }

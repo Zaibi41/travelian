@@ -9132,9 +9132,14 @@ export interface components {
             action: string;
             /**
              * Actor Role
-             * @description The actor's role. User names aren't stored in the gateway yet.
+             * @description The actor's role.
              */
             actor_role?: string | null;
+            /**
+             * Actor Name
+             * @description The actor's name, or email when they have no name. Back office only.
+             */
+            actor_name?: string | null;
             /** Actor User Id */
             actor_user_id?: string | null;
             /**
