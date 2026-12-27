@@ -312,6 +312,8 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
   const [mobileSortOpen, setMobileSortOpen] = useState(false);
   const phoneBarPlace = useRef<HTMLDivElement>(null);
   const [phoneBarPinned, setPhoneBarPinned] = useState(false);
+  // #448: the pinned bar steps aside while scrolling down and returns on the first scroll up.
+  const [phoneBarAway, setPhoneBarAway] = useState(false);
   const [selectedFlight, setSelectedFlight] = useState<string | null>(null);
   // Public cards: the fare picked on each flight (flight id → fare key); the card's single Book follows it.
   const [pickedFares, setPickedFares] = useState<Record<string, string>>({});
@@ -1343,7 +1345,15 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
     const place = phoneBarPlace.current;
     if (!showPhoneBar || !place) return;
     const headerHeight = adminMode ? 64 : 57;
-    const update = () => setPhoneBarPinned(place.getBoundingClientRect().top < headerHeight);
+    let lastY = window.scrollY;
+    const update = () => {
+      const pinned = place.getBoundingClientRect().top < headerHeight;
+      setPhoneBarPinned(pinned);
+      const moved = window.scrollY - lastY;
+      if (!pinned) setPhoneBarAway(false);
+      else if (Math.abs(moved) > 6) setPhoneBarAway(moved > 0);
+      if (!pinned || Math.abs(moved) > 6) lastY = window.scrollY;
+    };
     update();
     document.addEventListener("scroll", update, { capture: true, passive: true });
     window.addEventListener("resize", update);
@@ -2053,8 +2063,10 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
         // The page sits in a container that clips sideways, where position: sticky does not work: the bar is pinned
         // under the header (fixed) once its place scrolls past it; the wrapper keeps its height so nothing jumps.
         <div ref={phoneBarPlace} className="min-h-[61px] md:hidden">
-        <section aria-label="Filter and sort results" className={cn("z-20 border-b bg-card/95 backdrop-blur",
-          phoneBarPinned ? cn("fixed inset-x-0 shadow-sm", adminMode ? "top-16" : "top-[57px]") : "relative")}>
+        <section aria-label="Filter and sort results" onFocusCapture={() => setPhoneBarAway(false)} data-away={phoneBarPinned && phoneBarAway ? "" : undefined}
+          className={cn("z-20 border-b bg-card/95 backdrop-blur",
+            phoneBarPinned ? cn("fixed inset-x-0 shadow-sm transition-transform duration-200 motion-reduce:transition-none", adminMode ? "top-16" : "top-[57px]") : "relative",
+            phoneBarPinned && phoneBarAway && "pointer-events-none -translate-y-full")}>
           <div className={cn("flex items-center gap-2 py-2", adminMode ? "px-4" : "travelian-container")}>
             <p className="shrink-0 text-xs font-semibold text-muted-foreground" aria-live="polite">{flightCountText}</p>
             <Button type="button" variant="outline" aria-haspopup="dialog" aria-label={mobileFilterCount ? `Filters, ${mobileFilterCount} selected` : "Filters"}
@@ -2252,7 +2264,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
               return (
                 <Card
                   key={flight.flightId}
-                  className={`overflow-hidden transition-all duration-300 border-0 shadow-card hover:shadow-hover ${
+                  className={`scroll-mt-32 overflow-hidden transition-all duration-300 border-0 shadow-card hover:shadow-hover md:scroll-mt-20 ${
                     fareOptionsOpen ? "ring-2 ring-primary" : ""
                   }`}
                 >
