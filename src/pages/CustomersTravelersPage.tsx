@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { formatDay } from "@/lib/admin-search/date-display";
 import { cn } from "@/lib/utils";
 import { SEARCH_FIELD } from "@/components/admin/ui/search-form";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Navigate, Link, useNavigate, useSearchParams } from "react-router-dom";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Contact, Luggage, MessageSquare, Search, type LucideIcon } from "lucide-react";
+import { Contact, Luggage, Search, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { MoreActions } from "@/components/admin/MoreActions";
 import { Button } from "@/components/ui/button";
@@ -28,25 +28,17 @@ import { CUSTOMERS_TABS, customersTabPath, personPath, type CustomersTab } from 
 // Agency, Branch, Last booking, Document validity, Flag, Nationality, Document expiry and
 // Customer (owner) filters, the Bookings, Flag and Notes columns, and Flag with reason.
 // Documents, dates of birth, phones and emails show in full; there is no Reveal.
-const TAB_ICONS: Record<string, LucideIcon> = { "": Contact, travelers: Luggage, communications: MessageSquare };
+const TAB_ICONS: Record<string, LucideIcon> = { "": Contact, travelers: Luggage };
 
 export default function CustomersTravelersPage({ tab = "" }: { tab?: string }) {
   const current: CustomersTab = CUSTOMERS_TABS.find(entry => entry.slug === tab) ?? CUSTOMERS_TABS[0];
   const [params] = useSearchParams();
   const q = params.get("q") ?? "";
+  // A hidden tab (Communications: no endpoint yet, docs/backend-todo.md): its old address opens Customers.
+  if (current.hidden) return <Navigate to={customersTabPath(CUSTOMERS_TABS[0], q)} replace />;
   return (
     <div className="flex min-w-0 flex-col gap-section-gap">
-      {current.slug === "communications" ? (
-        <>
-          <h1 className="font-display text-page-title font-bold text-foreground">Customers</h1>
-          <ProductTabLinks label="Customers" tabs={CUSTOMERS_TABS.map(entry => ({ to: customersTabPath(entry, q), label: entry.label, icon: TAB_ICONS[entry.slug] }))} />
-          <NotAvailableNotice title="Communications aren't available yet">
-            Message history comes with the notification service. Shared WhatsApp inbox is decided after the dashboard is built.
-          </NotAvailableNotice>
-        </>
-      ) : (
-        <PeopleRegister tab={current} q={q} />
-      )}
+      <PeopleRegister tab={current} q={q} />
     </div>
   );
 }
@@ -78,9 +70,9 @@ function PeopleRegister({ tab, q }: { tab: CustomersTab; q: string }) {
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-page-title font-bold text-foreground">Customers</h1>
-        {customers && canManage && !forbidden && <Button size="control" onClick={() => setAdding(true)}>Add Customer</Button>}
+        {customers && canManage && !forbidden && <Button size="control" variant="primary" onClick={() => setAdding(true)}>Add Customer</Button>}
       </div>
-      <ProductTabLinks label="Customers" tabs={CUSTOMERS_TABS.map(entry => ({ to: customersTabPath(entry, q), label: entry.label, icon: TAB_ICONS[entry.slug] }))} />
+      <ProductTabLinks label="Customers" tabs={CUSTOMERS_TABS.filter(entry => !entry.hidden).map(entry => ({ to: customersTabPath(entry, q), label: entry.label, icon: TAB_ICONS[entry.slug] }))} />
       {forbidden ? (
         <NotAvailableNotice title="Not available for your role">
           Saved customers and travelers are for the Travelian back office. A super admin can tell you who to ask.
@@ -169,13 +161,13 @@ function SearchBox({ q, placeholder, onSearch }: { q: string; placeholder: strin
         }}
       >
         <label htmlFor="people-search" className="text-label font-medium text-muted-foreground">Search</label>
-        <div className="flex gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row">
           <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <Input id="people-search" value={value} maxLength={64} onChange={event => setValue(event.target.value)} placeholder={placeholder}
               className={cn(SEARCH_FIELD, "pl-9")} />
           </div>
-          <Button size="control" type="submit" variant="outline" className="h-14 rounded-xl px-5"><Search aria-hidden="true" />Search</Button>
+          <Button size="control" type="submit" variant="outline" className="rounded-xl px-5 sm:h-14"><Search aria-hidden="true" />Search</Button>
         </div>
       </form>
     </section>

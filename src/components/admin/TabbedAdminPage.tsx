@@ -1,5 +1,6 @@
-import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { useTabStrip } from "@/hooks/use-tab-strip";
 import { cn } from "@/lib/utils";
 
 /** Inside a tabbed page the page title is the h1; each tab's own title becomes an h2 (one h1 per page). */
@@ -76,20 +77,10 @@ export function TabbedAdminPage({ title, basePath, tabs, actions, label, activeT
 
 /** Underlined tabs in the shared page-tab style (src/components/ui/tab-links.tsx), selected by `?tab=`. */
 function QueryTabStrip({ label, basePath, tabs, activeId }: { label: string; basePath: string; tabs: AdminTab[]; activeId: string }) {
-  const nav = useRef<HTMLElement>(null);
   const { search } = useLocation();
-  useEffect(() => {
-    // On a narrow screen the strip scrolls: keep the open tab in view.
-    const strip = nav.current;
-    const current = strip?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (!strip || !current) return;
-    const left = current.offsetLeft - strip.offsetLeft;
-    if (left < strip.scrollLeft || left + current.offsetWidth > strip.scrollLeft + strip.clientWidth) {
-      strip.scrollLeft = Math.max(0, left - (strip.clientWidth - current.offsetWidth) / 2);
-    }
-  }, [search]);
+  const nav = useTabStrip(search);
   return (
-    <nav ref={nav} aria-label={label} className="-mx-1 overflow-x-auto border-b border-border">
+    <nav ref={nav} aria-label={label} className="tab-strip -mx-1 border-b border-border">
       <ul className="flex min-w-max gap-1 px-1">
         {tabs.map(tab => {
           const isActive = tab.id === activeId;
@@ -99,7 +90,7 @@ function QueryTabStrip({ label, basePath, tabs, activeId }: { label: string; bas
                 to={adminTabPath(basePath, tabs, tab.id)}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "-mb-px inline-flex h-control min-h-11 items-center whitespace-nowrap border-b-2 px-3 text-body font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "-mb-px inline-flex h-control min-h-11 items-center whitespace-nowrap border-b-2 px-3 text-body font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                   isActive ? "border-teal text-brand-navy" : "border-transparent text-muted-foreground hover:text-foreground",
                 )}
               >

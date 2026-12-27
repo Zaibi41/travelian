@@ -82,7 +82,7 @@ function SupplierItem({ supplier, busy, onSwitch, onSwitchStatus, order }: {
   const [editing, setEditing] = useState<"environment" | "label" | null>(null);
   return (
     <li>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 p-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-3 p-3 sm:gap-y-2">
         <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(value => !value)}
           className="flex min-h-11 min-w-0 flex-1 basis-48 items-center gap-2 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
           <ChevronDown aria-hidden="true" className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none", open && "rotate-180")} />

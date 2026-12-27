@@ -169,6 +169,7 @@ function SettingsForm({ settings }: { settings: NotificationSettings }) {
 
       <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center justify-end gap-3 border-t border-border bg-background px-1 py-3">
         {error && <p role="alert" className="mr-auto text-body text-destructive">{error}</p>}
+        {!dirty && !save.isPending && <span className="text-helper text-muted-foreground">No changes to save.</span>}
         <Button size="control" type="submit" variant="primary" disabled={save.isPending || !dirty}><Save aria-hidden="true" /> {save.isPending ? "Saving…" : "Save Settings"}</Button>
       </div>
     </form>

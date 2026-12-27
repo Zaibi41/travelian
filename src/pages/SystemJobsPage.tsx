@@ -36,7 +36,7 @@ export default function SystemJobsPage() {
               <Time label="Last run" value={job.last_run_at} empty="Not yet" />
               <span className="w-20">{job.ok == null ? <Tag>Not run</Tag> : <StatusBadge severity={job.ok ? "fine" : "critical"}>{job.ok ? "OK" : "Failed"}</StatusBadge>}</span>
               <Time label="Next run" value={job.next_run_at} empty="—" />
-              <Button size="control" variant="outline" className="ml-auto" disabled={run.isPending} onClick={() => start(job)} aria-label={`Run ${job.name} now`}>
+              <Button size="control" variant="outline" className="ml-auto max-sm:mt-2 max-sm:w-full" disabled={run.isPending} onClick={() => start(job)} aria-label={`Run ${job.name} now`}>
                 {run.isPending && run.variables === job.id ? "Running…" : "Run now"}
               </Button>
             </li>

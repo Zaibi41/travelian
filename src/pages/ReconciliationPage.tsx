@@ -19,6 +19,7 @@ import {
   type Mismatch, type StatementImport,
 } from "@/lib/finance/api";
 import { GatewayError } from "@/lib/gateway/client";
+import { useTabStrip } from "@/hooks/use-tab-strip";
 import { cn } from "@/lib/utils";
 
 // Finance > Reconciliation (travelian#71): import PayFast settlements, bank statements and supplier statements, confirm
@@ -33,6 +34,7 @@ const KEY = ["finance", "recon"];
 export default function ReconciliationPage() {
   const [params, setParams] = useSearchParams();
   const tab: Tab = TABS.some(t => t.value === params.get("tab")) ? params.get("tab") as Tab : "mismatches";
+  const strip = useTabStrip(params.get("tab"));
   const status = (["open", "explained", "resolved", "all"].includes(params.get("status") ?? "") ? params.get("status") : "open") as "open" | "explained" | "resolved" | "all";
   const mismatches = useQuery({ queryKey: [...KEY, "mismatches", status], queryFn: ({ signal }) => fetchMismatches(status, { signal }) });
   const forbidden = mismatches.error instanceof GatewayError && mismatches.error.kind === "forbidden";
@@ -51,7 +53,7 @@ export default function ReconciliationPage() {
         <NotAvailableNotice title="Not available for your role">Reconciliation needs the Finance permission. A super admin can grant it.</NotAvailableNotice>
       ) : (
         <>
-          <div role="tablist" aria-label="Reconciliation" className="-mx-1 flex gap-2 overflow-x-auto border-b px-1">
+          <div ref={strip} role="tablist" aria-label="Reconciliation" className="tab-strip -mx-1 flex gap-2 border-b px-1">
             {TABS.map(item => (
               <button key={item.value} type="button" role="tab" aria-selected={tab === item.value} onClick={() => set("tab", item.value, "mismatches")}
                 className={cn("inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-4 py-2 text-body font-medium",

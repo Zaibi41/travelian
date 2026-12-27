@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 export const ADMIN_PRODUCT_TABS = [
   { id: "flights", label: "Flights", icon: Plane },
-  { id: "group-ticketing", label: "Group Ticketing", icon: Users },
+  { id: "group-ticketing", label: "Group Tickets", icon: Users },
   { id: "hotels", label: "Hotels", icon: Hotel },
 ] as const;
 
