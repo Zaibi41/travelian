@@ -38,6 +38,7 @@ import { firstLegError, legErrors, nextLeg, remainingLegErrors, updateLeg, type 
 import { whatsappUrl } from "@/lib/site-config";
 import { useSiteContact } from "@/lib/site-switches";
 import { airportByCode, loadPublicAirports } from "@/data/airports";
+import { hasOffset } from "@/lib/airport-time";
 import { isGroupTicketingProvider, groupTicketToFlight } from "@/lib/provider-systems";
 import { groupTicketRoute } from "@/lib/group-ticketing";
 import { publicGroupCalendar, searchPublicGroupsWithExpiry, GATEWAY_GROUP_PROVIDER } from "@/lib/public-booking";
@@ -554,6 +555,8 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
         if (groupsOnly && groupsOutcome.status === "fulfilled") {
           // Group Ticketing results: every group fare on the route, or the picked sector's only.
           const groupFares = groupRoute ? groupsOutcome.value.tickets.filter((group) => groupTicketRoute(group).join("-") === groupRoute) : groupsOutcome.value.tickets;
+          await loadPublicAirports().catch(() => undefined); // the airports' countries give the time zones
+          if (controller.signal.aborted) return;
           flightsList.push(...groupFares.map(groupTicketToFlight));
         }
 
@@ -627,7 +630,8 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
     return true;
   });
 
-  const durationMs = (flight: TravelianFlight) => new Date(flight.arrivalTimestamp || flight.arrivalTime).getTime() - new Date(flight.departureTimestamp || flight.departureTime).getTime();
+  const durationMs = (flight: TravelianFlight) => groupsOnly && !(hasOffset(flight.departureTimestamp) && hasOffset(flight.arrivalTimestamp)) ? NaN
+    : new Date(flight.arrivalTimestamp || flight.arrivalTime).getTime() - new Date(flight.departureTimestamp || flight.departureTime).getTime();
   const departureMs = (flight: TravelianFlight) => new Date(flight.departureTimestamp || flight.departureTime).getTime();
   if (sort === "price-asc") filtered.sort((a, b) => a.price - b.price);
   else if (sort === "price-desc") filtered.sort((a, b) => b.price - a.price);
@@ -654,7 +658,8 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
   });
 
   const getDuration = (dep: string, arr: string) => {
-    const ms = new Date(arr).getTime() - new Date(dep).getTime();
+    // A group fare's times are each airport's own clock: without both offsets the length is unknown.
+    const ms = groupsOnly && !(hasOffset(dep) && hasOffset(arr)) ? NaN : new Date(arr).getTime() - new Date(dep).getTime();
     // Group results (#454): no placeholder when the length is unknown; the line between the airports stays.
     if (!Number.isFinite(ms) || ms < 0) return groupsOnly ? "" : "Duration TBA";
     return `${Math.floor(ms / 3600000)}h ${Math.round((ms % 3600000) / 60000)}m`;
