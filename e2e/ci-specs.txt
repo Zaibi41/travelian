@@ -83,3 +83,4 @@ e2e/group-full-sectors.spec.ts
 e2e/admin-ticket-name-rules.spec.ts
 e2e/group-hotels-mobile-454.spec.ts
 e2e/floating-buttons-446.spec.ts
+e2e/mobile-layover-447.spec.ts
