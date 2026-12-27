@@ -1,4 +1,5 @@
 import { BadgeCheck, Headphones, Plane, Shield } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 const productValues = {
   flights: "Live + Group Fares",
@@ -10,9 +11,9 @@ const productValues = {
 type Product = keyof typeof productValues;
 
 /** #218: under the trust chips on Flights, Group Ticketing and Hotels. Screen readers hear the full line once. */
-export function BrandTagline() {
+export function BrandTagline({ className }: { className?: string }) {
   return (
-    <p className="brand-tagline mt-3">
+    <p className={cn("brand-tagline mt-3", className)}>
       <span className="sr-only">Smart Selling, Servicing, Sourcing</span>
       <span aria-hidden="true" className="brand-tagline__rule brand-tagline__rule--left" />
       <span aria-hidden="true" className="brand-tagline__smart">Smart</span>
@@ -41,7 +42,8 @@ export function ProductValuePills({ product }: { product: Product }) {
           </li>
         ))}
       </ul>
-      {product !== "umrah" && <BrandTagline />}
+      {/* 12px on phones too on Group Ticketing and Hotels (#457, #458). */}
+      {product !== "umrah" && <BrandTagline className={product === "flights" ? undefined : "brand-tagline--readable"} />}
     </>
   );
 }

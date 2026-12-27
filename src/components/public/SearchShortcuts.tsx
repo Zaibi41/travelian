@@ -3,18 +3,21 @@ import { cn } from "@/lib/utils";
 
 /** Quick picks above a search form. variant "pill" (public Hotels, as the Flights and Group Ticketing tabs): rounded
  *  chips with a location icon, a heading in small capitals, swiping sideways on phones. "plain": the earlier look. */
-export function SearchShortcuts({ label, options, value, onSelect, variant = "plain" }: {
+export function SearchShortcuts({ label, options, value, onSelect, variant = "plain", scrollCue = false }: {
   label: string;
   options: string[];
   value: string;
   onSelect: (value: string) => void;
   variant?: "plain" | "pill";
+  /** Phones (pill only): fade the right edge so a cut-off chip reads as "swipe for more" (Hotels, #458). */
+  scrollCue?: boolean;
 }) {
   if (!options.length) return null;
   if (variant === "pill") {
     return <div role="group" aria-label={label} className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:gap-2">
       <span className="shrink-0 text-xs font-bold uppercase tracking-wide text-muted-foreground sm:mr-1">{label}</span>
-      <div className="-mx-1 flex min-w-0 gap-2 overflow-x-auto px-1 pb-0.5 scrollbar-hide sm:flex-1 sm:flex-wrap sm:pb-0">
+      <div className={cn("-mx-1 flex min-w-0 gap-2 overflow-x-auto px-1 pb-0.5 scrollbar-hide sm:flex-1 sm:flex-wrap sm:pb-0",
+        scrollCue && "max-sm:pr-10 max-sm:[mask-image:linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)]")}>
         {options.map(option => {
           const on = value.toLowerCase() === option.toLowerCase();
           return <button key={option} type="button" aria-pressed={on} onClick={() => onSelect(option)} className={cn(
