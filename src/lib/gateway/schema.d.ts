@@ -8830,6 +8830,13 @@ export interface components {
              */
             low?: boolean | null;
             low_threshold?: components["schemas"]["BookingMoney"] | null;
+            /** @description Still due on running holds. Shown only: not reserved from the balance. */
+            unpaid_holds?: components["schemas"]["BookingMoney"] | null;
+            /**
+             * Unpaid Holds Count
+             * @default 0
+             */
+            unpaid_holds_count: number;
         };
         /**
          * AgencyWelcomeEmail
@@ -18070,6 +18077,17 @@ export interface components {
             currency: "PKR";
             /** Entries */
             entries: components["schemas"]["LedgerEntry"][];
+            /**
+             * Unpaid Holds Count
+             * @default 0
+             */
+            unpaid_holds_count: number;
+            /**
+             * Unpaid Holds Minor
+             * @description Still due on running holds. Shown only: not reserved from the balance.
+             * @default 0
+             */
+            unpaid_holds_minor: number;
         };
         /** WhatsAppView */
         WhatsAppView: {

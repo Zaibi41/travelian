@@ -12,7 +12,7 @@ const LEDGER = { currency: "PKR", billed_minor: 25_000_000, paid_minor: 0, balan
   line("2026-12-20T08:00:00Z", "TRV-AAAA1111", "QWE123", "Muhammad Abdullah Chaudhry Al Hussaini", "214-1111111111", 25_000_000),
   line("2026-12-10T08:00:00Z", "TRV-BBBB2222", "ZXC789", "Ayesha Khan", "176-2222222222", 12_500_000),
 ] };
-const WALLET = { currency: "PKR", balance_minor: 5_000_000, entries: [] };
+const WALLET = { currency: "PKR", balance_minor: 5_000_000, unpaid_holds_count: 2, unpaid_holds_minor: 25_000_000, entries: [] }; // travelian#497
 
 for (const width of [390, 768, 1024, 1440]) {
   test(`agency statement search at ${width}px`, async ({ page }) => {
@@ -27,6 +27,7 @@ for (const width of [390, 768, 1024, 1440]) {
       accessToken: "local-test-only", idToken: "local-test-only", expiresAt: Date.now() + 3_600_000,
     })));
     await page.goto("/admin/finance/wallet");
+    await expect(page.getByText("Due on unpaid holds:")).toBeVisible({ timeout: 30_000 });
     const table = page.getByRole("table", { name: "Account ledger, newest first" });
     const rows = table.locator("tbody tr");
     await expect(rows).toHaveCount(2);

@@ -34,6 +34,13 @@ export default function AgencyWalletPage() {
           <div className="rounded-xl border border-border bg-card p-4">
             <p className="text-label text-muted-foreground">Balance</p>
             <p className="font-display text-page-title font-bold tabular-nums">{rs(wallet.data.balance_minor)}</p>
+            {/* travelian#497: shown only; the gateway reserves nothing. */}
+            {!!wallet.data.unpaid_holds_count && (
+              <p className="mt-1 text-body">
+                Due on unpaid holds: <span className="font-semibold tabular-nums">{rs(wallet.data.unpaid_holds_minor ?? 0)}</span>{" "}
+                <span className="text-muted-foreground">({wallet.data.unpaid_holds_count} {wallet.data.unpaid_holds_count === 1 ? "booking" : "bookings"}, not reserved from your balance)</span>
+              </p>
+            )}
           </div>
           {wallet.data.entries.length === 0 ? (
             <p className="rounded-xl border border-border bg-card p-4 text-body text-muted-foreground">Nothing yet. Travelian adds your deposits here.</p>
