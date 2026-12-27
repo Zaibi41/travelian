@@ -18,6 +18,7 @@ export type SaleOptions = GetResponse<"/v1/admin/finance/ticket-sales/options">;
 export type SupplierRefundList = GetResponse<"/v1/admin/finance/supplier-refunds">;
 export type SupplierRefund = SupplierRefundList["items"][number];
 export type CustomerDues = GetResponse<"/v1/admin/finance/customer-dues">;
+export type PendingTickets = GetResponse<"/v1/admin/finance/pending-tickets">;
 export type FinanceAccounts = GetResponse<"/v1/admin/finance/accounts">;
 export type FinanceAccount = FinanceAccounts["business"][number];
 
@@ -226,6 +227,9 @@ export const applySupplierRefund = (refundId: string, body: PostBody<"/v1/admin/
 
 export const fetchCustomerDues = (options?: GatewayOptions) =>
   gatewayGet("/v1/admin/finance/customer-dues", undefined, { ...options, unavailableMessage: "Customer dues couldn't be loaded." });
+
+export const fetchPendingTickets = (options?: GatewayOptions) =>
+  gatewayGet("/v1/admin/finance/pending-tickets", undefined, { ...options, unavailableMessage: "Pending tickets couldn't be loaded." });
 
 export const fetchFinanceAccounts = (options?: GatewayOptions) =>
   gatewayGet("/v1/admin/finance/accounts", undefined, { ...options, unavailableMessage: "Account balances couldn't be loaded." });
