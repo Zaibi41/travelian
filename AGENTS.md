@@ -19,6 +19,13 @@
 - Every `aws` command uses the profile `travelian-admin` (`--profile travelian-admin`, region `us-east-1`
   unless the task says otherwise). Never ask for AWS credentials or say they are missing before trying it.
 
+## Removing users or agencies (live data)
+- Sign-in accounts live in AWS Cognito, not in the database. Deleting database rows alone leaves the account behind,
+  and signing up again with that email fails with "already exists".
+- Any removal of users must also delete their Cognito accounts (`cognito-idp admin-delete-user`).
+- Both deletes are permanent: back up the database, list exactly what will be deleted, and get the owner's approval
+  first. A database backup does not contain Cognito accounts.
+
 ## Admin Dashboard Rules (admin area only)
 The rules in the sections below this one, about the public website, apply
 to customer-facing pages. They do not apply to admin screens unless stated.
