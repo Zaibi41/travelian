@@ -34,7 +34,7 @@ describe("My Bookings: paid website flights", () => {
     answer({ status: "processing" });
     page();
     expect(await screen.findByText(/Payment received\. Issuance in progress/)).toBeInTheDocument();
-    expect(screen.getByText("payment received")).toBeInTheDocument();
+    expect(screen.getByText("Payment received")).toBeInTheDocument();
     expect(screen.queryByText(/PNR:/)).not.toBeInTheDocument();
   });
 
@@ -42,7 +42,7 @@ describe("My Bookings: paid website flights", () => {
     answer({ status: "confirmed" });
     page();
     expect(await screen.findByText(/Payment received\. Issuance pending/)).toBeInTheDocument();
-    expect(screen.queryByText("confirmed")).not.toBeInTheDocument();
+    expect(screen.queryByText("Confirmed")).not.toBeInTheDocument();
   });
 
   it("tells the customer the team will contact them when the paid booking couldn't be ticketed", async () => {
@@ -57,7 +57,7 @@ describe("My Bookings: paid website flights", () => {
     answer({ status: "issued", final_pnr: "63B55C", tickets: ["2147483647001"] });
     page();
     expect(await screen.findByText(/PNR: 63B55C/)).toBeInTheDocument();
-    expect(screen.getByText("ticket issued")).toBeInTheDocument();
+    expect(screen.getByText("Ticket issued")).toBeInTheDocument();
     expect(screen.queryByText(/Issuance/)).not.toBeInTheDocument();
   });
 });

@@ -93,3 +93,4 @@ e2e/admin-mobile-drawer.spec.ts
 e2e/admin-mobile-467.spec.ts
 e2e/test-bookings-note-469.spec.ts
 e2e/mobile-checkout-450.spec.ts
+e2e/my-bookings-463.spec.ts

@@ -131,7 +131,7 @@ test("website: with online payment off, the booking is a request and nothing is 
   expect(seen.posted).toBeNull();
   await page.getByRole("link", { name: "Go to My Bookings" }).click();
   await expect(page.getByRole("heading", { name: LONG_HOTEL })).toBeVisible();
-  await expect(page.getByText("2099-02-10")).toBeVisible();
+  await expect(page.getByText("10 Feb 2099")).toBeVisible();
   expect(await overflow(page)).toBe(0);
 });
 
@@ -171,7 +171,7 @@ test("website: a confirmed hotel booking offers its voucher on My Bookings", asy
     gateway: { reference: "TRV-H-ABC123", token: "guest-token-1", live: true },
   }])), [LONG_HOTEL, LONG_ROOM]);
   await page.goto("/my-bookings");
-  await expect(page.getByText("confirmed", { exact: true })).toBeVisible();
+  await expect(page.getByText("Confirmed", { exact: true })).toBeVisible();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Hotel voucher" }).click();
   expect((await download).suggestedFilename()).toBe("TRV-H-ABC123-hotel-voucher.pdf");
