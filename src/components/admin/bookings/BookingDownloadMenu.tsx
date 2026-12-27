@@ -9,7 +9,7 @@ import { GatewayError } from "@/lib/gateway/client";
 
 type Choice = "invoice" | "pdf" | "png";
 
-/** Phones (#470): the booking's downloads in one menu (DownloadInvoiceButton and DownloadItineraryButton on wider screens). */
+/** Phones (issue 470): the booking's downloads in one menu (DownloadInvoiceButton and DownloadItineraryButton on wider screens). */
 export function BookingDownloadMenu({ bookingId, scope, itinerary, available = true }: {
   bookingId: string; scope: BookingsScope; itinerary: boolean; available?: boolean;
 }) {

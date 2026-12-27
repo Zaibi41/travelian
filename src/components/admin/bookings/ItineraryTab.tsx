@@ -39,7 +39,7 @@ export function ItineraryTab({ segments }: { segments: Segment[] }) {
     const airport = airports?.byCode.get(code);
     return airport ? `${code} - ${airport.city}` : code;
   };
-  // Phones (#470): one stacked block per flight; the table would cut its columns off.
+  // Phones (issue 470): one stacked block per flight; the table would cut its columns off.
   if (isPhone) {
     return (
       <section aria-label="Itinerary" className="flex flex-col gap-2.5">

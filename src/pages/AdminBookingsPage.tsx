@@ -120,7 +120,7 @@ function BookingsRegister({ tab }: { tab: BookingsTab }) {
   );
 }
 
-/** Agency phones (#470): one row that scrolls sideways, so the filters and first booking are near the top. */
+/** Agency phones (issue 470): one row that scrolls sideways, so the filters and first booking are near the top. */
 const CHIP_ROW = "flex flex-wrap gap-2";
 const AGENCY_CHIP_ROW = `${CHIP_ROW} max-md:-mx-1 max-md:flex-nowrap max-md:overflow-x-auto max-md:px-1 max-md:py-1`;
 

@@ -75,6 +75,7 @@ function Requested({ request }: { request: RequestView }) {
 }
 
 function Held({ hold }: { hold: HoldView }) {
+  const agency = useIsAgencyUser();
   const countdown = useCountdown(hold.time_limit ?? undefined);
   const timeLeft = !hold.time_limit ? "—" : countdown && countdown.seconds > 0
     ? `${String(Math.floor(countdown.seconds / 3600)).padStart(2, "0")}:${String(Math.floor((countdown.seconds % 3600) / 60)).padStart(2, "0")}:${String(countdown.seconds % 60).padStart(2, "0")}`

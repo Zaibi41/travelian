@@ -116,7 +116,7 @@ describe("Shared booking form on the Flights hold page", () => {
       expect(within(customer).getByLabelText(label)).toBeInTheDocument();
     }
     expect(within(customer).getByRole("checkbox", { name: "The customer is also Adult 1" })).toBeChecked();
-    expect(within(customer).getByRole("checkbox", { name: "Save this customer for next time" })).not.toBeChecked();
+    expect(within(customer).getByRole("checkbox", { name: "Save this customer for next time" })).toBeChecked();
     const adult = screen.getByRole("region", { name: "Adult 1" });
     const infant = screen.getByRole("region", { name: "Infant 1" });
     // The website checkout's fields, in its order (lib/passenger-details).
@@ -570,7 +570,7 @@ describe("country dropdowns on the hold form", () => {
       await new Promise(resolve => setTimeout(resolve, 400));
       expect(gateway.people).not.toHaveBeenCalled();
       fireEvent.change(findCustomer(), { target: { value: "3009999999" } });
-      expect(await screen.findByRole("option", { name: "No customer matches. Type the details below." })).toBeInTheDocument();
+      expect(await screen.findByRole("option", { name: "No customer matches. Type the details below: a new customer is saved with the booking." })).toBeInTheDocument();
 
       gateway.people.mockResolvedValue({ results: [ALI], can_manage: true, can_merge: false });
       await pick(findCustomer(), "Ali", "Ali Khan");
@@ -578,7 +578,7 @@ describe("country dropdowns on the hold form", () => {
       fireEvent.click(within(customer).getByRole("button", { name: "Clear existing customer" }));
       expect(within(customer).getByLabelText("First Name *")).toHaveValue("");
       expect(customer).not.toHaveTextContent("Filled from existing customer");
-      expect(within(customer).getByRole("checkbox", { name: "Save this customer for next time" })).not.toBeChecked();
+      expect(within(customer).getByRole("checkbox", { name: "Save this customer for next time" })).toBeChecked();
     });
 
     it("an existing customer without phone or email: the form asks for them before calling the gateway", async () => {

@@ -14,8 +14,8 @@ const SEARCH = {
   journeys: [{
     direction: "outbound", origin: "LHE", destination: "KHI",
     flights: [{ id: "f1", airline_code: "Z8", airline_name: "South Air International Regional Airways Limited", flight_number: "Z8266",
-      departure_local: "2026-11-19T00:25", arrival_local: "2026-11-19T02:35", duration_minutes: 130, stops: 0, stop_cities: [], fares: [FARE, { ...FARE, id: "x2", name: "Economy Saver Flexible Plus", baggage: "7+30 kg", refundable: true, selling_price: rs(1_234_567) }] },
-      { id: "f2", airline_code: "TK", airline_name: "Turkish Airlines", flight_number: "TK715 / TK1979", departure_local: "2026-11-19T15:10", arrival_local: "2026-11-20T14:15", duration_minutes: 1685, stops: 2, stop_cities: ["BAH", "IST"], fares: [{ ...FARE, id: "y1" }] }],
+      departure_local: "2027-03-19T00:25", arrival_local: "2027-03-19T02:35", duration_minutes: 130, stops: 0, stop_cities: [], fares: [FARE, { ...FARE, id: "x2", name: "Economy Saver Flexible Plus", baggage: "7+30 kg", refundable: true, selling_price: rs(1_234_567) }] },
+      { id: "f2", airline_code: "TK", airline_name: "Turkish Airlines", flight_number: "TK715 / TK1979", departure_local: "2027-03-19T15:10", arrival_local: "2027-03-20T14:15", duration_minutes: 1685, stops: 2, stop_cities: ["BAH", "IST"], fares: [{ ...FARE, id: "y1" }] }],
   }],
 };
 const QUOTE = {
@@ -44,14 +44,14 @@ const PEOPLE = [
 ];
 const BOOKING = {
   ...DETAIL, customer_or_agency: "Test Traveler", amount_due: rs(15_316), itinerary_available: true,
-  created_at: "2026-11-18T10:00:00Z",
-  itinerary: [{ direction: "outbound", origin: "LHE", destination: "KHI", departure_local: "2026-11-19T00:25", arrival_local: "2026-11-19T02:35", duration_minutes: 130,
+  created_at: "2027-03-18T10:00:00Z",
+  itinerary: [{ direction: "outbound", origin: "LHE", destination: "KHI", departure_local: "2027-03-19T00:25", arrival_local: "2027-03-19T02:35", duration_minutes: 130,
     stops: 0, stop_cities: [], airline_code: "Z8", airline_name: "South Air International Regional Airways Limited", flight_number: "Z8266", fare_name: "Economy Saver", baggage: "7+20 kg" }],
 };
 const LIST = {
   contains_sample_data: false, total: 1, limit: 50, offset: 0, filter_options: { agencies: [] },
   cards: { all_bookings: 1, confirmed: 0, on_hold: 1, cancelled: 0, unpaid: 1, expiring_soon: 0, expiring_window_hours: 2, payment_pending: 0 },
-  items: [{ booking_id: "TRV-PE49ZP", pnr: "CAEDEC", product: "flight", customer_or_agency: "Test Traveler", statuses: BOOKING.statuses, amount: rs(15_316), created_at: "2026-11-18T10:00:00Z", sample: false }],
+  items: [{ booking_id: "TRV-PE49ZP", pnr: "CAEDEC", product: "flight", customer_or_agency: "Test Traveler", statuses: BOOKING.statuses, amount: rs(15_316), created_at: "2027-03-18T10:00:00Z", sample: false }],
 };
 
 async function open(page: Page, width: number, path: string) {
@@ -87,15 +87,17 @@ const inView = async (page: Page, name: string | RegExp) => {
   return box.x >= 0 && box.x + box.width <= page.viewportSize()!.width;
 };
 
-async function typeDate(field: ReturnType<Page["getByLabel"]>, dayFirst: string) {
-  await field.fill(dayFirst);
-  await field.blur();
+/** The admin's date fields are calendars: the first day that can be picked (in `year`, when given). */
+async function pickDate(page: Page, field: ReturnType<Page["getByLabel"]>, year?: string) {
+  await field.click();
+  if (year) await page.getByRole("dialog").last().getByRole("combobox").last().selectOption(year);
+  await page.getByRole("dialog").last().locator('button[name="day"]:not([disabled])').first().click();
 }
 
 for (const width of [360, 390, 768, 1024, 1440]) {
   const phone = width < 768;
   test(`agency booking flow at ${width}px: search, hold form, hold result`, async ({ page }) => {
-    await open(page, width, "/admin/bookings/new?tab=flights&from=LHE&to=KHI&date=2026-11-19&infants=1");
+    await open(page, width, "/admin/bookings/new?tab=flights&from=LHE&to=KHI&date=2027-03-19&infants=1");
     await expect(page.getByRole("region", { name: "Results" })).toBeVisible({ timeout: 20_000 });
     await shot(page, `search-${width}`);
     if (phone) {
@@ -109,7 +111,7 @@ for (const width of [360, 390, 768, 1024, 1440]) {
       await expect(sheet.getByRole("option").first()).toBeVisible();
       await expect(sheet.getByRole("option", { name: /LHE/ })).toHaveCount(0);
       await page.keyboard.press("Escape");
-      await page.goto("/admin/bookings/new?tab=flights&from=LHE&to=KHI&date=2026-11-19&infants=1");
+      await page.goto("/admin/bookings/new?tab=flights&from=LHE&to=KHI&date=2027-03-19&infants=1");
     }
     await page.getByRole("button", { name: "Book Z8266 EB" }).click();
     await expect(page.getByRole("heading", { name: "Book flight", level: 1 })).toBeVisible();
@@ -143,12 +145,6 @@ for (const width of [360, 390, 768, 1024, 1440]) {
       await shot(page, `calendar-${label.split(" ")[2]}-${width}`, false);
       await page.keyboard.press("Escape");
     }
-    await customer.getByLabel("First Name *").fill("Muhammad Abdullah");
-    await customer.getByLabel("Last Name *").fill("Rehmanullah Khan Durrani");
-    await customer.getByLabel("Mobile Number *").fill("+92 300 1234567");
-    await customer.getByLabel("Email *").fill("a.very.long.customer.address@example.invalid");
-    await customer.getByLabel("Passport Number").fill("AB1234567");
-    await typeDate(adult.getByLabel("Date of Birth *", { exact: true }), "12/04/1990");
   });
 
   test(`agency booking details and bookings list at ${width}px`, async ({ page }) => {
@@ -188,7 +184,7 @@ for (const width of [360, 390, 768, 1024, 1440]) {
 
 for (const width of [360, 390]) {
   test(`hold result at ${width}px: travelers stacked`, async ({ page }) => {
-    await open(page, width, "/admin/bookings/new?tab=flights&from=LHE&to=KHI&date=2026-11-19");
+    await open(page, width, "/admin/bookings/new?tab=flights&from=LHE&to=KHI&date=2027-03-19");
     await page.getByRole("button", { name: "Book Z8266 EB" }).click();
     const customer = page.getByRole("region", { name: "Customer" });
     await customer.getByLabel("First Name *").fill("Muhammad Abdullah");
@@ -197,11 +193,15 @@ for (const width of [360, 390]) {
     await customer.getByLabel("Email *").fill("a.very.long.customer.address@example.invalid");
     await customer.getByLabel("Passport Number").fill("AB1234567");
     const adult = page.getByRole("region", { name: "Adult 1" });
-    await typeDate(adult.getByLabel("Date of Birth *", { exact: true }), "12/04/1990");
-    await adult.getByLabel("Date of Expiry *").click();
-    await page.getByRole("dialog").last().getByRole("combobox").last().selectOption("2031");
-    await page.getByRole("dialog").last().locator('button[name="day"]:not([disabled])').first().click();
+    await pickDate(page, adult.getByLabel("Date of Birth *", { exact: true }), "1990");
+    await pickDate(page, adult.getByLabel("Date of Expiry *"), "2031");
+    await adult.getByLabel("Gender *").click();
+    await page.getByRole("option", { name: "Male", exact: true }).click();
+    const request = page.waitForRequest(r => r.url().endsWith("/v1/live-ticketing/flights/bookings") && r.method() === "POST");
     await page.getByRole("button", { name: "Hold seats" }).click();
+    // Unticked, so neither the customer nor Adult 1 (the same person) is saved.
+    const body = (await request).postDataJSON();
+    expect([body.customer.save_for_next_time, body.passengers[0].save_for_next_time]).toEqual([false, false]);
     await expect(page.getByRole("heading", { name: "Hold result" })).toBeVisible();
     await expect(page.getByRole("region", { name: "Travelers" })).toContainText("AB1234567");
     expect(await scrollers(page)).toEqual([]);

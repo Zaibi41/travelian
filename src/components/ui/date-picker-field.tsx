@@ -32,7 +32,7 @@ export interface DatePickerFieldProps {
   ariaLabel?: string;
   /** "public": the website's 44px rounded field; "admin": the admin control height and radius. */
   appearance?: "public" | "admin";
-  /** The calendar opens to the side with more room, clear of the admin header, and scrolls inside if it must (#470). */
+  /** The calendar opens to the side with more room, clear of the admin header, and scrolls inside if it must (issue 470). */
   keepOnScreen?: boolean;
   className?: string;
   /** Where the calendar opens while nothing is picked (ISO), e.g. a date of birth about 30 years back. Default: today. */

@@ -363,6 +363,7 @@ function TripTypeControl({ value, onChange }: { value: FlightSearch["trip"]; onC
 function MultiCityLegs({ legs, draft, onChange, end }: {
   legs: SearchLeg[]; draft: FlightSearch; onChange: (legs: SearchLeg[]) => void; end: React.ReactNode;
 }) {
+  const agencyPhone = useIsAgencyPhone();
   const set = (index: number, next: Partial<SearchLeg>) => onChange(legs.map((leg, at) => (at === index ? { ...leg, ...next } : leg)));
   return (
     <div className="flex min-w-0 flex-col gap-3">
@@ -507,7 +508,7 @@ type FilterKey = Exclude<keyof ResultFilters, "sort">;
 interface FilterGroup { key: FilterKey; title: string; options: { value: string; label: string }[]; disabledReason?: string }
 
 /** One filter in the rail (as on the public results page): a small card with a title and its choices. */
-/** Agency phones (#470): filters, fares and actions in the results are at least 44px tall. */
+/** Agency phones (issue 470): filters, fares and actions in the results are at least 44px tall. */
 const PHONE_TARGETS = "max-md:[&_button]:min-h-11 max-md:[&_summary]:h-11 max-md:[&_fieldset_label]:min-h-11";
 
 function FilterCard({ group, value, onChange }: { group: FilterGroup; value: string; onChange: (value: string) => void }) {
@@ -865,7 +866,7 @@ function FlightCard({ journey, flight, data, renderFareAction, actionNotes, trav
           <FlightDetails journey={journey} flight={flight} stays={stays} />
         </div>
       </div>
-      {/* Phones (#470): each fare is a stacked card, so its price and buttons are on screen without sideways scrolling. */}
+      {/* Phones (issue 470): each fare is a stacked card, so its price and buttons are on screen without sideways scrolling. */}
       {isPhone ? (
         <ul aria-label="Fares" className="flex flex-col">
           {fares.map(fare => {

@@ -49,7 +49,7 @@ export function PassengerFields({ idPrefix, value, onChange, errors = {}, appear
   /** Messages to show now, per field (the page decides when: after Continue, or the gateway's answer). */
   errors?: Partial<Record<PassengerField | string, string>>;
   appearance?: "public" | "admin";
-  /** An agency user on a phone (#470): adult birth dates open at 1990 and calendars stay on screen. */
+  /** An agency user on a phone (issue 470): adult birth dates open at 1990 and calendars stay on screen. */
   agencyPhone?: boolean;
   /** The last travel date (ISO): passport expiry must be after it, so earlier days can't be picked. */
   travelDate?: string;

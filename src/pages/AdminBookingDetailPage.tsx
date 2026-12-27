@@ -1,5 +1,6 @@
 import { useIsAgencyPhone } from "@/hooks/use-agency-user";
 import { useState } from "react";
+import { cn } from "@/lib/utils";
 import { formatDay } from "@/lib/admin-search/date-display";
 import { Navigate, useParams } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -103,7 +104,7 @@ export default function AdminBookingDetailPage() {
           {booking.group_ticketing_status && (
             <StatusBadge severity={booking.group_ticketing_status === "ticketed" ? "fine" : "action"}>{GROUP_TICKETING_LABEL[booking.group_ticketing_status]}</StatusBadge>
           )}
-          {/* Phones (#470): one Download menu instead of stacked buttons, so the booking starts higher. */}
+          {/* Phones (issue 470): one Download menu instead of stacked buttons, so the booking starts higher. */}
           {isPhone ? (
             <BookingDownloadMenu scope="agency" bookingId={booking.booking_id} itinerary={booking.product !== "hotel"} available={booking.itinerary_available} />
           ) : (

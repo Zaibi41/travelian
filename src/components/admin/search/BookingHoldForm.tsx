@@ -191,12 +191,14 @@ export function passengerRequest(traveler: BookingTraveler, index: number, custo
   const infant = traveler.type === "INF" ? { travels_with: traveler.travels_with } : {};
   const gender = withGender ? { gender: details.gender === "female" ? "F" : "M" } : {};
   const single = singleNamePerson(traveler, index, customer);
+  // Adult 1 as the customer has no box of its own: it follows "Save this customer for next time" (issue 470).
+  const save = index === 0 && customer.alsoAdult1 ? (customer.saved ? true : customer.save) : traveler.save;
   if (single) {
     const number = details.docNumber.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
     const document = single.documents.find(saved => saved.document_number.replace(/[^A-Za-z0-9]/g, "").toUpperCase() === number);
     return {
       type: traveler.type, title: GATEWAY_TITLE[details.title] ?? "MR", ...gender, traveler_id: single.id,
-      ...(document ? { document_id: document.id } : {}), ...infant, save_for_next_time: traveler.save,
+      ...(document ? { document_id: document.id } : {}), ...infant, save_for_next_time: save,
     };
   }
   return {
@@ -205,7 +207,7 @@ export function passengerRequest(traveler: BookingTraveler, index: number, custo
     id_type: passport ? "PSPT" : "NATI", document_number: optional(details.docNumber.replace(/[\s-]/g, "").toUpperCase()),
     document_country: passport ? countryCode(details.issuanceCountry) ?? null : "PAK", nationality: countryCode(details.nationality) ?? null,
     document_expiry: passport ? details.expiryDate || null : null,
-    ...(passport && details.issueDate ? { document_issue_date: details.issueDate } : {}), ...infant, save_for_next_time: traveler.save,
+    ...(passport && details.issueDate ? { document_issue_date: details.issueDate } : {}), ...infant, save_for_next_time: save,
   };
 }
 
@@ -292,7 +294,7 @@ export function BookingHoldForm({ formId, counts, canSubmit, onSubmit, errors, d
   /** From the fare check: travelers whose airline needs a CNIC (or a passport) on this fare, asked for before the hold. */
   documents?: RequiredDocument[] | null;
 }) {
-  // An agency saves a customer only on purpose (#470).
+  // An agency saves a customer only on purpose (issue 470).
   const agency = useIsAgencyUser();
   const agencyPhone = useIsAgencyPhone();
   const emptyCustomer = () => ({ ...blankCustomer(), save: !agency });
@@ -573,7 +575,7 @@ export function FarePanel({ title, children, pricing, adminOnly, notice, formId,
   title: string;
   /** Replaces "Hold seats" (restricted airlines: "Send request to book"). */
   submitLabel?: string;
-  /** The booking total: phones then keep it and the button in a bar at the bottom of the screen (#470). */
+  /** The booking total: phones then keep it and the button in a bar at the bottom of the screen (issue 470). */
   total?: string;
   children: ReactNode;
   /** Flights: the fare-confirmed badge and timer. Group: "The price is confirmed when the seats are held." */
