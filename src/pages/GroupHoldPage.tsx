@@ -12,7 +12,7 @@ import {
 } from "@/components/admin/search/BookingHoldForm";
 import { GatewayError } from "@/lib/gateway/client";
 import { parseGroupSearch, sourceLine, ticketBaggage } from "@/lib/admin-search/group-ticketing";
-import { underBaggageLabel } from "@/lib/baggage";
+import { returnBaggage, underBaggageLabel } from "@/lib/baggage";
 import { departureText, fetchGroupTicket, gatewayMessage, groupHeldPath, groupResultsPath, holdGroupSeats, type GroupHoldRequest } from "@/lib/admin-search/group-holds";
 
 const FORM_ID = "group-hold-form";
@@ -73,6 +73,11 @@ export default function GroupHoldPage() {
   };
 
   const baggage = fare ? underBaggageLabel(ticketBaggage(fare).detail) : null;
+  // issue 441: each direction on its own line when the way back has another allowance.
+  const legOf = (direction: "outbound" | "return") => fare?.legs?.find(leg => leg.direction === direction);
+  const out = legOf("outbound");
+  const back = legOf("return");
+  const ways = out && back ? returnBaggage(ticketBaggage(out), ticketBaggage(back)) : null;
   return (
     <BookingHoldLayout backTo={results} title="Hold group seats" subtitle="Enter the customer and traveler details, then hold the seats.">
       {!ticketId ? (
@@ -123,7 +128,7 @@ export default function GroupHoldPage() {
                     {([
                       ["Passengers", passengerText({ adults, children: 0, infants: 0 })],
                       ["Stock", fare.stock === "owned" ? "Owned" : "Supplier"],
-                      ...(baggage ? [["Baggage", baggage]] : []),
+                      ...(ways?.map(way => [`${way.label} baggage`, underBaggageLabel(way.baggage.detail)]) ?? (baggage ? [["Baggage", baggage]] : [])),
                       ["Price", fare.selling_price ? `${money(fare.selling_price)} per adult` : "Shown after hold"],
                     ] as [string, string][]).map(([label, value]) => (
                       <div key={label} className="flex items-baseline justify-between gap-3 py-2 text-label">

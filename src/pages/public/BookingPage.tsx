@@ -1,5 +1,5 @@
 import { AdminFlightCheckout } from "@/components/admin/search/AdminFlightCheckout";
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -801,7 +801,11 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
   // bottom bar sheet shows all three (#156).
   const fareName = productCtx.extra?.fareTier || ctxCabin;
   const bagsText = productCtx.extra?.bags ? baggageText(productCtx.extra.bags, productCtx.extra.bagsDetail) : null;
-  const checkedBag = bagsText ? checkedText(bagsText) : null;
+  // issue 441: a return group fare with another allowance on the way back arrives as "Outbound: …. Return: …." in words.
+  const bothWays = groupTicketId ? productCtx.extra?.bagsDetail?.match(/^Outbound: (.+)\. Return: (.+?)\.?$/) : null;
+  const bagRows = bothWays ? [{ way: " (outbound)", text: baggageText(bothWays[1]) }, { way: " (return)", text: baggageText(bothWays[2]) }]
+    : [{ way: "", text: bagsText }];
+  const checkedValue = (value: string) => (value === "No checked bag" ? "Not included" : value === "Check with airline" ? value : `${value} included`);
   const flightCard = isFlight ? (
     <section aria-label="Flight" className="rounded-2xl border bg-card p-4 shadow-card sm:p-5">
       <div className="flex items-center gap-3">
@@ -891,11 +895,12 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
       <h2 id="your-fare" className="mb-3 text-base font-bold text-foreground">Your fare: {fareName}</h2>
       <dl className="grid gap-2 text-sm">
         {/* Baggage as the results showed it; without it, the carry-on checkout has always stated. */}
-        <SummaryRow label="Carry-on" value={bagsText ? (bagsText.parts.handKg ? `${bagsText.parts.handKg} kg included` : "Check with airline") : "7 kg included"} />
-        {checkedBag && (
-          <SummaryRow label="Checked baggage" warn={checkedBag === "No checked bag"}
-            value={checkedBag === "No checked bag" ? "Not included" : checkedBag === "Check with airline" ? checkedBag : `${checkedBag} included`} />
-        )}
+        {bagRows.map(({ way, text }) => (
+          <Fragment key={way}>
+            <SummaryRow label={`Carry-on${way}`} value={text ? (text.parts.handKg ? `${text.parts.handKg} kg included` : "Check with airline") : "7 kg included"} />
+            {text && <SummaryRow label={`Checked baggage${way}`} warn={checkedText(text) === "No checked bag"} value={checkedValue(checkedText(text))} />}
+          </Fragment>
+        ))}
         {ctxRefund && <SummaryRow label="Refund" value={REFUND_LABEL[ctxRefund]} />}
       </dl>
       {/* gateway#227: the fare's own refund rule (fees), as the airline sent it. */}

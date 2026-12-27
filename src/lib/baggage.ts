@@ -3,7 +3,7 @@
 // data that has no gateway text (older bookings, group listings). src/lib/baggage-cases.json is the same table
 // of cases the gateway tests use, so the two cannot drift.
 //
-// Short, hand carry first: "7 kg" (hand carry only) · "7+20 kg" · "7+1×23 kg" · "7 kg + 1 pc"
+// Short, hand carry first: "7 kg" (hand carry only) · "7+20 kg" · "7+23+23 kg" (two checked bags) · "7+1×23 kg" · "7 kg + 1 pc"
 // Full words: "7 kg hand carry + 20 kg checked" · "7 kg hand carry only, no checked bag"
 // Unknown: "Baggage: check with airline". Never a raw supplier code, never an assumed hand carry.
 
@@ -17,6 +17,8 @@ export interface BaggageParts {
   checkedKg?: number;
   pieces?: number;
   pieceKg?: number;
+  /** Each bag's weight when the supplier lists two or more; checkedKg is then their total. */
+  bagsKg?: number[];
 }
 
 export interface BaggageText {
@@ -36,7 +38,7 @@ export interface BaggageText {
 const has = (value: number | undefined): value is number => value !== undefined;
 
 export function formatBaggage(parts: BaggageParts): BaggageText {
-  const { handKg, checkedKg, pieces, pieceKg } = parts;
+  const { handKg, checkedKg, pieces, pieceKg, bagsKg } = parts;
   const known = has(handKg) || has(checkedKg) || has(pieces);
   const noChecked = checkedKg === 0 || pieces === 0;
   const hand = handKg ? handKg : undefined;
@@ -48,6 +50,8 @@ export function formatBaggage(parts: BaggageParts): BaggageText {
   if (withPieces) {
     const piece = pieceKg ? `${pieces}×${pieceKg} kg` : `${pieces} pc`;
     short = hand === undefined ? `${piece} checked` : pieceKg ? `${hand}+${piece}` : `${hand} kg + ${piece}`;
+  } else if (bagsKg) {
+    short = hand !== undefined ? `${[hand, ...bagsKg].join("+")} kg` : `${bagsKg.map(bag => `${bag} kg`).join(" + ")} checked`;
   } else if (checkedKg) {
     short = hand !== undefined ? `${hand}+${checkedKg} kg` : `${checkedKg} kg checked`;
   } else if (hand !== undefined) {
@@ -61,6 +65,8 @@ export function formatBaggage(parts: BaggageParts): BaggageText {
   if (withPieces) {
     const noun = pieces === 1 ? "piece" : "pieces";
     checkedWords = `${pieces} checked ${noun}${pieceKg ? ` of up to ${pieceKg} kg${pieces! > 1 ? " each" : ""}` : ""}`;
+  } else if (bagsKg) {
+    checkedWords = `${bagsKg.map(bag => `${bag} kg`).join(" + ")} checked`;
   } else if (checkedKg) {
     checkedWords = `${checkedKg} kg checked`;
   }
@@ -92,6 +98,19 @@ const PLUS = /^(\d+)\s*\+\s*(\d+)\s*kgs?$/i;
 const PLUS_PIECES = /^(\d+)\s*\+\s*(\d+)\s*[x×]\s*(\d+)\s*kgs?$/i;
 const HAND_PLUS_PC = /^(\d+)\s*kgs?\s*\+\s*(\d+)\s*pcs?$/i;
 const WEIGHT = /^(\d+)\s*kgs?$/i;
+// Two or more checked bags: "7+23+23 kg" (hand carry first) and, in full words, "23 kg + 23 kg checked".
+const PLUS_BAGS = /^(\d+)((?:\s*\+\s*\d+){2,})\s*kgs?$/i;
+const BAGS_WORDS = /((?:\d+\s*kgs?\s*\+\s*)+\d+\s*kgs?)\s*checked/i;
+const BAG_LIST = /^\d+(?:\s*(?:kgs?)?\s*\+\s*\d+)+\s*(?:kgs?)?$/i;
+
+/** Checked bags listed one by one ("23+23"). Any weight that can't be trusted: the checked baggage is not known. */
+function withBags(handKg: number | undefined, text: string): BaggageParts {
+  const weights = (text.match(/\d+/g) ?? []).map(number => kg(number));
+  const total = weights.reduce<number>((sum, weight) => sum + (weight ?? 0), 0);
+  if (!weights.length || weights.some(weight => !weight) || total > MAX_KG * 2) return { handKg };
+  return { handKg, checkedKg: total, bagsKg: weights as number[] };
+}
+
 const EMPTY = new Set(["null", "undefined", "n/a", "na", "-", BAGGAGE_UNKNOWN.toLowerCase(), "baggage info not available"]);
 
 /** Baggage from text: the gateway's short form, supplier text ("20KG", "Nill Baggage", "1PC", "2PC 23KG") and what
@@ -103,11 +122,13 @@ export function parseBaggageText(text: unknown): BaggageParts {
   if ((match = value.match(PLUS_PIECES))) return { handKg: kg(match[1]), pieces: Number(match[2]), pieceKg: kg(match[3]) };
   if ((match = value.match(HAND_PLUS_PC))) return { handKg: kg(match[1]), pieces: Number(match[2]) };
   if ((match = value.match(PLUS))) return { handKg: kg(match[1]), checkedKg: kg(match[2]) };
+  if ((match = value.match(PLUS_BAGS))) return withBags(kg(match[1]), match[2]);
   const hand = value.match(HAND);
   const handKg = hand ? kg(hand[1]) : undefined;
   if (NONE.test(value) || NO_CHECKED.test(value)) return { handKg, checkedKg: 0 };
   if ((match = value.match(TIMES))) return { handKg, pieces: Number(match[1]), pieceKg: kg(match[2]) };
   if ((match = value.match(PIECES))) return { handKg, pieces: Number(match[1]), pieceKg: match[2] ? kg(match[2]) : undefined };
+  if ((match = value.match(BAGS_WORDS))) return withBags(handKg, match[1]);
   if ((match = value.match(CHECKED))) return { handKg, checkedKg: kg(match[1]) };
   if (handKg !== undefined) return { handKg };
   if ((match = value.match(WEIGHT))) return { checkedKg: kg(match[1]) };
@@ -118,6 +139,7 @@ export function parseBaggageText(text: unknown): BaggageParts {
 export function groupBaggageParts(checked: unknown, handCarry: unknown): BaggageParts {
   const handKg = kg(handCarry) || undefined;
   const checkedKg = kg(checked);
+  if (checkedKg === undefined && BAG_LIST.test(String(checked ?? "").trim())) return withBags(handKg, String(checked));
   if (checkedKg === undefined && checked !== null && checked !== undefined && checked !== "") {
     const parsed = parseBaggageText(checked);
     return { ...parsed, handKg: handKg ?? parsed.handKg };
@@ -167,8 +189,18 @@ export const handCarryText = ({ parts }: BaggageText) => (parts.handKg ? `${part
 
 /** Checked baggage alone, for a "Checked baggage" box: "20 kg", "1×23 kg", "1 pc", "No checked bag" or "Check with airline". */
 export function checkedText({ parts }: BaggageText) {
+  if (parts.bagsKg) return `${parts.bagsKg.join("+")} kg`;
   if (parts.checkedKg) return `${parts.checkedKg} kg`;
   if (parts.pieces) return parts.pieceKg ? `${parts.pieces}×${parts.pieceKg} kg` : `${parts.pieces} pc`;
   if (parts.checkedKg === 0 || parts.pieces === 0) return "No checked bag";
   return "Check with airline";
+}
+
+export interface DirectionBaggage { label: "Outbound" | "Return"; baggage: BaggageText }
+
+/** A return fare whose way back has another allowance (issue 441): outbound and return, each to show on its own line.
+ *  null when both are the same (one line is enough) or the fare has no return. */
+export function returnBaggage(outbound: BaggageText | undefined, back: BaggageText | undefined): DirectionBaggage[] | null {
+  if (!outbound || !back || (outbound.short === back.short && outbound.detail === back.detail)) return null;
+  return [{ label: "Outbound", baggage: outbound }, { label: "Return", baggage: back }];
 }
