@@ -1,8 +1,9 @@
 import { useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookText, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { BookText, Plus, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
+import { MoreActions } from "@/components/admin/MoreActions";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
@@ -92,14 +93,12 @@ function RowActions({ row, card, onLedger, onEdit, onDelete }: {
   row: SupplierRow; card?: boolean; onLedger: (id: string) => void; onEdit: (row: SupplierRow) => void; onDelete: (row: SupplierRow) => void;
 }) {
   return (
-    <span className={cn("flex justify-end gap-1", card ? "flex-wrap" : "flex-nowrap")}>
+    <span className={cn("flex justify-end gap-1", card && "flex-wrap")}>
       <Button variant="outline" size="control-sm" onClick={() => onLedger(row.id)} aria-label={card ? undefined : `${row.name} ledger`}><BookText aria-hidden="true" /> Ledger</Button>
-      <Button variant="outline" size="control-sm" onClick={() => onEdit(row)} aria-label={`Edit ${row.name}`}><Pencil aria-hidden="true" /> Edit</Button>
-      {!connected(row) && (
-        <Button variant="outline" size="control-sm" className="text-status-critical-text" onClick={() => onDelete(row)} aria-label={`Delete ${row.name}`}>
-          <Trash2 aria-hidden="true" /> Delete
-        </Button>
-      )}
+      <MoreActions name={row.name} actions={[
+        { label: "Edit", onSelect: () => onEdit(row) },
+        !connected(row) && { label: "Delete", destructive: true, onSelect: () => onDelete(row) },
+      ]} />
     </span>
   );
 }

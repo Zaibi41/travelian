@@ -1,8 +1,9 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, FileText, ListChecks, MessageCircle, Pencil, Ban, Plus, Ticket, Trash2, UserPlus, X } from "lucide-react";
+import { CheckCircle2, ListChecks, Pencil, Plus, Ticket, Trash2, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
+import { MoreActions } from "@/components/admin/MoreActions";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
@@ -610,26 +611,9 @@ function SalesList({ onEdit }: { onEdit: (sale: TicketSale) => void }) {
                   <td className={cn(TABLE.td, "whitespace-nowrap text-label")}><SaleDates sale={sale} /></td>
                   <td className={cn(TABLE.td, "whitespace-nowrap text-label text-muted-foreground")}>{formatDateTime(sale.submitted_at)}<br />{roleName(sale.submitted_by_role)}</td>
                   <td className={cn(TABLE.td, "whitespace-nowrap text-right")}>
-                    <span className="flex justify-end gap-1">
-                      {sales.data?.can_confirm && sale.state === "pending" && (
-                        <>
-                          <Button size="control-sm" variant="primary" onClick={() => confirm.mutate(sale)} disabled={confirm.isPending}><CheckCircle2 aria-hidden="true" /> Confirm</Button>
-                          <Button size="control-sm" variant="outline" onClick={() => setRejecting(sale)}>Reject</Button>
-                        </>
-                      )}
-                      {(sale.state === "confirmed" || sale.state === "pending") && (sale.supplier_type === "group_supplier" || sale.ticket_status === "awaiting_final_pnr") && (
-                        <Button size="control-sm" variant={sale.ticket_status === "awaiting_final_pnr" ? "primary" : "outline"} onClick={() => setRecording(sale)}
-                          aria-label={`${sale.final_pnr ? "Update" : "Record"} final PNR for entry #${sale.number}`}><Ticket aria-hidden="true" /> Final PNR</Button>
-                      )}
-                      {sale.final_pnr && (sale.state === "confirmed" || sale.state === "pending") && <WhatsAppButton sale={sale} />}
-                      {sale.has_ticket_pdf && <TicketPdfButton sale={sale} />}
-                      {canEdit && (sale.state === "confirmed" || sale.state === "pending") && (
-                        <Button size="control-sm" variant="outline" onClick={() => onEdit(sale)} aria-label={`Edit entry #${sale.number}`}><Pencil aria-hidden="true" /> Edit</Button>
-                      )}
-                      {canEdit && sale.state !== "reversed" && sale.state !== "deleted" && (
-                        <Button size="control-sm" variant="outline" className="text-status-critical-text" onClick={() => setVoiding(sale)} aria-label={`Void entry #${sale.number}`}><Ban aria-hidden="true" /> Void</Button>
-                      )}
-                    </span>
+                    <SaleActions sale={sale} canConfirm={!!sales.data?.can_confirm} canEdit={canEdit} confirming={confirm.isPending}
+                      onConfirm={() => confirm.mutate(sale)} onReject={() => setRejecting(sale)} onRecord={() => setRecording(sale)}
+                      onEdit={() => onEdit(sale)} onVoid={() => setVoiding(sale)} />
                   </td>
                 </tr>
               ))}
@@ -727,23 +711,34 @@ async function openInNewTab(link: () => Promise<string>) {
   }
 }
 
-function WhatsAppButton({ sale }: { sale: TicketSale }) {
+/** One entry's actions: the next step stays as a button, everything else is under "⋯". */
+function SaleActions({ sale, canConfirm, canEdit, confirming, onConfirm, onReject, onRecord, onEdit, onVoid }: {
+  sale: TicketSale; canConfirm: boolean; canEdit: boolean; confirming: boolean;
+  onConfirm: () => void; onReject: () => void; onRecord: () => void; onEdit: () => void; onVoid: () => void;
+}) {
   const [busy, setBusy] = useState(false);
+  const openLink = async (link: () => Promise<string>) => { setBusy(true); await openInNewTab(link); setBusy(false); };
+  const live = sale.state === "confirmed" || sale.state === "pending";
+  const confirmable = canConfirm && sale.state === "pending";
+  const pnr = live && (sale.supplier_type === "group_supplier" || sale.ticket_status === "awaiting_final_pnr");
+  const editable = canEdit && live;
+  const main = confirmable ? "confirm" : pnr && sale.ticket_status === "awaiting_final_pnr" ? "pnr" : editable ? "edit" : null;
   return (
-    <Button size="control-sm" variant="outline" disabled={busy} aria-label={`Send entry #${sale.number} to passenger on WhatsApp`}
-      onClick={async () => { setBusy(true); await openInNewTab(async () => (await fetchTicketWhatsApp(sale.id)).url); setBusy(false); }}>
-      <MessageCircle aria-hidden="true" /> WhatsApp
-    </Button>
-  );
-}
-
-function TicketPdfButton({ sale }: { sale: TicketSale }) {
-  const [busy, setBusy] = useState(false);
-  return (
-    <Button size="control-sm" variant="outline" disabled={busy} aria-label={`Open the ticket PDF for entry #${sale.number}`}
-      onClick={async () => { setBusy(true); await openInNewTab(async () => (await fetchTicketPdfLink(sale.id)).url); setBusy(false); }}>
-      <FileText aria-hidden="true" /> PDF
-    </Button>
+    <span className="flex justify-end gap-1">
+      {main === "confirm" && <Button size="control-sm" variant="primary" onClick={onConfirm} disabled={confirming}><CheckCircle2 aria-hidden="true" /> Confirm</Button>}
+      {main === "pnr" && (
+        <Button size="control-sm" variant="primary" onClick={onRecord} aria-label={`${sale.final_pnr ? "Update" : "Record"} final PNR for entry #${sale.number}`}><Ticket aria-hidden="true" /> Final PNR</Button>
+      )}
+      {main === "edit" && <Button size="control-sm" variant="outline" onClick={onEdit} aria-label={`Edit entry #${sale.number}`}><Pencil aria-hidden="true" /> Edit</Button>}
+      <MoreActions name={`entry #${sale.number}`} actions={[
+        confirmable && { label: "Reject", onSelect: onReject },
+        pnr && main !== "pnr" && { label: `${sale.final_pnr ? "Update" : "Record"} final PNR`, onSelect: onRecord },
+        sale.final_pnr && live && { label: "Send on WhatsApp", disabled: busy, onSelect: () => void openLink(async () => (await fetchTicketWhatsApp(sale.id)).url) },
+        sale.has_ticket_pdf && { label: "Open ticket PDF", disabled: busy, onSelect: () => void openLink(async () => (await fetchTicketPdfLink(sale.id)).url) },
+        editable && main !== "edit" && { label: "Edit", onSelect: onEdit },
+        canEdit && sale.state !== "reversed" && sale.state !== "deleted" && { label: "Void", destructive: true, onSelect: onVoid },
+      ]} />
+    </span>
   );
 }
 

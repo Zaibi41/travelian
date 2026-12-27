@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { gatewayView, isGateway, isLocal } from "./support/gateway";
+import { chooseMore } from "./support/more-menu";
 
 // Finance > Expenses (#251): form, list, edit and void at every width. Local-only session and made-up gateway answers.
 if (process.env.PLAYWRIGHT_CHANNEL) test.use({ channel: process.env.PLAYWRIGHT_CHANNEL });
@@ -60,7 +61,7 @@ for (const width of [1440, 1024, 768, 390]) {
     await page.screenshot(shot(width, "edit"));
     await edit.getByRole("button", { name: "Cancel edit" }).click();
 
-    await page.getByRole("button", { name: "Void expense #2" }).click();
+    await chooseMore(page, "More actions for expense #2", "Void");
     await expect(page.getByRole("button", { name: "Void expense", exact: true })).toBeInViewport();
     await page.screenshot({ ...shot(width, "void"), fullPage: false });
     await page.keyboard.press("Escape");

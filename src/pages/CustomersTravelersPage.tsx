@@ -6,6 +6,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Contact, Luggage, MessageSquare, Search, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
+import { MoreActions } from "@/components/admin/MoreActions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -275,19 +276,13 @@ function PeopleTable({ customers, searching, loading, data, onEdit, onMerge, onA
                     </>
                   )}
                   <td className={TD}>
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="flex gap-1.5">
                       {data.can_manage && <Button variant="outline" size="control-sm" className={ACTION} aria-label={`Edit ${name}`} onClick={() => onEdit(person)}>Edit</Button>}
-                      {customers && data.can_merge && (
-                        <Button variant="outline" size="control-sm" className={ACTION} aria-label={`Merge duplicates of ${name}`} onClick={() => onMerge(person)}>Merge duplicates</Button>
-                      )}
-                      {!customers && data.can_manage && (
-                        <Button variant="outline" size="control-sm" className={ACTION} aria-label={`Attach document for ${name}`} onClick={() => onAttach(person)}>Attach document</Button>
-                      )}
-                      {customers && (
-                        <Button asChild variant="outline" size="control-sm" className={ACTION}>
-                          <Link to={personPath(person.id)} aria-label={`View bookings of ${name}`}>View bookings</Link>
-                        </Button>
-                      )}
+                      <MoreActions name={name} actions={[
+                        customers && data.can_merge && { label: "Merge duplicates", onSelect: () => onMerge(person) },
+                        !customers && data.can_manage && { label: "Attach document", onSelect: () => onAttach(person) },
+                        customers && { label: "View bookings", to: personPath(person.id) },
+                      ]} />
                     </div>
                   </td>
                 </tr>

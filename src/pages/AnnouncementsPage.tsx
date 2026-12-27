@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Megaphone } from "lucide-react";
 import { toast } from "sonner";
+import { MoreActions } from "@/components/admin/MoreActions";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
@@ -124,16 +125,14 @@ export default function AnnouncementsPage() {
                   : item.ends_at && <span>Ends {when(item.ends_at)}</span>}
               </div>
             </div>
-            <div className="flex shrink-0 gap-2">
+            <div className="flex shrink-0 justify-end gap-2">
               {item.status !== "ended" && (
                 <Button size="control" variant="outline" onClick={() => startEdit(item)} aria-label={`Edit announcement: ${item.message}`} className="flex-1 sm:flex-none">Edit</Button>
               )}
-              {item.status !== "ended" && (
-                <Button size="control" variant="outline" onClick={() => endNow(item)} disabled={end.isPending && end.variables === item.id}
-                  aria-label={`End announcement: ${item.message}`} className="flex-1 sm:flex-none">End now</Button>
-              )}
-              <Button size="control" variant="ghost" onClick={() => setConfirmDelete(item)} aria-label={`Delete announcement: ${item.message}`}
-                className="flex-1 text-destructive sm:flex-none">Delete</Button>
+              <MoreActions size="control" name={`announcement: ${item.message}`} actions={[
+                item.status !== "ended" && { label: "End now", disabled: end.isPending && end.variables === item.id, onSelect: () => endNow(item) },
+                { label: "Delete", destructive: true, onSelect: () => setConfirmDelete(item) },
+              ]} />
             </div>
           </Panel>
         ))}

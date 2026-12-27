@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { BEFORE, openAdmin, overflow, rs, shot } from "./support/finance";
+import { chooseMore } from "./support/more-menu";
 import { expectReadableText } from "./support/type-scale";
 
 // travelian#226: Finance > Wallets is B2B agency wallets (B2C customers have no wallet; supplier balances are on Supplier
@@ -42,7 +43,7 @@ for (const width of [1440, 768, 390]) {
 test("wallet statement at 390px", async ({ page }) => {
   test.skip(BEFORE);
   await openAdmin(page, "/admin/wallet", 390, answer);
-  await page.getByRole("button", { name: /Al Noor International.* statement/ }).locator("visible=true").first().click();
+  await chooseMore(page, /More actions for Al Noor International/, "Statement");
   await expect(page.getByRole("dialog")).toContainText("IBFT-998877");
   await shot(page, "wallet-statement-390");
 });

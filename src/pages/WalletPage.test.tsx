@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { chooseMore } from "@/test/more-menu";
 import { GatewayError } from "@/lib/gateway/client";
 
 // Finance > Wallets (issue 224, D3): B2B agency wallets only. Gateway mocked; made-up agencies and amounts.
@@ -52,7 +53,7 @@ describe("WalletPage", () => {
     expect(api.addAgencyWalletEntry).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
-    fireEvent.click(screen.getAllByRole("button", { name: "Adjust Karachi Travels wallet" })[0]);
+    chooseMore("More actions for Karachi Travels", "Adjust");
     fireEvent.click(screen.getByRole("radio", { name: "Take off wallet" }));
     fireEvent.change(screen.getByLabelText("Amount (Rs)"), { target: { value: "1,000" } });
     fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Fee agreed" } });

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Download, FileText, Pencil, Search, Send, Share2 } from "lucide-react";
+import { Check, Download, Search, Share2 } from "lucide-react";
 import { toast } from "sonner";
+import { MoreActions } from "@/components/admin/MoreActions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { LabeledSelect } from "@/components/ui/labeled-select";
@@ -179,28 +180,24 @@ function Actions({ quotation, onRevise, onAccept, align = "start" }: { quotation
     if (note) toast.info(note);
   };
   const open = quotation.status === "draft" || quotation.status === "sent";
+  // A group quotation is booked from Group Ticketing: the gateway refuses Accept for it, so it is not offered.
+  const canAccept = quotation.can_change && open && quotation.product !== "group";
   return (
-    <div className={cn("flex flex-wrap gap-1.5", align === "end" && "justify-end")}>
-      <Button type="button" size="control-sm" variant="outline" disabled={busy !== null} aria-label={`Share quotation ${routeOf(quotation)} on WhatsApp`}
-        onClick={() => void run("share", share)}><Share2 className="h-3.5 w-3.5" aria-hidden="true" />Share</Button>
-      <Button type="button" size="control-sm" variant="outline" disabled={busy !== null} aria-label={`Download image of quotation ${routeOf(quotation)}`}
-        onClick={() => void run("image", () => downloadQuotationImage(quotation.id))}><Download className="h-3.5 w-3.5" aria-hidden="true" />Image</Button>
-      <Button type="button" size="control-sm" variant="outline" disabled={busy !== null} aria-label={`Download PDF of quotation ${routeOf(quotation)}`}
-        onClick={() => void run("pdf", () => downloadQuotationPdf(quotation.id))}><FileText className="h-3.5 w-3.5" aria-hidden="true" />PDF</Button>
-      {quotation.can_change && quotation.status === "draft" && (
-        <Button type="button" size="control-sm" variant="outline" disabled={busy !== null} title="Record that this quotation was sent to the customer"
-          aria-label={`Mark quotation ${routeOf(quotation)} as sent`} onClick={() => void run("send", () => sendQuotation(quotation.id), "Marked as sent.")}>
-          <Send className="h-3.5 w-3.5" aria-hidden="true" />Mark as sent</Button>
-      )}
-      {quotation.can_change && quotation.status !== "accepted" && (
-        <Button type="button" size="control-sm" variant="outline" disabled={busy !== null} aria-label={`Revise quotation ${routeOf(quotation)}`}
-          onClick={() => onRevise(quotation)}><Pencil className="h-3.5 w-3.5" aria-hidden="true" />Revise</Button>
-      )}
-      {/* A group quotation is booked from Group Ticketing: the gateway refuses Accept for it, so it is not offered. */}
-      {quotation.can_change && open && quotation.product !== "group" && (
+    <div className={cn("flex gap-1.5", align === "end" && "justify-end")}>
+      {canAccept ? (
         <Button type="button" size="control-sm" variant="primary" disabled={busy !== null} aria-label={`Accept quotation ${routeOf(quotation)}`}
           onClick={() => onAccept(quotation)}><Check className="h-3.5 w-3.5" aria-hidden="true" />Accept</Button>
+      ) : (
+        <Button type="button" size="control-sm" variant="outline" disabled={busy !== null} aria-label={`Share quotation ${routeOf(quotation)} on WhatsApp`}
+          onClick={() => void run("share", share)}><Share2 className="h-3.5 w-3.5" aria-hidden="true" />Share</Button>
       )}
+      <MoreActions name={`quotation ${routeOf(quotation)}`} actions={[
+        canAccept && { label: "Share on WhatsApp", disabled: busy !== null, onSelect: () => void run("share", share) },
+        { label: "Download image", disabled: busy !== null, onSelect: () => void run("image", () => downloadQuotationImage(quotation.id)) },
+        { label: "Download PDF", disabled: busy !== null, onSelect: () => void run("pdf", () => downloadQuotationPdf(quotation.id)) },
+        quotation.can_change && quotation.status === "draft" && { label: "Mark as sent", disabled: busy !== null, onSelect: () => void run("send", () => sendQuotation(quotation.id), "Marked as sent.") },
+        quotation.can_change && quotation.status !== "accepted" && { label: "Revise", disabled: busy !== null, onSelect: () => onRevise(quotation) },
+      ]} />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Request } from "@playwright/test";
 import { gatewayView, isGateway, isLocal } from "./support/gateway";
+import { chooseMore } from "./support/more-menu";
 import { docsShot } from "./support/docs-shot";
 import { expectReadableText } from "./support/type-scale";
 
@@ -121,7 +122,7 @@ test("add a person, see the possible duplicate, keep separate", async ({ page })
 
 test("merge needs a person and a reason, then opens the kept record", async ({ page }) => {
   const posts = await open(page, 1024, "/admin/customers?q=durrani");
-  await page.getByRole("button", { name: `Merge duplicates of ${LONG.first_name} ${LONG.last_name}` }).click();
+  await chooseMore(page, `More actions for ${LONG.first_name} ${LONG.last_name}`, "Merge duplicates");
   const dialog = page.getByRole("dialog", { name: "Merge duplicates" });
   await expect(dialog.getByRole("button", { name: "Merge", exact: true })).toBeDisabled();
   await dialog.getByLabel("Person to keep").first().fill("muhammad");
@@ -143,7 +144,9 @@ test("a role without manage_people or merge_people sees no edit or merge buttons
   await expect(page.getByRole("button", { name: /^Edit/ })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Merge/ })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Add Customer" })).toHaveCount(0);
-  await page.getByRole("link", { name: "View bookings of Muhammad Durrani" }).click();
+  await page.getByRole("button", { name: "More actions for Muhammad Durrani" }).click();
+  await expect(page.getByRole("menuitem")).toHaveText(["View bookings"]);
+  await page.getByRole("menuitem", { name: "View bookings" }).click();
   await expect(page.getByRole("region", { name: "Documents" })).toBeVisible();
   await expect(page.getByRole("button", { name: /^(Edit|Merge duplicates|Attach document|Remove)/ })).toHaveCount(0);
 });
