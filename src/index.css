@@ -499,3 +499,9 @@
     .signin-loading-gradient { animation: none; background-position: 50% 0; }
   }
 }
+
+/* #464/#465: the account pages scroll with the document, not in a box inside the layout's fixed height. */
+div:has(> main > [data-auth-page]) { height: auto; min-height: 100dvh; overflow: visible; }
+main:has(> [data-auth-page]) { display: flex; flex-direction: column; flex: 1 0 auto; overflow: visible; }
+/* The same card position whether or not a page is long enough to scroll. */
+html:has([data-auth-page]) { overflow-y: scroll; }

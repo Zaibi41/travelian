@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { confirmSignUp, signUpWithPassword } from "@/lib/cognito-auth";
 import { PasswordInput } from "@/components/PasswordInput";
 import { AuthAside } from "@/components/public/AuthAside";
+import { AuthHelpLinks } from "@/components/public/AuthHelpLinks";
 
 import { rememberAccountRole } from "@/lib/role-mapping";
 import { isPartnerPhoneValid, rememberPartnerApplication, sendVerifiedPartnerApplication } from "@/lib/partner-application";
@@ -144,11 +145,11 @@ export default function RegisterPage() {
   };
 
   return (
-    <div data-public-page-scroll className="h-full min-h-0 overflow-y-auto travelian-hero-background">
+    <div data-auth-page className="flex-1 travelian-hero-background">
       <SEO title="Create Account | Travelian" description="Create a Travelian customer or partner agency account to manage your travel bookings." noIndex />
-      <div className="flex min-h-full items-center justify-center px-4 py-6 sm:px-6 sm:py-8">
-        <Card className="my-auto w-full max-w-[920px] shrink-0 overflow-hidden rounded-xl border border-border/60 bg-white shadow-md">
-          <CardContent className="grid p-0 lg:grid-cols-[42fr_58fr]">
+      <div className="flex items-start justify-center px-4 py-6 sm:px-6 sm:py-8">
+        <Card className="w-full max-w-[880px] shrink-0 overflow-hidden rounded-xl border border-border/60 bg-white shadow-md">
+          <CardContent className="grid p-0 lg:grid-cols-[44fr_56fr]">
             <AuthAside variant="minimal" eyebrow="Create account" title="Join Travelian" description="Create your account to manage bookings and access Travelian services." />
             <div className="px-6 py-8 sm:px-8">
               <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Create your Travelian account</h1>
@@ -202,7 +203,7 @@ export default function RegisterPage() {
                       <div className="mt-2 grid h-12 grid-cols-2 rounded-lg border border-input">
                         {[{ value: "customer", label: "Customer" }, { value: "partner", label: "Travel Partner" }].map(option => (
                           <label key={option.value} className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-md px-1 text-xs font-medium ${accountType === option.value ? "bg-accent text-primary" : "text-muted-foreground"}`}>
-                            <input type="radio" name="accountType" value={option.value} checked={accountType === option.value} onChange={() => setAccountType(option.value)} className="h-3.5 w-3.5 shrink-0 accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2" />
+                            <input type="radio" name="accountType" value={option.value} checked={accountType === option.value} onChange={() => setAccountType(option.value)} className="h-5 w-5 shrink-0 accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2" />
                             {option.label}
                           </label>
                         ))}
@@ -220,7 +221,8 @@ export default function RegisterPage() {
                     )}
                     <div className="[&_button]:right-1 [&_button]:top-0.5 [&_button]:h-11 [&_button]:w-11 [&_button]:rounded-md [&_button]:focus-visible:outline-none [&_button]:focus-visible:ring-2 [&_button]:focus-visible:ring-ring">
                       <Label htmlFor="password" className="text-sm font-medium">Password</Label>
-                      <div className="mt-2"><PasswordInput id="password" name="password" autoComplete="new-password" placeholder="Password" required aria-invalid={!!errors.password} aria-describedby="password-error" onChange={() => clearError("password")} className="h-12 rounded-lg bg-white pr-12" /></div>
+                      <div className="mt-2"><PasswordInput id="password" name="password" autoComplete="new-password" placeholder="Password" required aria-invalid={!!errors.password} aria-describedby="password-hint password-error" onChange={() => clearError("password")} className="h-12 rounded-lg bg-white pr-12" /></div>
+                      <p id="password-hint" className="pt-1 text-xs leading-5 text-muted-foreground">At least 8 characters, with upper- and lowercase letters and a number.</p>
                       <p id="password-error" aria-live="polite" className="min-h-5 pt-1 text-xs text-destructive">{errors.password}</p>
                     </div>
                     <div className="[&_button]:right-1 [&_button]:top-0.5 [&_button]:h-11 [&_button]:w-11 [&_button]:rounded-md [&_button]:focus-visible:outline-none [&_button]:focus-visible:ring-2 [&_button]:focus-visible:ring-ring">
@@ -229,15 +231,23 @@ export default function RegisterPage() {
                       <p id="confirmPassword-error" aria-live="polite" className="min-h-5 pt-1 text-xs text-destructive">{errors.confirmPassword}</p>
                     </div>
                     <div className="sm:col-span-2">
-                      <div className="flex items-start gap-2.5 text-xs leading-5 text-muted-foreground">
-                        <input id="terms" name="terms" type="checkbox" required aria-invalid={!!errors.terms} aria-describedby="terms-error" onChange={() => clearError("terms")} className="mt-0.5 h-4 w-4 shrink-0 rounded border-border accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2" />
-                        <span><label htmlFor="terms" className="cursor-pointer">I agree to the </label><Link to="/terms" className="rounded text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Terms</Link> and <Link to="/privacy" className="rounded text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Privacy Policy</Link>.</span>
+                      <div className="text-xs leading-5 text-muted-foreground">
+                        <label htmlFor="terms" className="flex min-h-11 cursor-pointer items-center gap-2.5">
+                          <input id="terms" name="terms" type="checkbox" required aria-invalid={!!errors.terms} aria-describedby="terms-error" onChange={() => clearError("terms")} className="h-5 w-5 shrink-0 rounded border-border accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2" />
+                          I agree to the
+                        </label>
+                        {/* A new tab, so what was typed here stays. */}
+                        <div className="flex flex-wrap items-center gap-x-3 pl-[30px]">
+                          <Link to="/terms" target="_blank" rel="noopener" className="inline-flex min-h-11 min-w-11 items-center rounded text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Terms</Link>
+                          <span>and</span>
+                          <Link to="/privacy" target="_blank" rel="noopener" className="inline-flex min-h-11 items-center rounded text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Privacy Policy</Link>
+                        </div>
                       </div>
-                      <p id="terms-error" aria-live="polite" className="min-h-5 pt-1 text-xs text-destructive">{errors.terms}</p>
+                      <p id="terms-error" aria-live="polite" className={errors.terms ? "pt-1 text-xs text-destructive" : "sr-only"}>{errors.terms}</p>
                     </div>
                   </>
                 )}
-                <p role="alert" className="min-h-10 py-1 text-sm leading-5 text-destructive sm:col-span-2">{serverError}</p>
+                <p role="alert" className={serverError ? "py-1 text-sm leading-5 text-destructive sm:col-span-2" : "sr-only"}>{serverError}</p>
                 <Button type="submit" disabled={loading} className="h-12 w-full rounded-lg bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary/90 sm:col-span-2">
                   {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
                   {loading ? (pendingEmail ? "Verifying…" : "Creating account…") : (pendingEmail ? "Verify Account" : "Create Account")}
@@ -245,8 +255,9 @@ export default function RegisterPage() {
               </form>
               )}
               <p className="mt-6 text-center text-sm text-muted-foreground">
-                Already have an account? <Link to="/signin" className="rounded font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Sign in</Link>
+                Already have an account? <Link to="/signin" className="-my-3 inline-flex min-h-11 min-w-11 items-center justify-center rounded font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Sign in</Link>
               </p>
+              <AuthHelpLinks />
             </div>
           </CardContent>
         </Card>

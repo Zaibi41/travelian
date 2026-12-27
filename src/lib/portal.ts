@@ -43,7 +43,7 @@ export function currentPortal(): Portal | null {
 const isStaffPortal = (portal: Portal | null): portal is "b2b" | "admin" => portal === "b2b" || portal === "admin";
 const isStaffArea = (path: string) => (path === "/admin" || path.startsWith("/admin/")) && path !== "/admin/customer" && !path.startsWith("/admin/customer/");
 // Sign-in screens: the same path on every address; one sign-in is shared by the addresses (lib/auth-session.ts).
-const isAuthPath = (path: string) => path === "/signin" || path === "/reset-password" || path === "/auth" || path.startsWith("/auth/");
+const isAuthPath = (path: string) => path === "/signin" || path === "/sign-in" || path === "/reset-password" || path === "/auth" || path.startsWith("/auth/");
 
 // The public website's pages (first segment). b2b and admin serve only sign-in and the dashboard, so these open on the
 // public address. /flights-search and /booking are not here: the dashboard has its own pages of those names.
