@@ -161,7 +161,7 @@ function StaffUsers() {
                               <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
                             </Button>
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="min-w-56">
+                          <DropdownMenuContent align="end" className="min-w-56" data-scroll-into-view>
                             <DropdownMenuItem className="min-h-11" disabled={!manage || !user.active}
                               onSelect={() => setAction({ kind: teamLogin(user) ? "teamReset" : "reset", user })}>Reset password</DropdownMenuItem>
                             {teamLogin(user) && user.active && (
