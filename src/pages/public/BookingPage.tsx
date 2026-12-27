@@ -8,6 +8,8 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PassengerFields } from "@/components/booking/PassengerFields";
+import { CollapsedFlight } from "@/components/booking/CollapsedFlight";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { baggageText, checkedText } from "@/lib/baggage";
 import { CheckoutActionBar, type CheckoutAction } from "@/components/booking/CheckoutActionBar";
 import { cnicText, createPassengerDetails, genderForTitle, passengerComplete, passengerErrors, requiredDocuments, travelerFullName, type PassengerDetails, type RequiredDocument } from "@/lib/passenger-details";
@@ -439,7 +441,7 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
   const errors = useMemo(() => {
     const e: Record<string, string> = {};
     passengerForms.forEach((passenger, index) => {
-      for (const [field, message] of Object.entries(passengerErrors(passenger, travelDateIso, requiredDocs[index], needsIssueDate))) e[`passenger-${index}-${field}`] = message as string;
+      for (const [field, message] of Object.entries(passengerErrors(passenger, travelDateIso, requiredDocs[index], needsIssueDate, "Surname"))) e[`passenger-${index}-${field}`] = message as string;
     });
     if (email.trim() && !emailValid) e.email = "Enter a valid email address";
     if (!phone.trim()) e.phone = "Mobile number is required";
@@ -946,6 +948,8 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
 
   // #156: each step's one main action, repeated in the phone's bottom bar next to the total.
   const isPhone = useIsMobile();
+  // Phones and tablets: one column, so the itinerary starts collapsed.
+  const narrow = useMediaQuery("(max-width: 1023px)");
   const mobileAction: CheckoutAction | null = step === 1
     ? { label: "Continue to review", onClick: handleContinue }
     : step === 2
@@ -962,7 +966,7 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
       <h1 className="sr-only">Secure Checkout</h1>
       {/* Progress Header */}
       <div className="sticky top-0 z-50 border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-2 md:py-4">
           <div className="flex items-center justify-between">
             <Link to={backLink} className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors">
               <ArrowLeft className="h-4 w-4" /> Back to results
@@ -972,7 +976,7 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
             </div>
           </div>
           {/* A thin line per step with its name (every width), the current step in bold blue; done steps stay blue. */}
-          <ol aria-label="Checkout progress" className="mt-3 grid grid-cols-4 gap-1.5 sm:gap-3">
+          <ol aria-label="Checkout progress" className="mt-2 grid grid-cols-4 gap-1.5 sm:gap-3 md:mt-3">
             {steps.map((s) => (
               <li key={s.id} aria-current={step === s.id ? "step" : undefined} className="flex min-w-0 flex-col gap-1.5">
                 <span className="sr-only">{`Step ${s.id} of ${steps.length}: ${s.label}${step > s.id ? " (done)" : ""}`}</span>
@@ -988,14 +992,23 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
         {/* lg: row 1 is the flight card only; row 2 takes the rest, so a long form doesn't push the side column down. */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:grid-rows-[auto_1fr]">
           {/* The flight once: above the forms on phones and tablets, the top of the side column on wide screens (mockups). */}
-          <div className="lg:col-start-3 lg:row-start-1">{flightCard}</div>
+          {/* #450: below lg the itinerary starts collapsed, so the traveler form is near the top. */}
+          <div className="lg:col-start-3 lg:row-start-1">
+            {isFlight && narrow ? (
+              <CollapsedFlight
+                logo={<AirlineLogo airline={ctxAirline || productCtx.title} flightNumber={ctxFlightNo} imageUrl={productCtx.extra?.airlineImage} />}
+                airline={ctxAirline || productCtx.title} route={`${ctxFrom} → ${ctxTo}`} date={ctxDate} stops={stopSummary} total={formatMoney(grandTotal)}>
+                {flightCard}
+              </CollapsedFlight>
+            ) : flightCard}
+          </div>
           {/* Main */}
           <div className="space-y-6 lg:col-span-2 lg:col-start-1 lg:row-span-2 lg:row-start-1">
             {step === 1 && (
               <div className="space-y-4 animate-fade-in sm:space-y-6">
                 <div>
                   <h2 className="font-display text-xl font-bold text-foreground">Traveler details</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">Enter names exactly as shown on the {documentWord}.</p>
+                  <p className="mt-1 text-sm text-muted-foreground">Enter names exactly as shown on the {documentWord.replace("CNIC", "CNIC / B-form")}.</p>
                 </div>
 
                 {passengerForms.map((passenger, index) => {
@@ -1040,6 +1053,7 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
                           <Input
                             id="contact-phone"
                             inputMode="numeric"
+                            autoComplete="tel-national"
                             placeholder="3001234567"
                             className="h-11 rounded-xl flex-1"
                             value={phone}
@@ -1056,6 +1070,7 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
                         <Input
                           id="contact-email"
                           type="email"
+                          autoComplete="email"
                           placeholder="name@example.com"
                           className="mt-1.5 h-11 rounded-xl"
                           value={email}

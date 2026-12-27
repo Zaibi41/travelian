@@ -153,7 +153,9 @@ export function dobFareNote(passenger: Pick<PassengerDetails, "dob" | "passenger
 
 /** What's missing or wrong, per field (empty when complete). `travelDate`: the last travel date (ISO), so the passport
  *  must still be valid then and the age on it must fit the passenger type. `requiredDoc`: the document the airline asks for on this fare (CNIC up front). */
-export function passengerErrors(passenger: PassengerDetails, travelDate?: string, requiredDoc?: DocType, needsIssueDate = false): Partial<Record<PassengerField, string>> {
+export function passengerErrors(passenger: PassengerDetails, travelDate?: string, requiredDoc?: DocType, needsIssueDate = false,
+  /** The last name field's own label: the website calls it "Surname" (#453). */
+  lastNameLabel = "Last name"): Partial<Record<PassengerField, string>> {
   const errors: Partial<Record<PassengerField, string>> = {};
   const passport = usesPassport(passenger);
   if (requiredDoc && (passenger.docType ?? "passport") !== requiredDoc) {
@@ -163,7 +165,7 @@ export function passengerErrors(passenger: PassengerDetails, travelDate?: string
   if (!passenger.gender) errors.gender = "Gender is required";
   if (!passenger.firstName.trim()) errors.firstName = "First name is required";
   else if (!NAME_PATTERN.test(passenger.firstName.trim())) errors.firstName = NAME_LETTERS_ONLY;
-  if (!passenger.lastName.trim()) errors.lastName = "Last name is required";
+  if (!passenger.lastName.trim()) errors.lastName = `${lastNameLabel} is required`;
   else if (!NAME_PATTERN.test(passenger.lastName.trim())) errors.lastName = NAME_LETTERS_ONLY;
   if (!passenger.dob) errors.dob = "Date of birth is required";
   else if (passenger.dob >= today()) errors.dob = "Date of birth must be in the past";
