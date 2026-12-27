@@ -1,3 +1,4 @@
+import { useIsAgencyPhone } from "@/hooks/use-agency-user";
 import { useAirports } from "@/hooks/use-airports";
 import { TABLE } from "@/components/ui/classes";
 import { formatDay } from "@/lib/admin-search/date-display";
@@ -33,10 +34,36 @@ function duration(minutes?: number | null) {
 
 export function ItineraryTab({ segments }: { segments: Segment[] }) {
   const airports = useAirports();
+  const isPhone = useIsAgencyPhone();
   const place = (code: string) => {
     const airport = airports?.byCode.get(code);
     return airport ? `${code} - ${airport.city}` : code;
   };
+  // Phones (#470): one stacked block per flight; the table would cut its columns off.
+  if (isPhone) {
+    return (
+      <section aria-label="Itinerary" className="flex flex-col gap-2.5">
+        {segments.map((segment, index) => {
+          const airline = [segment.airline_name ?? segment.airline_code, segment.flight_number].filter(Boolean).join(" · ") || "—";
+          const rows: [string, string][] = [["From", place(segment.origin)], ["To", place(segment.destination)], ["Departs", localTime(segment.departure_local)],
+            ["Arrives", localTime(segment.arrival_local)], ["Fare", segment.fare_name ?? "—"], ["Baggage", underBaggageLabel(baggageText(segment.baggage, segment.baggage_detail).short)]];
+          return (
+            <div key={index} className="min-w-0 rounded-xl border border-border bg-card px-card py-3 text-table shadow-card">
+              <p className="font-semibold text-foreground">{segment.direction === "return" ? "Return" : "Outbound"}</p>
+              <p className="text-label text-muted-foreground">{[stopsText(segment), duration(segment.duration_minutes)].filter(Boolean).join(" · ")}</p>
+              <p className="mt-1.5 flex min-w-0 items-center gap-2">
+                <AirlineLogo airline={segment.airline_name ?? segment.airline_code ?? ""} flightNumber={segment.flight_number ?? undefined} code={segment.airline_code} className="h-9 w-9 shrink-0 rounded-xl" />
+                <span className="min-w-0 break-words text-foreground">{airline}</span>
+              </p>
+              <dl className="mt-1.5 grid grid-cols-[minmax(5rem,30%)_minmax(0,1fr)] gap-y-1">
+                {rows.map(([label, value]) => <div key={label} className="contents"><dt className="text-muted-foreground">{label}</dt><dd className="min-w-0 break-words text-foreground">{value}</dd></div>)}
+              </dl>
+            </div>
+          );
+        })}
+      </section>
+    );
+  }
   return (
     <section aria-label="Itinerary" className={cn(TABLE.wrap, "px-card py-3.5")}>
       <table className={cn(TABLE.table, "min-w-[56rem]")}>

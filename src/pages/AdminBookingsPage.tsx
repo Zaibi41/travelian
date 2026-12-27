@@ -120,7 +120,12 @@ function BookingsRegister({ tab }: { tab: BookingsTab }) {
   );
 }
 
+/** Agency phones (#470): one row that scrolls sideways, so the filters and first booking are near the top. */
+const CHIP_ROW = "flex flex-wrap gap-2";
+const AGENCY_CHIP_ROW = `${CHIP_ROW} max-md:-mx-1 max-md:flex-nowrap max-md:overflow-x-auto max-md:px-1 max-md:py-1`;
+
 function Cards({ cards, flights, filters }: { cards: BookingList["cards"]; flights: boolean; filters: BookingsFilters }) {
+  const chipRow = useBookingsScope() === "agency" ? AGENCY_CHIP_ROW : CHIP_ROW;
   const count = (value: number) => formatCount(value);
   // Clicking a card lists the rows it counts; clicking the selected card (or All Bookings) clears it.
   const href = (card?: BookingCard) => {
@@ -137,7 +142,7 @@ function Cards({ cards, flights, filters }: { cards: BookingList["cards"]; fligh
     // Expiring are added (not in the mockup) so each dashboard needs-action card
     // opens here with its card picked and the same count (docs/mockups/README.md).
     return (
-      <nav aria-label="Show bookings" className="flex flex-wrap gap-2">
+      <nav aria-label="Show bookings" className={chipRow}>
         {cards.hold_deadlines != null && card("hold_deadlines", "Hold deadlines", cards.hold_deadlines, "action")}
         {cards.awaiting_issuance != null && card("awaiting_issuance", "Awaiting issuance", cards.awaiting_issuance, "action")}
         {cards.payment_pending != null && card("payment_pending", "Payment pending", cards.payment_pending, "action")}
@@ -151,7 +156,7 @@ function Cards({ cards, flights, filters }: { cards: BookingList["cards"]; fligh
   }
   // Unassigned is hidden: not recorded yet. Unknown issuance is on the Flights tab (issuance is flights only).
   return (
-    <nav aria-label="Show bookings" className="flex flex-wrap gap-2">
+    <nav aria-label="Show bookings" className={chipRow}>
       <FilterChip label="All" value={count(cards.all_bookings)} to={href(undefined)} selected={!filters.card} />
       {card("confirmed", "Confirmed", cards.confirmed)}
       {card("on_hold", "On Hold", cards.on_hold, "action")}
@@ -174,7 +179,7 @@ function FilterChip({ label, value, to, selected, severity }: {
   return (
     <Link to={to} aria-current={selected ? "true" : undefined}
       aria-label={`${label}: ${value}${severity ? `, ${SEVERITY_LABEL[severity]}` : ""}`}
-      className={cn("inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-body transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+      className={cn("inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-3.5 text-body transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         selected ? "border-brand-navy bg-brand-navy text-white" : "border-border bg-card text-foreground hover:border-brand-navy/40 hover:bg-accent/40")}>
       {severity && <span aria-hidden="true" className={cn("h-2 w-2 shrink-0 rounded-full", CHIP_TONE[severity])} />}
       <span className="whitespace-nowrap">{label}</span>

@@ -1,3 +1,4 @@
+import { useIsAgencyPhone, useIsAgencyUser } from "@/hooks/use-agency-user";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { formatDay } from "@/lib/admin-search/date-display";
 import { toast } from "sonner";
@@ -115,7 +116,8 @@ function Held({ hold }: { hold: HoldView }) {
       </section>
       <People bookingId={hold.booking_id} />
       <p className="rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-body text-foreground">
-        A held booking appears in Bookings as Flights, status Held, unpaid, not issued, with the hold deadline. The Passengers tab in Booking detail shows the saved travelers and their documents.
+        {agency ? "This booking is now in Bookings as Held and unpaid, with its travelers and payment deadline."
+          : "A held booking appears in Bookings as Flights, status Held, unpaid, not issued, with the hold deadline. The Passengers tab in Booking detail shows the saved travelers and their documents."}
       </p>
     </>
   );
@@ -126,6 +128,8 @@ const TYPE: Record<BookingPassenger["type"], string> = { ADT: "Adult", CHD: "Chi
 /** Customer and travelers as the gateway saved them. */
 function People({ bookingId }: { bookingId: string }) {
   const detail = useBookingDetail(bookingId);
+  const isPhone = useIsAgencyPhone();
+  const agency = useIsAgencyUser();
   const booking = detail.data;
   if (detail.isPending) return <Skeleton className="h-40 rounded-xl" aria-label="Loading customer and travelers" />;
   if (!booking) return <NotAvailableNotice title="Customer and travelers can't be shown right now">Open the booking to see them.</NotAvailableNotice>;
@@ -145,6 +149,20 @@ function People({ bookingId }: { bookingId: string }) {
       </section>
       <section aria-label="Travelers" className="min-w-0 rounded-xl border border-border bg-card px-card py-3.5 shadow-card">
         <h2 className="mb-2 text-section font-semibold text-foreground">Travelers</h2>
+        {isPhone ? (
+          <ul className="flex flex-col">
+            {(booking.passengers ?? []).map(passenger => (
+              <li key={passenger.position} className="min-w-0 border-t border-border py-2 text-table">
+                <p className="break-words font-semibold text-foreground">{passenger.first_name} {passenger.last_name}</p>
+                <p className="text-muted-foreground">{TYPE[passenger.type]}{passenger.type === "INF" && passenger.infant_of_position != null ? ` with Adult ${adultNumber(booking.passengers ?? [], passenger.infant_of_position)}` : ""}</p>
+                <dl className="grid grid-cols-[minmax(5rem,8rem)_minmax(0,1fr)] gap-y-0.5">
+                  <dt className="text-muted-foreground">Document</dt><dd className="break-all tabular-nums text-foreground">{passenger.document_number ?? "—"}</dd>
+                  <dt className="text-muted-foreground">Date of birth</dt><dd className="tabular-nums text-foreground">{formatDay(passenger.date_of_birth)}</dd>
+                </dl>
+              </li>
+            ))}
+          </ul>
+        ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[26rem] border-collapse text-table">
             <thead>
@@ -164,6 +182,7 @@ function People({ bookingId }: { bookingId: string }) {
             </tbody>
           </table>
         </div>
+        )}
       </section>
     </div>
   );

@@ -148,7 +148,7 @@ function FlightHold({ draft, mode, results, onDraft }: { draft: HoldDraft; mode:
           documents={quote.documents} />}
         panel={
           <FarePanel
-            title="Selected fare" formId={FORM_ID} canHold={check === null} pending={pending}
+            title="Selected fare" total={money(quote.selling_total) ?? undefined} formId={FORM_ID} canHold={check === null} pending={pending}
             submitLabel={mode === "request" || draft.quote.booking_mode === "request" ? "Send request to book" : undefined}
             footnote={mode === "request" || draft.quote.booking_mode === "request"
               ? "This airline is booked by Travelian's team. Nothing is held at the airline: the team confirms the fare and payment with the customer, then books it."

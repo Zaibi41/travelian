@@ -1,4 +1,6 @@
-import { useState, type ReactNode } from "react";
+import { useIsAgencyPhone, useIsAgencyUser } from "@/hooks/use-agency-user";
+import { createPortal } from "react-dom";
+import { useState, type ReactNode, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeft, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -290,7 +292,11 @@ export function BookingHoldForm({ formId, counts, canSubmit, onSubmit, errors, d
   /** From the fare check: travelers whose airline needs a CNIC (or a passport) on this fare, asked for before the hold. */
   documents?: RequiredDocument[] | null;
 }) {
-  const [customer, setCustomer] = useState<BookingCustomer>(blankCustomer);
+  // An agency saves a customer only on purpose (#470).
+  const agency = useIsAgencyUser();
+  const agencyPhone = useIsAgencyPhone();
+  const emptyCustomer = () => ({ ...blankCustomer(), save: !agency });
+  const [customer, setCustomer] = useState<BookingCustomer>(emptyCustomer);
   const [travelers, setTravelers] = useState<BookingTraveler[]>(() => initialTravelers(counts));
   /** Issue 167: which traveler's "Saved Travelers" popup is open. */
   const [pickerFor, setPickerFor] = useState<number | null>(null);
@@ -395,7 +401,8 @@ export function BookingHoldForm({ formId, counts, canSubmit, onSubmit, errors, d
 
   return (
     <>
-      <form id={formId} noValidate aria-label="Traveler details" className="flex min-w-0 flex-col gap-section-gap" onSubmit={event => { event.preventDefault(); submit(); }}>
+      <form id={formId} noValidate aria-label="Traveler details"
+        className={cn("flex min-w-0 flex-col gap-section-gap", agencyPhone && "[&_[class*=h-control]]:h-11 [&_label:has([role=checkbox])]:min-h-11")} onSubmit={event => { event.preventDefault(); submit(); }}>
         <section aria-labelledby="customer-title" className={CARD}>
           <div>
             <h2 id="customer-title" className="font-display text-section font-semibold text-brand-navy">Customer</h2>
@@ -404,12 +411,12 @@ export function BookingHoldForm({ formId, counts, canSubmit, onSubmit, errors, d
           <div className="flex flex-col gap-1">
             <FieldLabel htmlFor="customer-find">Search existing customer</FieldLabel>
             <PersonTypeahead id="customer-find" label="Search existing customer" kind="customer" placeholder="Name, phone, email, or passport or CNIC number"
-              emptyText="No customer matches. Type the details below: a new customer is saved with the booking."
+              emptyText={agency ? "No customer matches. Type the details below." : "No customer matches. Type the details below: a new customer is saved with the booking."}
               onPick={pickCustomer} />
           </div>
           {customer.saved && (
             <FilledFrom person={customer.saved} what="existing customer"
-              onClear={() => setCustomer(current => ({ ...blankCustomer(), alsoAdult1: current.alsoAdult1 }))} />
+              onClear={() => setCustomer(current => ({ ...emptyCustomer(), alsoAdult1: current.alsoAdult1 }))} />
           )}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {customerInput("first_name", "First Name *", "Given Name")}
@@ -474,7 +481,7 @@ export function BookingHoldForm({ formId, counts, canSubmit, onSubmit, errors, d
                 <p className="text-helper text-muted-foreground">Passport has only one name. The ticket name is made from the airline's rule, and you confirm it before the seats are held.</p>
               )}
               {fieldError(`passengers.${index}`) && <p role="alert" className="text-body text-status-critical-text">{fieldError(`passengers.${index}`)}</p>}
-              <PassengerFields idPrefix={`traveler-${index}`} appearance="admin" travelDate={travelDate} requiredDoc={requiredDocs[index]} needsIssueDate={needsIssueDate}
+              <PassengerFields idPrefix={`traveler-${index}`} appearance="admin" agencyPhone={agencyPhone} travelDate={travelDate} requiredDoc={requiredDocs[index]} needsIssueDate={needsIssueDate}
                 value={shownDetails(index, traveler, customer)} onChange={patch => changeTraveler(index, patch)} errors={travelerErrors(index)} />
               {traveler.type === "INF" && (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -562,10 +569,12 @@ export function AdminOnlyCost({ provider, source, supplierCost, margin }: {
 export const money = (value?: Money | null) => (value ? formatMoney(value) : null);
 
 /** The right-hand panel: the selected fare, how its price is confirmed, the admin-only block and Hold seats. */
-export function FarePanel({ title, children, pricing, adminOnly, notice, formId, canHold, pending, footnote, submitLabel }: {
+export function FarePanel({ title, children, pricing, adminOnly, notice, formId, canHold, pending, footnote, submitLabel, total }: {
   title: string;
   /** Replaces "Hold seats" (restricted airlines: "Send request to book"). */
   submitLabel?: string;
+  /** The booking total: phones then keep it and the button in a bar at the bottom of the screen (#470). */
+  total?: string;
   children: ReactNode;
   /** Flights: the fare-confirmed badge and timer. Group: "The price is confirmed when the seats are held." */
   pricing: ReactNode;
@@ -577,6 +586,9 @@ export function FarePanel({ title, children, pricing, adminOnly, notice, formId,
   pending: boolean;
   footnote: string;
 }) {
+  const isPhone = useIsAgencyPhone();
+  const action = pending ? (submitLabel ? "Sending…" : "Holding seats…") : (submitLabel ?? "Hold seats");
+  const bar = isPhone && Boolean(total);
   return (
     <aside aria-labelledby="selected-fare-title" className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-card px-card py-4 shadow-card lg:sticky lg:top-4">
       <h2 id="selected-fare-title" className="font-display text-section font-semibold text-brand-navy">{title}</h2>
@@ -584,11 +596,39 @@ export function FarePanel({ title, children, pricing, adminOnly, notice, formId,
       {pricing}
       {adminOnly}
       {notice}
-      <Button size="control" type="submit" form={formId} variant="primary" className="w-full" disabled={!canHold || pending}>
-        {pending ? (submitLabel ? "Sending…" : "Holding seats…") : (submitLabel ?? "Hold seats")}
-      </Button>
+      {bar ? <HoldBar total={total!} formId={formId} label={action} disabled={!canHold || pending} /> : (
+        <Button size="control" type="submit" form={formId} variant="primary" className="w-full" disabled={!canHold || pending}>{action}</Button>
+      )}
       <p className="text-helper text-muted-foreground">{footnote}</p>
     </aside>
+  );
+}
+
+const TYPING = "input:not([type=checkbox]):not([type=radio]), textarea, [contenteditable=true]";
+
+/** Phones: the total and the Hold seats button stay at the bottom of the screen. The bar steps aside while a text field
+ *  has focus (the keyboard is up), and the page gets room at its end so nothing stays under it. */
+function HoldBar({ total, formId, label, disabled }: { total: string; formId: string; label: string; disabled: boolean }) {
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    const update = () => setTyping(Boolean(document.activeElement?.matches(TYPING)));
+    const later = () => window.setTimeout(update, 0);
+    document.addEventListener("focusin", update);
+    document.addEventListener("focusout", later);
+    document.body.classList.add("has-checkout-action-bar");
+    return () => {
+      document.removeEventListener("focusin", update);
+      document.removeEventListener("focusout", later);
+      document.body.classList.remove("has-checkout-action-bar");
+    };
+  }, []);
+  return createPortal(
+    <div role="region" aria-label="Total and hold" data-testid="hold-bar" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
+      className={cn("fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-border bg-card px-4 pt-3 shadow-lg", typing && "hidden")}>
+      <p className="min-w-0 flex-1 text-label text-muted-foreground">Total<span className="block truncate text-section font-bold tabular-nums text-foreground">{total}</span></p>
+      <Button size="control" type="submit" form={formId} variant="primary" className="h-11 shrink-0" disabled={disabled}>{label}</Button>
+    </div>,
+    document.body,
   );
 }
 

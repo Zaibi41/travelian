@@ -1,0 +1,18 @@
+import { useRole } from "@/contexts/RoleContext";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { isAgencyRole } from "@/lib/admin-navigation";
+
+/** Agency Owner or Agency Staff. False where the admin's role provider isn't there. */
+export function useIsAgencyUser(): boolean {
+  try {
+    return isAgencyRole(useRole().currentRole);
+  } catch {
+    return false;
+  }
+}
+
+/** An agency user on a phone: the agency booking flow's phone layout (travelian#470). Travelian's staff screens are unchanged. */
+export function useIsAgencyPhone(): boolean {
+  const agency = useIsAgencyUser();
+  return useIsMobile() && agency;
+}

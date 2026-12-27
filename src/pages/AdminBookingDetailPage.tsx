@@ -1,3 +1,4 @@
+import { useIsAgencyPhone } from "@/hooks/use-agency-user";
 import { useState } from "react";
 import { formatDay } from "@/lib/admin-search/date-display";
 import { Navigate, useParams } from "react-router-dom";
@@ -7,6 +8,7 @@ import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } fr
 import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input, Textarea } from "@/components/ui/field";
+import { BookingDownloadMenu } from "@/components/admin/bookings/BookingDownloadMenu";
 import { DownloadInvoiceButton } from "@/components/admin/agency/DownloadInvoiceButton";
 import { PayFromWalletCard } from "@/components/admin/agency/PayFromWalletCard";
 import { DashboardErrorNotice } from "@/components/admin/dashboard/DashboardStates";
@@ -62,6 +64,7 @@ export default function AdminBookingDetailPage() {
   const booking = detail.data;
   // An agency sees its own booking without the staff tabs: payments and audit are back office (the gateway leaves their data out).
   const agency = useBookingsScope() === "agency";
+  const isPhone = useIsAgencyPhone();
   const staffOnlyTab = (slug: string) => agency && ["payments", "audit", "supplier-payment", "servicing"].includes(slug);
   const known = DETAIL_TABS.some(entry => entry.slug === tab) && !staffOnlyTab(tab);
   const visibleTabs = DETAIL_TABS.filter(entry => !staffOnlyTab(entry.slug) && (entry.slug !== "supplier-payment" || booking?.supplier_payment));
@@ -100,9 +103,16 @@ export default function AdminBookingDetailPage() {
           {booking.group_ticketing_status && (
             <StatusBadge severity={booking.group_ticketing_status === "ticketed" ? "fine" : "action"}>{GROUP_TICKETING_LABEL[booking.group_ticketing_status]}</StatusBadge>
           )}
-          {agency && <DownloadInvoiceButton bookingId={booking.booking_id} />}
-          {/* Hotels have the supplier's voucher on the Hotel stay card instead of a flight itinerary. */}
-          {booking.product !== "hotel" && <DownloadItineraryButton scope={agency ? "agency" : "admin"} bookingId={booking.booking_id} available={booking.itinerary_available} />}
+          {/* Phones (#470): one Download menu instead of stacked buttons, so the booking starts higher. */}
+          {isPhone ? (
+            <BookingDownloadMenu scope="agency" bookingId={booking.booking_id} itinerary={booking.product !== "hotel"} available={booking.itinerary_available} />
+          ) : (
+            <>
+              {agency && <DownloadInvoiceButton bookingId={booking.booking_id} />}
+              {/* Hotels have the supplier's voucher on the Hotel stay card instead of a flight itinerary. */}
+              {booking.product !== "hotel" && <DownloadItineraryButton scope={agency ? "agency" : "admin"} bookingId={booking.booking_id} available={booking.itinerary_available} />}
+            </>
+          )}
         </div>
       </div>
       {booking.product === "group" && <GroupNoCancelNotice />}
@@ -121,7 +131,7 @@ export default function AdminBookingDetailPage() {
       {tab === "fare" && <Fare booking={booking} />}
       {tab === "supplier-payment" && booking.supplier_payment && <SupplierPaymentPanel booking={booking} />}
       {tab === "payments" && <PaymentsAndIssuing booking={booking} />}
-      {tab === "tickets" && (booking.product === "group" ? <GroupTicketsTab booking={booking} /> : <TicketsTab booking={booking} />)}
+      {tab === "tickets" && (booking.product === "group" ? <GroupTicketsTab booking={booking} /> : <TicketsTab booking={booking} agency={agency} />)}
       {tab === "itinerary" && booking.itinerary?.length ? <ItineraryTab segments={booking.itinerary} /> : null}
       {tab === "itinerary" && booking.itinerary?.length ? null
         : tab === "passengers" && booking.passengers?.length ? <Passengers booking={booking} />
@@ -134,9 +144,10 @@ export default function AdminBookingDetailPage() {
 }
 
 function FieldTable({ rows, label }: { rows: [string, React.ReactNode][]; label: string }) {
+  const agencyPhone = useIsAgencyPhone();
   return (
     <section aria-label={label} className="rounded-xl border border-border bg-card px-card py-3.5 shadow-card">
-      <dl className="grid grid-cols-1 sm:grid-cols-[minmax(10rem,16rem)_minmax(0,1fr)]">
+      <dl className={cn("grid sm:grid-cols-[minmax(10rem,16rem)_minmax(0,1fr)]", agencyPhone ? "grid-cols-[minmax(6rem,38%)_minmax(0,1fr)]" : "grid-cols-1")}>
         {rows.map(([name, value]) => (
           <div key={name} className="contents">
             <dt className="border-b border-border bg-muted px-2.5 py-2 text-body font-semibold text-foreground">{name}</dt>
@@ -294,10 +305,31 @@ function Passengers({ booking }: { booking: BookingDetail }) {
   // Issue 225: Super Admin corrects a traveler (can_correct from the gateway, which also refuses everyone else).
   const canCorrect = !!booking.can_correct;
   const [correcting, setCorrecting] = useState<BookingPassenger | null>(null);
+  const isPhone = useIsAgencyPhone();
   const columns = ["Passenger name", "Type", "Document", "Date of birth", "Nationality", "Ticket number"];
   return (
     <section aria-label="Passengers" className="flex flex-col gap-2">
       {correcting && <CorrectTravelerDialog booking={booking} passenger={correcting} onClose={() => setCorrecting(null)} />}
+      {isPhone ? (
+        <ul className="flex flex-col gap-2.5">
+          {passengers.map(passenger => {
+            const name = [titleText(passenger.title), passenger.first_name, passenger.last_name].filter(Boolean).join(" ");
+            const type = PASSENGER_TYPE[passenger.type] + (passenger.type === "INF" && passenger.infant_of_position != null ? ` (with passenger ${passenger.infant_of_position + 1})` : "");
+            return (
+              <li key={passenger.position} className="min-w-0 rounded-xl border border-border bg-card px-card py-3 text-table shadow-card">
+                <p className="break-words font-semibold text-foreground">{name}</p>
+                <dl className="mt-1 grid grid-cols-[minmax(6rem,38%)_minmax(0,1fr)] gap-y-1">
+                  {([["Type", type], ["Document", `${ID_TYPE[passenger.id_type]} ${passenger.document_number ?? "—"}`], ["Date of birth", formatDay(passenger.date_of_birth)],
+                    ["Nationality", passenger.nationality ?? "—"], ["Ticket number", passenger.ticket_number ?? "—"]] as const).map(([label, value]) => (
+                    <div key={label} className="contents"><dt className="text-muted-foreground">{label}</dt><dd className="min-w-0 break-words text-foreground">{value}</dd></div>
+                  ))}
+                </dl>
+                {canCorrect && <Button size="control" type="button" variant="outline" className="mt-2 h-11 w-full" onClick={() => setCorrecting(passenger)} aria-label={`Correct ${name}`}>Correct</Button>}
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
       <div className="relative overflow-x-auto rounded-xl border border-border bg-card px-card py-3.5 shadow-card">
         <table className="w-full min-w-[44rem] border-collapse text-table">
           <thead>
@@ -329,6 +361,7 @@ function Passengers({ booking }: { booking: BookingDetail }) {
           </tbody>
         </table>
       </div>
+      )}
     </section>
   );
 }
