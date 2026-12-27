@@ -857,6 +857,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                     onClick={() => setPickedFares((current) => ({ ...current, [flight.flightId]: fareKey(fare) }))}
                     className={cn(
                       "flex w-[9rem] shrink-0 snap-start flex-col justify-between gap-2 rounded-xl border bg-card p-3 text-left transition-colors duration-150 motion-reduce:transition-none lg:w-auto",
+                      fares.length > 2 && "max-sm:w-[42%] max-sm:min-w-[7.5rem]", // the next fare shows partly: there is more to swipe to
                       "hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:bg-primary/5",
                       on ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-border",
                     )}
@@ -1021,6 +1022,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                   onClick={() => target?.gatewayFareIds && setPickedPairs((current) => ({ ...current, [flight.flightId]: target.gatewayFareIds as string[] }))}
                   className={cn(
                     "flex w-[9rem] shrink-0 snap-start flex-col justify-between gap-2 rounded-xl border bg-card p-3 text-left transition-colors duration-150 motion-reduce:transition-none lg:w-auto",
+                    (perLeg[tab]?.length || 0) > 2 && "max-sm:w-[42%] max-sm:min-w-[7.5rem]", // the next fare shows partly: there is more to swipe to
                     "hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:bg-primary/5",
                     on ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-border",
                   )}
@@ -2372,7 +2374,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                         </div>
 
                         {primaryFare && (
-                          <div className="ml-auto flex shrink-0 items-center gap-2 lg:mt-1">
+                          <div data-testid="card-actions" className={cn("ml-auto flex shrink-0 items-center gap-2 lg:mt-1", !adminMode && "max-lg:grid max-lg:w-full max-lg:grid-cols-2")}>
                           {/* #53 / #163: one WhatsApp per flight, next to Flight Details; Book stays the main action on each fare. */}
                           <Button asChild variant="outline" size="sm" className="h-11 sm:h-8 shrink-0 gap-1.5 rounded-lg px-3 text-xs font-semibold">
                             <a href={flightWhatsAppHref(flight, primaryFare)} target="_blank" rel="noreferrer" aria-label={`Ask about ${flight.airline} ${flight.flightNumber} on WhatsApp`}>
