@@ -37,6 +37,8 @@ for (const [width, height] of [[390, 844], [768, 1024], [1440, 900]]) {
       await page.setViewportSize({ width, height });
       await mockGateway(page);
       await page.goto(checkout(item.extra));
+      // #450: below lg the itinerary starts collapsed.
+      if (width < 1024) await page.getByRole("button", { name: "Details" }).click();
       const summary = page.getByTestId("checkout-journeys");
       await expect(summary).toBeVisible();
       for (const line of item.lines) await expect(summary.getByText(line, { exact: true })).toBeVisible();
