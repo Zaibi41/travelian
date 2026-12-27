@@ -77,7 +77,7 @@ test("/sign-in goes to /signin and keeps its query", async ({ page }) => {
 test("the 404 buttons stack on a phone", async ({ page }) => {
   await open(page, "/no-such-page", 390);
   const widths = [];
-  for (const name of ["Go to home page", "Group Ticketing", "Contact us"]) {
+  for (const name of ["Go to home page", /Group Ticket/, "Contact us"]) {
     widths.push(Math.round((await page.locator("main").getByRole("link", { name }).boundingBox())!.width));
   }
   expect(new Set(widths).size).toBe(1);
