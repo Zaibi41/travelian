@@ -168,6 +168,7 @@ export const adminNavigation: AdminNavSection[] = [
       item("Expenses", "/admin/finance/expenses", Banknote, financeRoles),
       item("Supplier Refunds", "/admin/finance/supplier-refunds", Undo2, financeRoles),
       item("Customer Dues", "/admin/finance/customer-dues", Hourglass, financeRoles),
+      item("Pending Tickets", "/admin/finance/pending-tickets", Ticket, financeRoles),
     ],
   },
   {
@@ -413,6 +414,7 @@ const internalSidebarMenus: SidebarMenuEntry[] = [
       item("Reconciliation", "/admin/finance/reconciliation", Receipt, platformOwnerRoles),
       item("Supplier Refunds", "/admin/finance/supplier-refunds", Undo2, financeRoles),
       item("Customer Dues", "/admin/finance/customer-dues", Hourglass, [...financeRoles, ...agencyRoles]),
+      item("Pending Tickets", "/admin/finance/pending-tickets", Ticket, financeRoles),
     ],
   },
   { number: "05", title: "Agencies", icon: Building2, items: [item("Agencies", "/admin/agencies", Building2, internalAdminRoles)] },

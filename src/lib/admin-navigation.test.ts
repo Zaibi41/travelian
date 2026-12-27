@@ -225,7 +225,7 @@ describe("Finance: Wallets (#68) and Payments (#69) are built, no Coming soon ta
     const finance = getInternalSidebarForRole("super_admin").find(menu => menu.title === "Finance")!;
     expect(finance.items.map(item => [item.title, !!item.comingSoon])).toEqual([
       ["Supplier Balances", false], ["Ticket Sale Entry", false], ["Expenses", false], ["Accounts & Ledgers", false], ["Wallets", false], ["Deposits", false], ["Payments", false],
-      ["Reconciliation", false], ["Supplier Refunds", false], ["Customer Dues", false],
+      ["Reconciliation", false], ["Supplier Refunds", false], ["Customer Dues", false], ["Pending Tickets", false],
     ]);
   });
 

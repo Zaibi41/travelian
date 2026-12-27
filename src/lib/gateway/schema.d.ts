@@ -2085,6 +2085,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/finance/pending-tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pending Tickets
+         * @description Flight and group tickets on hold, with no supplier charge, or unpaid; oldest first. Without the cost and margin
+         *     permission the supplier-charge check is not sent, and a ticket listed only for it is left out.
+         */
+        get: operations["pending_tickets_v1_admin_finance_pending_tickets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/finance/reconciliation/imports": {
         parameters: {
             query?: never;
@@ -14390,6 +14411,49 @@ export interface components {
             /** Pending */
             pending: number;
         };
+        /** PendingTicketList */
+        PendingTicketList: {
+            /** Items */
+            items: components["schemas"]["PendingTicketView"][];
+            total_due: components["schemas"]["BookingMoney"];
+        };
+        /** PendingTicketView */
+        PendingTicketView: {
+            /** Customer */
+            customer?: string | null;
+            due: components["schemas"]["BookingMoney"];
+            /**
+             * Hold Until
+             * @description When the hold or ticketing deadline ends (on hold only).
+             */
+            hold_until?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "booking" | "ticket_sale";
+            /**
+             * No Supplier Charge
+             * @description Omitted without the cost and margin permission.
+             */
+            no_supplier_charge?: boolean | null;
+            /** On Hold */
+            on_hold: boolean;
+            /** Pnr */
+            pnr?: string | null;
+            /** Reference */
+            reference: string;
+            /** Route */
+            route?: string | null;
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            total: components["schemas"]["BookingMoney"];
+            /** Unpaid */
+            unpaid: boolean;
+        };
         /** PictureUploadRequest */
         PictureUploadRequest: {
             /**
@@ -24417,6 +24481,40 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+            /** @description Database not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    pending_tickets_v1_admin_finance_pending_tickets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingTicketList"];
+                };
+            };
+            /** @description Not allowed for this role. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Database not available. */
             503: {
