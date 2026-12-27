@@ -1,4 +1,7 @@
+import { useSearchParams } from "react-router-dom";
 import { LoadingCards, Notice } from "@/components/ui/feedback";
+import { FieldShell, Input } from "@/components/ui/field";
+import { searchStatement } from "@/lib/statement-search";
 import { formatDateTime, formatMoney } from "@/lib/admin-bookings/format";
 import { GatewayError } from "@/lib/gateway/client";
 import { AccountLedgerTable } from "@/components/admin/agency/AccountLedgerTable";
@@ -9,6 +12,14 @@ import { LEDGER_KIND_LABEL, useAgencyLedger, useAgencyWallet } from "@/lib/agenc
 export default function AgencyWalletPage() {
   const wallet = useAgencyWallet();
   const ledger = useAgencyLedger();
+  const [params, setParams] = useSearchParams();
+  const [q, from, to] = ["q", "from", "to"].map(name => params.get(name) ?? "");
+  const setFilter = (name: string, value: string) => setParams(previous => {
+    const next = new URLSearchParams(previous);
+    if (value) next.set(name, value); else next.delete(name);
+    return next;
+  }, { replace: true });
+  const found = searchStatement(ledger.data?.entries ?? [], q, from, to);
   const rs = (amount_minor: number) => formatMoney({ amount_minor, currency: "PKR" });
   return (
     <div className="flex min-w-0 flex-col gap-section-gap animate-fade-in">
@@ -62,7 +73,16 @@ export default function AgencyWalletPage() {
                   <div key={label} className="rounded-xl border border-border bg-card p-4"><dt className="text-label text-muted-foreground">{label}</dt><dd className="font-display text-section font-bold tabular-nums">{rs(value as number)}</dd></div>
                 ))}
               </dl>
-              <AccountLedgerTable rows={ledger.data.entries} label="Account ledger, newest first" />
+              {ledger.data.entries.length > 0 && (
+                <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-end">
+                  <FieldShell id="stmt-search" label="Search"><Input id="stmt-search" className="max-md:h-11" type="search" placeholder="PNR, ticket number or passenger name" value={q} onChange={event => setFilter("q", event.target.value)} /></FieldShell>
+                  <FieldShell id="stmt-from" label="From"><Input id="stmt-from" className="max-md:h-11" type="date" value={from} max={to || undefined} onChange={event => setFilter("from", event.target.value)} /></FieldShell>
+                  <FieldShell id="stmt-to" label="To"><Input id="stmt-to" className="max-md:h-11" type="date" value={to} min={from || undefined} onChange={event => setFilter("to", event.target.value)} /></FieldShell>
+                </div>
+              )}
+              {ledger.data.entries.length > 0 && found.length === 0
+                ? <p role="status" className="rounded-xl border border-border bg-card p-4 text-body text-muted-foreground">No lines match this search.</p>
+                : <AccountLedgerTable rows={found} label="Account ledger, newest first" />}
             </>
           )}
         </>
