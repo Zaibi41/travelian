@@ -70,6 +70,8 @@ for (const width of [360, 390, 768]) {
     await expect(page.getByRole("link", { name: "Chat with Travelian on WhatsApp" }).first()).toBeAttached();
     if (width < 768) {
       await page.evaluate(() => window.scrollTo(0, 900));
+      await page.waitForTimeout(100);
+      await page.evaluate(() => window.scrollTo(0, 700));
       await expect(page.getByRole("region", { name: "Filter and sort results" }).getByRole("link", { name: "Chat with Travelian on WhatsApp" })).toBeInViewport();
     }
   });
