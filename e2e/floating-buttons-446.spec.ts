@@ -96,3 +96,15 @@ for (const width of [360, 390, 768]) {
     await shot(page, `group-results-${width}`);
   });
 }
+
+for (const width of [360, 390, 430, 480]) {
+  test(`results ${width}px: every sort label fits its button`, async ({ page }) => {
+    await mock(page, width);
+    for (const sort of ["cheapest", "price-desc", "duration-asc", "duration-desc", "departure-asc"]) {
+      await page.goto(RESULTS.replace("sort=cheapest", `sort=${sort}`));
+      const label = page.getByRole("region", { name: "Filter and sort results" }).getByRole("button", { name: /^Sort:/ }).locator("span.truncate");
+      await expect(label).toBeVisible({ timeout: 20_000 });
+      expect(await label.evaluate(el => el.scrollWidth - el.clientWidth), sort).toBeLessThanOrEqual(0);
+    }
+  });
+}
