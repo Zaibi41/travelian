@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { LoadingCards, Notice } from "@/components/ui/feedback";
 import { FieldShell, Input } from "@/components/ui/field";
+import { LabeledSelect } from "@/components/ui/labeled-select";
 import { formatMoney } from "@/lib/admin-bookings/format";
 import { GatewayError } from "@/lib/gateway/client";
 import { useAgencySales } from "@/lib/agency-reports";
 
-const PRODUCT_LABEL = { flight: "Flights", group: "Group Ticketing", hotel: "Hotels" } as const;
+const PRODUCT_LABEL = { flight: "Flights", group: "Group Tickets", hotel: "Hotels" } as const;
 const iso = (date: Date) => date.toLocaleDateString("en-CA");
 const rs = (amount_minor: number) => formatMoney({ amount_minor, currency: "PKR" });
 
@@ -26,12 +27,8 @@ export default function AgencyReportsPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
         <FieldShell id="rep-from" label="From"><Input id="rep-from" type="date" value={from} max={to || undefined} onChange={event => setFrom(event.target.value)} /></FieldShell>
         <FieldShell id="rep-to" label="To"><Input id="rep-to" type="date" value={to} min={from || undefined} onChange={event => setTo(event.target.value)} /></FieldShell>
-        <FieldShell id="rep-product" label="Product">
-          <select id="rep-product" className="flex h-control w-full rounded-md border border-input bg-background px-3 text-body" value={product} onChange={event => setProduct(event.target.value as typeof product)}>
-            <option value="">All products</option>
-            {Object.entries(PRODUCT_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-        </FieldShell>
+        <LabeledSelect id="rep-product" label="Product" value={product || "all"} onChange={value => setProduct(value === "all" ? "" : value as typeof product)}
+          options={[{ value: "all", label: "All products" }, ...Object.entries(PRODUCT_LABEL).map(([value, label]) => ({ value, label }))]} />
       </div>
       {invalid && <p role="alert" className="text-body text-destructive">The end date is before the start date.</p>}
       {report.isFetching && !report.data && <LoadingCards count={2} label="Loading the report" itemClassName="h-20" />}

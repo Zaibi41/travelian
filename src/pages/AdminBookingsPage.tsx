@@ -5,14 +5,13 @@ import { ProductTabLinks } from "@/components/admin/ui/ProductTabLinks";
 import { SimplePagination as Pagination } from "@/components/ui/simple-pagination";
 import { AirlineLogo } from "@/components/ui/airline-logo";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
-import { FileText, Hotel, LayoutList, MessageSquare, Plane, Search, Users, type LucideIcon } from "lucide-react";
+import { FileText, LayoutList, Plane, Search, Users, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DashboardErrorNotice } from "@/components/admin/dashboard/DashboardStates";
 import { LabeledSelect } from "@/components/ui/labeled-select";
 import { HoldExpiry } from "@/components/admin/bookings/HoldExpiry";
-import { NotAvailableNotice } from "@/components/admin/bookings/NotAvailable";
 import { QuotationsList } from "@/components/admin/quotations/QuotationsList";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { PaidChip, SampleDataBadge, StatusChips } from "@/components/admin/bookings/BookingChips";
@@ -40,22 +39,6 @@ function errorMessage(error: unknown) {
   return error instanceof GatewayError ? error.message : "Bookings couldn't be loaded. They will load when the service responds.";
 }
 
-// Tabs whose data the gateway doesn't record yet (docs/backend-todo.md, Bookings).
-const NOT_AVAILABLE: Record<string, { title: string; body: string }> = {
-  hotels: {
-    title: "Hotel bookings aren't available yet",
-    body: "The gateway doesn't record hotel, rooms, dates, voucher or cancellation date for hotel bookings yet. Hotel bookings are listed under All Bookings.",
-  },
-  umrah: {
-    title: "Umrah bookings aren't available yet",
-    body: "The gateway doesn't record package, travelers, visa status, installments or service status for Umrah bookings yet. Umrah bookings are listed under All Bookings.",
-  },
-  "inquiries-requests": {
-    title: "Inquiries & Requests aren't available yet",
-    body: "The gateway doesn't have inquiries or customer requests yet.",
-  },
-};
-
 // Bookings (spec 7, mockups bookings-*). Data: travelian-api-gateway only.
 // The gateway leaves supplier names out for viewers without permission (D23);
 // the Supplier / source column and filter only show when it sends them.
@@ -66,15 +49,14 @@ const NOT_AVAILABLE: Record<string, { title: string; body: string }> = {
 /** `showTitle` is false inside the Bookings menu page, whose own title is "Bookings". */
 export default function AdminBookingsPage({ tab = "", showTitle = true }: { tab?: string; showTitle?: boolean }) {
   const current: BookingsTab = BOOKINGS_TABS.find(entry => entry.slug === tab) ?? BOOKINGS_TABS[0];
-  const unavailable = NOT_AVAILABLE[current.slug];
+  // A hidden tab (no endpoint yet, docs/backend-todo.md): its old address opens All Bookings.
+  if (current.hidden) return <Navigate to={bookingsTabPath(BOOKINGS_TABS[0])} replace />;
   return (
     <div className="flex min-w-0 flex-col gap-section-gap">
       {showTitle && <h1 className="font-display text-page-title font-bold text-foreground">Bookings</h1>}
       <ProductTabLinks label="Bookings"
         tabs={BOOKINGS_TABS.filter(entry => !entry.hidden).map(entry => ({ to: bookingsTabPath(entry), label: entry.label, icon: TAB_ICONS[entry.slug] }))} />
-      {unavailable ? (
-        <NotAvailableNotice title={unavailable.title}>{unavailable.body}</NotAvailableNotice>
-      ) : current.slug === "quotations" ? (
+      {current.slug === "quotations" ? (
         <QuotationsList />
       ) : (
         <BookingsRegister tab={current} />
@@ -84,7 +66,7 @@ export default function AdminBookingsPage({ tab = "", showTitle = true }: { tab?
 }
 
 const TAB_ICONS: Record<string, LucideIcon> = {
-  "": LayoutList, flights: Plane, "group-ticketing": Users, hotels: Hotel, "inquiries-requests": MessageSquare, quotations: FileText,
+  "": LayoutList, flights: Plane, "group-ticketing": Users, quotations: FileText,
 };
 
 function BookingsRegister({ tab }: { tab: BookingsTab }) {
@@ -454,7 +436,7 @@ function BookingCardList({ items, flights, showSource }: { items: BookingList["i
               ) : (
                 <>
                   <div className="flex min-w-0 flex-col"><dt className="text-label text-muted-foreground">Created at</dt><dd className="tabular-nums text-foreground">{formatDateTime(item.created_at)}</dd></div>
-                  <div className="flex min-w-0 flex-col"><dt className="text-label text-muted-foreground">Expiry at</dt><dd className="tabular-nums text-foreground"><HoldExpiry expiresAt={item.expires_at} statuses={item.statuses} show="both" /></dd></div>
+                  <div className="col-span-2 flex min-w-0 flex-col items-start"><dt className="text-label text-muted-foreground">Expiry at</dt><dd className="tabular-nums text-foreground"><HoldExpiry expiresAt={item.expires_at} statuses={item.statuses} show="both" compact /></dd></div>
                 </>
               )}
             </dl>

@@ -3,7 +3,7 @@ import { formatDateTime, formatMoney } from "@/lib/admin-bookings/format";
 export type LedgerRow = { at: string; kind: "booking" | "payment" | "cancellation" | "refund"; reference: string; note?: string | null; debit_minor: number; credit_minor: number; balance_minor: number };
 
 const KIND_LABEL = { booking: "Booking", payment: "Payment", cancellation: "Cancelled", refund: "Refund" } as const;
-const NOTE_LABEL: Record<string, string> = { flight: "Flight", group: "Group Ticketing", hotel: "Hotel", wallet: "Wallet", bank_transfer: "Bank transfer", jazzcash: "JazzCash", "1link": "1Link", payfast: "Card", alfalah: "Card", cancelled: "Cancelled", expired: "Expired" };
+const NOTE_LABEL: Record<string, string> = { flight: "Flight", group: "Group Tickets", hotel: "Hotel", wallet: "Wallet", bank_transfer: "Bank transfer", jazzcash: "JazzCash", "1link": "1Link", payfast: "Card", alfalah: "Card", cancelled: "Cancelled", expired: "Expired" };
 const rs = (amount_minor: number) => formatMoney({ amount_minor, currency: "PKR" });
 
 /** An agency's complete account with Travelian, newest first. Debit = charged to the agency; credit = paid or taken off.

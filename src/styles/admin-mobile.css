@@ -1,0 +1,107 @@
+/*
+ * Phone and tablet behaviour of the admin (issue 467): tab strips, touch targets and dialogs. Kept out of theme.css,
+ * which holds layout values only. Scope: :root[data-app-theme="admin"], except .tab-strip (only admin pages use it).
+ */
+
+/* ---------- Tab strips (issue 467, src/hooks/use-tab-strip.ts) ----------
+ * They scroll sideways without a scrollbar (nor the 1px vertical one the tabs' underline caused); an edge fade
+ * shows there is more. */
+.tab-strip {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.tab-strip::-webkit-scrollbar {
+  display: none;
+}
+.tab-strip[data-fade="start"] { mask-image: linear-gradient(to left, black calc(100% - 2rem), transparent); }
+.tab-strip[data-fade="end"] { mask-image: linear-gradient(to right, black calc(100% - 2rem), transparent); }
+.tab-strip[data-fade="both"] { mask-image: linear-gradient(to right, transparent, black 2rem, black calc(100% - 2rem), transparent); }
+
+/* ---------- Touch targets on phones and tablets (issue 467, DESIGN_STANDARD 2) ----------
+ * Everything tapped is at least 44px, below the width where the sidebar layout is a desktop one. Desktop is unchanged. */
+@media (max-width: 1023px) {
+  :root[data-app-theme="admin"] :is(button, [role="combobox"], [role="tab"], [role="menuitem"], [role="option"], select, summary,
+    input:not([type="checkbox"], [type="radio"], [type="hidden"]), nav a, a[class*="h-"], a[class*="rounded"]):not([role="checkbox"], [role="radio"], [role="switch"]) {
+    min-height: 44px;
+  }
+  :root[data-app-theme="admin"] :is(button, a[class*="rounded"]):not([role="checkbox"], [role="radio"], [role="switch"]) {
+    min-width: 44px;
+  }
+  /* Small controls and text links keep their look; an invisible layer around them takes the tap. */
+  :root[data-app-theme="admin"] :is([role="checkbox"], [role="radio"], [role="switch"]) {
+    position: relative;
+  }
+  :root[data-app-theme="admin"] :is([role="checkbox"], [role="radio"], [role="switch"])::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%);
+  }
+  /* Text links: padding takes the tap, the negative margin keeps the text where it was (truncation still works). */
+  :root[data-app-theme="admin"] :is(a.underline, a[class*="hover:underline"]):not([class*="min-h-"]) {
+    min-width: 44px;
+    padding-block: 0.9375rem;
+    margin-block: -0.9375rem;
+  }
+}
+
+/* ---------- Dialogs on phones (issue 467) ----------
+ * Cancel and submit stay in view while the form scrolls; a long title keeps clear of the 44px close button. */
+@media (max-width: 639px) {
+  :root[data-app-theme="admin"] [role="dialog"] [data-dialog-footer] {
+    position: sticky;
+    bottom: -1.5rem;
+    z-index: 10;
+    margin-bottom: -1.5rem;
+    padding-block: 0.875rem;
+    background: hsl(var(--background));
+  }
+  :root[data-app-theme="admin"] [role="dialog"] h2 {
+    padding-right: 2.5rem;
+  }
+}
+
+/* ---------- Wide tables as stacked rows on phones (issue 467) ----------
+ * Give the table "stack-rows" and each value cell data-label. Cells without a label (the name, the actions) stand alone. */
+@media (max-width: 767px) {
+  :root[data-app-theme="admin"] .stack-rows:is(table),
+  :root[data-app-theme="admin"] .stack-rows :is(tbody, tr) {
+    display: block;
+    min-width: 0;
+  }
+  :root[data-app-theme="admin"] .stack-rows thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  :root[data-app-theme="admin"] .stack-rows tr {
+    padding-block: 0.5rem;
+  }
+  :root[data-app-theme="admin"] .stack-rows td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    height: auto;
+    max-width: none;
+    padding-block: 0.25rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: right;
+  }
+  :root[data-app-theme="admin"] .stack-rows td:not([data-label]) {
+    text-align: left;
+  }
+  :root[data-app-theme="admin"] .stack-rows td[data-label]::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    text-align: left;
+    color: hsl(var(--muted-foreground));
+  }
+}

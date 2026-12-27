@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { NotAvailableNotice } from "@/components/admin/bookings/NotAvailable";
@@ -20,12 +21,34 @@ export function FinanceForbidden({ children }: { children?: ReactNode }) {
   );
 }
 
+/** A page's explanation. On phones a long one shows two lines, the rest on demand, so the controls start higher (issue 467). */
+function PageIntro({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  const [cut, setCut] = useState(false);
+  const paragraph = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    const element = paragraph.current;
+    if (element && !open) setCut(element.scrollHeight > element.clientHeight + 1);
+  }, [text, open]);
+  return (
+    <div>
+      <p ref={paragraph} className={cn("max-w-[70ch] text-body text-muted-foreground", !open && "max-sm:line-clamp-2")}>{text}</p>
+      {(cut || open) && (
+        <button type="button" aria-expanded={open} onClick={() => setOpen(value => !value)}
+          className="rounded-sm text-body font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:hidden">
+          {open ? "Show less" : "Show more"}
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function FinancePageHeader({ title, description, action }: { title: string; description: string; action?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0 space-y-1">
         <h1 className="text-page-title font-bold font-display">{title}</h1>
-        <p className="max-w-[70ch] text-body text-muted-foreground">{description}</p>
+        <PageIntro text={description} />
       </div>
       {action}
     </div>

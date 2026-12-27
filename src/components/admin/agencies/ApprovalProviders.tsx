@@ -7,7 +7,7 @@ import { useAgencyAccess } from "@/lib/admin-agencies";
 export interface ProviderChoice { codes: string[]; problem: string | null }
 
 export const PROVIDERS_LOADING = "Providers are still loading. Try again in a moment.";
-const PRODUCTS = [["flights", "Flights"], ["groups", "Group Ticketing"], ["hotels", "Hotels"]] as const;
+const PRODUCTS = [["flights", "Flights"], ["groups", "Group Tickets"], ["hotels", "Hotels"]] as const;
 
 export function ApprovalProviders({ agencyId, onChange }: { agencyId: string; onChange: (choice: ProviderChoice) => void }) {
   const query = useAgencyAccess(agencyId);

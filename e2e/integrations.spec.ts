@@ -58,7 +58,7 @@ const overflow = (page: Page) => page.evaluate(() => document.documentElement.sc
 test("Suppliers: compact rows, details, order, and turning one off asks first", async ({ page }) => {
   const sent = await open(page, "suppliers");
   await expect(page.getByRole("heading", { level: 1, name: "Integrations" })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 3 })).toHaveText(["Flights", "Group Ticketing", "Hotels"]);
+  await expect(page.getByRole("heading", { level: 3 })).toHaveText(["Flights", "Group Tickets", "Hotels"]);
   await expect(page.getByText("Transfers")).toHaveCount(0);
   await expect(page.getByText("Secret ID")).toHaveCount(0); // closed until opened
   await page.getByRole("button", { name: "Southair", exact: true }).click();

@@ -59,7 +59,7 @@ describe("Search (internal roles)", () => {
   it("shows three product tabs (Umrah is hidden); Flights opens the live search; Hotels opens the hotel search", () => {
     renderAt("/admin/bookings/new");
     expect(within(screen.getByRole("navigation", { name: "Search products" })).getAllByRole("link").map(link => link.textContent))
-      .toEqual(["Flights", "Group Ticketing", "Hotels"]);
+      .toEqual(["Flights", "Group Tickets", "Hotels"]);
     expect(screen.getByRole("button", { name: "Search flights" })).toBeDisabled();
     const hotels = renderAt("/admin/bookings/new?tab=hotels");
     expect(screen.getByRole("button", { name: "Search hotels" })).toBeInTheDocument();
@@ -73,7 +73,7 @@ describe("Search (internal roles)", () => {
     expect(screen.queryByText(/Available providers|Search expiry|Quotes pending/)).not.toBeInTheDocument();
   });
 
-  it("Group Ticketing: listing price in Rs, logo, flight number, meal, the baggage rule; Hold seats off with a reason where the provider can't hold; no supplier", async () => {
+  it("Group Tickets: listing price in Rs, logo, flight number, meal, the baggage rule; Hold seats off with a reason where the provider can't hold; no supplier", async () => {
     renderAt("/admin/bookings/new?tab=group-ticketing&from=LHE&to=DMM&date=2026-11-13&adults=2");
     const results = await screen.findByRole("region", { name: "Results" });
     await within(results).findByText("Airblue");

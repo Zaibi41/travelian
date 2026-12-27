@@ -3,6 +3,7 @@
 @import './styles/tokens.css';
 /* Admin layout layer (sidebar, dense tables, search-form rows). */
 @import './styles/theme.css';
+@import './styles/admin-mobile.css';
 
 @tailwind base;
 @tailwind components;

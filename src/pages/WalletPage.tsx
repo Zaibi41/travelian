@@ -50,10 +50,10 @@ function AgencyWallets() {
         description="Each B2B agency's prepaid wallet: deposits they've paid in and corrections. Customers don't have wallets; supplier balances are on Supplier Balances." />
       {isForbidden(wallets.error) ? <FinanceForbidden>Agency wallets need the Finance permission. A super admin can grant it.</FinanceForbidden> : (
         <>
-          {wallets.isPending && <LoadingCards count={3} label="Loading agency wallets" className="grid grid-cols-2 gap-card-gap lg:grid-cols-3" itemClassName="h-24" />}
+          {wallets.isPending && <LoadingCards count={3} label="Loading agency wallets" className="grid grid-cols-1 gap-card-gap sm:grid-cols-3" itemClassName="h-24" />}
           {wallets.error && <Notice tone="critical">{wallets.error.message}</Notice>}
           {wallets.data && (
-            <div className="grid grid-cols-2 gap-card-gap lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-card-gap sm:grid-cols-3">
               <StatusKpiCard size="sm" label="Held for agencies" value={moneyOrDash(wallets.data.total_balance)} hint="Total of all agency wallets" />
               <StatusKpiCard size="sm" label="Agencies" value={String(items.length)} />
               <StatusKpiCard size="sm" label="Low balance" value={String(wallets.data.low_count)} severity={wallets.data.low_count ? "action" : "fine"} />

@@ -26,9 +26,9 @@ export default function SitePagesPage() {
   return (
     <div className="flex min-w-0 flex-col gap-section-gap">
       <PageHeading className="font-display text-page-title font-bold text-foreground">Pages</PageHeading>
-      <div role="group" aria-label="Page" className="flex flex-wrap gap-2">
+      <div role="group" aria-label="Page" className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         {SITE_PAGES.map(page => (
-          <Chip key={page.slug} pressed={page.slug === slug} onClick={() => choose(page.slug)} className="min-h-11">
+          <Chip key={page.slug} pressed={page.slug === slug} onClick={() => choose(page.slug)} className="min-h-11 justify-center">
             {page.label}{drafts[page.slug] ? " (not saved)" : ""}
           </Chip>
         ))}
@@ -93,7 +93,7 @@ function Editor({ slug, loaded, draft, onDraft, onReload }: {
         </p>
         {slug === "about" ? ABOUT_FIELDS.map(field => (
           <FieldShell key={field.key} id={`about-${field.key}`} label={field.label}>
-            <Textarea id={`about-${field.key}`} rows={field.key === "who" ? 4 : 1} maxLength={1000} className="min-h-11" value={texts[field.key]} onChange={event => change(field.key, event.target.value)} />
+            <Textarea id={`about-${field.key}`} rows={field.key === "who" ? 4 : 1} maxLength={1000} className="min-h-11 max-sm:min-h-40" value={texts[field.key]} onChange={event => change(field.key, event.target.value)} />
           </FieldShell>
         )) : (
           <FieldShell id="page-body" label="Text" hint={`Start a heading with ##. Leave an empty line between paragraphs. Link: [words](/page). {email} and {phone} show the contact details.${slug === "terms" ? ` Keep ${GROUP_NOTICE_TOKEN}.` : ""}`}>

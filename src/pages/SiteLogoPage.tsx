@@ -90,12 +90,13 @@ function ImageCard({ image, url }: { image: (typeof IMAGES)[number]; url?: strin
         )}
       </div>
       <FieldShell id={id} label={`Choose a new ${name.toLowerCase()}`} hint={image.hint} error={error ?? undefined} className="max-w-md">
-        <Input id={id} type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={event => void pick(event.target.files?.[0])} />
+        <Input id={id} type="file" className="h-auto min-h-control py-1.5 file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-1.5 file:text-body file:font-medium file:text-secondary-foreground" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={event => void pick(event.target.files?.[0])} />
       </FieldShell>
       <div className="flex flex-wrap items-center gap-2">
         <Button size="control" variant="primary" disabled={!preview || busy} onClick={() => void save()} aria-label={`Save ${name.toLowerCase()}`}>{setImage.isPending ? "Saving…" : "Save"}</Button>
         <Button size="control" variant="outline" disabled={!url || busy} onClick={() => setResetting(true)} aria-label={`Reset ${name.toLowerCase()} to default`}>Reset to default</Button>
         {uploading && <span role="status" className="text-label text-muted-foreground">Uploading…</span>}
+        {!preview && !uploading && <span className="text-label text-muted-foreground sm:hidden">Choose a new image to save.</span>}
       </div>
       {resetting && (
         <ConfirmDialog title={`Reset ${name.toLowerCase()}?`} description="The website goes back to the default image." confirm="Reset to default" onClose={() => setResetting(false)}
@@ -145,6 +146,7 @@ function ContactCard({ contact }: { contact?: SiteContactInput | null }) {
       <div className="flex flex-wrap gap-2">
         <Button size="control" variant="primary" disabled={!changed || setContact.isPending} onClick={() => void save()} aria-label="Save contact details">{setContact.isPending ? "Saving…" : "Save"}</Button>
         <Button size="control" variant="outline" disabled={!contact || setContact.isPending} onClick={() => setResetting(true)} aria-label="Reset contact details to default">Reset to default</Button>
+        {!changed && <span className="self-center text-label text-muted-foreground sm:hidden">No changes to save.</span>}
       </div>
       {resetting && (
         <ConfirmDialog title="Reset contact details?" description={`The website goes back to ${SUPPORT_PHONE_DISPLAY} and ${SUPPORT_EMAIL}.`} confirm="Reset to default" onClose={() => setResetting(false)}

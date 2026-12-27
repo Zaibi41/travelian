@@ -141,10 +141,12 @@ for (const width of [1440, 1024, 768, 390]) {
     await expect(edit.getByRole("button", { name: "Save" })).toBeInViewport();
     await page.screenshot({ ...shot(width, "supplier-edit"), fullPage: false });
     await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0); // still closing, the next menu would open off place
     await chooseMore(page, "More actions for AeroGlobe", "Delete");
     await expect(page.getByRole("button", { name: "Delete supplier" })).toBeInViewport();
     await page.screenshot({ ...shot(width, "supplier-delete"), fullPage: false });
     await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await page.getByRole("button", { name: "More actions for South Air" }).filter({ visible: true }).first().click();
     await expect(page.getByRole("menuitem")).toHaveText(["Edit"]);
     await page.keyboard.press("Escape");

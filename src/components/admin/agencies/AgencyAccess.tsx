@@ -9,7 +9,7 @@ import { useAgencyAccess, useSetAgencyAccess, type Agency, type AgencyProvider }
 // Agencies > one agency > Access (issue 378): the providers this agency may search and book, per product. The gateway
 // enforces it; this tab only shows and changes the switches. Only a Live provider can be turned on.
 
-const PRODUCTS = [["flights", "Flights"], ["groups", "Group Ticketing"], ["hotels", "Hotels"]] as const;
+const PRODUCTS = [["flights", "Flights"], ["groups", "Group Tickets"], ["hotels", "Hotels"]] as const;
 
 export function AgencyAccess({ agency, canEdit }: { agency: Agency; canEdit: boolean }) {
   const query = useAgencyAccess(agency.agency_id);

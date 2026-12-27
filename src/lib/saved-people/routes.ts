@@ -3,12 +3,14 @@
 export interface CustomersTab {
   slug: "" | "travelers" | "communications";
   label: string;
+  /** Kept but not shown: no endpoint yet (docs/backend-todo.md). Its URL opens Customers. */
+  hidden?: boolean;
 }
 
 export const CUSTOMERS_TABS: CustomersTab[] = [
   { slug: "", label: "Customers" },
   { slug: "travelers", label: "Travelers" },
-  { slug: "communications", label: "Communications" },
+  { slug: "communications", label: "Communications", hidden: true },
 ];
 
 export function customersTabPath(tab: CustomersTab, q = "") {

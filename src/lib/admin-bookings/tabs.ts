@@ -17,10 +17,10 @@ export interface BookingsTab {
 export const BOOKINGS_TABS: BookingsTab[] = [
   { slug: "", label: "All Bookings" },
   { slug: "flights", label: "Flights", product: "flight" },
-  { slug: "group-ticketing", label: "Group Ticketing", product: "group" },
-  { slug: "hotels", label: "Hotels", product: "hotel" },
+  { slug: "group-ticketing", label: "Group Tickets", product: "group" },
+  { slug: "hotels", label: "Hotels", product: "hotel", hidden: true },
   { slug: "umrah", label: "Umrah", product: "umrah", hidden: true },
-  { slug: "inquiries-requests", label: "Inquiries & Requests" },
+  { slug: "inquiries-requests", label: "Inquiries & Requests", hidden: true },
   { slug: "quotations", label: "Quotations" },
 ];
 

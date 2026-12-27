@@ -56,12 +56,11 @@ describe("Bookings register", () => {
     list.current = ok(ADMIN_LIST);
   });
 
-  it("shows the six sub-menus as page links (Umrah hidden), All Bookings active", () => {
+  it("shows the sub-menus with data as page links (Umrah, Hotels, Inquiries hidden), All Bookings active", () => {
     renderPage();
     const tabs = screen.getByRole("navigation", { name: "Bookings" });
     expect(within(tabs).getAllByRole("link").map(link => [link.textContent, link.getAttribute("href")])).toEqual([
-      ["All Bookings", "/admin/bookings"], ["Flights", "/admin/bookings/flights"], ["Group Ticketing", "/admin/bookings/group-ticketing"],
-      ["Hotels", "/admin/bookings/hotels"], ["Inquiries & Requests", "/admin/bookings/inquiries-requests"],
+      ["All Bookings", "/admin/bookings"], ["Flights", "/admin/bookings/flights"], ["Group Tickets", "/admin/bookings/group-ticketing"],
       ["Quotations", "/admin/bookings/quotations"],
     ]);
     expect(within(tabs).getByRole("link", { name: "All Bookings" })).toHaveAttribute("aria-current", "page");
@@ -183,11 +182,15 @@ describe("Bookings register", () => {
     expect(screen.getByRole("link", { name: /^Unknown issuance:/ })).toHaveAttribute("aria-current", "true");
   });
 
-  it("tabs without recorded data say so instead of showing empty tables", () => {
+  it("a hidden tab's old address opens All Bookings", () => {
     for (const tab of ["hotels", "inquiries-requests"]) {
-      const { unmount } = renderPage(tab, `/admin/bookings/${tab}`);
-      expect(screen.getByRole("status")).toHaveTextContent(/aren't available yet/);
-      expect(screen.queryByRole("table")).not.toBeInTheDocument();
+      const Where = () => <p>at {useLocation().pathname}</p>;
+      const { unmount } = render(
+        <MemoryRouter initialEntries={[`/admin/bookings/${tab}`]}>
+          <Routes><Route path="/admin/bookings" element={<Where />} /><Route path="*" element={<AdminBookingsPage tab={tab} />} /></Routes>
+        </MemoryRouter>,
+      );
+      expect(screen.getByText("at /admin/bookings")).toBeInTheDocument();
       unmount();
     }
   });

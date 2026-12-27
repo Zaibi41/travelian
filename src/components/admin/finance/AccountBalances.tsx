@@ -53,7 +53,7 @@ function Section({ title, total, totalLabel, rows, onEdit }: { title: string; to
       </div>
       {rows.length === 0 ? <EmptyState title={`No ${title.toLowerCase()} account.`} className="py-4">{title === "Personal" ? "Mark an account as personal to keep it out of the company totals." : undefined}</EmptyState> : (
         <div className={cn(TABLE.wrap, "relative shadow-none")}>
-          <table className={cn(TABLE.table, "min-w-[68rem]")}>
+          <table className={cn(TABLE.table, "stack-rows min-w-[68rem]")}>
             <thead>
               <tr className={TABLE.headRow}>
                 {["Account", "Account / IBAN", "Opening balance", "Sales received", "Agency deposits", "Top-ups paid", "Supplier payments", "Expenses", "Current balance", ""].map(column => (
@@ -70,14 +70,14 @@ function Section({ title, total, totalLabel, rows, onEdit }: { title: string; to
                     <span className="block truncate font-medium" title={account.label}>{account.label}</span>
                     {!account.active && <Tag>Inactive</Tag>}
                   </td>
-                  <td className={cn(TABLE.td, "max-w-[14rem] truncate tabular-nums")} title={account.iban ?? account.account_number ?? undefined}>{account.iban ?? account.account_number ?? "—"}</td>
-                  <td className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(account.opening_balance)}</td>
-                  <td className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(account.sales_received)}</td>
-                  <td className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(account.agency_deposits)}</td>
-                  <td className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(account.top_ups_paid)}</td>
-                  <td className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(account.supplier_payments)}</td>
-                  <td className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(account.expenses)}</td>
-                  <td className={cn(TABLE.td, "whitespace-nowrap text-right font-semibold tabular-nums")}>{moneyOrDash(account.current_balance)}</td>
+                  <td data-label="Account / IBAN" className={cn(TABLE.td, "max-w-[14rem] truncate tabular-nums")} title={account.iban ?? account.account_number ?? undefined}>{account.iban ?? account.account_number ?? "—"}</td>
+                  <td data-label="Opening balance" className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(account.opening_balance)}</td>
+                  <td data-label="Sales received" className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(account.sales_received)}</td>
+                  <td data-label="Agency deposits" className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(account.agency_deposits)}</td>
+                  <td data-label="Top-ups paid" className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(account.top_ups_paid)}</td>
+                  <td data-label="Supplier payments" className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(account.supplier_payments)}</td>
+                  <td data-label="Expenses" className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(account.expenses)}</td>
+                  <td data-label="Current balance" className={cn(TABLE.td, "whitespace-nowrap text-right font-semibold tabular-nums")}>{moneyOrDash(account.current_balance)}</td>
                   <td className={cn(TABLE.td, "text-right")}><Button size="control-sm" variant="outline" onClick={() => onEdit(account)} aria-label={`Edit ${account.label} balance`}>Edit</Button></td>
                 </tr>
               ))}
