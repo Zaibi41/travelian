@@ -110,7 +110,7 @@ for (const width of [390, 768, 1440]) {
 for (const width of [390, 1440]) {
   test(`${width}px: no fare counts on the homepage Group Ticketing tab or an agency's admin group search`, async ({ page }) => {
     await open(page, width, "/");
-    await page.getByRole("tab", { name: "Group Ticketing" }).or(page.getByRole("button", { name: "Group Ticketing", exact: true })).first().click();
+    await page.getByRole("tab", { name: "Group Tickets" }).or(page.getByRole("button", { name: "Group Tickets", exact: true })).first().click();
     let chips = page.locator(".unified-search-content").getByRole("button", { name: /→/ });
     await expect(chips.first()).toBeVisible({ timeout: 20_000 });
     expect((await chips.allInnerTexts()).join(" | ")).not.toMatch(/\d+\s+available|\(\d+\)/);

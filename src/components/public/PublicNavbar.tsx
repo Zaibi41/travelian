@@ -25,7 +25,7 @@ const quickLinks = [
 
 // On the agency and staff addresses "/" is their own sign-in or dashboard, so the logo opens the website (issue 411).
 function HomeLogo({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
-  const props = { onClick, className: "flex w-fit shrink-0 items-center justify-self-start", "aria-label": "Travelian home" };
+  const props = { onClick, className: "flex min-h-11 w-fit shrink-0 items-center justify-self-start", "aria-label": "Travelian home" };
   const portal = currentPortal();
   return portal === "b2b" || portal === "admin"
     ? <a href={`${SITE_URL}/`} {...props}>{children}</a>
@@ -148,7 +148,7 @@ export function PublicNavbar() {
         );
       }
       // Premium refresh: links sit in a soft pill track; the current page is a raised white pill.
-      const className = cn("relative inline-flex h-10 items-center whitespace-nowrap rounded-md px-3.5 text-sm font-medium transition-colors duration-200 motion-reduce:transition-none",
+      const className = cn("relative inline-flex h-11 items-center whitespace-nowrap rounded-md px-3.5 text-sm font-medium transition-colors duration-200 motion-reduce:transition-none",
         "after:absolute after:inset-x-3.5 after:bottom-0.5 after:h-0.5 after:rounded-full after:transition-colors after:duration-200",
         active ? "text-primary after:bg-teal" : "text-muted-foreground after:bg-transparent hover:bg-muted/60 hover:text-foreground active:bg-muted");
       return <Link key={link.href} to={link.href} onClick={() => setMobileOpen(false)} aria-current={active ? "page" : undefined} className={className}><span>{link.label}</span></Link>;

@@ -171,7 +171,7 @@ describe("Bookings register", () => {
     expect(picked).toHaveAttribute("href", "/admin/bookings");
   });
 
-  it("Group Ticketing tab lists group bookings in the Flights layout", () => {
+  it("Group Tickets tab lists group bookings in the Flights layout", () => {
     list.current = ok({ ...ADMIN_LIST, cards: { ...ADMIN_LIST.cards, hold_deadlines: 1 } });
     renderPage("group-ticketing", "/admin/bookings/group-ticketing");
     expect(list.product).toBe("group");

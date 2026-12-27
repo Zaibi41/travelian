@@ -50,7 +50,7 @@ const PAGES: [string, string, (page: Page) => Promise<void>][] = [
   ["Dashboard", "/admin", page => expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible()],
   ["Search Flights with results", "/admin/bookings/new?tab=flights&from=LHE&to=KHI&date=2026-11-19",
     page => expect(page.getByRole("region", { name: "Results" })).toContainText("Z8266")],
-  ["Search Group Ticketing", "/admin/bookings/new?tab=group-ticketing", page => expect(page.getByRole("heading", { level: 1, name: "Bookings" })).toBeVisible()],
+  ["Search Group Tickets", "/admin/bookings/new?tab=group-ticketing", page => expect(page.getByRole("heading", { level: 1, name: "Bookings" })).toBeVisible()],
   ["Search Hotels", "/admin/bookings/new?tab=hotels", page => expect(page.getByRole("button", { name: "Search hotels" })).toBeVisible()],
   ["Bookings", "/admin/bookings", page => expect(page.getByRole("region", { name: "Bookings" })).toContainText("CAEDEC")],
   ["Customers", "/admin/customers", page => expect(page.getByRole("heading", { level: 1, name: "Customers" })).toBeVisible()],

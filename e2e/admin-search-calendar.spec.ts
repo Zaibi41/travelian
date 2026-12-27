@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { gatewayView, isGateway, isLocal } from "./support/gateway";
 
-// Search date fields (Flights departure and return, Group Ticketing departure), as on the public
+// Search date fields (Flights departure and return, Group Tickets departure), as on the public
 // site: clicking the field opens the calendar as a centred popup with a title, a close button and
 // two months (stacked on phones, scrolling inside); picking a day fills the field; Escape and the
 // close button close it; tabbing into the field doesn't open it, so the date can still be typed.
@@ -80,7 +80,7 @@ test("tabbing into the field doesn't open the popup, so the date can be typed da
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
-test("return date (round trip) and Group Ticketing's date open the same popup", async ({ page }) => {
+test("return date (round trip) and Group Tickets's date open the same popup", async ({ page }) => {
   await open(page, 1440, "flights");
   await page.getByRole("radio", { name: "Round-trip" }).click();
   await page.getByLabel("Return date", { exact: true }).click();

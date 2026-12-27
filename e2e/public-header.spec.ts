@@ -3,7 +3,7 @@ import { isLocal } from "./support/gateway";
 
 const widths = [1280, 1366, 1440, 1536, 1600, 1920, 2048, 2560, 1024, 768, 375, 320];
 // D39: Umrah is hidden while the gateway switch is off.
-const products = [["Flights", "/"], ["Group Ticketing", "/group-ticketing"], ["Hotels", "/hotels-search"]];
+const products = [["Flights", "/"], ["Group Tickets", "/group-ticketing"], ["Hotels", "/hotels-search"]];
 for (const width of widths) {
   test(`search-driven header states at ${width}px`, async ({ page }) => {
     test.setTimeout(60000);

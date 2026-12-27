@@ -60,7 +60,7 @@ export const ABOUT_FIELDS: { key: string; label: string; text: string; umrah?: s
     umrah: "Travelian provides travel management services for flights, hotels and Umrah packages. Our team helps travelers and agencies find available options and continue through the appropriate booking process." },
   { key: "services_intro", label: "Our Services", text: "Everything you need to plan, book and travel." },
   { key: "service_flights", label: "Flight Booking", text: "Search available domestic and international flight fares." },
-  { key: "service_groups", label: "Group Ticketing", text: "Explore available group flight inventory and travel dates." },
+  { key: "service_groups", label: "Group Tickets", text: "Explore available group flight inventory and travel dates." },
   { key: "service_hotels", label: "Hotel Booking", text: "Search available hotel rates for your destination." },
   { key: "service_umrah", label: "Umrah Packages (shown only while Umrah is on)", text: "Browse published Umrah packages with package details." },
   { key: "why_booking", label: "Booking Support", text: "Assistance from search through ticketing." },

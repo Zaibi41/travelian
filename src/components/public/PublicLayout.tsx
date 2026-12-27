@@ -5,6 +5,7 @@ import { PublicFooter } from "./PublicFooter";
 import { WhatsAppIcon } from "./WhatsAppIcon";
 import { MoveToTopButton } from "@/components/MoveToTopButton";
 import { useEffect } from "react";
+import { useFloatingClearance } from "@/hooks/use-floating-clearance";
 import { whatsappUrlFor } from "@/lib/site-config";
 import { PageErrorBoundary } from "@/components/PageErrorBoundary";
 import { isUmrahPath, useSiteContact, useSiteSwitches } from "@/lib/site-switches";
@@ -26,6 +27,11 @@ export function PublicLayout({ children, showFooter = true }: { children: React.
       link.href = favicon;
     });
   }, [favicon]);
+  // #461: no footer on the checkout steps (flight and hotel).
+  const checkout = /^\/booking(\/hotel)?\/?$/.test(pathname);
+  // Results place the floating buttons themselves (#446, #459); elsewhere, below desktop, they step aside from content.
+  const placedByResults = pathname === "/flights-search" || pathname === "/group-ticketing/results" || (pathname === "/hotels-search" && search.includes("location="));
+  useFloatingClearance(!placedByResults);
   if (!isPublicPathVisible(pathname + search)) return <Navigate to="/" replace />;
   // D39: with Umrah switched off, its URLs show the normal "page not found" state, never a working page.
   const hidden = isUmrahPath(pathname + search) && !umrah;
@@ -51,6 +57,7 @@ export function PublicLayout({ children, showFooter = true }: { children: React.
         {/* #452: on checkout the floating buttons would cover form fields and buttons below xl, so neither shows there. */}
         <MoveToTopButton className={checkout ? "max-xl:hidden" : resultsPage ? "max-md:hidden max-lg:left-6 max-lg:right-auto" : undefined} />
         <a
+          data-floating
           href={whatsappUrlFor(contact.whatsappDigits, "Assalam o Alaikum Travelian, I need help with a booking.")}
           target="_blank"
           rel="noreferrer"
@@ -70,7 +77,7 @@ export function PublicLayout({ children, showFooter = true }: { children: React.
 
         </>
       )}
-      {showFooter && <PublicFooter />}
+      {showFooter && !checkout && <PublicFooter />}
     </div>
   );
 }

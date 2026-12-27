@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GatewayError } from "@/lib/gateway/client";
 import type { GroupHoldView } from "@/lib/admin-search/group-holds";
 
-// Search > Group Ticketing booking flow (mockup PDF docs/2026-11-14 pages 10-13). Gateway calls
+// Search > Group Tickets booking flow (mockup PDF docs/2026-11-14 pages 10-13). Gateway calls
 // are mocked with made-up values; no real people or documents.
 const gateway = vi.hoisted(() => ({
   fetchGroupTicket: vi.fn(), holdGroupSeats: vi.fn(), fetchGroupHold: vi.fn(), issueGroupTickets: vi.fn(), releaseGroupHold: vi.fn(), acceptHeldPrice: vi.fn(),

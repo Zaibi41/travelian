@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { gatewayView, isGateway, isLocal } from "./support/gateway";
 
-// Issue #161 (Group Ticketing on phones): tapping a sector (or Search) scrolls to the results heading and focuses it;
+// Issue #161 (Group Tickets on phones): tapping a sector (or Search) scrolls to the results heading and focuses it;
 // phones show the sectors once (chips, no extra list); no empty space above Search. Desktop unchanged.
 // Intercepted gateway answers only.
 
