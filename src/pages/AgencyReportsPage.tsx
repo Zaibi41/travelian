@@ -5,7 +5,7 @@ import { formatMoney } from "@/lib/admin-bookings/format";
 import { GatewayError } from "@/lib/gateway/client";
 import { useAgencySales } from "@/lib/agency-reports";
 
-const PRODUCT_LABEL = { flight: "Flights", group: "Group Ticketing", hotel: "Hotels" } as const;
+const PRODUCT_LABEL = { flight: "Flights", group: "Group Tickets", hotel: "Hotels" } as const;
 const iso = (date: Date) => date.toLocaleDateString("en-CA");
 const rs = (amount_minor: number) => formatMoney({ amount_minor, currency: "PKR" });
 

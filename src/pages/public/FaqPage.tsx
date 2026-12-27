@@ -8,7 +8,7 @@ import { useSiteContact, useSiteSwitches } from "@/lib/site-switches";
 
 const faqs = [
   { q: "How do I book a flight on Travelian?", a: "Use our flight search on the homepage, select an available fare, and continue with the booking flow or contact our travel desk for assisted confirmation." },
-  { q: "How does Group Ticketing work?", a: "Group tickets offer fixed-fare seat allocations on popular international routes. Baggage allowances and flight timings are shown upfront. Note that group fares are non-refundable and non-changeable once booked." },
+  { q: "How do Group Tickets work?", a: "Group tickets offer fixed-fare seat allocations on popular international routes. Baggage allowances and flight timings are shown upfront. Note that group fares are non-refundable and non-changeable once booked." },
   { q: "Can I cancel or change my booking?", a: "Cancellation and date-change rules depend on the selected airline, hotel, or fare type. Regular airline fares follow carrier rules shown before confirmation; group fares are non-refundable and non-changeable." },
   { umrah: true, q: "Do you offer Umrah packages with visa?", a: "Published Umrah packages show the services included in each package. Contact our team when you need a custom option." },
   { q: "What payment methods do you accept?", a: "Supported payment options (including documented bank transfer and online methods where available) are confirmed in writing during the booking process." },

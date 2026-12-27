@@ -11,7 +11,7 @@ import { useSiteContact, useSiteSwitches } from "@/lib/site-switches";
 
 const services = [
   { icon: Plane, title: "Flight Booking", text: "service_flights", to: "/flights-search" },
-  { icon: Tickets, title: "Group Ticketing", text: "service_groups", to: "/group-ticketing" },
+  { icon: Tickets, title: "Group Tickets", text: "service_groups", to: "/group-ticketing" },
   { icon: Hotel, title: "Hotel Booking", text: "service_hotels", to: "/hotels-search" },
   { icon: Package, title: "Umrah Packages", text: "service_umrah", to: "/umrah-packages", umrah: true },
 ];

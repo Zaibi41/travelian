@@ -157,8 +157,8 @@ export default function GroupTicketingPage() {
   return (
 
     <div>
-      <SEO breadcrumbs={[{ name: "Group Ticketing", path: "/group-ticketing" }]}
-        title="Group Ticketing & Fixed Flight Fares | Travelian"
+      <SEO breadcrumbs={[{ name: "Group Tickets", path: "/group-ticketing" }]}
+        title="Group Tickets & Fixed Flight Fares | Travelian"
         description="Search available group ticket allocations and fixed flight fares across popular international routes from Pakistan with Travelian."
       />
 
@@ -167,7 +167,7 @@ export default function GroupTicketingPage() {
       {/* 2. Group Ticketing Hero + Search */}
 
       <SearchPageHero
-        title="Group Ticketing"
+        title={<><span className="text-[length:min(1.25rem,5vw)] sm:hidden">Confirmed Seats, Fixed Fares</span><span className="hidden sm:inline">Confirmed Group Seats at Fixed Fares</span></>}
 
         support={<ProductValuePills product="group-ticketing" />}
       >
@@ -196,7 +196,7 @@ export default function GroupTicketingPage() {
 
             <Info className="mx-auto h-10 w-10 text-muted-foreground" />
 
-            <h2 className="mt-4 text-lg font-bold">Group ticketing is temporarily unavailable</h2>
+            <h2 className="mt-4 text-lg font-bold">Group tickets are temporarily unavailable</h2>
 
             <p className="mt-2 text-sm text-muted-foreground">
 
@@ -326,7 +326,7 @@ export default function GroupTicketingPage() {
 
           <div className="text-center max-w-xl mx-auto">
 
-            <h2 className="text-xl sm:text-2xl font-black text-foreground">How Group Ticketing Works</h2>
+            <h2 className="text-xl sm:text-2xl font-black text-foreground">How Group Tickets Work</h2>
 
             <p className="mt-1 text-xs sm:text-sm text-muted-foreground">
 

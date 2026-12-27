@@ -13,7 +13,7 @@ describe("shared product navigation", () => {
   });
   it("uses the existing product route from a results page", () => {
     render(<MemoryRouter initialEntries={["/hotels-search"]}><ProductTabs active="hotels" /><Location /></MemoryRouter>);
-    fireEvent.click(screen.getByRole("button", { name: "Group Ticketing" }));
+    fireEvent.click(screen.getByRole("button", { name: "Group Tickets" }));
     expect(screen.getByTestId("path")).toHaveTextContent("/group-ticketing");
   });
 });

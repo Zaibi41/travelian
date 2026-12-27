@@ -1937,7 +1937,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
       <SEO
         title={groupsOnly ? `Group fares ${from} to ${to} - Travelian` : `Flights ${from} to ${to} - Travelian`}
         description={groupsOnly ? `Book available ${from} to ${to} group ticket fares with Travelian.` : `Compare available ${from} to ${to} flight fares for ${format(departDate, "PPP")}.`}
-        {...(groupsOnly ? { breadcrumbs: [{ name: "Group Ticketing", path: "/group-ticketing" }] } : {})}
+        {...(groupsOnly ? { breadcrumbs: [{ name: "Group Tickets", path: "/group-ticketing" }] } : {})}
         noIndex={flights.some(flight => flight.testFlight)} /* a page that shows a Travelian test flight is never indexed (travelian#432) */
       />
       {/* Visually-hidden H1 for SEO/a11y, keeps premium look intact */}

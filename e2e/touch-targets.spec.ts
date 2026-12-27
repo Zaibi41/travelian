@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { gatewayView, isGateway, isLocal } from "./support/gateway";
 
-// #158: on phones every control on the Flights and Group Ticketing results is at least 44px tall and wide (its hit
+// #158: on phones every control on the Flights and Group Tickets results is at least 44px tall and wide (its hit
 // area), with at least 8px between Flight Details and WhatsApp (#53). One-way, round trip, long airline names. Intercepted gateway
 // answers only. TOUCH_SHOTS_DIR saves screenshots; TOUCH_SHOTS=before only takes them and prints what is too small.
 

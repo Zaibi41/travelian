@@ -2,7 +2,7 @@ import { expect, test, type Page, type Request } from "@playwright/test";
 import { gatewayView, isGateway, isLocal } from "./support/gateway";
 import { expectReadableText } from "./support/type-scale";
 
-// Search > Group Ticketing: same form as Flights (shared parts), From/To limited to available
+// Search > Group Tickets: same form as Flights (shared parts), From/To limited to available
 // sectors, Suggested routes from real sectors, day-first date. Local-only session and
 // intercepted gateway answers (made-up inventory).
 if (process.env.PLAYWRIGHT_CHANNEL) test.use({ channel: process.env.PLAYWRIGHT_CHANNEL });
@@ -44,12 +44,12 @@ async function open(page: Page, width = 1440, { empty = false, query = "", expir
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const chips = (page: Page) => page.locator("[data-route-chip]");
 
-test("tabs carry the public icons; Group Ticketing is active", async ({ page }) => {
+test("tabs carry the public icons; Group Tickets is active", async ({ page }) => {
   await open(page);
   const tabs = page.getByRole("navigation", { name: "Search products" }).getByRole("link");
-  await expect(tabs).toHaveText(["Flights", "Group Ticketing", "Hotels"]);  // Umrah is hidden from the site
+  await expect(tabs).toHaveText(["Flights", "Group Tickets", "Hotels"]);  // Umrah is hidden from the site
   await expect(page.locator("[data-tab-icon]")).toHaveCount(3);
-  await expect(page.getByRole("link", { name: "Group Ticketing" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("link", { name: "Group Tickets" })).toHaveAttribute("aria-current", "page");
 });
 
 test("Suggested routes: the 4 sectors with the most departures; a chip fills From and To without searching", async ({ page }) => {
@@ -141,7 +141,7 @@ for (const width of [1280, 1440, 390]) {
     await expect(page.locator("#group-to svg.lucide-plane-landing")).toHaveCount(1);
     await expect(page.getByRole("button", { name: "Choose from calendar" })).toBeVisible();
     expect(await overflow(page)).toBe(0);
-    await expectReadableText(page, `Group Ticketing at ${width}px`);
+    await expectReadableText(page, `Group Tickets at ${width}px`);
 
     await page.getByRole("button", { name: "From Lahore – LHE" }).click();
     const panel = page.locator("[data-radix-popper-content-wrapper] > *").filter({ has: page.getByRole("listbox") });

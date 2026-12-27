@@ -149,7 +149,7 @@ export default function PublicHotelsPage() {
           ? `Compare hotel rates and availability in ${searchValues.location} with Travelian booking support.`
           : "Search and compare hotel stays in Makkah, Madinah, Dubai, Istanbul and worldwide with Travelian."}
       />
-      <SearchPageHero title="Find Hotels with Travelian" support={<ProductValuePills product="hotels" />}>
+      <SearchPageHero title={<><span className="text-[length:min(1.25rem,5vw)] sm:hidden">Handpicked Hotels, Better Rates</span><span className="hidden sm:inline">Handpicked Hotels at Better Rates</span></>} support={<ProductValuePills product="hotels" />}>
         <SearchCard>
           <ProductTabs active="hotels" />
           <SearchContent>

@@ -21,7 +21,7 @@ type Kind = AgencyPricingRule["kind"];
 type Basis = NonNullable<AgencyPricingRule["basis"]>;
 
 const ANY = "any";
-const PRODUCTS: Record<Product, string> = { flights: "Flights", groups: "Group Ticketing", hotels: "Hotels" };
+const PRODUCTS: Record<Product, string> = { flights: "Flights", groups: "Group Tickets", hotels: "Hotels" };
 const DIRECTIONS: Record<Direction, string> = { discount: "Discount", markup: "Markup" };
 const KINDS: Record<Kind, string> = { percent: "Percentage (%)", fixed: "Flat amount (Rs)" };
 const BASES: Record<Basis, string> = { total: "Total fare", base: "Base fare" };

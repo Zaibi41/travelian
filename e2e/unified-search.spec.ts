@@ -35,7 +35,7 @@ for (const [width, height] of [[1366, 768], [1440, 900], [1920, 1080], [1024, 76
     const baseline = await measure();
     expect(baseline.overflow).toBe(false);
     expect(baseline.controlsClearAction).toBe(true);
-    for (const name of ["Group Ticketing", "Hotels", "Flights", "Hotels", "Flights"]) { // Umrah hidden (D39)
+    for (const name of ["Group Tickets", "Hotels", "Flights", "Hotels", "Flights"]) { // Umrah hidden (D39)
       await tabs.getByRole("button", { name, exact: true }).click();
       await expect.poll(measure).toEqual(baseline);
     }

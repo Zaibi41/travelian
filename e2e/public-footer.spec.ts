@@ -3,7 +3,7 @@ import { SITE_URL, SOCIAL_LINKS, SUPPORT_ADDRESS, SUPPORT_EMAIL, SUPPORT_PHONE_T
 import { isLocal } from "./support/gateway";
 
 // D39: Umrah is hidden while the gateway switch is off.
-const products = [["Flights", "/"], ["Group Ticketing", "/group-ticketing"], ["Hotels", "/hotels-search"]];
+const products = [["Flights", "/"], ["Group Tickets", "/group-ticketing"], ["Hotels", "/hotels-search"]];
 const policies = [["FAQ", "/faq"], ["Terms & Conditions", "/terms"], ["Privacy Policy", "/privacy"], ["Refund / Cancellation Policy", "/refund-policy"]];
 
 for (const [width, height] of [[1366, 768], [1440, 900], [1920, 1080], [1024, 768], [768, 1024], [375, 812], [320, 740]]) {
@@ -15,6 +15,8 @@ for (const [width, height] of [[1366, 768], [1440, 900], [1920, 1080], [1024, 76
     const footer = page.getByRole("contentinfo");
     await footer.scrollIntoViewIfNeeded();
     await expect(footer.getByRole("navigation")).toHaveCount(3);
+    // #461: phones fold the link groups.
+    if (width < 640) for (const name of ["Products", "Company", "Support & Policies"]) await footer.getByRole("button", { name, exact: true }).click();
     const productNav = footer.getByRole("navigation", { name: "Products", exact: true });
     await expect(productNav.getByRole("link")).toHaveText(products.map(([name]) => name));
     for (const [name, path] of products) await expect(productNav.getByRole("link", { name, exact: true })).toHaveAttribute("href", path);
@@ -35,7 +37,7 @@ for (const [width, height] of [[1366, 768], [1440, 900], [1920, 1080], [1024, 76
       expect(box!.height).toBeGreaterThanOrEqual(44);
     }
     await expect(footer.getByRole("img", { name: "Travelian", exact: true })).toHaveAttribute("src", "/travelian-logo-wordmark-dark.png");
-    const link = productNav.getByRole("link", { name: "Group Ticketing", exact: true });
+    const link = productNav.getByRole("link", { name: "Group Tickets", exact: true });
     await page.keyboard.press("Tab");
     await link.focus();
     await expect(link).toHaveCSS("outline-style", "solid");

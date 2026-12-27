@@ -60,7 +60,7 @@ describe("Bookings register", () => {
     renderPage();
     const tabs = screen.getByRole("navigation", { name: "Bookings" });
     expect(within(tabs).getAllByRole("link").map(link => [link.textContent, link.getAttribute("href")])).toEqual([
-      ["All Bookings", "/admin/bookings"], ["Flights", "/admin/bookings/flights"], ["Group Ticketing", "/admin/bookings/group-ticketing"],
+      ["All Bookings", "/admin/bookings"], ["Flights", "/admin/bookings/flights"], ["Group Tickets", "/admin/bookings/group-ticketing"],
       ["Hotels", "/admin/bookings/hotels"], ["Inquiries & Requests", "/admin/bookings/inquiries-requests"],
       ["Quotations", "/admin/bookings/quotations"],
     ]);
@@ -166,7 +166,7 @@ describe("Bookings register", () => {
     expect(picked).toHaveAttribute("href", "/admin/bookings");
   });
 
-  it("Group Ticketing tab lists group bookings in the Flights layout", () => {
+  it("Group Tickets tab lists group bookings in the Flights layout", () => {
     list.current = ok({ ...ADMIN_LIST, cards: { ...ADMIN_LIST.cards, hold_deadlines: 1 } });
     renderPage("group-ticketing", "/admin/bookings/group-ticketing");
     expect(list.product).toBe("group");

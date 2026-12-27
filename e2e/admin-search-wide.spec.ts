@@ -5,7 +5,7 @@ import { docsShot } from "./support/docs-shot";
 // has passed is dropped from the New Booking form).
 test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(new Date("2026-11-01T09:00:00+05:00")); });
 
-// Admin Search (Flights and Group Ticketing) from a laptop to a 32-inch monitor: no sideways page scroll,
+// Admin Search (Flights and Group Tickets) from a laptop to a 32-inch monitor: no sideways page scroll,
 // the page is the only scroller (no inner scroll on results, filters or main), the content is at most
 // 1600px wide and centred, and the search card, status line, filters and results share the same edges.
 // 2048 and 3072 are 2560 and 3840 at 125% zoom. Gateway answers are local and made up.

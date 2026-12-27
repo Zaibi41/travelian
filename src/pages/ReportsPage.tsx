@@ -26,7 +26,7 @@ import { ticketSaleEntryPath } from "@/lib/admin-dashboard/links";
 // due, supplier spend, payments by method and account. Every number comes from the gateway, with the same profit
 // formula as the booking and the dashboard. Filters in the URL; Date defaults to All.
 const GRANULARITY = [{ value: "day", label: "Day" }, { value: "week", label: "Week" }, { value: "month", label: "Month" }];
-const PRODUCTS = [{ value: "all", label: "All" }, { value: "flight", label: "Flights" }, { value: "group", label: "Group Ticketing" },
+const PRODUCTS = [{ value: "all", label: "All" }, { value: "flight", label: "Flights" }, { value: "group", label: "Group Tickets" },
   { value: "hotel", label: "Hotels" }, { value: "umrah", label: "Umrah" }];
 const CHANNELS = [{ value: "all", label: "All" }, { value: "b2c", label: "B2C" }, { value: "b2b", label: "B2B" }];
 const SECTIONS = [

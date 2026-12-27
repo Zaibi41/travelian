@@ -58,7 +58,7 @@ export default function DealsPage() {
               </p>
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                 <Button asChild className="min-h-11 rounded-xl"><Link to="/flights-search">Search Flights</Link></Button>
-                <Button asChild variant="outline" className="min-h-11 rounded-xl"><Link to="/group-ticketing">Group Ticketing</Link></Button>
+                <Button asChild variant="outline" className="min-h-11 rounded-xl"><Link to="/group-ticketing">Group Tickets</Link></Button>
                 <Button asChild variant="outline" className="min-h-11 rounded-xl"><Link to="/hotels-search">Search Hotels</Link></Button>
               </div>
             </CardContent>

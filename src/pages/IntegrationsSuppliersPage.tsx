@@ -6,7 +6,7 @@ import { useSuppliers, type SupplierProduct } from "@/lib/integrations";
 
 // Integrations > Suppliers: the gateway's suppliers, one compact row each. The gateway enforces on/off and the order.
 const SECTIONS: { product: SupplierProduct; title: string }[] = [
-  { product: "flights", title: "Flights" }, { product: "groups", title: "Group Ticketing" }, { product: "hotels", title: "Hotels" },
+  { product: "flights", title: "Flights" }, { product: "groups", title: "Group Tickets" }, { product: "hotels", title: "Hotels" },
 ];
 
 export default function IntegrationsSuppliersPage() {

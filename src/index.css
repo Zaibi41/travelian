@@ -276,6 +276,13 @@
       grid-column: 1 / -1;
     }
   }
+  /* travelian#445: every control in the public search is at least 44px tall, and the card ends as far below the fields as
+     it starts above them. */
+  .unified-search-content button { min-height: 2.75rem; }
+  @media (min-width: 1024px) {
+    .unified-search-content:has(.unified-search-flight-grid) { justify-content: flex-start; min-height: 0; padding-block: 1.25rem; }
+    .unified-search-content:has(.unified-search-flight-grid) .unified-search-feedback { bottom: .125rem; }
+  }
   /* Phones (#161): the group form keeps Search right under its fields (12px), with no reserved empty space. */
   @media (max-width: 639px) {
     .unified-search-content:has(.group-search-fields) {
@@ -294,7 +301,6 @@
     .unified-search-content .group-search-premium > :nth-child(1),
     .unified-search-content .group-search-premium > :nth-child(3) {
       grid-column: 1 / -1;
-      margin-right: 3.25rem;
     }
     .unified-search-content .group-search-premium > :nth-child(1) { grid-row: 1; }
     .unified-search-content .group-search-premium > :nth-child(3) { grid-row: 2; margin-top: -0.25rem; }
@@ -309,7 +315,7 @@
       z-index: 1;
       padding: 1.25rem 0 0; /* centre on the fields, not the labels above them */
     }
-    .unified-search-content .group-search-swap > button { background-color: hsl(var(--card)); }
+    .unified-search-content .group-search-swap > button { background-color: hsl(var(--card)); margin-right: 0.5rem; }
     .unified-search-content .group-search-swap > button > svg { transform: rotate(90deg); }
   }
   /* Phones (#148): From and To stacked straight under the trip type and travellers row, with the round swap
@@ -321,7 +327,6 @@
     .unified-search-content .unified-search-flight-grid > :nth-child(1),
     .unified-search-content .unified-search-flight-grid > :nth-child(3) {
       grid-column: 1 / -1;
-      margin-right: 3.25rem;
     }
     .unified-search-content .unified-search-flight-grid > :nth-child(1) { grid-row: 1; }
     .unified-search-content .unified-search-flight-grid > :nth-child(3) { grid-row: 2; margin-top: -0.25rem; }
@@ -336,7 +341,7 @@
       /* Centre on the fields, not the labels above them (each label is about 1.25rem tall). */
       padding: 1.25rem 0 0;
     }
-    .unified-search-content .unified-search-swap > button { background-color: hsl(var(--card)); }
+    .unified-search-content .unified-search-swap > button { background-color: hsl(var(--card)); margin-right: 0.5rem; }
     .unified-search-content .unified-search-swap > button > svg { transform: rotate(90deg); }
   }
   @media (max-width: 639px) {
@@ -497,4 +502,11 @@
   @media (prefers-reduced-motion: reduce) {
     .signin-loading-gradient { animation: none; background-position: 50% 0; }
   }
+}
+
+/* Floating buttons step aside rather than cover content (hooks/use-floating-clearance.ts). */
+[data-floating][data-covering] {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
 }

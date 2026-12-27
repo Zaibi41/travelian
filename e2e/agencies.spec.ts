@@ -261,7 +261,7 @@ test("Super Admin edits the agency profile: Edit profile, Save changes, Cancel",
 
 test("Access: switches per product; a Testing provider can't be turned on; turning off asks first", async ({ page }) => {
   const sent = await open(page, "/admin/agencies/a1?tab=access");
-  for (const title of ["Flights", "Group Ticketing", "Hotels"]) await expect(page.getByRole("region", { name: title })).toBeVisible();
+  for (const title of ["Flights", "Group Tickets", "Hotels"]) await expect(page.getByRole("region", { name: title })).toBeVisible();
   await expect(page.getByRole("switch", { name: "Kyte on or off" })).toBeDisabled();
   const southair = page.getByRole("switch", { name: "Southair on or off" });
   await southair.click();
