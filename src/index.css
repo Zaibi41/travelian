@@ -471,6 +471,7 @@
   @media (max-width: 480px) {
     .brand-tagline { font-size: 11px; letter-spacing: 0.18em; }
     .brand-tagline__rule { display: none; }
+    .brand-tagline.brand-tagline--readable { font-size: 12px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .brand-tagline__words { animation: none; transform: none; }

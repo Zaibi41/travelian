@@ -655,7 +655,8 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
 
   const getDuration = (dep: string, arr: string) => {
     const ms = new Date(arr).getTime() - new Date(dep).getTime();
-    if (!Number.isFinite(ms) || ms < 0) return "Duration TBA";
+    // Group results (#454): no placeholder when the length is unknown; the line between the airports stays.
+    if (!Number.isFinite(ms) || ms < 0) return groupsOnly ? "" : "Duration TBA";
     return `${Math.floor(ms / 3600000)}h ${Math.round((ms % 3600000) / 60000)}m`;
   };
   const getFlightDuration = (flight: TravelianFlight) => flight.duration || getDuration(
@@ -1260,7 +1261,8 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
   // B24 / D46: the date strip reads the gateway's fare calendar (one call, asked again while the gateway checks the
   // missing dates itself) instead of running a live search per date, which used up the public search limit (429s).
   // The calendar is one-way, so a round trip shows the dates without prices.
-  const stripFares = useFlightFares(tripType === "oneway" || groupsOnly, {
+  // "Any date" group searches list every fare, so their strip is those fares' own dates (#455), not a calendar.
+  const stripFares = useFlightFares(!anyDate && (tripType === "oneway" || groupsOnly), {
     from: airportCodeOf(from), to: airportCodeOf(to), adults: travelers.adults,
     cabin: travelers.cabin.toLowerCase().replace(/\s+/g, "_"), start: formatDateOnly(dateFlexDays[0].date),
   }, groupsOnly ? groupCalendar : undefined);
@@ -1268,6 +1270,20 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
     stripFares.days.filter((day) => day.available && day.lowest_price)
       .map((day) => [day.date, { price: day.lowest_price!.amount_minor / 100, currency: day.lowest_price!.currency }]),
   ), [stripFares.days]);
+
+  // The dates that have fares, each with its lowest fare (#455).
+  const anyDateFares = useMemo(() => {
+    const lowest = new Map<string, { price: number; currency: string }>();
+    if (!anyDate || apiStatus !== "success") return lowest;
+    for (const flight of apiFlights) {
+      const day = String(flight.departureTime || "").slice(0, 10);
+      if (!parseDateOnly(day)) continue;
+      const known = lowest.get(day);
+      if (!known || flight.price < known.price) lowest.set(day, { price: flight.price, currency: flight.currency });
+    }
+    return new Map([...lowest].sort(([a], [b]) => a.localeCompare(b)));
+  }, [anyDate, apiStatus, apiFlights]);
+  const stripDays = anyDate ? [...anyDateFares.keys()].map((day) => ({ date: parseDateOnly(day)! })) : dateFlexDays;
 
   const airlineOptions = useMemo(() => {
     const set = new Set<string>();
@@ -1539,7 +1555,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
           <p className="truncate text-xs text-muted-foreground" title={routeLabel(leg.origin, leg.originAirport)}>{routeLabel(leg.origin, leg.originAirport)}</p>
         </div>
         <div className="flex min-w-[5rem] flex-1 flex-col items-center px-1">
-          <span className="max-w-full truncate text-xs font-medium text-muted-foreground">{leg.duration || getDuration(leg.departureTime, leg.arrivalTime)}</span>
+          <span className="max-w-full truncate text-xs font-medium text-muted-foreground">{leg.duration || getDuration(leg.departureTime, leg.arrivalTime) || "\u00a0"}</span>
           <div className="relative my-1.5 h-px w-full bg-border">
             <div className="absolute left-0 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full border-2 border-primary bg-card" />
             <div className="absolute right-0 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full bg-primary" />
@@ -1554,6 +1570,28 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
       </div>
     </div>
   );
+  // Group results on phones (#456): the route on one line, stops and date under it, no separator dots.
+  const GroupLegMobile = ({ leg }: { leg: DisplayJourneyLeg }) => {
+    const duration = leg.duration || getDuration(leg.departureTime, leg.arrivalTime);
+    return (
+      <div className="min-w-0 rounded-xl bg-muted/40 px-3 py-2" data-testid="group-leg">
+        <p className="mb-1 text-xs font-bold uppercase tracking-wide text-primary">{leg.label}</p>
+        <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground" data-testid="group-leg-route">
+          <span className="shrink-0 whitespace-nowrap font-semibold text-foreground"><span className="font-bold">{formatFlightTime(leg.departureTime)}</span> {airportCode(leg.origin)}</span>
+          <span aria-hidden="true" className="h-px min-w-2 flex-1 bg-border" />
+          {duration && <>
+            <span className="min-w-0 truncate">{duration}</span>
+            <span aria-hidden="true" className="h-px min-w-2 flex-1 bg-border" />
+          </>}
+          <span className="shrink-0 whitespace-nowrap font-semibold text-foreground"><span className="font-bold">{formatFlightTime(leg.arrivalTime)}</span> {airportCode(leg.destination)}</span>
+        </div>
+        <div className="mt-1 flex min-w-0 justify-between gap-3 text-xs text-muted-foreground">
+          <span className={cn("min-w-0 truncate", leg.stopPlaces ? "" : "text-success")} title={leg.stopPlaces || leg.stopText}>{leg.stopPlaces || leg.stopText || "Non-stop"}</span>
+          <span className="shrink-0">{formatFlightDate(leg.departureTime)}</span>
+        </div>
+      </div>
+    );
+  };
   const LegTimelineMobile = ({ leg }: { leg: DisplayJourneyLeg }) => (
     <div className="min-w-0 rounded-xl bg-muted/40 px-3 py-2">
       <p className="mb-1 text-xs font-bold uppercase tracking-wide text-primary">{leg.label}</p>
@@ -1734,7 +1772,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
   const dateFareLabel = (date: Date) => {
     const dateKey = formatDateOnly(date);
     if (!anyDate && dateKey === formatDateOnly(departDate) && bestFlight) return formatFare(bestFlight.price, bestFlight.currency);
-    const fare = dateFareMap[dateKey];
+    const fare = anyDate ? anyDateFares.get(dateKey) : dateFareMap[dateKey];
     return fare ? formatFare(fare.price, fare.currency) : "-";
   };
   const openFlightDetails = async (flight: TravelianFlight, primaryFare: DisplayFare) => {
@@ -2002,11 +2040,11 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
       </section>
 
       {/* Date flexibility row with centered "See Price" subtitle */}
-      <div className="bg-card border-b">
+      {stripDays.length > 0 && <div className="bg-card border-b">
         <div className={cn(adminMode ? "px-4 md:px-6" : "travelian-container")}>
-          <FlightDateBar days={dateFlexDays} selected={anyDate ? null : departDate} label={dateFareLabel} onPick={tryDate} />
+          <FlightDateBar days={stripDays} selected={anyDate ? null : departDate} label={dateFareLabel} onPick={tryDate} />
         </div>
-      </div>
+      </div>}
 
       {/* Phones (#150): Filters and Sort stay at the top while scrolling; the sidebar filters show from md. */}
       {showPhoneBar && (
@@ -2261,7 +2299,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                                 <p className="truncate text-xs text-muted-foreground" title={flightOriginLabel(flight)}>{flightOriginLabel(flight)}</p>
                               </div>
                               <div className="flex min-w-[5rem] flex-1 flex-col items-center px-1">
-                                <span className="max-w-full truncate text-xs font-medium text-muted-foreground">{getFlightDuration(flight)}</span>
+                                <span className="max-w-full truncate text-xs font-medium text-muted-foreground">{getFlightDuration(flight) || "\u00a0"}</span>
                                 <div className="relative my-1.5 h-px w-full bg-border">
                                   <div className="absolute left-0 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full border-2 border-primary bg-card" />
                                   <div className="absolute right-0 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full bg-primary" />
@@ -2281,8 +2319,9 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                         <div className="min-w-0 flex-1 lg:hidden">
                           {showStackedLegs && journeyLegs.length > 1 ? (
                             <div className="space-y-2.5">
-                              {journeyLegs.map((leg) => (
-                                <LegTimelineMobile key={leg.key} leg={leg} />
+                              {journeyLegs.map((leg) => (groupsOnly
+                                ? <GroupLegMobile key={leg.key} leg={leg} />
+                                : <LegTimelineMobile key={leg.key} leg={leg} />
                               ))}
                             </div>
                           ) : (
@@ -2295,7 +2334,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                                 <p className="truncate text-xs sm:text-xs text-muted-foreground" title={flightOriginLabel(flight)}>{flightOriginLabel(flight)}</p>
                               </div>
                               <div className="flex min-w-0 flex-col items-center px-1">
-                                <span className="max-w-full truncate text-xs sm:text-xs font-medium text-muted-foreground">{getFlightDuration(flight)}</span>
+                                <span className="max-w-full truncate text-xs sm:text-xs font-medium text-muted-foreground">{getFlightDuration(flight) || "\u00a0"}</span>
                                 <div className="relative my-1.5 h-px w-full bg-border">
                                   <div className="absolute left-0 top-1/2 h-2 w-2 sm:h-2.5 sm:w-2.5 -translate-y-1/2 rounded-full border-2 border-primary bg-card" />
                                   <div className="absolute right-0 top-1/2 h-2 w-2 sm:h-2.5 sm:w-2.5 -translate-y-1/2 rounded-full bg-primary" />
