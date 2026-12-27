@@ -742,11 +742,12 @@ function ResolveDialog({ booking, outcome, onClose, onResult }: {
 // ---------- Tickets tab ----------
 
 /** Ticket numbers per traveler, from the booking's travelers (set when issued). */
-export function TicketsTab({ booking }: { booking: BookingDetail }) {
+export function TicketsTab({ booking, agency = false }: { booking: BookingDetail; agency?: boolean }) {
   const travelers = travelersOf(booking);
   const issued = travelers.some(traveler => traveler.ticket_number);
   if (!issued) {
-    return <Notice title="No tickets yet">Ticket numbers appear here after the booking is issued on the Payments tab.</Notice>;
+    // An agency has no Payments tab: it pays on Overview, and Travelian issues.
+    return <Notice title="No tickets yet">{agency ? "Ticket numbers appear here after the booking is paid and issued." : "Ticket numbers appear here after the booking is issued on the Payments tab."}</Notice>;
   }
   return (
     <section aria-label="Tickets" className={cn(TABLE.wrap, "px-card py-3.5")}>
