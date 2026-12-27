@@ -141,3 +141,28 @@ for (const width of [360, 390, 768]) {
     await shot(page, `group-one-date-${width}`);
   });
 }
+
+/** Floating (fixed) buttons that cross anything in a hotel card (#459). */
+const covered = (page: Page) => page.evaluate(() => {
+  const floating = [...document.querySelectorAll<HTMLElement>('a[aria-label="Chat with Travelian on WhatsApp"], button[aria-label="Move to top"]')]
+    .filter(el => getComputedStyle(el).position === "fixed" && el.getClientRects().length);
+  const content = [...document.querySelectorAll<HTMLElement>("main .shadow-card p, main .shadow-card h2, main .shadow-card h3, main .shadow-card a, main .shadow-card span")]
+    .filter(el => el.getClientRects().length && !el.closest("aside"));
+  const cross = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  return floating.flatMap(f => content.filter(c => !c.contains(f) && cross(f.getBoundingClientRect(), c.getBoundingClientRect())).map(c => c.textContent));
+});
+
+for (const width of [360, 390, 768]) {
+  test(`hotel results ${width}px: floating buttons never cover a card`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await mock(page);
+    await page.goto("/hotels-search?location=Dubai&checkIn=2099-02-10&checkOut=2099-02-13&adults=2&rooms=1");
+    await expect(page.getByText("45 properties found")).toBeVisible();
+    const end = await page.evaluate(() => document.querySelector("footer")!.getBoundingClientRect().top + window.scrollY - window.innerHeight);
+    for (let y = 0; y <= end; y += 350) {
+      await page.evaluate(top => window.scrollTo({ top, behavior: "instant" }), y);
+      expect(await covered(page), `scrolled to ${y}`).toEqual([]);
+    }
+    await expect(page.getByRole("link", { name: "Chat with Travelian on WhatsApp" }).filter({ visible: true })).toHaveCount(1);
+  });
+}

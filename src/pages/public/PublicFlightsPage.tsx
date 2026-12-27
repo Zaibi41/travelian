@@ -38,6 +38,7 @@ import { firstLegError, legErrors, nextLeg, remainingLegErrors, updateLeg, type 
 import { whatsappUrl } from "@/lib/site-config";
 import { useSiteContact } from "@/lib/site-switches";
 import { airportByCode, loadPublicAirports } from "@/data/airports";
+import { hasOffset } from "@/lib/airport-time";
 import { isGroupTicketingProvider, groupTicketToFlight } from "@/lib/provider-systems";
 import { groupTicketRoute } from "@/lib/group-ticketing";
 import { publicGroupCalendar, searchPublicGroupsWithExpiry, GATEWAY_GROUP_PROVIDER } from "@/lib/public-booking";
@@ -311,6 +312,8 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
   const [mobileSortOpen, setMobileSortOpen] = useState(false);
   const phoneBarPlace = useRef<HTMLDivElement>(null);
   const [phoneBarPinned, setPhoneBarPinned] = useState(false);
+  // #448: the pinned bar steps aside while scrolling down and returns on the first scroll up.
+  const [phoneBarAway, setPhoneBarAway] = useState(false);
   const [selectedFlight, setSelectedFlight] = useState<string | null>(null);
   // Public cards: the fare picked on each flight (flight id → fare key); the card's single Book follows it.
   const [pickedFares, setPickedFares] = useState<Record<string, string>>({});
@@ -554,6 +557,8 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
         if (groupsOnly && groupsOutcome.status === "fulfilled") {
           // Group Ticketing results: every group fare on the route, or the picked sector's only.
           const groupFares = groupRoute ? groupsOutcome.value.tickets.filter((group) => groupTicketRoute(group).join("-") === groupRoute) : groupsOutcome.value.tickets;
+          await loadPublicAirports().catch(() => undefined); // the airports' countries give the time zones
+          if (controller.signal.aborted) return;
           flightsList.push(...groupFares.map(groupTicketToFlight));
         }
 
@@ -627,7 +632,8 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
     return true;
   });
 
-  const durationMs = (flight: TravelianFlight) => new Date(flight.arrivalTimestamp || flight.arrivalTime).getTime() - new Date(flight.departureTimestamp || flight.departureTime).getTime();
+  const durationMs = (flight: TravelianFlight) => groupsOnly && !(hasOffset(flight.departureTimestamp) && hasOffset(flight.arrivalTimestamp)) ? NaN
+    : new Date(flight.arrivalTimestamp || flight.arrivalTime).getTime() - new Date(flight.departureTimestamp || flight.departureTime).getTime();
   const departureMs = (flight: TravelianFlight) => new Date(flight.departureTimestamp || flight.departureTime).getTime();
   if (sort === "price-asc") filtered.sort((a, b) => a.price - b.price);
   else if (sort === "price-desc") filtered.sort((a, b) => b.price - a.price);
@@ -654,7 +660,8 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
   });
 
   const getDuration = (dep: string, arr: string) => {
-    const ms = new Date(arr).getTime() - new Date(dep).getTime();
+    // A group fare's times are each airport's own clock: without both offsets the length is unknown.
+    const ms = groupsOnly && !(hasOffset(dep) && hasOffset(arr)) ? NaN : new Date(arr).getTime() - new Date(dep).getTime();
     // Group results (#454): no placeholder when the length is unknown; the line between the airports stays.
     if (!Number.isFinite(ms) || ms < 0) return groupsOnly ? "" : "Duration TBA";
     return `${Math.floor(ms / 3600000)}h ${Math.round((ms % 3600000) / 60000)}m`;
@@ -850,6 +857,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                     onClick={() => setPickedFares((current) => ({ ...current, [flight.flightId]: fareKey(fare) }))}
                     className={cn(
                       "flex w-[9rem] shrink-0 snap-start flex-col justify-between gap-2 rounded-xl border bg-card p-3 text-left transition-colors duration-150 motion-reduce:transition-none lg:w-auto",
+                      fares.length > 2 && "max-sm:w-[42%] max-sm:min-w-[7.5rem]", // the next fare shows partly: there is more to swipe to
                       "hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:bg-primary/5",
                       on ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-border",
                     )}
@@ -1014,6 +1022,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                   onClick={() => target?.gatewayFareIds && setPickedPairs((current) => ({ ...current, [flight.flightId]: target.gatewayFareIds as string[] }))}
                   className={cn(
                     "flex w-[9rem] shrink-0 snap-start flex-col justify-between gap-2 rounded-xl border bg-card p-3 text-left transition-colors duration-150 motion-reduce:transition-none lg:w-auto",
+                    (perLeg[tab]?.length || 0) > 2 && "max-sm:w-[42%] max-sm:min-w-[7.5rem]", // the next fare shows partly: there is more to swipe to
                     "hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:bg-primary/5",
                     on ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-border",
                   )}
@@ -1089,7 +1098,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
   const stopsUnderDuration = (count: string, places?: string) => (
     <span className="flex max-w-full flex-col items-center text-center" title={places || count}>
       {places
-        ? <span data-testid="stop-places" className="max-w-full truncate text-xs text-muted-foreground">{places}</span>
+        ? <span data-testid="stop-places" className="line-clamp-2 max-w-full break-words text-xs text-muted-foreground lg:block lg:truncate">{places}</span>
         : <span className="max-w-full truncate text-xs font-medium text-success">{count}</span>}
     </span>
   );
@@ -1338,7 +1347,15 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
     const place = phoneBarPlace.current;
     if (!showPhoneBar || !place) return;
     const headerHeight = adminMode ? 64 : 57;
-    const update = () => setPhoneBarPinned(place.getBoundingClientRect().top < headerHeight);
+    let lastY = window.scrollY;
+    const update = () => {
+      const pinned = place.getBoundingClientRect().top < headerHeight;
+      setPhoneBarPinned(pinned);
+      const moved = window.scrollY - lastY;
+      if (!pinned) setPhoneBarAway(false);
+      else if (Math.abs(moved) > 6) setPhoneBarAway(moved > 0);
+      if (!pinned || Math.abs(moved) > 6) lastY = window.scrollY;
+    };
     update();
     document.addEventListener("scroll", update, { capture: true, passive: true });
     window.addEventListener("resize", update);
@@ -1601,7 +1618,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
         <span className="font-bold text-foreground">{formatFlightTime(leg.arrivalTime)}</span>
         <span className="font-semibold text-foreground">{airportCode(leg.destination)}</span>
         <span>·</span>
-        <span className={cn("min-w-0 max-w-full truncate", leg.stopPlaces ? "" : "text-success")} title={leg.stopPlaces || leg.stopText}>
+        <span className={cn("min-w-0 max-w-full break-words", leg.stopPlaces ? "" : "text-success")} title={leg.stopPlaces || leg.stopText}>
           {leg.stopPlaces || leg.stopText || "Non-stop"}
         </span>
         <span>·</span>
@@ -2048,20 +2065,29 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
         // The page sits in a container that clips sideways, where position: sticky does not work: the bar is pinned
         // under the header (fixed) once its place scrolls past it; the wrapper keeps its height so nothing jumps.
         <div ref={phoneBarPlace} className="min-h-[61px] md:hidden">
-        <section aria-label="Filter and sort results" className={cn("z-20 border-b bg-card/95 backdrop-blur",
-          phoneBarPinned ? cn("fixed inset-x-0 shadow-sm", adminMode ? "top-16" : "top-[57px]") : "relative")}>
+        <section aria-label="Filter and sort results" onFocusCapture={() => setPhoneBarAway(false)} data-away={phoneBarPinned && phoneBarAway ? "" : undefined}
+          className={cn("z-20 border-b bg-card/95 backdrop-blur",
+            phoneBarPinned ? cn("fixed inset-x-0 shadow-sm transition-transform duration-200 motion-reduce:transition-none", adminMode ? "top-16" : "top-[57px]") : "relative",
+            phoneBarPinned && phoneBarAway && "pointer-events-none -translate-y-full")}>
           <div className={cn("flex items-center gap-2 py-2", adminMode ? "px-4" : "travelian-container")}>
             <p className="shrink-0 text-xs font-semibold text-muted-foreground" aria-live="polite">{flightCountText}</p>
             <Button type="button" variant="outline" aria-haspopup="dialog" aria-label={mobileFilterCount ? `Filters, ${mobileFilterCount} selected` : "Filters"}
-              className="h-11 min-w-0 flex-1 gap-2 rounded-xl px-3 font-semibold" onClick={() => setMobileFiltersOpen(true)}>
+              className="h-11 min-w-0 flex-1 gap-2 rounded-xl px-3 font-semibold max-[479px]:gap-1.5 max-[479px]:px-1 max-[479px]:[&>svg]:hidden" onClick={() => setMobileFiltersOpen(true)}>
               <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Filters</span>
               {mobileFilterCount > 0 && <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-bold leading-none text-primary-foreground">{mobileFilterCount}</span>}
             </Button>
-            <Button type="button" variant="outline" aria-haspopup="dialog" className="h-11 min-w-0 flex-1 gap-2 rounded-xl px-3 font-semibold" onClick={() => setMobileSortOpen(true)}>
+            <Button type="button" variant="outline" aria-haspopup="dialog" className="h-11 min-w-0 flex-1 gap-2 rounded-xl px-3 font-semibold max-[479px]:gap-1.5 max-[479px]:px-1 max-[479px]:[&>svg]:hidden" onClick={() => setMobileSortOpen(true)}>
               <ArrowUpDown className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="truncate"><span className="sr-only">Sort: </span>{sortShortLabel(sort)}</span>
             </Button>
+            {!adminMode && (
+              <a data-phone-whatsapp href={whatsappUrl("Assalam o Alaikum Travelian, I need help with a booking.")} target="_blank" rel="noreferrer"
+                aria-label="Chat with Travelian on WhatsApp"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-whatsapp text-whatsapp-foreground transition-opacity duration-150 hover:opacity-90 active:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transition-none">
+                <WhatsAppIcon className="h-5 w-5" />
+              </a>
+            )}
           </div>
         </section>
         </div>
@@ -2240,7 +2266,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
               return (
                 <Card
                   key={flight.flightId}
-                  className={`overflow-hidden transition-all duration-300 border-0 shadow-card hover:shadow-hover ${
+                  className={`scroll-mt-32 overflow-hidden transition-all duration-300 border-0 shadow-card hover:shadow-hover md:scroll-mt-20 ${
                     fareOptionsOpen ? "ring-2 ring-primary" : ""
                   }`}
                 >
@@ -2324,8 +2350,8 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                           ) : (
                             /* #194: three balanced columns: departure and arrival take their own width (capped, with an
                                ellipsis), arrival is right-aligned to the card edge, and the line between gets the rest. */
-                            <div data-testid="flight-time-row" className="grid min-w-0 grid-cols-[auto_minmax(4rem,1fr)_auto] items-center gap-2.5 sm:gap-3">
-                              <div className="min-w-0 max-w-[7.5rem] sm:max-w-[8.75rem] text-left">
+                            <div data-testid="flight-time-row" className="grid min-w-0 grid-cols-[minmax(0,auto)_minmax(5rem,1fr)_minmax(0,auto)] items-center gap-2 sm:gap-3">
+                              <div className="min-w-0 max-w-[6.5rem] min-[400px]:max-w-[7.5rem] sm:max-w-[8.75rem] text-left">
                                 <p className="text-lg sm:text-xl font-bold leading-none text-foreground">{formatFlightTime(flight.departureTime)}</p>
                                 <p className="mt-1 text-xs sm:text-xs text-muted-foreground">{formatFlightDate(flight.departureTime)}</p>
                                 <p className="truncate text-xs sm:text-xs text-muted-foreground" title={flightOriginLabel(flight)}>{flightOriginLabel(flight)}</p>
@@ -2338,7 +2364,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                                 </div>
                                 {stopsUnderDuration(flightStopText(flight).stopText, flightStopPlaces)}
                               </div>
-                              <div className="min-w-0 max-w-[7.5rem] sm:max-w-[8.75rem] text-right">
+                              <div className="min-w-0 max-w-[6.5rem] min-[400px]:max-w-[7.5rem] sm:max-w-[8.75rem] text-right">
                                 <p className="text-lg sm:text-xl font-bold leading-none text-foreground">{formatFlightTime(flight.arrivalTime)}</p>
                                 <p className="mt-1 text-xs sm:text-xs text-muted-foreground">{formatFlightDate(flight.arrivalTime)}</p>
                                 <p className="truncate text-xs sm:text-xs text-muted-foreground" title={flightDestinationLabel(flight)}>{flightDestinationLabel(flight)}</p>
@@ -2348,7 +2374,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                         </div>
 
                         {primaryFare && (
-                          <div className="ml-auto flex shrink-0 items-center gap-2 lg:mt-1">
+                          <div data-testid="card-actions" className={cn("ml-auto flex shrink-0 items-center gap-2 lg:mt-1", !adminMode && "max-lg:grid max-lg:w-full max-lg:grid-cols-2")}>
                           {/* #53 / #163: one WhatsApp per flight, next to Flight Details; Book stays the main action on each fare. */}
                           <Button asChild variant="outline" size="sm" className="h-11 sm:h-8 shrink-0 gap-1.5 rounded-lg px-3 text-xs font-semibold">
                             <a href={flightWhatsAppHref(flight, primaryFare)} target="_blank" rel="noreferrer" aria-label={`Ask about ${flight.airline} ${flight.flightNumber} on WhatsApp`}>
