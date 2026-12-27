@@ -25,6 +25,7 @@ import { EmailNotSentNotice } from "@/components/admin/bookings/EmailNotSentNoti
 import { SupplierBookingCard } from "@/components/admin/bookings/SupplierBookingCard";
 import { HotelStayCard } from "@/components/admin/bookings/HotelStayCard";
 import { SoldThroughValue, SupplierPaymentPanel } from "@/components/admin/bookings/BookingFinanceOps";
+import { ServicingCharges } from "@/components/admin/bookings/ServicingCharges";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { GROUP_TICKETING_LABEL } from "@/lib/admin-search/group-holds";
 import { SampleDataBadge, StatusChips } from "@/components/admin/bookings/BookingChips";
@@ -225,6 +226,8 @@ function Fare({ booking }: { booking: BookingDetail }) {
     if (profit.supplier_charge && profit.supplier_charge_basis === "recorded") rows.push(["Supplier actual charge", formatMoney(profit.supplier_charge)]);
     // Issue 202: the Supplier payment tab's billable amount, the one figure for what the supplier charges.
     if (profit.supplier_charge && profit.supplier_charge_basis === "billable") rows.push(["Supplier billable amount", formatMoney(profit.supplier_charge)]);
+    // travelian issue 495: reissue, void and penalty charges; a recorded or billable supplier figure above already includes them.
+    if (profit.servicing) rows.push([["recorded", "billable"].includes(profit.supplier_charge_basis) ? "Of which reissue, void and penalty" : "Reissue, void and penalty charges", formatMoney(profit.servicing)]);
     if (profit.shortfall?.amount_minor) rows.push(["Accepted payment difference", `−${formatMoney(profit.shortfall)}`]);
     rows.push(["Payment fees", profit.missing.includes("payment_fees") && !profit.payment_fees.amount_minor ? "Not recorded" : formatMoney(profit.payment_fees)]);
     if (profit.refunds.amount_minor) rows.push(["Refunds paid", formatMoney(profit.refunds)]);
@@ -251,6 +254,8 @@ function Fare({ booking }: { booking: BookingDetail }) {
         </table>
       </section>
       {booking.can_set_selling_price && booking.fare.per_passenger && <SellingPriceForm booking={booking} />}
+      {/* travelian issue 495: only with cost access (profit is sent) on a ticketed flight or group booking. */}
+      {profit && booking.statuses.issuance === "issued" && booking.product !== "hotel" && !booking.test && <ServicingCharges reference={booking.booking_id} />}
     </div>
   );
 }

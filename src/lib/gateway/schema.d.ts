@@ -8107,6 +8107,11 @@ export interface components {
              * @description Paisa. Negative corrects an earlier charge.
              */
             amount_minor: number;
+            /**
+             * Charge Type
+             * @description travelian#495: the airline's charge for a reissue, void or penalty.
+             */
+            charge_type?: ("reissue" | "void" | "penalty") | null;
             /** Reason */
             reason: string;
             /** Supplier Reference */
@@ -14475,6 +14480,8 @@ export interface components {
             profit?: components["schemas"]["BookingMoney"] | null;
             refunds: components["schemas"]["BookingMoney"];
             selling: components["schemas"]["BookingMoney"];
+            /** @description Reissue, void and penalty charges, included in supplier_charge (and taken off the profit). */
+            servicing?: components["schemas"]["BookingMoney"] | null;
             /** @description D57: accepted payment difference (less received than the total). */
             shortfall?: components["schemas"]["BookingMoney"] | null;
             /** @description Null when not known. */
@@ -17281,7 +17288,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "issuance" | "manual" | "supplier_report";
+            source: "issuance" | "manual" | "supplier_report" | "reissue" | "void" | "penalty";
             /** Supplier Reference */
             supplier_reference?: string | null;
             /** Traveler Name */

@@ -95,3 +95,4 @@ e2e/test-bookings-note-469.spec.ts
 e2e/mobile-checkout-450.spec.ts
 e2e/my-bookings-463.spec.ts
 e2e/account-pages-464.spec.ts
+e2e/servicing-charges-495.spec.ts
