@@ -505,17 +505,15 @@
   }
 }
 
-<<<<<<< HEAD
 /* #464/#465: the account pages scroll with the document, not in a box inside the layout's fixed height. */
 div:has(> main > [data-auth-page]) { height: auto; min-height: 100dvh; overflow: visible; }
 main:has(> [data-auth-page]) { display: flex; flex-direction: column; flex: 1 0 auto; overflow: visible; }
 /* The same card position whether or not a page is long enough to scroll. */
 html:has([data-auth-page]) { overflow-y: scroll; }
-=======
+
 /* Floating buttons step aside rather than cover content (hooks/use-floating-clearance.ts). */
 [data-floating][data-covering] {
   visibility: hidden;
   opacity: 0;
   pointer-events: none;
 }
->>>>>>> origin/fix/461-462-footer
