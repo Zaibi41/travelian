@@ -37,7 +37,7 @@ describe("internal sidebar: the 11 menus (menu cleanup 2026-11-27)", () => {
   it("Finance: the D50 order, Accounts & Ledgers for Super Admin only", () => {
     const finance = (role: UserRole) => getInternalSidebarForRole(role).find((menu) => menu.title === "Finance")?.items.map((item) => item.title) ?? [];
     expect(finance("super_admin")).toEqual(["Supplier Balances", "Ticket Sale Entry", "Expenses", "Accounts & Ledgers", "Wallets", "Deposits", "Payments", "Reconciliation",
-      "Supplier Refunds", "Customer Dues"]);
+      "Supplier Refunds", "Customer Dues", "Pending Tickets"]);
     for (const role of ALL_ROLES) {
       expect(canAccessAdminPath(role, "/admin/finance/accounts-ledgers"), role).toBe(role === "super_admin" || role.startsWith("agency_"));
       // An agency's "Accounts & Ledgers" is its own books (issue 443), not Travelian's.
