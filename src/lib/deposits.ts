@@ -3,7 +3,7 @@
 // token, checks every permission and does all money work (integer paisa); this file only fetches and sends.
 import { useQuery } from "@tanstack/react-query";
 import { useRole } from "@/contexts/RoleContext";
-import { gatewayGet, gatewayPost, type GatewayOptions, type GetQuery, type GetResponse, type PostBody } from "@/lib/gateway/client";
+import { GatewayError, gatewayGet, gatewayPost, type GatewayOptions, type GetQuery, type GetResponse, type PostBody } from "@/lib/gateway/client";
 
 export type AgencyDeposit = GetResponse<"/v1/agency/deposits">["items"][number];
 export type DepositAccount = GetResponse<"/v1/agency/deposit-accounts">["accounts"][number];
@@ -31,11 +31,26 @@ export const fetchMyReceiptLink = (depositId: string) =>
   gatewayGet("/v1/agency/deposits/{deposit_id}/receipt-link", undefined,
     { pathParams: { deposit_id: depositId }, unavailableMessage: "The receipt can't be opened right now." });
 
+/** An agency is told what to do, never to check the gateway (issue 442). Used when the request got no answer, or an
+ *  answer without its own reason. */
+async function forAgency<T>(request: Promise<T>, message: string): Promise<T> {
+  try {
+    return await request;
+  } catch (error) {
+    if (error instanceof GatewayError && error.kind === "unavailable" && (!error.status || /admin service/.test(error.message))) throw new Error(message);
+    throw error;
+  }
+}
+
+const NOT_SENT = "The deposit couldn't be sent. Nothing was saved. Check your connection and try again, or contact Travelian if it keeps happening.";
+
 export const checkDuplicateDeposit = (query: NonNullable<GetQuery<"/v1/agency/deposits/duplicate-check">>) =>
-  gatewayGet("/v1/agency/deposits/duplicate-check", query, { unavailableMessage: "The deposit couldn't be checked. Nothing was saved." });
+  forAgency(gatewayGet("/v1/agency/deposits/duplicate-check", query, { unavailableMessage: "The deposit couldn't be checked. Nothing was saved." }), NOT_SENT);
 
 export const submitDeposit = (body: DepositRequest) =>
-  gatewayPost("/v1/agency/deposits", body, { unavailableMessage: "The deposit couldn't be saved right now. Nothing was saved." });
+  // No answer to the save itself: it may or may not have arrived, so the list is checked before sending again.
+  forAgency(gatewayPost("/v1/agency/deposits", body, { unavailableMessage: "The deposit couldn't be saved right now. Nothing was saved." }),
+    "We couldn't confirm that the deposit was sent. Check My deposits, and try again if it isn't listed. Contact Travelian if it keeps happening.");
 
 export const RECEIPT_TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"] as const;
 export const RECEIPT_MAX_BYTES = 5 * 1024 * 1024;
@@ -53,8 +68,8 @@ export async function uploadDepositReceipt(file: File): Promise<string> {
   const type = RECEIPT_TYPES.find(candidate => candidate === file.type);
   const problem = receiptProblem(file);
   if (!type || problem) throw new Error(problem ?? "Attach a JPG, PNG, WebP or PDF file.");
-  const signed = await gatewayPost("/v1/agency/deposits/receipt-upload", { content_type: type },
-    { unavailableMessage: "Receipt upload isn't available right now." });
+  const signed = await forAgency(gatewayPost("/v1/agency/deposits/receipt-upload", { content_type: type },
+    { unavailableMessage: "Receipt upload isn't available right now." }), NOT_SENT);
   const form = new FormData();
   Object.entries(signed.fields).forEach(([key, value]) => form.append(key, value));
   form.append("file", file);
