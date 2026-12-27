@@ -9486,6 +9486,11 @@ export interface components {
              */
             payment_pending?: number | null;
             /**
+             * Test Bookings
+             * @description Test bookings in the current filters: listed, but in no count. Omitted when there are none.
+             */
+            test_bookings?: number | null;
+            /**
              * Unknown Issuance
              * @description Flights tab only (gateway#85): issuing timed out or was unclear, so a ticket may or may not exist; check with the supplier (the dashboard's Unknown issuance).
              */
@@ -10870,6 +10875,11 @@ export interface components {
              * @constant
              */
             source: "gateway_bookings";
+            /**
+             * Test Bookings
+             * @description Test bookings of the chosen product and provider: in no figure on the page. Omitted when there are none.
+             */
+            test_bookings?: number | null;
         };
         /** DeleteRequest */
         DeleteRequest: {

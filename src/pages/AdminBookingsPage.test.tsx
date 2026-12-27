@@ -111,6 +111,12 @@ describe("Bookings register", () => {
     expect(within(rows[1]).getByRole("link", { name: "PNR1" })).toHaveAttribute("href", "/admin/bookings/1");
   });
 
+  it("says how many test bookings are left out of the counts (issue 469)", () => {
+    list.current = ok({ ...ADMIN_LIST, cards: { ...ADMIN_LIST.cards, test_bookings: 2 } });
+    renderPage();
+    expect(screen.getByText("2 test bookings are not counted in these numbers.")).toBeInTheDocument();
+  });
+
   it("labels sample rows and truncates long agency names", () => {
     renderPage();
     const rows = screen.getAllByRole("row").slice(1);

@@ -31,6 +31,7 @@ import { attentionRowHref } from "@/lib/admin-dashboard/links";
 import { useBookings, useBookingsScope } from "@/lib/admin-bookings/use-bookings";
 import type { BookingCard, BookingList, BookingPeriod } from "@/lib/admin-bookings/types";
 import { CopyPnr } from "@/components/CopyPnr";
+import { TestBookingsNote } from "@/components/admin/bookings/TestBookingsNote";
 import { useIsMobile } from "@/hooks/use-mobile";
 
 const ANY = "any";
@@ -92,6 +93,7 @@ function BookingsRegister({ tab }: { tab: BookingsTab }) {
       ) : (
         <>
           {data ? <Cards cards={data.cards} flights={flights} filters={filters} /> : <div aria-hidden="true" className="flex flex-wrap gap-2">{Array.from({ length: flights ? 4 : 6 }, (_, i) => <Skeleton key={i} className="h-11 w-32 rounded-full" />)}</div>}
+          {data && <TestBookingsNote count={data.cards.test_bookings} where="in these numbers" />}
           <Filters filters={filters} data={data} flights={flights} onChange={change} />
           {bookings.error && <DashboardErrorNotice message={errorMessage(bookings.error)} />}
           <BookingsTable data={data} loading={bookings.isPending} flights={flights} filters={filters} onPage={page => change({ page })}
@@ -331,7 +333,7 @@ export function BookingsTable({ data, loading, flights, filters, onPage, onClear
                 {!flights && <th scope="col" className={TH}>Created at</th>}
                 {!flights && <th scope="col" className={TH}>Expiry at</th>}
                 {flights && <th scope="col" className={TH}>Time left</th>}
-                <th scope="col" className={TH}>Actions</th>
+                <th scope="col" className={`${TH} sticky right-0 bg-muted`}>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -383,7 +385,7 @@ export function BookingsTable({ data, loading, flights, filters, onPage, onClear
                   {!flights && <td className={`${TD} whitespace-nowrap tabular-nums text-foreground`}>{formatDateTime(item.created_at)}</td>}
                   {!flights && <td className={`${TD} whitespace-nowrap tabular-nums text-foreground`}><HoldExpiry expiresAt={item.expires_at} statuses={item.statuses} show="both" /></td>}
                   {flights && <td className={`${TD} whitespace-nowrap tabular-nums text-foreground`}><HoldExpiry expiresAt={item.expires_at} statuses={item.statuses} show="left" /></td>}
-                  <td className={TD}>
+                  <td className={`${TD} sticky right-0 bg-card`}>
                     <Button asChild variant="outline" size="control-sm">
                       <Link to={attentionRowHref(item)} aria-label={`${flights ? "Open" : "View"} booking ${item.pnr ?? item.booking_id}`}>
                         {flights ? "Open" : "View"}

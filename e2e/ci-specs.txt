@@ -91,3 +91,4 @@ e2e/mobile-card-actions-449.spec.ts
 e2e/agency-statement-search-494.spec.ts
 e2e/admin-mobile-drawer.spec.ts
 e2e/admin-mobile-467.spec.ts
+e2e/test-bookings-note-469.spec.ts

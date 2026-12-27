@@ -7,7 +7,8 @@ import { pollAtExpiry } from "./poll";
 import { PAGE_SIZE, type BookingsFilters } from "./query-params";
 import type { BookingListParams, BookingProduct } from "./types";
 
-const LIVE = { staleTime: 60_000, refetchOnWindowFocus: true, retry: 1 } as const;
+// refetchOnMount "always" (issue 469): the counts are read again after a hold, payment, issue or cancel on another page.
+const LIVE = { staleTime: 60_000, refetchOnWindowFocus: true, refetchOnMount: "always", retry: 1 } as const;
 
 export function bookingListParams(product: BookingProduct | undefined, filters: BookingsFilters): BookingListParams {
   return {
