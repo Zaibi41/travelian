@@ -16,6 +16,7 @@ import { addDays } from "date-fns";
 import { formatDateOnly } from "@/lib/date-only";
 import { agesParam, HotelSearchBar } from "@/components/public/HotelSearchBar";
 import { SEO } from "@/components/SEO";
+import { cn } from "@/lib/utils";
 
 const amenityFilters = [
   { id: "wifi", label: "Free WiFi", icon: Wifi },
@@ -39,6 +40,9 @@ function toOffers(result: PublicHotelSearch): HotelOffer[] {
     pricePerNight: Math.min(...hotel.rates.map(rate => Math.ceil(rate.per_night.amount_minor / 100))), currency: "Rs", rooms: hotel.rates.length,
   }));
 }
+
+/** Phones (#459): how many hotels show before "Show more". */
+const PHONE_PAGE = 20;
 
 const sortOptions = [
   { label: "Popular", value: "popular" },
@@ -75,6 +79,11 @@ export default function PublicHotelsPage() {
   const [sort, setSort] = useState("popular");
   const [showFilters, setShowFilters] = useState(() => window.innerWidth >= 768);
   const [failedImages, setFailedImages] = useState<string[]>([]);
+  const [phoneCount, setPhoneCount] = useState(PHONE_PAGE);
+  // A new search, filter or sort starts from the top of the list again.
+  useEffect(() => { setPhoneCount(PHONE_PAGE); }, [apiHotels, starFilter, selectedAmenities, priceRange, sort]);
+  // #458: Filters and sort only once there is something to filter.
+  const hasResults = apiStatus === "success" && apiHotels.length > 0;
 
   const toggleStar = (s: number) => {
     setStarFilter(prev => prev.includes(s) ? prev.filter(x => x !== s) : [...prev, s]);
@@ -157,11 +166,11 @@ export default function PublicHotelsPage() {
         {/* Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
           <div className="flex items-center gap-2">
-            <Button
+            {hasResults && <Button
               variant="outline"
               size="sm"
               onClick={() => setShowFilters(!showFilters)}
-              className="gap-2"
+              className="h-11 gap-2 lg:h-9"
             >
               <SlidersHorizontal className="h-4 w-4" />
               Filters
@@ -170,12 +179,12 @@ export default function PublicHotelsPage() {
                   {activeFilterCount}
                 </Badge>
               )}
-            </Button>
+            </Button>}
             <span className="text-sm text-muted-foreground">
               {apiStatus === "loading" ? "Searching hotel rates…" : hasSearch ? `${filtered.length} properties found` : "Find your next stay"}
             </span>
           </div>
-          <div className="flex items-center gap-2">
+          {hasResults && <div className="flex items-center gap-2">
             <div className="flex items-center gap-1 text-sm">
               <ArrowUpDown className="h-3.5 w-3.5 text-muted-foreground" />
               <select
@@ -189,12 +198,12 @@ export default function PublicHotelsPage() {
               </select>
             </div>
 
-          </div>
+          </div>}
         </div>
 
         <div className="flex flex-col gap-6 md:flex-row">
           {/* Sidebar Filters */}
-          {showFilters && (
+          {showFilters && hasResults && (
             <aside className="grid w-full shrink-0 gap-4 sm:grid-cols-2 md:block md:w-56 md:space-y-4">
               {/* Price Range */}
               <div className="bg-card rounded-xl border border-border/70 p-5 shadow-card">
@@ -325,28 +334,34 @@ export default function PublicHotelsPage() {
 
             {apiStatus === "success" && (
               <div className="space-y-4">
-                {filtered.map(hotel => (
-                  <Card key={hotel.hotelId} className="overflow-hidden rounded-xl border-border/70 shadow-card transition-shadow hover:shadow-md">
+                {filtered.map((hotel, index) => {
+                  const photo = hotel.image && !failedImages.includes(hotel.hotelId) ? hotel.image : undefined;
+                  return (
+                  <Card key={hotel.hotelId} className={cn("overflow-hidden rounded-xl border-border/70 shadow-card transition-shadow hover:shadow-md", index >= phoneCount && "max-md:hidden")}>
                     <div className="grid md:grid-cols-[180px_minmax(0,1fr)] xl:grid-cols-[220px_minmax(0,1fr)_190px]">
-                      <Link to={`/hotel/${encodeURIComponent(hotel.hotelId)}?search=${encodeURIComponent(searchId)}`} aria-label={`View ${hotel.name}`} className="flex aspect-[16/9] items-center justify-center bg-muted md:aspect-auto md:min-h-48">
-                        {hotel.image && !failedImages.includes(hotel.hotelId) ? <img src={hotel.image} alt={hotel.name} className="h-full max-h-64 w-full object-cover md:max-h-none" loading="lazy" onError={() => setFailedImages(current => [...current, hotel.hotelId])} /> : <Hotel className="h-12 w-12 text-muted-foreground" />}
+                      <Link to={`/hotel/${encodeURIComponent(hotel.hotelId)}?search=${encodeURIComponent(searchId)}`} aria-label={`View ${hotel.name}`} className={cn("flex items-center justify-center overflow-hidden bg-muted md:h-auto md:min-h-48", photo ? "h-36" : "h-16")}>
+                        {photo ? <img src={photo} alt={hotel.name} className="h-full w-full object-cover" loading="lazy" onError={() => setFailedImages(current => [...current, hotel.hotelId])} /> : <Hotel className="h-8 w-8 text-muted-foreground md:h-12 md:w-12" />}
                       </Link>
-                      <div className="min-w-0 p-4">
+                      <div className="min-w-0 p-3 md:p-4">
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                           <Link to={`/hotel/${encodeURIComponent(hotel.hotelId)}?search=${encodeURIComponent(searchId)}`} className="min-w-0 max-w-full"><h2 className="break-words text-base font-bold text-foreground">{hotel.name}</h2></Link>
                           <div className="flex shrink-0 gap-0.5" aria-label={`${hotel.starRating} stars`}>{Array.from({ length: Math.max(0, Math.min(5, hotel.starRating)) }).map((_, i) => <Star key={i} className="h-3.5 w-3.5 fill-gold text-gold" />)}</div>
                         </div>
                         <p className="mt-1 flex min-w-0 items-center gap-1 text-xs text-muted-foreground"><MapPin className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{hotel.city}, {hotel.country}</span></p>
                         {hotel.refundable && <p className="mt-3 text-xs font-semibold text-success">Refundable rate available</p>}
-                        <div className="mt-3 grid gap-x-3 gap-y-2 sm:grid-cols-2">{hotel.amenities.slice(0, 6).map(amenity => <span key={amenity} className="truncate text-xs text-muted-foreground">{amenity}</span>)}</div>
+                        <div className="mt-3 grid gap-x-3 gap-y-2 empty:hidden sm:grid-cols-2">{hotel.amenities.slice(0, 6).map(amenity => <span key={amenity} className="truncate text-xs text-muted-foreground">{amenity}</span>)}</div>
                       </div>
-                      <div className="flex items-end justify-between gap-3 border-t p-4 md:col-span-2 xl:col-span-1 xl:flex-col xl:justify-center xl:border-l xl:border-t-0 xl:text-right">
+                      <div className="flex items-end justify-between gap-3 border-t p-3 md:col-span-2 md:p-4 xl:col-span-1 xl:flex-col xl:justify-center xl:border-l xl:border-t-0 xl:text-right">
                         <div className="min-w-0"><p className="text-xs text-muted-foreground">Per night</p><p className="break-words text-xl font-bold text-foreground">{hotel.currency} {hotel.pricePerNight.toLocaleString()}</p><p className="mt-1 text-xs text-muted-foreground">{hotel.rooms} room option{hotel.rooms === 1 ? "" : "s"}</p></div>
                         <Button asChild size="sm" className="shrink-0"><Link to={`/hotel/${encodeURIComponent(hotel.hotelId)}?search=${encodeURIComponent(searchId)}`}>Select Room</Link></Button>
                       </div>
                     </div>
                   </Card>
-                ))}
+                  );
+                })}
+                {filtered.length > phoneCount && <Button type="button" variant="outline" className="h-11 w-full md:hidden" onClick={() => setPhoneCount(count => count + PHONE_PAGE)}>
+                  Show more hotels ({filtered.length - phoneCount} left)
+                </Button>}
               </div>
             )}
 
