@@ -67,16 +67,12 @@ export function StaffResetDialog({ user, onClose }: { user: AdminUser; onClose: 
   );
 }
 
-export function ResendStaffDetailsButton({ user }: { user: AdminUser }) {
+/** Sends a person their sign-in details again. A hook, not a button: it is started from a menu that closes at once. */
+export function useResendStaffDetails() {
   const { sendStaffDetails } = useStaffLoginActions();
-  const label = userLabel(user);
-  const send = () => sendStaffDetails.mutate({ userId: user.user_id }, {
+  const send = (user: AdminUser) => sendStaffDetails.mutate({ userId: user.user_id }, {
     onSuccess: result => result.sent ? toast.success("Sign-in details sent.") : toast.error(`Not sent. ${result.error}`),
     onError: error => toast.error(error.message),
   });
-  return (
-    <Button size="control" variant="outline" onClick={send} disabled={sendStaffDetails.isPending} aria-label={`Resend sign-in details to ${label}`}>
-      {sendStaffDetails.isPending ? "Sending…" : "Resend sign-in details"}
-    </Button>
-  );
+  return { send, sending: sendStaffDetails.isPending };
 }

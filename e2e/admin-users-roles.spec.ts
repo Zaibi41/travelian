@@ -78,8 +78,9 @@ test("Users lists staff by default with names; Agency users and All filter; sear
   await page.getByRole("searchbox", { name: "Search users" }).press("Enter");
   await expect(page).toHaveURL(/q=sana/);
   await expect(rows).toHaveCount(1);
-  // A Super Admin can also delete (Edit, Reset password, Disable, Delete).
-  await expect(page.getByRole("button", { name: /^Delete / })).toHaveCount(1);
+  // The row keeps Edit; the rest is in the More menu, Delete last.
+  await page.getByRole("button", { name: /^More actions for Sana/ }).click();
+  await expect(page.getByRole("menuitem")).toHaveText(["Reset password", "Resend sign-in details", "Disable", "Delete"]);
 });
 
 test("Edit changes the role with a reason; Reset password shows the gateway's reason when it can't", async ({ page }) => {
@@ -96,7 +97,8 @@ test("Edit changes the role with a reason; Reset password shows the gateway's re
   expect(sent.find(call => call.method === "PATCH")).toEqual({
     method: "PATCH", path: "/v1/admin/users/u2/role", body: { role_id: 5, expected_revision: 1, reason: "Promoted to team lead" },
   });
-  await page.getByRole("button", { name: /^Reset password for Sana/ }).click();
+  await page.getByRole("button", { name: /^More actions for Sana/ }).click();
+  await page.getByRole("menuitem", { name: "Reset password" }).click();
   // Admin and Staff users get a temporary password from a Super Admin (issue 426): no reason box, a Reset password button.
   await page.getByRole("dialog").getByRole("button", { name: "Reset password" }).click();
   await expect(page.getByRole("dialog").getByText("Password reset isn't set up on the server yet.")).toBeVisible();
@@ -270,7 +272,10 @@ for (const width of [390, 768, 1440]) {
     await expect(page.getByTestId("user-row")).toHaveCount(4);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
     await page.screenshot({ path: `${process.env.SHOT_DIR ?? "test-results"}/users-delete-list-${width}.png`, fullPage: true });
-    await page.getByRole("button", { name: /^Delete / }).first().click();
+    await page.getByRole("button", { name: /^More actions for / }).first().click();
+    await expect(page.getByRole("menu")).toBeInViewport();
+    await page.screenshot({ path: `${process.env.SHOT_DIR ?? "test-results"}/users-menu-${width}.png` });
+    await page.getByRole("menuitem", { name: "Delete" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Reason").fill("Test account");
     const request = page.waitForRequest(/\/delete$/);

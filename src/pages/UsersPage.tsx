@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Plus, Search } from "lucide-react";
+import { MoreHorizontal, Plus, Search } from "lucide-react";
 import { toast } from "sonner";
 import { InviteUserDialog } from "@/components/admin/InviteUserDialog";
-import { ResendStaffDetailsButton, StaffResetDialog, StaffSignInState } from "@/components/admin/StaffSignIn";
+import { StaffResetDialog, StaffSignInState, useResendStaffDetails } from "@/components/admin/StaffSignIn";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
 import { Chip, EmptyState, LoadingCards, Notice, Panel } from "@/components/ui/feedback";
@@ -63,6 +64,7 @@ function StaffUsers() {
   const [action, setAction] = useState<Action | null>(null);
   const [inviting, setInviting] = useState(false);
   const isSuperAdmin = currentRole === "super_admin";
+  const resend = useResendStaffDetails();
 
   const setParam = (key: string, value: string | null) => {
     const next = new URLSearchParams(params);
@@ -123,13 +125,13 @@ function StaffUsers() {
         <Panel padded={false} className="overflow-hidden">
           <table className="w-full table-fixed text-table">
             <caption className="sr-only">Users</caption>
-            <thead className="hidden border-b border-border bg-muted/40 text-left text-label text-muted-foreground md:table-header-group">
+            <thead className="hidden border-b border-border bg-muted/40 text-left text-label text-muted-foreground lg:table-header-group">
               <tr>
-                <th scope="col" className="w-[26%] px-4 py-3 font-semibold">Name</th>
-                <th scope="col" className="w-[14%] px-4 py-3 font-semibold">Role</th>
-                <th scope="col" className="w-[18%] px-4 py-3 font-semibold">Agency</th>
-                <th scope="col" className="w-[10%] px-4 py-3 font-semibold">Status</th>
-                <th scope="col" className="w-[32%] px-4 py-3 text-right font-semibold"><span className="sr-only">Actions</span></th>
+                <th scope="col" className="px-4 py-3 font-semibold">Name</th>
+                <th scope="col" className="w-40 px-4 py-3 font-semibold">Role</th>
+                <th scope="col" className="w-[20%] px-4 py-3 font-semibold">Agency</th>
+                <th scope="col" className="w-24 px-4 py-3 font-semibold">Status</th>
+                <th scope="col" className="w-40 px-4 py-3 text-right font-semibold"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -137,35 +139,45 @@ function StaffUsers() {
                 const manage = canManage(user);
                 const label = userLabel(user);
                 return (
-                  <tr key={user.user_id} data-testid="user-row" className="flex flex-col gap-2 px-4 py-3 md:table-row md:p-0">
-                    <td className="min-w-0 md:px-4 md:py-3">
+                  <tr key={user.user_id} data-testid="user-row" className="flex flex-col gap-2 px-4 py-3 lg:table-row lg:p-0">
+                    <td className="min-w-0 lg:px-4 lg:py-3">
                       <p className={user.display_name || user.email ? "truncate font-semibold text-foreground" : "truncate italic text-muted-foreground"} title={label}>{label}</p>
                       {user.display_name && user.email && <p className="truncate text-table text-muted-foreground" title={user.email}>{user.email}</p>}
                       {teamLogin(user) && <StaffSignInState user={user} />}
                     </td>
-                    <td className="md:px-4 md:py-3"><Tag tone={STAFF_ROLES.includes(user.role) ? "navy" : "neutral"}>{ROLE_LABELS[user.role]}</Tag></td>
-                    <td className={user.agency_name ? "min-w-0 truncate text-muted-foreground md:px-4 md:py-3" : "hidden md:table-cell md:px-4 md:py-3"} title={user.agency_name ?? undefined}>
+                    <td className="lg:px-4 lg:py-3"><Tag tone={STAFF_ROLES.includes(user.role) ? "navy" : "neutral"}>{ROLE_LABELS[user.role]}</Tag></td>
+                    <td className={user.agency_name ? "min-w-0 truncate text-muted-foreground lg:px-4 lg:py-3" : "hidden lg:table-cell lg:px-4 lg:py-3"} title={user.agency_name ?? undefined}>
                       {user.agency_name}
                     </td>
-                    <td className="md:px-4 md:py-3"><Tag tone={user.active ? "teal" : "neutral"}>{user.active ? "Active" : "Disabled"}</Tag></td>
-                    <td className="md:px-4 md:py-3">
-                      <div className={`flex flex-wrap gap-2 md:justify-end ${mfa || teamLogin(user) ? "" : "xl:flex-nowrap"}`}>
+                    <td className="lg:px-4 lg:py-3"><Tag tone={user.active ? "teal" : "neutral"}>{user.active ? "Active" : "Disabled"}</Tag></td>
+                    <td className="lg:px-4 lg:py-3">
+                      <div className="flex gap-2 lg:justify-end">
                         <Button size="control" variant="outline" disabled={!manage} onClick={() => setAction({ kind: "role", user })}
                           aria-label={`Edit ${label}`} title={manage ? undefined : "Only a Super Admin can change this account"}>Edit</Button>
-                        <Button size="control" variant="outline" disabled={!manage || !user.active} onClick={() => setAction({ kind: teamLogin(user) ? "teamReset" : "reset", user })}
-                          aria-label={`Reset password for ${label}`}>Reset password</Button>
-                        {teamLogin(user) && user.active && <ResendStaffDetailsButton user={user} />}
-                        {canResetAuthenticator(user) && (
-                          <Button size="control" variant="outline" onClick={() => setAction({ kind: "authenticator", user })}
-                            aria-label={`Reset authenticator for ${label}`}>Reset authenticator</Button>
-                        )}
-                        <Button size="control" variant="ghost" disabled={!manage} onClick={() => setAction({ kind: "status", user })}
-                          aria-label={`${user.active ? "Disable" : "Enable"} ${label}`}
-                          className={user.active ? "text-destructive" : undefined}>{user.active ? "Disable" : "Enable"}</Button>
-                        {isSuperAdmin && user.email !== currentUser.email && (
-                          <Button size="control" variant="ghost" onClick={() => setAction({ kind: "delete", user })}
-                            aria-label={`Delete ${label}`} className="text-destructive">Delete</Button>
-                        )}
+                        {/* Not modal: the dialogs opened from here then take focus and clicks normally. */}
+                        <DropdownMenu modal={false}>
+                          <DropdownMenuTrigger asChild>
+                            <Button size="control" variant="outline" className="w-11 shrink-0 px-0" aria-label={`More actions for ${label}`} title="More actions">
+                              <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="min-w-56">
+                            <DropdownMenuItem className="min-h-11" disabled={!manage || !user.active}
+                              onSelect={() => setAction({ kind: teamLogin(user) ? "teamReset" : "reset", user })}>Reset password</DropdownMenuItem>
+                            {teamLogin(user) && user.active && (
+                              <DropdownMenuItem className="min-h-11" disabled={resend.sending} onSelect={() => resend.send(user)}>Resend sign-in details</DropdownMenuItem>
+                            )}
+                            {canResetAuthenticator(user) && (
+                              <DropdownMenuItem className="min-h-11" onSelect={() => setAction({ kind: "authenticator", user })}>Reset authenticator</DropdownMenuItem>
+                            )}
+                            <DropdownMenuItem className={`min-h-11 ${user.active ? "text-destructive focus:text-destructive" : ""}`} disabled={!manage}
+                              onSelect={() => setAction({ kind: "status", user })}>{user.active ? "Disable" : "Enable"}</DropdownMenuItem>
+                            {isSuperAdmin && user.email !== currentUser.email && <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem className="min-h-11 text-destructive focus:text-destructive" onSelect={() => setAction({ kind: "delete", user })}>Delete</DropdownMenuItem>
+                            </>}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </div>
                     </td>
                   </tr>
