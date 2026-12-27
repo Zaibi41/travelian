@@ -72,9 +72,11 @@ test("tabbing into the field doesn't open the popup, so the date can be typed da
   const departure = page.getByLabel("Departure date", { exact: true });
   await departure.focus();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await departure.fill("24/12/2026");
+  // Always a future day (a past one can't be picked): the 24th of next December.
+  const year = new Date().getFullYear() + 1;
+  await departure.fill(`24/12/${year}`);
   await departure.press("Enter");
-  await expect(departure).toHaveValue("24 Dec 2026");
+  await expect(departure).toHaveValue(`24 Dec ${year}`);
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 

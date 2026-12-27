@@ -166,6 +166,8 @@ for (const width of [1440, 1024, 768, 390]) {
     await expect(page.getByLabel("Booked on (PKT)")).toBeVisible();
     await page.getByLabel("Issued from").fill("2026-11-01");
     await expect(page).toHaveURL(/issued_from=2026-11-01/);
+    // Bring the box fully into view first: on CI its list has opened outside the window and couldn't be clicked.
+    await page.getByRole("combobox", { name: "Purchased from" }).evaluate(element => element.scrollIntoView({ block: "center" }));
     await page.getByRole("combobox", { name: "Purchased from" }).click();
     await expect(page.getByRole("option", { name: "Travelian — Direct (no platform)" })).toBeVisible();
     await page.getByRole("option", { name: "AeroGlobe" }).click();
