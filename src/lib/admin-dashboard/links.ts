@@ -47,6 +47,9 @@ export function needsActionLinks(query: DashboardQuery) {
 }
 
 /** A row opens its booking. */
+/** The read-only details of one Ticket Sale Entry (issue 472). */
+export const ticketSaleDetailsPath = (number: number | string) => `/admin/finance/ticket-sales/${number}`;
+
 /** A Ticket Sale Entry counted with the bookings ("TSE-12", issue 320) opens on Ticket Sale Entry; null for a booking. */
 export function ticketSaleEntryPath(reference: string) {
   const entry = /^TSE-(\d+)$/.exec(reference)?.[1];

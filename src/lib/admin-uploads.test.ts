@@ -53,9 +53,9 @@ describe("uploadImage", () => {
     await expect(uploadImage("payment_qr", file("image/png"))).rejects.toThrow(message);
   });
 
-  it("an unreachable bucket (network or CORS) and S3 not set up on the gateway are clear errors", async () => {
+  it("a request the browser couldn't send and S3 not set up on the gateway are clear errors", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("Failed to fetch"); }));
-    await expect(uploadImage("payment_qr", file("image/png"))).rejects.toThrow(/couldn't be reached .*CORS/);
+    await expect(uploadImage("payment_qr", file("image/png"))).rejects.toThrow(/your browser couldn't send the picture.*ad blocker/);
     gateway.gatewayPost.mockRejectedValueOnce(new GatewayError("unavailable", "Uploads aren't set up yet (S3 bucket and credentials).", 503));
     await expect(uploadImage("payment_qr", file("image/png"))).rejects.toThrow("Image upload failed: Uploads aren't set up yet (S3 bucket and credentials).");
   });

@@ -20,7 +20,7 @@ import { SectorAirportSelect } from "@/components/admin/ui/SectorAirportSelect";
 import { Chip } from "@/components/ui/feedback";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { AirlineLogo } from "@/components/ui/airline-logo";
-import { underBaggageLabel } from "@/lib/baggage";
+import { returnBaggage, underBaggageLabel } from "@/lib/baggage";
 import { cn } from "@/lib/utils";
 import { GatewayError, gatewayAssetUrl } from "@/lib/gateway/client";
 import { GROUP_FARE_NOTICE, GROUP_FARE_REFUND } from "@/lib/group-fare-terms";
@@ -306,8 +306,11 @@ export function GroupTicketingSearch() {
                         </td>
                         <td className="px-2.5 py-2 align-top tabular-nums text-foreground">{row.seatsLeft ?? "—"}</td>
                         <td className="max-w-[12rem] px-2.5 py-2 align-top">
-                          <span className={cn("block truncate", row.baggage.known ? "text-foreground" : "text-muted-foreground")} title={row.baggage.detail}>{underBaggageLabel(row.baggage.short)}</span>
-                          {back && <span className="block truncate text-label text-muted-foreground" title={back.baggage.detail}>Return {back.baggage.known ? back.baggage.short : "baggage: check with airline"}</span>}
+                          {(returnBaggage(row.baggage, back?.baggage) ?? [{ label: "", baggage: row.baggage }]).map(way => (
+                            <span key={way.label} className={cn("block truncate", way.baggage.known ? "text-foreground" : "text-muted-foreground")} title={way.baggage.detail}>
+                              {way.label && `${way.label} `}{underBaggageLabel(way.baggage.short)}
+                            </span>
+                          ))}
                         </td>
                         <td className="whitespace-nowrap px-2.5 py-2 align-top text-foreground">
                           {row.meal === "Yes" ? "Meal" : "No Meal"}

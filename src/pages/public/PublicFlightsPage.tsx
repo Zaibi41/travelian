@@ -1,5 +1,5 @@
 import { MAX_MULTI_CITY_FLIGHTS } from "@/lib/flight-search-limits";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -751,7 +751,10 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
   };
 
   // Shown under a "Baggage" heading: "Check with airline" rather than repeating "Baggage:".
-  const baggageLabel = (fare: DisplayFare, flight: TravelianFlight) => underBaggageLabel(fareBaggage(fare, flight).short);
+  // issue 441: a return group fare with another allowance on the way back shows each direction on its own line.
+  const baggageLabel = (fare: DisplayFare, flight: TravelianFlight): ReactNode => (flight.flightId.startsWith("group-") && fare.legBags?.length
+    ? fare.legBags.map(leg => <span key={leg.label} className="block">{leg.label}: {underBaggageLabel(leg.bags)}</span>)
+    : underBaggageLabel(fareBaggage(fare, flight).short));
   const baggageWords = (fare: DisplayFare, flight: TravelianFlight) => fareBaggage(fare, flight).detail;
 
   const hasBaggage = (fare: DisplayFare, flight: TravelianFlight) => fareBaggage(fare, flight).known;

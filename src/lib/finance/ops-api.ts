@@ -80,6 +80,10 @@ export const fetchTicketSales = (state?: SalesQuery["state"], supplier?: string,
 export const NO_PLATFORM = "none";
 export const NO_PLATFORM_LABEL = "Travelian — Direct (no platform)";
 
+export type TicketSaleDetail = GetResponse<"/v1/admin/finance/ticket-sales/entry/{number}">;
+export const fetchTicketSale = (number: number, options?: GatewayOptions) =>
+  gatewayGet("/v1/admin/finance/ticket-sales/entry/{number}", undefined, { ...options, pathParams: { number: String(number) }, unavailableMessage: "The entry couldn't be loaded." });
+
 export const confirmTicketSale = (saleId: string) =>
   gatewayPost("/v1/admin/finance/ticket-sales/{sale_id}/confirm", undefined as never,
     { pathParams: { sale_id: saleId }, unavailableMessage: "The sale couldn't be confirmed right now. Nothing was changed." });

@@ -6,6 +6,7 @@ import {
   type GroupTicket,
   groupTicketOriginCode,
   groupTicketDestinationCode,
+  groupReturnBaggage,
 } from "@/lib/group-ticketing";
 
 /** The group ticketing suppliers, as their fares name them. */
@@ -122,6 +123,9 @@ export function groupTicketToFlight(group: GroupTicket): TravelianFlight {
     baggage: leg.baggage || group.baggage || undefined,
     ...(returnJourney ? { direction: returnLegs.has(leg) ? "return" as const : "outbound" as const } : {}),
   }));
+  // issue 441: a return with another allowance shows both directions, never one total for the two.
+  const byDirection = groupReturnBaggage(group);
+  const bothWays = byDirection?.map(way => `${way.label}: ${way.baggage.detail}`).join(". ");
 
   const fareNum =
     typeof group.fare === "number"
@@ -170,15 +174,17 @@ export function groupTicketToFlight(group: GroupTicket): TravelianFlight {
           currency: group.currency || "PKR",
           total: fareNum,
         },
-        bags: group.baggage || BAGGAGE_UNKNOWN,
-        bagsDetail: group.baggageDetail,
+        bags: byDirection ? byDirection.map(way => way.baggage.short).join(" / ") : group.baggage || BAGGAGE_UNKNOWN,
+        bagsDetail: bothWays ? `${bothWays}.` : group.baggageDetail,
+        ...(byDirection ? { legBags: byDirection.map(way => ({ label: way.label, bags: way.baggage.short, bagsDetail: way.baggage.detail })) } : {}),
         // gateway#105: the searched travelers' total where every type is priced; else adult fares only.
         ...(group.partyTotal ? { allTravelersTotal: group.partyTotal } : {}),
         ...(group.onlyAdultFares ? { onlyAdultFares: true } : {}),
         change: group.terms || "Subject to Travelian terms",
         refund: group.cancellationRules || "Non-refundable",
         amenities: [
-          `Baggage: ${underBaggageLabel(baggageText(group.baggage, group.baggageDetail).short)}`,
+          ...(byDirection?.map(way => `${way.label} baggage: ${underBaggageLabel(way.baggage.short)}`)
+            ?? [`Baggage: ${underBaggageLabel(baggageText(group.baggage, group.baggageDetail).short)}`]),
           group.seatsAvailable ? `${group.seatsAvailable} seats available` : "Limited seats available",
         ],
       },
