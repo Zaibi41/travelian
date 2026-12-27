@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Ban, FileText, Pencil, Plus } from "lucide-react";
+import { Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
+import { MoreActions } from "@/components/admin/MoreActions";
 import { Button } from "@/components/ui/button";
 import { EmptyState, LoadingCards, Notice } from "@/components/ui/feedback";
 import { ExpenseDialog } from "@/components/admin/agency-books/forms";
@@ -39,9 +40,11 @@ export default function AgencyExpensesPage() {
           <Totals items={[["Total", expenses.data!.total_minor]]} />
           <ExpenseTable rows={items} actions={expense => (
             <>
-              {expense.has_receipt && <Button size="control-sm" variant="outline" onClick={() => void openReceipt(expense.id)}><FileText aria-hidden="true" /> Receipt</Button>}
               <Button size="control-sm" variant="outline" onClick={() => setOpen({ type: "edit", expense })}><Pencil aria-hidden="true" /> Edit</Button>
-              <Button size="control-sm" variant="outline" className="text-status-critical-text" onClick={() => setOpen({ type: "void", expense })}><Ban aria-hidden="true" /> Void</Button>
+              <MoreActions name={`expense: ${expense.category}`} actions={[
+                expense.has_receipt && { label: "Open receipt", onSelect: () => void openReceipt(expense.id) },
+                { label: "Void", destructive: true, onSelect: () => setOpen({ type: "void", expense }) },
+              ]} />
             </>
           )} />
         </>

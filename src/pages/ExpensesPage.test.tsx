@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { chooseMore, openMore } from "@/test/more-menu";
 import { GatewayError } from "@/lib/gateway/client";
 
 // Finance > Expenses (#251). Gateway mocked; made-up accounts and amounts.
@@ -72,7 +73,8 @@ describe("Expenses", () => {
     const table = await screen.findByRole("table");
     expect(within(table).getByText("Rent")).toBeInTheDocument();
     expect(within(table).getByText("Usman Ahmed")).toBeInTheDocument();
-    expect(within(table).getByRole("button", { name: "Open the receipt for expense #3" })).toBeInTheDocument();
+    expect(openMore("More actions for expense #3", within(table))).toEqual(["Open receipt", "Void"]);
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
     expect(screen.getAllByText("Rs 85,000").length).toBeGreaterThan(1); // row and total
     fireEvent.click(within(table).getByRole("button", { name: "Edit expense #3" }));
     const form = await screen.findByRole("form", { name: "Edit expense #3" });
@@ -83,7 +85,7 @@ describe("Expenses", () => {
     fireEvent.change(within(form).getByLabelText("Amount (Rs)"), { target: { value: "80000" } });
     fireEvent.click(within(form).getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(api.correctExpense).toHaveBeenCalledWith("e1", expect.objectContaining({ amount_minor: 8_000_000, reason: "Wrong amount", receipt_key: null })));
-    fireEvent.click(within(table).getByRole("button", { name: "Void expense #3" }));
+    chooseMore("More actions for expense #3", "Void", within(table));
     fireEvent.click(await screen.findByRole("button", { name: "Void expense" }));
     expect(await screen.findByText("Say why it's voided.")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Entered twice" } });

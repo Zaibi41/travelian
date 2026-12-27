@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { gatewayView, isGateway, isLocal } from "./support/gateway";
+import { chooseMore } from "./support/more-menu";
 
 // Finance operations screens: Overview, Supplier Balances (+ ledger drawer), Ticket Sale Entry, Supplier Refunds, Customer
 // Dues, Accounts & Ledgers balances. Local-only session and made-up gateway answers; nothing reaches a real gateway.
@@ -134,17 +135,19 @@ for (const width of [1440, 1024, 768, 390]) {
       await expect(page.getByRole("heading", { level: 2, name: section })).toBeVisible();
     }
     // Edit and Delete (#252): the dialogs fit; a long name doesn't push the buttons out.
-    await page.getByRole("button", { name: `Edit ${LONG}` }).filter({ visible: true }).click();
+    await chooseMore(page, `More actions for ${LONG}`, "Edit");
     const edit = page.getByRole("dialog");
     await expect(edit.getByLabel("Supplier name")).toHaveValue(LONG);
     await expect(edit.getByRole("button", { name: "Save" })).toBeInViewport();
     await page.screenshot({ ...shot(width, "supplier-edit"), fullPage: false });
     await page.keyboard.press("Escape");
-    await page.getByRole("button", { name: "Delete AeroGlobe" }).filter({ visible: true }).click();
+    await chooseMore(page, "More actions for AeroGlobe", "Delete");
     await expect(page.getByRole("button", { name: "Delete supplier" })).toBeInViewport();
     await page.screenshot({ ...shot(width, "supplier-delete"), fullPage: false });
     await page.keyboard.press("Escape");
-    await expect(page.getByRole("button", { name: "Delete South Air" })).toHaveCount(0);
+    await page.getByRole("button", { name: "More actions for South Air" }).filter({ visible: true }).first().click();
+    await expect(page.getByRole("menuitem")).toHaveText(["Edit"]);
+    await page.keyboard.press("Escape");
     expect(await overflow(page)).toBeLessThanOrEqual(0);
 
     await page.goto("/admin/wallet");

@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Ban, FileText, Pencil } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { toast } from "sonner";
+import { MoreActions } from "@/components/admin/MoreActions";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
@@ -199,17 +200,7 @@ function ExpenseList({ onEdit }: { onEdit: (expense: Expense) => void }) {
                       <span className="block whitespace-nowrap">{formatDateTime(expense.recorded_at)}</span>
                     </td>
                     <td className={cn(TABLE.td, "whitespace-nowrap text-right")}>
-                      <span className="flex justify-end gap-1">
-                        {expense.has_receipt && <ReceiptButton expense={expense} />}
-                        {canEdit && expense.state === "active" && (
-                          <>
-                            <Button size="control-sm" variant="outline" onClick={() => onEdit(expense)} aria-label={`Edit expense #${expense.number}`}><Pencil aria-hidden="true" /> Edit</Button>
-                            <Button size="control-sm" variant="outline" className="text-status-critical-text" onClick={() => setVoiding(expense)} aria-label={`Void expense #${expense.number}`}>
-                              <Ban aria-hidden="true" /> Void
-                            </Button>
-                          </>
-                        )}
-                      </span>
+                      <ExpenseActions expense={expense} canEdit={canEdit} onEdit={() => onEdit(expense)} onVoid={() => setVoiding(expense)} />
                     </td>
                   </tr>
                 ))}
@@ -223,7 +214,8 @@ function ExpenseList({ onEdit }: { onEdit: (expense: Expense) => void }) {
   );
 }
 
-function ReceiptButton({ expense }: { expense: Expense }) {
+/** Edit stays as a button; the receipt and Void are under "⋯". A voided entry has only its receipt. */
+function ExpenseActions({ expense, canEdit, onEdit, onVoid }: { expense: Expense; canEdit: boolean; onEdit: () => void; onVoid: () => void }) {
   const [busy, setBusy] = useState(false);
   const open = async () => {
     setBusy(true);
@@ -237,10 +229,15 @@ function ReceiptButton({ expense }: { expense: Expense }) {
     }
     setBusy(false);
   };
+  const editable = canEdit && expense.state === "active";
   return (
-    <Button size="control-sm" variant="outline" disabled={busy} onClick={open} aria-label={`Open the receipt for expense #${expense.number}`}>
-      <FileText aria-hidden="true" /> Receipt
-    </Button>
+    <span className="flex justify-end gap-1">
+      {editable && <Button size="control-sm" variant="outline" onClick={onEdit} aria-label={`Edit expense #${expense.number}`}><Pencil aria-hidden="true" /> Edit</Button>}
+      <MoreActions name={`expense #${expense.number}`} actions={[
+        expense.has_receipt && { label: "Open receipt", disabled: busy, onSelect: () => void open() },
+        editable && { label: "Void", destructive: true, onSelect: onVoid },
+      ]} />
+    </span>
   );
 }
 

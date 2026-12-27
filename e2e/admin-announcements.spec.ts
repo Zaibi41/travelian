@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { gatewayView, isGateway, isLocal } from "./support/gateway";
+import { chooseMore } from "./support/more-menu";
 
 // #92: admin announcements come from the gateway (mocked here: an in-memory list). Super Admin posts, ends and deletes
 // them on Website & CMS > Announcements; every staff role sees the live ones in the top bar. ANNOUNCE_SHOTS=<dir> saves
@@ -87,11 +88,11 @@ test("Super Admin: empty state, post, show in the top bar, end, delete", async (
   await expect(page.getByLabel("Announcement text")).toHaveValue("");
   await shot(page, "after-page-posted-1440");
 
-  await page.getByRole("button", { name: "End announcement: New group seats on LHE-JED for 12 Dec" }).click();
+  await chooseMore(page, "More actions for announcement: New group seats on LHE-JED for 12 Dec", "End now");
   await expect(page.getByRole("article")).toContainText("Ended");
   await expect(ticker(page)).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Delete announcement: New group seats on LHE-JED for 12 Dec" }).click();
+  await chooseMore(page, "More actions for announcement: New group seats on LHE-JED for 12 Dec", "Delete");
   const dialog = page.getByRole("dialog", { name: "Delete this announcement?" });
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "Delete" }).click();
@@ -223,7 +224,8 @@ test("Super Admin edits an announcement and its audience; an agency user sees th
   await expect(page.getByText("Announcement changed.")).toBeVisible();
   expect(calls.find(call => call.method === "PUT")?.body).toEqual({ message: "New text", starts_at: null, ends_at: null, audience: "both" });
   await expect(page.getByRole("article").filter({ hasText: "New text" })).toContainText("Both");
-  await expect(page.getByRole("button", { name: "End announcement: New text" })).toHaveText("End now");
+  await page.getByRole("button", { name: "More actions for announcement: New text" }).click();
+  await expect(page.getByRole("menuitem")).toHaveText(["End now", "Delete"]);
 
   const agency = await browser.newPage();
   await mockGateway(agency, items);

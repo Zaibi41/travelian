@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { chooseMore, openMore } from "@/test/more-menu";
 import { GatewayError } from "@/lib/gateway/client";
 
 // Finance operations screens. Gateway mocked; made-up suppliers, amounts and people.
@@ -77,15 +78,16 @@ describe("Supplier Balances", () => {
     renderPage(<SupplierBalancesPage />);
     const direct = await screen.findByRole("region", { name: "Direct airline IDs" });
     expect(screen.getByRole("heading", { name: "B2B / Consolidator portals" })).toBeInTheDocument();
-    expect(within(screen.getByRole("region", { name: "API-integrated" })).queryAllByRole("button", { name: /^Delete/ })).toHaveLength(0);
-    fireEvent.click(within(direct).getAllByRole("button", { name: "Edit AirSial" })[0]);
+    expect(openMore("More actions for South Air", within(screen.getByRole("region", { name: "API-integrated" })))).toEqual(["Edit"]);
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    chooseMore("More actions for AirSial", "Edit", within(direct));
     const name = await screen.findByLabelText("Supplier name");
     expect(name).toHaveValue("AirSial");
     fireEvent.change(name, { target: { value: "AirSial Lahore" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(api.updateSupplier).toHaveBeenCalledWith("airsial", {
       name: "AirSial Lahore", section: "direct", settlement_tag: null, low_threshold_minor: 2_000_000, fields: ["name", "section", "settlement_tag", "low_threshold_minor"] }));
-    fireEvent.click(within(direct).getAllByRole("button", { name: "Delete AirSial" })[0]);
+    chooseMore("More actions for AirSial", "Delete", within(direct));
     expect(await screen.findByRole("heading", { name: "Delete AirSial?" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Delete supplier" }));
     await waitFor(() => expect(api.deleteSupplier).toHaveBeenCalledWith("airsial"));
@@ -95,7 +97,7 @@ describe("Supplier Balances", () => {
     api.updateSupplier.mockResolvedValue(SUPPLIERS.suppliers[0]);
     renderPage(<SupplierBalancesPage />);
     const region = await screen.findByRole("region", { name: "API-integrated" });
-    fireEvent.click(within(region).getAllByRole("button", { name: "Edit South Air" })[0]);
+    chooseMore("More actions for South Air", "Edit", within(region));
     expect(await screen.findByLabelText("Supplier name")).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(api.updateSupplier).toHaveBeenCalledWith("southair", { settlement_tag: null, low_threshold_minor: null, fields: ["settlement_tag", "low_threshold_minor"] }));
@@ -390,8 +392,8 @@ describe("Ticket Sale Entry", () => {
     api.fetchSaleOptions.mockResolvedValue({ ...OPTIONS, is_finance: true });
     api.fetchTicketSales.mockResolvedValue({ items: [{ ...SALE, supplier_type: "group_supplier", final_pnr: "X7K9PQ" }], can_confirm: true });
     renderPage(<TicketSaleEntryPage />);
-    expect(await screen.findByRole("button", { name: "Send entry #1 to passenger on WhatsApp" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Update final PNR for entry #1" })).toBeInTheDocument();
+    await screen.findByRole("button", { name: "More actions for entry #1" });
+    expect(openMore("More actions for entry #1")).toEqual(expect.arrayContaining(["Update final PNR", "Send on WhatsApp"]));
   });
 
   it("Super Admin voids an entry only with a reason", async () => {
@@ -399,7 +401,8 @@ describe("Ticket Sale Entry", () => {
     api.fetchTicketSales.mockResolvedValue({ items: [SALE], can_confirm: true, can_edit: true });
     api.voidTicketSale.mockResolvedValue({ ...SALE, state: "deleted" });
     renderPage(<TicketSaleEntryPage />);
-    fireEvent.click(await screen.findByRole("button", { name: "Void entry #1" }));
+    await screen.findByRole("button", { name: "More actions for entry #1" });
+    chooseMore("More actions for entry #1", "Void");
     const dialog = await screen.findByRole("dialog", { name: "Void Ticket Sale Entry #1?" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Void entry" }));
     expect(await within(dialog).findByText("Say why it's voided.")).toBeInTheDocument();

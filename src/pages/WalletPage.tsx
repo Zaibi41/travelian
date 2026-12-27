@@ -2,8 +2,9 @@ import { AccountLedgerTable } from "@/components/admin/agency/AccountLedgerTable
 import { useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookText, Plus, SlidersHorizontal } from "lucide-react";
+import { Plus } from "lucide-react";
 import { toast } from "sonner";
+import { MoreActions } from "@/components/admin/MoreActions";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
@@ -131,11 +132,13 @@ function WalletStatus({ wallet }: { wallet: AgencyWallet }) {
 
 function Actions({ wallet, onAction, onStatement }: { wallet: AgencyWallet; onAction: (kind: Action["kind"]) => void; onStatement: () => void }) {
   return (
-    <span className="flex flex-wrap justify-end gap-1 xl:flex-nowrap">
+    <span className="flex justify-end gap-1">
       <Button size="control-sm" variant="primary" onClick={() => onAction("deposit")} aria-label={`Record deposit for ${wallet.agency_name}`}><Plus aria-hidden="true" /> Deposit</Button>
-      <Button size="control-sm" variant="outline" onClick={() => onAction("adjustment")} aria-label={`Adjust ${wallet.agency_name} wallet`}>Adjust</Button>
-      <Button size="control-sm" variant="outline" onClick={() => onAction("low")} aria-label={`${wallet.agency_name} low-balance level`}><SlidersHorizontal aria-hidden="true" /></Button>
-      <Button size="control-sm" variant="ghost" onClick={onStatement} aria-label={`${wallet.agency_name} statement`}><BookText aria-hidden="true" /> Statement</Button>
+      <MoreActions name={wallet.agency_name} actions={[
+        { label: "Adjust", onSelect: () => onAction("adjustment") },
+        { label: "Low-balance level", onSelect: () => onAction("low") },
+        { label: "Statement", onSelect: onStatement },
+      ]} />
     </span>
   );
 }

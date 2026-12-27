@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { openMore } from "@/test/more-menu";
 
 const gateway = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock("@/lib/deposits", () => ({ usePendingDepositCount: () => undefined }));
@@ -44,7 +45,6 @@ describe("Quotations list", () => {
     expect(within(draft).getByText("Draft")).toBeInTheDocument();
     expect(within(draft).getByText("KHI → DXB")).toBeInTheDocument();
     expect(within(draft).getByText("Rs 45,500")).toBeInTheDocument();
-    expect(within(draft).getByRole("button", { name: /Mark quotation .* as sent/ })).toBeInTheDocument();
     expect(within(draft).getByRole("button", { name: /Accept quotation/ })).toBeInTheDocument();
     expect(within(sentExpiring).getByText("Sent")).toBeInTheDocument();
     expect(within(sentExpiring).getByText("Expiring")).toBeInTheDocument();
@@ -52,6 +52,9 @@ describe("Quotations list", () => {
     expect(within(sentExpiring).queryByRole("button", { name: /Revise|Accept|as sent/ })).toBeNull();   // not this role's quotation
     expect(within(accepted).getByText("Accepted")).toBeInTheDocument();
     expect(within(accepted).queryByRole("button", { name: /Revise|Accept quotation|as sent/ })).toBeNull();
+    expect(openMore(/More actions for quotation/, within(draft))).toEqual(["Share on WhatsApp", "Download image", "Download PDF", "Mark as sent", "Revise"]);
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    expect(openMore(/More actions for quotation/, within(accepted))).toEqual(["Download image", "Download PDF"]);
   });
 
   it("a group quotation is labelled Group and has no Accept (it is booked from Group Ticketing)", async () => {
@@ -59,8 +62,8 @@ describe("Quotations list", () => {
     wrap(<QuotationsList />);
     const row = (await screen.findAllByRole("row"))[1];
     expect(within(row).getByText(/Group · 2026-12-20/)).toBeInTheDocument();
-    expect(within(row).getByRole("button", { name: /Revise quotation/ })).toBeInTheDocument();
     expect(within(row).queryByRole("button", { name: /Accept quotation/ })).toBeNull();
+    expect(openMore(/More actions for quotation/, within(row))).toContain("Revise");
   });
 
   it("asks the gateway for the status and search kept in the URL", async () => {
