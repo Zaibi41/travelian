@@ -2058,12 +2058,12 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
           <div className={cn("flex items-center gap-2 py-2", adminMode ? "px-4" : "travelian-container")}>
             <p className="shrink-0 text-xs font-semibold text-muted-foreground" aria-live="polite">{flightCountText}</p>
             <Button type="button" variant="outline" aria-haspopup="dialog" aria-label={mobileFilterCount ? `Filters, ${mobileFilterCount} selected` : "Filters"}
-              className="h-11 min-w-0 flex-1 gap-2 rounded-xl px-3 font-semibold max-[389px]:gap-1.5 max-[389px]:px-2 max-[389px]:[&>svg]:hidden" onClick={() => setMobileFiltersOpen(true)}>
+              className="h-11 min-w-0 flex-1 gap-2 rounded-xl px-3 font-semibold max-[479px]:gap-1.5 max-[479px]:px-1 max-[479px]:[&>svg]:hidden" onClick={() => setMobileFiltersOpen(true)}>
               <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Filters</span>
               {mobileFilterCount > 0 && <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-bold leading-none text-primary-foreground">{mobileFilterCount}</span>}
             </Button>
-            <Button type="button" variant="outline" aria-haspopup="dialog" className="h-11 min-w-0 flex-1 gap-2 rounded-xl px-3 font-semibold max-[389px]:gap-1.5 max-[389px]:px-2 max-[389px]:[&>svg]:hidden" onClick={() => setMobileSortOpen(true)}>
+            <Button type="button" variant="outline" aria-haspopup="dialog" className="h-11 min-w-0 flex-1 gap-2 rounded-xl px-3 font-semibold max-[479px]:gap-1.5 max-[479px]:px-1 max-[479px]:[&>svg]:hidden" onClick={() => setMobileSortOpen(true)}>
               <ArrowUpDown className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="truncate"><span className="sr-only">Sort: </span>{sortShortLabel(sort)}</span>
             </Button>
