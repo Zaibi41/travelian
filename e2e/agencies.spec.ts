@@ -156,7 +156,7 @@ test("one agency: Profile, Users (add explains a refusal), Sub-agencies, Wallet,
   const sent = await open(page, "/admin/agencies/a1", { addUserStatus: 409 });
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(LONG);
   const tabs = page.getByRole("navigation", { name: "Agency" });
-  await expect(tabs.getByRole("link")).toHaveText(["Profile", "Users", "Sub-agencies", "Wallet", "Bookings", "Access", "Pricing"]);
+  await expect(tabs.getByRole("link")).toHaveText(["Profile", "Users", "Sub-agencies", "Wallet", "Bookings", "Access", "Ledger", "Pricing"]);
   await page.getByRole("button", { name: "Block" }).click();
   await page.getByRole("dialog").getByLabel("Reason").fill("Unpaid dues");
   await page.getByRole("dialog").getByRole("button", { name: "Block" }).click();
