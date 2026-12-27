@@ -86,6 +86,8 @@ export function PublicNavbar() {
   // Search results (Flights, and Group Ticketing's, which use the same page): the header stays put.
   const resultsPage = pathname === "/flights-search" || pathname === "/group-ticketing/results";
   const headerState = resultsPage ? "sticky" : observedHeaderState;
+  // #451: a shorter header on phone checkout (the menu button stays 44px).
+  const slim = pathname === "/booking";
   const compact = headerState !== "top";
   const hidden = headerState === "search";
 
@@ -185,11 +187,11 @@ export function PublicNavbar() {
   );
 
   return (
-    <header ref={headerRef} aria-label="Travelian header" className="relative h-[57px] shrink-0">
+    <header ref={headerRef} aria-label="Travelian header" className={cn("relative h-[57px] shrink-0", slim && "max-md:h-[49px]")}>
       <div ref={element => { navRef.current = element; if (element) element.inert = hidden; }} aria-hidden={hidden} data-header-state={headerState} className={cn("travelian-navbar inset-x-0 top-0 z-[1000] border-b border-border/60 bg-card text-foreground transition-[transform,opacity,visibility] duration-200 motion-reduce:transition-none", headerState === "sticky" ? "fixed shadow-[0_6px_24px_-12px_hsl(var(--foreground)/0.18)]" : "absolute", hidden ? "invisible pointer-events-none -translate-y-full opacity-0" : "visible translate-y-0 opacity-100")}>
         <div className="travelian-container relative">
           <nav aria-label="Main navigation">
-            <div className={cn("flex items-center gap-4 transition-[height] duration-200 motion-reduce:transition-none lg:grid lg:grid-cols-[1fr_auto_1fr]", "h-14")}>
+            <div className={cn("flex items-center gap-4 transition-[height] duration-200 motion-reduce:transition-none lg:grid lg:grid-cols-[1fr_auto_1fr]", "h-14", slim && "max-md:h-12")}>
               <HomeLogo onClick={() => setMobileOpen(false)}>
                 <img src={logoUrl ?? "/travelian-logo-navbar.png"} alt="Travelian" width={720} height={206} {...{ fetchpriority: "high" }} className="h-8 w-auto max-w-[10rem] object-contain sm:h-9 sm:max-w-[12rem]" />
               </HomeLogo>
@@ -201,7 +203,7 @@ export function PublicNavbar() {
             </div>
             {mobileOpen && (
               // #195: a full-height panel under the header (not a short dropdown with the page showing below it).
-              <div id="mobile-navigation" className="-mx-5 flex h-[calc(100dvh-3.5rem)] flex-col border-t border-border bg-card sm:-mx-6 lg:hidden">
+              <div id="mobile-navigation" className={cn("-mx-5 flex h-[calc(100dvh-3.5rem)] flex-col border-t border-border bg-card sm:-mx-6 lg:hidden", slim && "max-md:h-[calc(100dvh-3rem)]")}>
                 <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6">
                   <section aria-label="Services">
                     <h2 className="px-2 pb-2 text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">Services</h2>
