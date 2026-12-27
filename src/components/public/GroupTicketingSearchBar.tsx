@@ -411,7 +411,9 @@ export function GroupTicketingSearchBar({
 
             <div className={cn("order-2 col-span-full flex min-w-0 overflow-x-auto pb-0.5 pr-1 scrollbar-hide sm:order-2 sm:flex-1 sm:flex-wrap sm:pb-0 sm:pr-0",
               // Public: the chips get their own line under the heading until xl, then share it.
-              premium ? "gap-2 sm:order-3 sm:basis-full xl:order-2 xl:basis-0" : "gap-1.5")}>
+              // Phones (#457): the row fades at the right edge so the cut-off chip reads as "swipe for more"; the
+              // end padding keeps the last chip clear of the fade once scrolled there.
+              premium ? "gap-2 max-sm:pr-10 max-sm:[mask-image:linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)] sm:order-3 sm:basis-full xl:order-2 xl:basis-0" : "gap-1.5")}>
 
               {/* Desktop: the first 4 sectors, the rest in the list beside them. Phones (#161): every sector here, scrolling
                   sideways, and no list, so the same sector isn't offered twice. */}
@@ -519,7 +521,7 @@ export function GroupTicketingSearchBar({
 
       {/* Travelers: the Flights tab's dropdown (Adults, Children, Infants), on its own line above the fields (issue 330). */}
       <div className="flex">
-        <TravelersClassPicker value={travelers} onChange={setTravelers} variant="segmented" mode="travelers" className="w-auto" />
+        <TravelersClassPicker value={travelers} onChange={setTravelers} variant="segmented" mode="travelers" className={cn("w-auto", premium && "h-11 sm:h-11 lg:h-[30px]")} />
       </div>
 
       {/* Main Search Inputs */}

@@ -4,7 +4,7 @@ import { gatewayView, isGateway, isLocal } from "./support/gateway";
 // #194: on a phone the flight card's time row was lopsided: the departure column took a fixed 7.5rem, the arrival
 // column was pushed to the card's edge, and the middle (duration, line, stops) was squeezed until the stop cities
 // wrapped onto two lines. The time row is now three balanced columns (departure left, arrival right-aligned, the line
-// between them getting the rest) and the stop cities stay on one line with an ellipsis. Intercepted gateway answers
+// between them getting the rest). #447: the stop text wraps to a second line rather than being cut. Intercepted gateway answers
 // only. 2-stop with long stop cities, 1-stop, non-stop, long airline name, round trip; 320, 360, 390, 768, 1024, 1440.
 // M194_SHOTS_DIR saves screenshots.
 
@@ -68,7 +68,7 @@ async function timeRow(page: Page, airline: string) {
 }
 
 for (const width of [320, 360, 390, 768]) {
-  test(`one-way ${width}px: balanced time row, stop cities on one line`, async ({ page }) => {
+  test(`one-way ${width}px: balanced time row, stop cities readable`, async ({ page }) => {
     await open(page, width);
     for (const airline of ["Turkish Airlines", "Qatar Airways", "PIA"]) await shotCard(page, airline, `${airline.split(" ")[0]}-${width}`);
     for (const airline of ["Turkish Airlines", "Qatar Airways", "PIA"]) {
@@ -79,7 +79,7 @@ for (const width of [320, 360, 390, 768]) {
       expect(r.mid.left).toBeGreaterThanOrEqual(r.dep.right - 1);
       expect(r.arr.left).toBeGreaterThanOrEqual(r.mid.right - 1);
       expect(r.mid.width).toBeGreaterThanOrEqual(64);
-      if (r.lineHeight) expect(r.stopsHeight).toBeLessThanOrEqual(r.lineHeight + 1); // one line, not two
+      if (r.lineHeight) expect(r.stopsHeight).toBeLessThanOrEqual(2 * r.lineHeight + 1); // #447: wraps to a second line instead of being cut
     }
     await expect(card(page, "Turkish Airlines").getByText("2 Stops").locator("visible=true")).toHaveCount(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);

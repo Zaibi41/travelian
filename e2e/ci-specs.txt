@@ -81,4 +81,10 @@ e2e/admin-profile-picture.spec.ts
 e2e/group-fare-trip-type.spec.ts
 e2e/group-full-sectors.spec.ts
 e2e/admin-ticket-name-rules.spec.ts
+e2e/group-hotels-mobile-454.spec.ts
+e2e/floating-buttons-446.spec.ts
+e2e/mobile-layover-447.spec.ts
+e2e/mobile-filter-bar-448.spec.ts
+e2e/mobile-card-actions-449.spec.ts
+e2e/agency-statement-search-494.spec.ts
 e2e/admin-mobile-drawer.spec.ts
