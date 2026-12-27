@@ -38,7 +38,7 @@ export default function FindBookingPage() {
   return (
     <div className="bg-muted/20 min-h-screen">
       <SEO title="Find my booking - Travelian" description="Check your Travelian booking with your booking reference and email or phone. No account needed." />
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-28 md:pb-8 space-y-6">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Find my booking</h1>
           <p className="text-muted-foreground">Enter your booking reference and the email or phone number used to book. No account needed.</p>
@@ -53,7 +53,7 @@ export default function FindBookingPage() {
               </div>
               <div>
                 <Label htmlFor="lookup-contact">Email or phone</Label>
-                <Input id="lookup-contact" value={contact} onChange={(e) => setContact(e.target.value)} placeholder="you@example.com or 0300 1234567"
+                <Input id="lookup-contact" value={contact} onChange={(e) => setContact(e.target.value)} placeholder="Email or 0300 1234567"
                   autoComplete="email" className="mt-1.5 h-11 rounded-xl" />
               </div>
               <Button type="submit" disabled={pending} className="h-11 rounded-xl gap-2">

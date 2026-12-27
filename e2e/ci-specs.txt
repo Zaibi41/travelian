@@ -87,3 +87,4 @@ e2e/mobile-layover-447.spec.ts
 e2e/mobile-filter-bar-448.spec.ts
 e2e/mobile-card-actions-449.spec.ts
 e2e/agency-statement-search-494.spec.ts
+e2e/my-bookings-463.spec.ts
