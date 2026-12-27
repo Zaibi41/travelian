@@ -73,7 +73,7 @@ export function SupplierPaymentPanel({ booking }: { booking: BookingDetail }) {
           )}
         </dl>
       </section>
-      {!payment.available && <Notice>Recording the supplier billable amount needs the Finance update on the server (migration 0037).</Notice>}
+      {!payment.available && <Notice>Recording the supplier billable amount isn't available yet.</Notice>}
       {canEdit && (
         <section aria-labelledby="supplier-billing-title" className={CARD}>
           <div>
