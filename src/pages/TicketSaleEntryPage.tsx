@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { useLocation, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, ChevronDown, ListChecks, Pencil, Plus, Ticket, Trash2, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
@@ -146,8 +146,12 @@ function useSettled<T>(value: T, delay = 300) {
 export default function TicketSaleEntryPage() {
   const options = useQuery({ queryKey: ["finance", "sale-options"], queryFn: ({ signal }) => fetchSaleOptions({ signal }) });
   // The entry details page's Edit button brings the entry to change (issue 472).
-  const handedOver = (useLocation().state as { edit?: TicketSale } | null)?.edit ?? null;
+  const location = useLocation();
+  const navigate = useNavigate();
+  const handedOver = (location.state as { edit?: TicketSale } | null)?.edit ?? null;
   const [editing, setEditing] = useState<TicketSale | null>(handedOver);
+  // Used once: a reload or Back must not reopen the edit with the entry as it was.
+  useEffect(() => { if (handedOver) navigate(location.pathname + location.search, { replace: true, state: null }); }, [handedOver, location.pathname, location.search, navigate]);
   if (isForbidden(options.error)) return <div className="min-w-0 space-y-6"><FinancePageHeader title="Ticket Sale Entry" description="Record a ticket sold outside the booking flow." /><FinanceForbidden /></div>;
   const finance = options.data?.is_finance ?? false;
   return (
@@ -610,7 +614,13 @@ function SalesList({ onEdit }: { onEdit: (sale: TicketSale) => void }) {
                   </td>
                   <td className={cn(TABLE.td, "max-w-[10rem] truncate")} title={sale.agency_name ?? undefined}>{sale.agency_name ?? CHANNEL_LABEL[sale.channel]}</td>
                   <td className={cn(TABLE.td, "sticky left-0 z-10 max-w-[9rem] sm:max-w-[14rem]", highlighted === sale.number ? "bg-accent" : "bg-card")}>
-                    <span className="block truncate" title={[sale.route, sale.final_pnr ?? sale.pnr].filter(Boolean).join(" · ") || undefined}>{[sale.route, sale.final_pnr ?? sale.pnr].filter(Boolean).join(" · ") || "—"}</span>
+                    {/* Phones: the PNR on its own line, so the narrow pinned column never cuts it off (issue 472). */}
+                    <span className="flex flex-col sm:block sm:truncate" title={[sale.route, sale.final_pnr ?? sale.pnr].filter(Boolean).join(" · ") || undefined}>
+                      {sale.route && <span className="truncate">{sale.route}</span>}
+                      {sale.route && (sale.final_pnr ?? sale.pnr) && <span className="hidden sm:inline"> · </span>}
+                      {(sale.final_pnr ?? sale.pnr) && <span className="truncate">{sale.final_pnr ?? sale.pnr}</span>}
+                      {!sale.route && !(sale.final_pnr ?? sale.pnr) && "—"}
+                    </span>
                     {sale.supplier_booking_ref && <span className="block truncate text-label text-muted-foreground" title={sale.supplier_booking_ref}>Supplier ref {sale.supplier_booking_ref}</span>}
                     {(sale.flight_number || sale.departure_at) && (
                       <span className="block truncate text-label text-muted-foreground">
