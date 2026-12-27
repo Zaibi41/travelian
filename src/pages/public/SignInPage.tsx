@@ -14,6 +14,7 @@ import { currentPortal, portalUrl, signInMove } from "@/lib/portal";
 import { useRole } from "@/contexts/RoleContext";
 import { PasswordInput } from "@/components/PasswordInput";
 import { AuthAside } from "@/components/public/AuthAside";
+import { AuthHelpLinks } from "@/components/public/AuthHelpLinks";
 import { EXPIRED_MESSAGE, EXPIRED_REASON, safeReturnPath, signInDecision, type SignInDecision } from "@/lib/auth-guard";
 import { clearSession, getSession, type AuthSession } from "@/lib/auth-session";
 import { submitPendingPartnerApplication } from "@/lib/partner-application";
@@ -275,10 +276,10 @@ export default function SignInPage() {
   if (gate.kind === "refresh") return <p role="status" className="sr-only">Checking your session…</p>;
 
   return (
-    <div data-public-page-scroll className="h-full min-h-0 overflow-y-auto travelian-hero-background">
+    <div data-auth-page className="flex-1 travelian-hero-background">
       <SEO title="Sign In | Travelian" description="Sign in to your Travelian account to manage flights, group tickets and hotel bookings." noIndex />
-      <div className="flex min-h-full items-center justify-center px-4 py-6 sm:px-6 sm:py-8">
-        <Card className="my-auto w-full max-w-[880px] shrink-0 overflow-hidden rounded-xl border border-border/60 bg-white shadow-md">
+      <div className="flex items-start justify-center px-4 py-6 sm:px-6 sm:py-8">
+        <Card className="w-full max-w-[880px] shrink-0 overflow-hidden rounded-xl border border-border/60 bg-white shadow-md">
           <CardContent className="grid p-0 lg:grid-cols-[44fr_56fr]">
             <AuthAside variant="minimal" eyebrowSize="text-xs" eyebrow="Member access" title="Welcome back" description="Manage your trips, bookings and account from one place." />
             <div className="px-6 py-8 sm:px-10 sm:py-10">
@@ -363,7 +364,7 @@ export default function SignInPage() {
                   <p id="password-error" aria-live="polite" className="min-h-6 pt-1 text-xs leading-5 text-destructive">{errors.password}</p>
                 </div>
                 <div className="flex justify-end">
-                  <Link to="/reset-password" className="inline-flex min-h-8 items-center rounded text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  <Link to="/reset-password" className="-my-1.5 inline-flex min-h-11 items-center rounded text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     onClick={event => {
                       const typed = (document.getElementById("email") as HTMLInputElement | null)?.value.trim();
                       if (typed) { event.preventDefault(); navigate(`/reset-password?email=${encodeURIComponent(typed)}`); }
@@ -384,9 +385,10 @@ export default function SignInPage() {
                 </Button>
               </form>
               )}
-              <p className="mt-6 text-center text-sm text-muted-foreground">
-                New to Travelian? <Link to="/register" className="rounded font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Create an account</Link>
+              <p className="mt-8 text-center text-sm text-muted-foreground">
+                New to Travelian? <Link to="/register" className="-my-3 inline-flex min-h-11 items-center rounded font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Create an account</Link>
               </p>
+              <AuthHelpLinks findBooking />
             </div>
           </CardContent>
         </Card>

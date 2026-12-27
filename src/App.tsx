@@ -3,7 +3,7 @@ import { isAgencyRole } from "@/lib/admin-navigation";
 import { lazy, Suspense } from "react";
 import { AnalyticsTracker } from "@/components/AnalyticsTracker";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Navigate, Route, Routes, unstable_HistoryRouter as HistoryRouter } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation, unstable_HistoryRouter as HistoryRouter } from "react-router-dom";
 import { PortalGate } from "@/components/PortalGate";
 import { currentPortal } from "@/lib/portal";
 import { createPortalHistory } from "@/lib/portal-history";
@@ -112,6 +112,9 @@ const LogsMenuPage = lazy(() => import("./pages/AdminMenuPages").then(m => ({ de
 
 const queryClient = new QueryClient();
 
+/** #464: the old address keeps its query (?redirect=, ?reason=). */
+const OldSignInAddress = () => <Navigate to={`/signin${useLocation().search}`} replace />;
+
 // On b2b and admin the address bar shows staff pages without "/admin" (lib/portal.ts); everywhere else the normal router.
 const portal = currentPortal();
 const portalHistory = portal === "b2b" || portal === "admin" ? createPortalHistory(portal) : null;
@@ -163,6 +166,7 @@ const App = () => (
             {/* Wraps itself: PublicLayout for Travelian's quotations, none of Travelian's chrome for an agency's. */}
             <Route path="/quotation/:token" element={<QuotationSharePage />} />
             <Route path="/signin" element={<PublicLayout showFooter={false}><SignInPage /></PublicLayout>} />
+            <Route path="/sign-in" element={<OldSignInAddress />} />
             <Route path="/reset-password" element={<PublicLayout showFooter={false}><ResetPasswordPage /></PublicLayout>} />
             <Route path="/register" element={<PublicLayout showFooter={false}><RegisterPage /></PublicLayout>} />
             <Route path="/auth/callback" element={<PublicLayout showFooter={false}><AuthCallbackPage /></PublicLayout>} />
