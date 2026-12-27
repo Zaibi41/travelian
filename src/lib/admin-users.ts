@@ -66,7 +66,14 @@ export function useUserActions() {
       gatewayPost("/v1/admin/users/{user_id}/reset-authenticator", { reason },
         { pathParams: { user_id: user.user_id }, unavailableMessage: saveMessage }),
   });
-  return { changeRole, setActive, resetPassword, resetAuthenticator };
+  // Super Admin only: the gateway removes the records and the sign-in account together.
+  const deleteUser = useMutation({
+    mutationFn: ({ user, reason }: { user: AdminUser; reason: string }) =>
+      gatewayPost("/v1/admin/users/{user_id}/delete", { reason },
+        { pathParams: { user_id: user.user_id }, unavailableMessage: saveMessage }),
+    onSuccess: refresh,
+  });
+  return { changeRole, setActive, resetPassword, resetAuthenticator, deleteUser };
 }
 
 /** Travelian staff sign-ins (issue 426): add an Admin or Staff user, issue a new temporary password, send the details

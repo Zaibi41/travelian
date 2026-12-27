@@ -337,3 +337,24 @@ for (const width of [390, 768, 1024, 1440]) {
     await page.screenshot({ path: `${process.env.SHOT_DIR ?? "test-results"}/pricing-${width}.png`, fullPage: true });
   });
 }
+
+for (const width of [390, 768, 1440]) {
+  test(`Super Admin deletes an agency with a reason at ${width}px`, async ({ page }) => {
+    const sent = await open(page, "/admin/agencies/a1", { width });
+    await page.getByRole("button", { name: "Delete agency" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "Delete agency" }).click();
+    await expect(dialog.getByText("Write a reason.", { exact: false })).toBeVisible();
+    await page.screenshot({ path: `${process.env.SHOT_DIR ?? "test-results"}/delete-agency-${width}.png` });
+    await dialog.getByLabel("Reason").fill("Test agency");
+    await dialog.getByRole("button", { name: "Delete agency" }).click();
+    await expect(page).toHaveURL(/\/admin\/agencies$/);
+    expect(sent.at(-1)).toEqual({ method: "POST", path: "/v1/admin/agencies/a1/delete", body: { reason: "Test agency" } });
+  });
+}
+
+test("an Admin has no Delete agency button", async ({ page }) => {
+  await open(page, "/admin/agencies/a1", { me: { role: "admin", modules: { b2b: "edit" } } });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(LONG);
+  await expect(page.getByRole("button", { name: "Delete agency" })).toHaveCount(0);
+});

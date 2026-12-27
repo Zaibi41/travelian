@@ -78,8 +78,8 @@ test("Users lists staff by default with names; Agency users and All filter; sear
   await page.getByRole("searchbox", { name: "Search users" }).press("Enter");
   await expect(page).toHaveURL(/q=sana/);
   await expect(rows).toHaveCount(1);
-  // No Delete anywhere: Edit, Reset password, Disable.
-  await expect(page.getByRole("button", { name: /^Delete/ })).toHaveCount(0);
+  // A Super Admin can also delete (Edit, Reset password, Disable, Delete).
+  await expect(page.getByRole("button", { name: /^Delete / })).toHaveCount(1);
 });
 
 test("Edit changes the role with a reason; Reset password shows the gateway's reason when it can't", async ({ page }) => {
@@ -262,3 +262,22 @@ test("an agency role asks for the agency", async ({ page }) => {
   await dialog.getByRole("button", { name: "Add user" }).click();
   await expect(dialog.getByRole("alert")).toHaveText("Choose the agency.");
 });
+
+for (const width of [390, 768, 1440]) {
+  test(`Super Admin deletes a user; a refusal stays in the dialog at ${width}px`, async ({ page }) => {
+    await open(page, "/admin/users?audience=all", width);
+    await page.route(/\/v1\/admin\/users\/u2\/delete$/, route => route.fulfill({ status: 409, json: { detail: "This user has bookings, money or other work recorded, so they can't be deleted. Disable them instead." } }));
+    await expect(page.getByTestId("user-row")).toHaveCount(4);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    await page.screenshot({ path: `${process.env.SHOT_DIR ?? "test-results"}/users-delete-list-${width}.png`, fullPage: true });
+    await page.getByRole("button", { name: /^Delete / }).first().click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Reason").fill("Test account");
+    const request = page.waitForRequest(/\/delete$/);
+    await page.route(/\/v1\/admin\/users\/[^/]+\/delete$/, route => route.fulfill({ status: 409, json: { detail: "This user has work recorded. Disable them instead." } }));
+    await dialog.getByRole("button", { name: "Delete user" }).click();
+    expect((await request).postDataJSON()).toEqual({ reason: "Test account" });
+    await expect(dialog).toContainText("Disable them instead");
+    await page.screenshot({ path: `${process.env.SHOT_DIR ?? "test-results"}/users-delete-dialog-${width}.png` });
+  });
+}

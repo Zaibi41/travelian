@@ -19,7 +19,8 @@ import {
 } from "@/lib/admin-users";
 
 // Users > Users (internal roles). Data: travelian-api-gateway only. Each user has exactly one role. Actions: Edit
-// (role), Reset password, Disable / Enable; no Delete, so history is kept. The gateway decides who may change whom
+// (role), Reset password, Disable / Enable, and Delete (Super Admin only; refused when the user has work recorded,
+// so history is kept). The gateway decides who may change whom
 // (an Admin can't change Super Admin or Admin accounts) and writes every change to the audit log.
 // People appear after they sign in once; agency users are added inside their agency (Agencies).
 
@@ -37,7 +38,8 @@ type Action =
   | { kind: "reset"; user: AdminUser }
   | { kind: "teamReset"; user: AdminUser }
   | { kind: "authenticator"; user: AdminUser }
-  | { kind: "status"; user: AdminUser };
+  | { kind: "status"; user: AdminUser }
+  | { kind: "delete"; user: AdminUser };
 
 export default function UsersPage() {
   const { currentRole } = useRole();
@@ -147,7 +149,7 @@ function StaffUsers() {
                     </td>
                     <td className="md:px-4 md:py-3"><Tag tone={user.active ? "teal" : "neutral"}>{user.active ? "Active" : "Disabled"}</Tag></td>
                     <td className="md:px-4 md:py-3">
-                      <div className={`flex flex-wrap gap-2 md:justify-end ${mfa ? "" : "xl:flex-nowrap"}`}>
+                      <div className={`flex flex-wrap gap-2 md:justify-end ${mfa || teamLogin(user) ? "" : "xl:flex-nowrap"}`}>
                         <Button size="control" variant="outline" disabled={!manage} onClick={() => setAction({ kind: "role", user })}
                           aria-label={`Edit ${label}`} title={manage ? undefined : "Only a Super Admin can change this account"}>Edit</Button>
                         <Button size="control" variant="outline" disabled={!manage || !user.active} onClick={() => setAction({ kind: teamLogin(user) ? "teamReset" : "reset", user })}
@@ -160,6 +162,10 @@ function StaffUsers() {
                         <Button size="control" variant="ghost" disabled={!manage} onClick={() => setAction({ kind: "status", user })}
                           aria-label={`${user.active ? "Disable" : "Enable"} ${label}`}
                           className={user.active ? "text-destructive" : undefined}>{user.active ? "Disable" : "Enable"}</Button>
+                        {isSuperAdmin && user.email !== currentUser.email && (
+                          <Button size="control" variant="ghost" onClick={() => setAction({ kind: "delete", user })}
+                            aria-label={`Delete ${label}`} className="text-destructive">Delete</Button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -181,7 +187,7 @@ function StaffUsers() {
 }
 
 function ActionDialog({ action, isSuperAdmin, onClose }: { action: Action | null; isSuperAdmin: boolean; onClose: () => void }) {
-  const { changeRole, setActive, resetPassword, resetAuthenticator } = useUserActions();
+  const { changeRole, setActive, resetPassword, resetAuthenticator, deleteUser } = useUserActions();
   const [reason, setReason] = useState("");
   const [role, setRole] = useState<GatewayRole>("staff");
   const [error, setError] = useState<string | null>(null);
@@ -193,7 +199,7 @@ function ActionDialog({ action, isSuperAdmin, onClose }: { action: Action | null
   const roleOptions = useMemo(() => [...STAFF_ROLES, ...AGENCY_ROLES, "customer" as GatewayRole]
     .filter(r => isSuperAdmin || !PROTECTED_ROLES.includes(r))
     .map(r => ({ value: r, label: ROLE_LABELS[r] })), [isSuperAdmin]);
-  const pending = changeRole.isPending || setActive.isPending || resetPassword.isPending || resetAuthenticator.isPending;
+  const pending = changeRole.isPending || setActive.isPending || resetPassword.isPending || resetAuthenticator.isPending || deleteUser.isPending;
   if (!action) return null;
   const { user } = action;
   const label = userLabel(user);
@@ -209,7 +215,10 @@ function ActionDialog({ action, isSuperAdmin, onClose }: { action: Action | null
     }
     setError(null);
     try {
-      if (action.kind === "role") {
+      if (action.kind === "delete") {
+        await deleteUser.mutateAsync({ user, reason: reason.trim() });
+        toast.success(`${label} is deleted. Their email can sign up again.`);
+      } else if (action.kind === "role") {
         await changeRole.mutateAsync({ user, role, reason: reason.trim() });
         toast.success(`${label} is now ${ROLE_LABELS[role]}.`);
       } else if (action.kind === "status") {
@@ -228,14 +237,15 @@ function ActionDialog({ action, isSuperAdmin, onClose }: { action: Action | null
     }
   };
 
-  const title = action.kind === "authenticator" ? `Reset authenticator for ${label}?` : action.kind === "role" ? `Edit ${label}` : action.kind === "reset" ? `Reset password for ${label}?`
+  const title = action.kind === "delete" ? `Delete ${label}?` : action.kind === "authenticator" ? `Reset authenticator for ${label}?` : action.kind === "role" ? `Edit ${label}` : action.kind === "reset" ? `Reset password for ${label}?`
     : user.active ? `Disable ${label}?` : `Enable ${label}?`;
-  const description = action.kind === "authenticator" ? "Check who is asking first (for example, call the agency owner). Their authenticator is turned off and they set it up again. Say in the reason how you checked."
+  const description = action.kind === "delete" ? "Their record and sign-in account are deleted for good. This can't be undone. A user with bookings, money or other work recorded can't be deleted: disable them instead."
+    : action.kind === "authenticator" ? "Check who is asking first (for example, call the agency owner). Their authenticator is turned off and they set it up again. Say in the reason how you checked."
     : action.kind === "role" ? "Each person has one role. Agency roles need the person to be added inside their agency first."
     : action.kind === "reset" ? "Cognito emails them a code; they choose a new password at their next sign-in. Their current password stops working."
       : user.active ? "They can't use Travelian until enabled again. Their bookings and history are kept."
         : "They can sign in and use Travelian again with their role.";
-  const confirm = action.kind === "authenticator" ? "Reset authenticator" : action.kind === "role" ? "Save role" : action.kind === "reset" ? "Send reset" : user.active ? "Disable" : "Enable";
+  const confirm = action.kind === "delete" ? "Delete user" : action.kind === "authenticator" ? "Reset authenticator" : action.kind === "role" ? "Save role" : action.kind === "reset" ? "Send reset" : user.active ? "Disable" : "Enable";
 
   return (
     <Dialog open onOpenChange={open => { if (!open && !pending) onClose(); }}>
@@ -255,7 +265,7 @@ function ActionDialog({ action, isSuperAdmin, onClose }: { action: Action | null
         </div>
         <DialogFooter className="gap-2">
           <Button size="control" variant="outline" onClick={onClose} disabled={pending}>Cancel</Button>
-          <Button size="control" variant={action.kind === "status" && user.active ? "destructive" : "primary"} onClick={() => void submit()} disabled={pending}>
+          <Button size="control" variant={action.kind === "delete" || (action.kind === "status" && user.active) ? "destructive" : "primary"} onClick={() => void submit()} disabled={pending}>
             {pending ? "Saving…" : confirm}
           </Button>
         </DialogFooter>
