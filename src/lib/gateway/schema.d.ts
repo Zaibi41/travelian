@@ -7906,8 +7906,20 @@ export interface components {
             kind: "booking" | "payment" | "cancellation" | "refund";
             /** Note */
             note?: string | null;
+            /**
+             * Passengers
+             * @description Passenger names, for searching.
+             */
+            passengers?: string[];
+            /**
+             * Pnrs
+             * @description The booking's PNR and final PNR, for searching.
+             */
+            pnrs?: string[];
             /** Reference */
             reference: string;
+            /** Ticket Numbers */
+            ticket_numbers?: string[];
         };
         /** AccountLedger */
         AccountLedger: {

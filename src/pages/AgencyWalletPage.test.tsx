@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -12,7 +13,7 @@ const LEDGER = { currency: "PKR", billed_minor: 100_000, paid_minor: 60_000, bal
   { at: "2026-12-01T10:00:00Z", kind: "booking", reference: "TRV-1", note: "flight", debit_minor: 100_000, credit_minor: 0, balance_minor: 100_000 },
 ] };
 const serve = (wallet: unknown) => api.get.mockImplementation(async (path: string) => (path === "/v1/agency/ledger" ? LEDGER : wallet));
-const renderPage = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><AgencyWalletPage /></QueryClientProvider>);
+const renderPage = () => render(<MemoryRouter><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><AgencyWalletPage /></QueryClientProvider></MemoryRouter>);
 
 describe("Agency wallet page", () => {
   beforeEach(() => vi.clearAllMocks());
@@ -39,6 +40,16 @@ describe("Agency wallet page", () => {
     expect(table).toHaveTextContent("Payment");
     expect(table).toHaveTextContent("Booking");
     expect(table).not.toHaveTextContent(/profit|margin|supplier/i);
+  });
+
+  it("searches the statement and says when nothing matches", async () => {
+    serve({ currency: "PKR", balance_minor: 0, entries: [] });
+    renderPage();
+    const search = await screen.findByRole("searchbox", { name: "Search" });
+    fireEvent.change(search, { target: { value: "nobody" } });
+    expect(screen.getByRole("status")).toHaveTextContent("No lines match this search.");
+    fireEvent.change(search, { target: { value: "trv-1" } });
+    expect(screen.getByRole("table", { name: "Account ledger, newest first" })).toHaveTextContent("TRV-1");
   });
 
   it("says so when there is nothing yet", async () => {
