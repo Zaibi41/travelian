@@ -1094,7 +1094,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
   const stopsUnderDuration = (count: string, places?: string) => (
     <span className="flex max-w-full flex-col items-center text-center" title={places || count}>
       {places
-        ? <span data-testid="stop-places" className="max-w-full truncate text-xs text-muted-foreground">{places}</span>
+        ? <span data-testid="stop-places" className="line-clamp-2 max-w-full break-words text-xs text-muted-foreground lg:block lg:truncate">{places}</span>
         : <span className="max-w-full truncate text-xs font-medium text-success">{count}</span>}
     </span>
   );
@@ -1606,7 +1606,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
         <span className="font-bold text-foreground">{formatFlightTime(leg.arrivalTime)}</span>
         <span className="font-semibold text-foreground">{airportCode(leg.destination)}</span>
         <span>·</span>
-        <span className={cn("min-w-0 max-w-full truncate", leg.stopPlaces ? "" : "text-success")} title={leg.stopPlaces || leg.stopText}>
+        <span className={cn("min-w-0 max-w-full break-words", leg.stopPlaces ? "" : "text-success")} title={leg.stopPlaces || leg.stopText}>
           {leg.stopPlaces || leg.stopText || "Non-stop"}
         </span>
         <span>·</span>
@@ -2336,8 +2336,8 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                           ) : (
                             /* #194: three balanced columns: departure and arrival take their own width (capped, with an
                                ellipsis), arrival is right-aligned to the card edge, and the line between gets the rest. */
-                            <div data-testid="flight-time-row" className="grid min-w-0 grid-cols-[auto_minmax(4rem,1fr)_auto] items-center gap-2.5 sm:gap-3">
-                              <div className="min-w-0 max-w-[7.5rem] sm:max-w-[8.75rem] text-left">
+                            <div data-testid="flight-time-row" className="grid min-w-0 grid-cols-[minmax(0,auto)_minmax(5rem,1fr)_minmax(0,auto)] items-center gap-2 sm:gap-3">
+                              <div className="min-w-0 max-w-[6.5rem] min-[400px]:max-w-[7.5rem] sm:max-w-[8.75rem] text-left">
                                 <p className="text-lg sm:text-xl font-bold leading-none text-foreground">{formatFlightTime(flight.departureTime)}</p>
                                 <p className="mt-1 text-xs sm:text-xs text-muted-foreground">{formatFlightDate(flight.departureTime)}</p>
                                 <p className="truncate text-xs sm:text-xs text-muted-foreground" title={flightOriginLabel(flight)}>{flightOriginLabel(flight)}</p>
@@ -2350,7 +2350,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                                 </div>
                                 {stopsUnderDuration(flightStopText(flight).stopText, flightStopPlaces)}
                               </div>
-                              <div className="min-w-0 max-w-[7.5rem] sm:max-w-[8.75rem] text-right">
+                              <div className="min-w-0 max-w-[6.5rem] min-[400px]:max-w-[7.5rem] sm:max-w-[8.75rem] text-right">
                                 <p className="text-lg sm:text-xl font-bold leading-none text-foreground">{formatFlightTime(flight.arrivalTime)}</p>
                                 <p className="mt-1 text-xs sm:text-xs text-muted-foreground">{formatFlightDate(flight.arrivalTime)}</p>
                                 <p className="truncate text-xs sm:text-xs text-muted-foreground" title={flightDestinationLabel(flight)}>{flightDestinationLabel(flight)}</p>
