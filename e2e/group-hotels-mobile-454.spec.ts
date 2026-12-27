@@ -125,3 +125,19 @@ for (const width of WIDTHS) {
     });
   });
 }
+
+for (const width of [360, 390, 768]) {
+  test(`group results: a route with fares on one date only, long city names, at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    // Stops with long city names, both ways, all leaving on one date.
+    await mock(page, [fare("one", "LHE - JED", 120_000, [["LHE", "KUL", "2027-01-05", "01:00", "08:15"], ["KUL", "JED", "2027-01-05", "12:00", "18:00"],
+      ["JED", "AUH", "2027-01-15", "05:00", "09:00", "return"], ["AUH", "LHE", "2027-01-15", "12:00", "16:00", "return"]])]);
+    await page.goto("/group-ticketing/results?from=LHE&to=JED");
+    await expect(page.locator("button[data-selected]")).toHaveText([/Jan 5.*120,000/]);
+    for (const leg of await page.getByTestId("group-leg").filter({ visible: true }).all()) {
+      expect(await leg.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+    }
+    expect(await sideScroll(page)).toBe(0);
+    await shot(page, `group-one-date-${width}`);
+  });
+}
