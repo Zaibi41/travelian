@@ -9,6 +9,8 @@ import { Slider } from "@/components/ui/slider";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Star, MapPin, Wifi, UtensilsCrossed, Dumbbell, SlidersHorizontal, X, Map as MapIcon, ArrowUpDown, Waves, Coffee, Hotel } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
+import { WhatsAppIcon } from "@/components/public/WhatsAppIcon";
+import { whatsappUrl } from "@/lib/site-config";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { hotelRooms, searchPublicHotels, type PublicHotelSearch } from "@/lib/public-booking";
 import { useLocale } from "@/contexts/LocaleContext";
@@ -197,6 +199,12 @@ export default function PublicHotelsPage() {
                 ))}
               </select>
             </div>
+            {/* #459: on phones WhatsApp sits here, so no floating button covers a hotel card. */}
+            <a data-phone-whatsapp href={whatsappUrl("Assalam o Alaikum Travelian, I need help with a booking.")} target="_blank" rel="noreferrer"
+              aria-label="Chat with Travelian on WhatsApp"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-whatsapp text-whatsapp-foreground transition-opacity duration-150 hover:opacity-90 active:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transition-none md:hidden">
+              <WhatsAppIcon className="h-5 w-5" />
+            </a>
 
           </div>}
         </div>
