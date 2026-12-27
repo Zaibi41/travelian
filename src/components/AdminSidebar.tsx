@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { ChevronRight, Globe } from "lucide-react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { ChevronRight, Globe, X } from "lucide-react";
+import { Link, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { NavLink } from "@/components/NavLink";
 import { useRole } from "@/contexts/RoleContext";
 import { useSiteSwitches } from "@/lib/site-switches";
@@ -37,10 +37,15 @@ const BOOKS_MENUS: Record<string, keyof BooksAccess> = {
   "/admin/finance/accounts-ledgers": "accounts", "/admin/finance/customer-dues": "customer_dues",
 };
 export function AdminSidebar() {
-  const { state, isMobile } = useSidebar();
+  const { state, isMobile, setOpenMobile } = useSidebar();
   const collapsed = state === "collapsed" && !isMobile;
   const location = useLocation();
   const navigate = useNavigate();
+  // The phone drawer also closes on the browser's Back and Forward (issue 466).
+  const navigationType = useNavigationType();
+  useEffect(() => {
+    if (navigationType === "POP") setOpenMobile(false);
+  }, [location.key, navigationType, setOpenMobile]);
   const { currentRole, modules } = useRole();
   // Internal and agency roles share the same menus and design; an agency sees only its own. Customer: unchanged sidebar.
   const internal = isInternalRole(currentRole) || isAgencyRole(currentRole);
@@ -100,7 +105,7 @@ export function AdminSidebar() {
 
   return (
     <Sidebar collapsible="icon" className="border-r border-sidebar-border/70">
-      <SidebarHeader className="h-16 shrink-0 items-center justify-center border-b border-border bg-card px-4 py-2">
+      <SidebarHeader className="relative h-16 shrink-0 items-center justify-center border-b border-border bg-card px-4 py-2">
         <Link to="/admin" aria-label="Travelian dashboard" className="flex w-fit max-w-full items-center justify-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card">
           <img
             src={collapsed ? "/travelian-official-icon.png" : "/travelian-logo-wordmark.png"}
@@ -110,6 +115,16 @@ export function AdminSidebar() {
             className={collapsed ? "h-10 w-10 object-contain" : "h-11 w-auto max-w-full object-contain"}
           />
         </Link>
+        {isMobile && (
+          <button
+            type="button"
+            aria-label="Close menu"
+            onClick={() => setOpenMobile(false)}
+            className="absolute right-2 top-2.5 flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <X aria-hidden="true" className="h-5 w-5" />
+          </button>
+        )}
       </SidebarHeader>
 
       <div className="travelian-sidebar-nav flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-2 pt-3 pb-2">
