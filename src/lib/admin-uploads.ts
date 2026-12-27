@@ -48,15 +48,24 @@ export async function uploadImage(purpose: UploadPurpose, file: File): Promise<{
   } catch (error) {
     throw new Error(`${FAILED} ${error instanceof Error ? error.message : "the upload couldn't be prepared."}`);
   }
+  // Read the picture first: a file still in a chat app's temporary or cloud folder can't be read, and sending it
+  // fails in a way that looks like a network fault.
+  let bytes: ArrayBuffer;
+  try {
+    bytes = await file.arrayBuffer();
+  } catch {
+    throw new Error(`${FAILED} the picture file couldn't be read. Save it to this device, then choose it again.`);
+  }
   const form = new FormData();
   Object.entries(signed.fields).forEach(([key, value]) => form.append(key, value));
-  form.append("file", file);
+  form.append("file", new Blob([bytes], { type: file.type }), file.name);
   let response: Response;
   try {
     response = await fetch(signed.url, { method: "POST", body: form });
   } catch {
-    // The browser blocks the answer when the bucket's CORS doesn't list this site's address, or the network is down.
-    throw new Error(`${FAILED} the storage server couldn't be reached (network, or the bucket's CORS doesn't allow this site). Nothing was saved.`);
+    // No answer at all: the network is down, or the browser stopped it (ad blocker, VPN, security software). A new
+    // site address missing from the bucket's CORS does the same (docs/subdomains.md).
+    throw new Error(`${FAILED} your browser couldn't send the file. Check the connection, turn off any ad blocker or VPN for this site, or try a private window. Nothing was saved.`);
   }
   if (!response.ok) throw new Error(s3Message(s3ErrorCode(await response.text().catch(() => "")), response.status));
   return { assetKey: signed.asset_key, publicUrl: signed.public_url };
