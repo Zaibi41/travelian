@@ -133,6 +133,26 @@ describe("Ticket Sale Entry", () => {
     expect(api.saveTicketSale).not.toHaveBeenCalled();
   });
 
+  it("issue 472: a new form starts with both times as now, keeps optional fields folded away and shows no red before Save", async () => {
+    api.fetchSaleOptions.mockResolvedValue({ ...OPTIONS, is_finance: true });
+    api.previewTicketSale.mockRejectedValue(new Error("Some details need correcting."));
+    api.fetchTicketSales.mockResolvedValue({ items: [], can_confirm: true });
+    renderPage(<TicketSaleEntryPage />);
+    const form = await screen.findByRole("form", { name: "Ticket Sale Entry" });
+    const booked = within(form).getByLabelText<HTMLInputElement>("Booked on (PKT)");
+    expect(booked.value).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/);
+    expect(within(form).getByLabelText<HTMLInputElement>("Issued on (PKT)").value).toBe(booked.value);
+    const more = within(form).getByRole("button", { name: "More details (optional)" });
+    expect(more).toHaveAttribute("aria-expanded", "false");
+    expect(within(form).getByLabelText("Notes (optional)")).not.toBeVisible();
+    fireEvent.click(more);
+    expect(within(form).getByLabelText("Notes (optional)")).toBeVisible();
+    await new Promise(resolve => setTimeout(resolve, 400));
+    expect(screen.queryByText("Some details need correcting.")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
+    expect(await screen.findByText("Some details need correcting.")).toBeInTheDocument();
+  });
+
   it("B2B Partner shows the partner picker; Finance saves directly; a refused preview blocks saving", async () => {
     api.fetchSaleOptions.mockResolvedValue({ ...OPTIONS, is_finance: true });
     api.previewTicketSale.mockResolvedValue({ profit: rs(1_000), due: rs(0), effects: [], confirmed_on_save: true,
@@ -252,8 +272,8 @@ describe("Ticket Sale Entry", () => {
     const form = await screen.findByRole("form", { name: "Edit Ticket Sale Entry #1" });
     expect(within(form).getByLabelText("Cost (Rs)")).toHaveValue("75000");
     expect(within(form).getByText("Muhammad Azam")).toBeInTheDocument();
-    fireEvent.change(within(form).getByLabelText("Route"), { target: { value: "LHE-JED" } });
-    fireEvent.change(within(form).getByLabelText("PNR"), { target: { value: "9y08dc" } });
+    fireEvent.change(within(form).getByLabelText("Route (optional)"), { target: { value: "LHE-JED" } });
+    fireEvent.change(within(form).getByLabelText("PNR (optional)"), { target: { value: "9y08dc" } });
     await waitFor(() => expect(api.previewTicketSaleCorrection).toHaveBeenCalledWith("s1", expect.objectContaining({ route: "LHE-JED", pnr: "9Y08DC" }), expect.anything()));
     expect(await within(form).findByText("Update entry #1 in place: route, PNR.")).toBeInTheDocument();
     fireEvent.click(within(form).getByRole("button", { name: "Save changes" }));
@@ -315,7 +335,7 @@ describe("Ticket Sale Entry", () => {
     expect(within(form).getByText(/Split equally across the 3 passengers/)).toBeInTheDocument();
     fireEvent.change(within(form).getByLabelText("Total cost for the PNR (Rs)"), { target: { value: "155000" } });
     fireEvent.change(within(form).getByLabelText("Total sale price for the PNR (Rs)"), { target: { value: "160000" } });
-    fireEvent.change(within(form).getByLabelText("Amount received (Rs)"), { target: { value: "145000" } });
+    fireEvent.change(within(form).getByLabelText("Amount received (Rs, optional)"), { target: { value: "145000" } });
     await waitFor(() => expect(api.previewTicketSale).toHaveBeenLastCalledWith(expect.objectContaining({
       amounts: "total", cost_minor: 15_500_000, sale_minor: 16_000_000, received_minor: 14_500_000,
       passengers: [0, 1, 2].map(() => expect.objectContaining({ cost_minor: 0, sale_minor: 0 })) }), expect.anything()));
@@ -351,8 +371,8 @@ describe("Ticket Sale Entry", () => {
     expect(screen.getByLabelText("Airline")).toBeInTheDocument();
     expect(screen.getByLabelText("Flight number")).toBeInTheDocument();
     expect(screen.getByLabelText("Departure date and time")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Travel date")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Customer paid into")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Travel date (optional)")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Customer paid into (optional)")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Departure date and time"), { target: { value: "2026-12-20T14:30" } });
     fireEvent.change(screen.getByLabelText("Flight number"), { target: { value: "sv739" } });
     fireEvent.change(screen.getByLabelText("Cost (Rs)"), { target: { value: "1" } });

@@ -98,3 +98,4 @@ e2e/account-pages-464.spec.ts
 e2e/servicing-charges-495.spec.ts
 e2e/pending-tickets-496.spec.ts
 e2e/footer-floating-461.spec.ts
+e2e/admin-ticket-sale-details-472.spec.ts

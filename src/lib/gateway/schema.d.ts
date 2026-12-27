@@ -2848,6 +2848,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/finance/ticket-sales/entry/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sale Detail
+         * @description As the list: Finance reads any entry; other staff only the ones they submitted. Agency and customer roles are refused.
+         */
+        get: operations["sale_detail_v1_admin_finance_ticket_sales_entry__number__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/finance/ticket-sales/options": {
         parameters: {
             query?: never;
@@ -15938,6 +15958,126 @@ export interface components {
              */
             children_ages?: number[];
         };
+        /**
+         * SaleDetail
+         * @description One entry, read only (frontend issue 472). Purchased from needs the supplier names permission; cost and profit need
+         *     cost and margin; neither is sent otherwise.
+         */
+        SaleDetail: {
+            /** Agency Name */
+            agency_name?: string | null;
+            /** Airline */
+            airline?: string | null;
+            /** Booked At */
+            booked_at?: string | null;
+            /**
+             * Can Void
+             * @default false
+             */
+            can_void: boolean;
+            /**
+             * Channel
+             * @enum {string}
+             */
+            channel: "direct" | "b2b" | "other";
+            /** Corrected By Number */
+            corrected_by_number?: number | null;
+            /** Correction Reason */
+            correction_reason?: string | null;
+            /** Corrects Number */
+            corrects_number?: number | null;
+            cost?: components["schemas"]["BookingMoney"] | null;
+            /** Customer Name */
+            customer_name: string;
+            /** Departure At */
+            departure_at?: string | null;
+            due: components["schemas"]["BookingMoney"];
+            /** @description Super Admin, on a confirmed or pending entry: what the edit form starts from. */
+            editable?: components["schemas"]["SaleView"] | null;
+            /** Final Pnr */
+            final_pnr?: string | null;
+            /** Flight Number */
+            flight_number?: string | null;
+            /** History */
+            history: components["schemas"]["SaleEvent"][];
+            /** Id */
+            id: string;
+            /** Issued At */
+            issued_at?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Number */
+            number: number;
+            /** Passengers */
+            passengers: components["schemas"]["SaleDetailPassenger"][];
+            /** Payment Account */
+            payment_account?: string | null;
+            /** Pnr */
+            pnr?: string | null;
+            profit?: components["schemas"]["BookingMoney"] | null;
+            /** Purchased From */
+            purchased_from?: string | null;
+            received: components["schemas"]["BookingMoney"];
+            /** Rejected Reason */
+            rejected_reason?: string | null;
+            /** Route */
+            route?: string | null;
+            sale: components["schemas"]["BookingMoney"];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "confirmed" | "pending" | "rejected" | "reversed" | "deleted";
+            /**
+             * Submitted At
+             * Format: date-time
+             */
+            submitted_at: string;
+            /** Supplier Booking Ref */
+            supplier_booking_ref?: string | null;
+            /** Supplier Type */
+            supplier_type?: ("own_airline_id" | "b2b_partner" | "group_supplier") | null;
+            /**
+             * Ticket Status
+             * @enum {string}
+             */
+            ticket_status: "issued" | "on_hold" | "awaiting_final_pnr";
+            /** Ticketing Deadline */
+            ticketing_deadline?: string | null;
+            /** Travel Date */
+            travel_date?: string | null;
+        };
+        /** SaleDetailPassenger */
+        SaleDetailPassenger: {
+            /** @description Only with the cost and margin permission. */
+            cost?: components["schemas"]["BookingMoney"] | null;
+            /** Name */
+            name: string;
+            sale: components["schemas"]["BookingMoney"];
+            /** Ticket Number */
+            ticket_number?: string | null;
+        };
+        /** SaleEvent */
+        SaleEvent: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** By Name */
+            by_name?: string | null;
+            /** By Role */
+            by_role?: string | null;
+            /** Label */
+            label: string;
+            /**
+             * Number
+             * @description The entry the event is on (a correction has its own number).
+             */
+            number: number;
+            /** Reason */
+            reason?: string | null;
+        };
         /** SaleList */
         SaleList: {
             /** Can Confirm */
@@ -26748,6 +26888,58 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Database not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sale_detail_v1_admin_finance_ticket_sales_entry__number__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaleDetail"];
+                };
+            };
+            /** @description Not allowed for this role. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
             /** @description Database not available. */
             503: {
