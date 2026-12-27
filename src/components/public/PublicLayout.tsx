@@ -30,7 +30,7 @@ export function PublicLayout({ children, showFooter = true }: { children: React.
   // D39: with Umrah switched off, its URLs show the normal "page not found" state, never a working page.
   const hidden = isUmrahPath(pathname + search) && !umrah;
   const page = hidden ? (loaded ? <NotFound /> : null) : children;
-  const resultsPage = pathname === "/flights-search" || pathname === "/group-ticketing/results";
+  const resultsPage = pathname === "/flights-search" || pathname === "/group-ticketing/results" || pathname === "/hotels-search";
   return (
     <div className={showFooter ? "relative min-h-screen overflow-x-hidden flex flex-col" : "relative h-dvh overflow-hidden flex flex-col"}>
       <a
