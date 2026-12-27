@@ -32,7 +32,7 @@ export function MoreActions({ name, actions, size = "control-sm" }: {
           <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-48">
+      <DropdownMenuContent align="end" className="min-w-48" data-scroll-into-view>
         {ordered.map((action, index) => {
           const divider = action.destructive && index > 0 && !ordered[index - 1].destructive;
           const style = `min-h-11 ${action.destructive ? "text-destructive focus:text-destructive" : ""}`;

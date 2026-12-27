@@ -216,3 +216,21 @@ test("clicking Finance in the sidebar opens the overview and shows the D50 subme
   expect(links.slice(at, at + 10)).toEqual(["Supplier Balances", "Ticket Sale Entry", "Expenses", "Accounts & Ledgers", "Wallets", "Deposits", "Payments", "Reconciliation", "Supplier Refunds", "Customer Dues"]);
   expect(links).not.toContain("Dashboard ");
 });
+
+// A "⋯" button at the bottom edge of the screen: the page scrolls so the whole menu is on screen.
+for (const width of [390, 768, 1440]) {
+  test(`row menu at the bottom edge is fully on screen at ${width}px`, async ({ page }) => {
+    await open(page, width, "/admin/finance/supplier-balances", "Supplier Balances");
+    await page.addStyleTag({ content: '[aria-label="Move to top"] { display: none !important; }' }); // it floats over this corner
+    const trigger = page.getByRole("button", { name: "More actions for AeroGlobe" }).filter({ visible: true }).first();
+    for (const fromBottom of [120, 50, 20]) {
+      await trigger.evaluate(el => el.scrollIntoView({ block: "center", inline: "center", behavior: "instant" })); // the table scrolls sideways on narrow screens
+      await trigger.evaluate((el, d) => window.scrollBy({ top: el.getBoundingClientRect().top - (innerHeight - d), behavior: "instant" }), fromBottom);
+      const box = (await trigger.boundingBox())!;
+      await page.mouse.click(box.x + box.width / 2, Math.min(box.y + box.height / 2, 896));
+      await expect(page.getByRole("menuitem", { name: "Delete" }), `${fromBottom}px from the bottom`).toBeInViewport({ ratio: 1 });
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("menu")).toHaveCount(0);
+    }
+  });
+}
