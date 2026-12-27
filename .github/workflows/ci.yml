@@ -3,7 +3,10 @@ on:
   # Pull requests, and main after a merge. A plain `push:` also ran every PR branch a second time next to its pull_request run.
   push:
     branches: [main]
+    # Documentation-only changes have nothing to test.
+    paths-ignore: ['docs/**', '*.md']
   pull_request:
+    paths-ignore: ['docs/**', '*.md']
 permissions:
   contents: read
 jobs:
