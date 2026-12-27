@@ -20,7 +20,7 @@ export const fetchBookingFinance = (reference: string, options?: GatewayOptions)
     ...options, pathParams: { reference }, unavailableMessage: "The booking's finance details couldn't be loaded.",
   });
 
-export const addSupplierCharge = (reference: string, body: { amount_minor: number; reason: string; traveler_position?: number | null; supplier_reference?: string | null }) =>
+export const addSupplierCharge = (reference: string, body: PostBody<"/v1/admin/finance/bookings/{reference}/supplier-charges">) =>
   gatewayPost("/v1/admin/finance/bookings/{reference}/supplier-charges", body, {
     pathParams: { reference }, unavailableMessage: "The charge couldn't be saved right now. Nothing was saved.",
   });
