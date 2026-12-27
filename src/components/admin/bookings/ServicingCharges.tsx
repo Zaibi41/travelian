@@ -12,7 +12,7 @@ import { formatDateTime, formatMoney } from "@/lib/admin-bookings/format";
 import { rupeesToPaisa } from "@/lib/admin-bookings/payments";
 import { addSupplierCharge, fetchBookingFinance } from "@/lib/finance/api";
 
-// Booking > Fare tab (travelian#495): the airline's reissue, void and penalty charges, each its own entry. The sale is not
+// Booking > Fare tab (travelian issue 495): the airline's reissue, void and penalty charges, each its own entry. The sale is not
 // changed; the gateway checks the Finance and cost permissions and takes the charges off the profit.
 const TYPES = { reissue: "Reissue", void: "Void", penalty: "Penalty" } as const;
 type ChargeType = keyof typeof TYPES;
