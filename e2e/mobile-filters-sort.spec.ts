@@ -126,8 +126,12 @@ for (const width of [390, 360]) {
     await loaded(page);
     await expect(cards(page).first()).toContainText("Emirates");
 
-    // The bar stays at the top while scrolling.
+    // #448: the bar steps aside while scrolling down and is back, at the top, on the first scroll up.
     await page.mouse.wheel(0, 900);
+    await expect(bar(page)).toHaveAttribute("data-away", "");
+    await page.mouse.wheel(0, -100);
+    await expect(bar(page)).not.toHaveAttribute("data-away", "");
+    await page.waitForTimeout(300);
     await expect.poll(async () => (await bar(page).boundingBox())!.y).toBeLessThan(80);
     expect((await bar(page).boundingBox())!.y).toBeGreaterThanOrEqual(56); // just under the header, not hidden behind it
     await shot(page, `bar-sticky-${width}`);

@@ -1,3 +1,4 @@
+import { airportTimestamp } from "@/lib/airport-time";
 import type { TravelianFlight } from "@/lib/travelian-api";
 import { BAGGAGE_UNKNOWN, baggageText, underBaggageLabel } from "@/lib/baggage";
 import { normalizeAirlineName } from "@/lib/airline-normalization";
@@ -112,6 +113,11 @@ export function groupTicketToFlight(group: GroupTicket): TravelianFlight {
   const returnFirst = returnJourney?.legs[0];
   const returnLast = returnJourney?.legs[returnJourney.legs.length - 1];
 
+  // Each time with its airport's offset: a length is never one airport's clock minus another's.
+  const stamps = (from: string, leaves: string, to: string, lands: string) => ({
+    departureTimestamp: airportTimestamp(leaves, from), arrivalTimestamp: airportTimestamp(lands, to),
+  });
+
   const segments = (group.itinerary || []).map((leg) => ({
     departureTime: `${leg.flightDate || ""} ${leg.departureTime || ""}`.trim(),
     arrivalTime: `${legArrivalDate(leg) || ""} ${leg.arrivalTime || ""}`.trim(),
@@ -121,6 +127,8 @@ export function groupTicketToFlight(group: GroupTicket): TravelianFlight {
     arrivalAirport: leg.destination,
     flightNumber: leg.flightNumber || group.flightNumber || "Group Flight",
     baggage: leg.baggage || group.baggage || undefined,
+    ...stamps(leg.origin || originCode, `${leg.flightDate || ""} ${leg.departureTime || ""}`.trim(),
+      leg.destination || destinationCode, `${legArrivalDate(leg) || ""} ${leg.arrivalTime || ""}`.trim()),
     ...(returnJourney ? { direction: returnLegs.has(leg) ? "return" as const : "outbound" as const } : {}),
   }));
   // issue 441: a return with another allowance shows both directions, never one total for the two.
@@ -143,9 +151,12 @@ export function groupTicketToFlight(group: GroupTicket): TravelianFlight {
     destination: returnJourney ? String(outboundJourney?.destination || destinationCode).toUpperCase() : destinationCode,
     departureTime: depTime,
     arrivalTime: arrTime,
+    ...stamps(originCode, depTime, returnJourney ? String(outboundJourney?.destination || destinationCode) : destinationCode, arrTime),
     ...(returnFirst && returnLast ? {
       returnDepartureTime: `${returnFirst.flightDate || ""} ${returnFirst.departureTime || ""}`.trim(),
       returnArrivalTime: `${legArrivalDate(returnLast) || ""} ${returnLast.arrivalTime || ""}`.trim(),
+      returnDepartureTimestamp: airportTimestamp(`${returnFirst.flightDate || ""} ${returnFirst.departureTime || ""}`.trim(), returnFirst.origin),
+      returnArrivalTimestamp: airportTimestamp(`${legArrivalDate(returnLast) || ""} ${returnLast.arrivalTime || ""}`.trim(), returnLast.destination),
     } : {}),
     price: fareNum,
     currency: group.currency || "PKR",

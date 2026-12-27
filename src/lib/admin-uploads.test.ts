@@ -5,6 +5,7 @@ const gateway = vi.hoisted(() => ({ gatewayPost: vi.fn() }));
 vi.mock("@/lib/gateway/client", async (original) => ({ ...(await original<object>()), ...gateway }));
 
 import { GatewayError } from "@/lib/gateway/client";
+import "@/test/blob-array-buffer";
 import { uploadImage } from "./admin-uploads";
 
 const SIGNED = {
@@ -43,6 +44,14 @@ describe("uploadImage", () => {
     expect(gateway.gatewayPost).not.toHaveBeenCalled();
   });
 
+  it("says so when the chosen file can't be read, and sends nothing", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const unreadable = Object.assign(file("image/jpeg"), { arrayBuffer: async () => { throw new DOMException("gone", "NotReadableError"); } });
+    await expect(uploadImage("profile_picture", unreadable)).rejects.toThrow("the picture file couldn't be read");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it.each([
     [s3Error("EntityTooLarge"), "Image upload failed: file too large (2 MB max)."],
     [s3Error("AccessDenied", 403), "Image upload failed: storage refused the upload"],
@@ -53,9 +62,9 @@ describe("uploadImage", () => {
     await expect(uploadImage("payment_qr", file("image/png"))).rejects.toThrow(message);
   });
 
-  it("a request the browser couldn't send and S3 not set up on the gateway are clear errors", async () => {
+  it("a blocked or unreachable upload and S3 not set up on the gateway are clear errors", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("Failed to fetch"); }));
-    await expect(uploadImage("payment_qr", file("image/png"))).rejects.toThrow(/your browser couldn't send the picture.*ad blocker/);
+    await expect(uploadImage("payment_qr", file("image/png"))).rejects.toThrow(/browser couldn't send the file\. .*ad blocker/);
     gateway.gatewayPost.mockRejectedValueOnce(new GatewayError("unavailable", "Uploads aren't set up yet (S3 bucket and credentials).", 503));
     await expect(uploadImage("payment_qr", file("image/png"))).rejects.toThrow("Image upload failed: Uploads aren't set up yet (S3 bucket and credentials).");
   });
