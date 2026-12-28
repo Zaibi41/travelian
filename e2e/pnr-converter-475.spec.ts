@@ -53,7 +53,7 @@ for (const width of [1440, 1024, 768, 390]) {
     await expect(page.getByText("Child", { exact: true })).toBeVisible();
     expect(await overflow(page)).toBe(0);
     if (width === 390) {
-      for (const name of ["Convert", "Sample", "Share quote", "Itinerary PDF", "Itinerary PNG"]) {
+      for (const name of ["Convert", "Sample", "Share quote", "Make quote", "Itinerary PDF", "Itinerary PNG"]) {
         expect((await page.getByRole("button", { name }).boundingBox())!.height, name).toBeGreaterThanOrEqual(44);
       }
     }
@@ -80,6 +80,17 @@ test("itinerary file, Ticket Sale Entry filled in, and the search for Share quot
   await convert(page);
   await page.getByRole("button", { name: "Share quote" }).click();
   await expect(page).toHaveURL(/\/admin\/bookings\/new\?tab=flights&trip=roundtrip&from=KHI&to=LHR&date=2027-01-15&return=2027-01-29/);
+});
+
+test("Make quote opens the flight form filled from the PNR", async ({ page }) => {
+  await open(page);
+  await convert(page);
+  await page.getByRole("button", { name: "Make quote" }).click();
+  const dialog = page.getByRole("dialog", { name: "New quote" });
+  await expect(dialog.getByRole("tab", { name: "Flight" })).toHaveAttribute("aria-selected", "true");
+  await expect(dialog.getByRole("group", { name: "Flight 1", exact: true }).getByLabel("From (airport code)")).toHaveValue("KHI");
+  await expect(dialog.getByLabel("Trip type")).toContainText("Return");
+  await expect(dialog.getByRole("button", { name: "Close" })).toBeInViewport();
 });
 
 test("Travelian staff: Ticket Sale Entry is filled with each passenger", async ({ page }) => {

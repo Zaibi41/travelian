@@ -6,6 +6,7 @@ import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialo
 import { FieldShell, Input, Textarea } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import type { PnrConversion } from "@/lib/pnr-converter";
 import { useSettled } from "@/components/admin/search/ShareQuoteDialog";
 import { formatMoney } from "@/lib/admin-bookings/format";
 import {
@@ -14,7 +15,7 @@ import {
 import { cn } from "@/lib/utils";
 import { FlightQuoteForm } from "./FlightQuoteForm";
 import { Check, ExtraLines, Field, Section } from "./ManualFields";
-import { blankDraft, draftFrom, minorToRs, toRequest, type Draft, type Product } from "./manualQuoteForm";
+import { blankDraft, draftFrom, fillFromPnr, minorToRs, toRequest, type Draft, type Product } from "./manualQuoteForm";
 import { QuoteActions } from "./QuoteActions";
 import { UmrahQuoteForm } from "./UmrahQuoteForm";
 
@@ -22,13 +23,13 @@ const MODES = [{ value: "amount", label: "Rs", name: "Markup in Rs" }, { value: 
 
 /** New quote (or Revise of a manual one): an Umrah package or a flight typed by hand, with the image the customer will get.
  *  The gateway works out every price and draws the image. */
-export function ManualQuoteDialog({ editing, onClose }: { editing?: Quotation; onClose: () => void }) {
+export function ManualQuoteDialog({ editing, pnr, onClose }: { editing?: Quotation; pnr?: PnrConversion; onClose: () => void }) {
   const queryClient = useQueryClient();
-  const [product, setProduct] = useState<Product>(editing?.manual?.product ?? "umrah");
+  const [product, setProduct] = useState<Product>(editing?.manual?.product ?? (pnr ? "flight" : "umrah"));
   // Each tab keeps what was typed in it.
   const [drafts, setDrafts] = useState<Record<Product, Draft>>(() => ({
     umrah: editing?.manual?.product === "umrah" ? draftFrom(editing.manual) : blankDraft("umrah"),
-    flight: editing?.manual?.product === "flight" ? draftFrom(editing.manual) : blankDraft("flight"),
+    flight: editing?.manual?.product === "flight" ? draftFrom(editing.manual) : pnr ? fillFromPnr(blankDraft("flight"), pnr) : blankDraft("flight"),
   }));
   const draft = drafts[product];
   const set = (patch: Partial<Draft>) => setDrafts(all => ({ ...all, [product]: { ...all[product], ...patch } }));
