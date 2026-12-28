@@ -15,6 +15,7 @@ import { Fact, FinanceForbidden, FinancePageHeader, isForbidden } from "@/compon
 import { useRole } from "@/contexts/RoleContext";
 import { isAgencyRole } from "@/lib/admin-navigation";
 import { formatDateTime, formatMoney } from "@/lib/admin-bookings/format";
+import { formatDate } from "@/lib/format-date";
 import { paisaToInput, rupeesToPaisa } from "@/lib/admin-bookings/payments";
 import { CHANNEL_LABEL, SOURCE_TYPE_LABEL, TICKET_STATUS_LABEL, addTicketSaleCharge, fetchSaleOptions, fetchTicketSale, recordFeePayment, roleName, type TicketSaleDetail } from "@/lib/finance/ops-api";
 import { VoidDialog } from "@/pages/TicketSaleEntryPage";
@@ -71,7 +72,6 @@ function Details() {
 }
 
 /** "2027-01-14" → "14 Jan 2027". */
-const day = (value: string) => new Date(`${value}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const money = (value: TicketSaleDetail["sale"]) => formatMoney(value);
 const when = (value?: string | null) => (value ? formatDateTime(value) : "—");
 const GRID = "grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-4";
@@ -160,7 +160,7 @@ function Entry({ data }: { data: TicketSaleDetail }) {
           <Fact label="Customer">{data.customer_name}</Fact>
           <Fact label="Channel">{data.agency_name ?? CHANNEL_LABEL[data.channel]}</Fact>
           <Fact label="Route">{data.route ?? "—"}</Fact>
-          <Fact label="Travel date">{data.departure_at ? formatDateTime(data.departure_at) : data.travel_date ? day(data.travel_date) : "—"}</Fact>
+          <Fact label="Travel date">{data.departure_at ? formatDateTime(data.departure_at) : data.travel_date ? formatDate(data.travel_date) : "—"}</Fact>
           {(data.airline || data.flight_number) && <Fact label="Flight">{[data.airline, data.flight_number].filter(Boolean).join(" · ")}</Fact>}
           <Fact label="Booked on (PKT)">{when(data.booked_at)}</Fact>
           <Fact label="Issued on (PKT)">{when(data.issued_at)}</Fact>

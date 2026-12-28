@@ -16,6 +16,7 @@ import { PersonTypeahead } from "@/components/admin/people/PersonTypeahead";
 import { PersonFormDialog } from "@/components/admin/people/PersonDialogs";
 import { FinanceForbidden, FinancePageHeader, isForbidden, moneyOrDash } from "@/components/admin/finance/FinanceShared";
 import { formatDateTime } from "@/lib/admin-bookings/format";
+import { formatDateAndTime } from "@/lib/format-date";
 import { rupeesToPaisa } from "@/lib/admin-bookings/payments";
 import {
   CHANNEL_LABEL, NO_PLATFORM, NO_PLATFORM_LABEL, SOURCE_TYPE_LABEL, SUPPLIER_PAYMENT_LABEL, TICKET_STATUS_LABEL, confirmTicketSale, correctTicketSale, fetchSaleOptions,
@@ -25,6 +26,7 @@ import {
 import { fetchPerson } from "@/lib/saved-people/api";
 import { fullName } from "@/lib/saved-people/states";
 import { cn } from "@/lib/utils";
+import type { TicketPrefill } from "@/lib/pnr-converter";
 
 // Finance > Ticket Sale Entry: a ticket sold outside the booking flow (replaces the Excel sheet). The gateway works out the
 // totals and profit and what saving will do ("This entry will also"), checks the negative-balance block (D52), and decides
@@ -39,6 +41,8 @@ const SALES_KEY = ["finance", "ticket-sales"];
 type Source = SourceType | typeof NO_PLATFORM;
 const SOURCES: Source[] = [NO_PLATFORM, "own_airline_id", "b2b_partner", "group_supplier"];
 const sourceLabel = (source: Source) => (source === NO_PLATFORM ? NO_PLATFORM_LABEL : SOURCE_TYPE_LABEL[source]);
+/** The Channel and "Purchased from" choices on phones (issue 467): equal cells, 44px or more, long labels wrap. */
+const CHOICE = "max-sm:h-auto max-sm:min-h-11 max-sm:min-w-0 max-sm:whitespace-normal max-sm:break-words max-sm:px-2 max-sm:py-1 max-sm:text-center";
 type Payment = NonNullable<SaleRequest["supplier_payment"]>;
 type Status = TicketSale["ticket_status"];
 
@@ -95,6 +99,10 @@ const pktValue = (local: string) => (local ? `${local}:00` : null);
 /** Rupees typed → paisa; empty or zero → 0; not a rupee amount → null. */
 const paisaOr0 = (text: string) => (!text.trim() || /^\s*0+(\.0{1,2})?\s*$/.test(text) ? 0 : rupeesToPaisa(text));
 
+function fromPrefill({ pnr, route, travelDate, passengers: names }: TicketPrefill): Draft {
+  return { ...blank(), pnr, route: route.slice(0, 80), travelDate, passengers: names.length ? names.slice(0, 30).map(name => passenger({ name })) : [passenger()] };
+}
+
 /** issue 314: the passengers whose cost or sale price is still empty, by name or position. */
 function amountsMissing(draft: Draft): string | null {
   if (pnrTotal(draft)) return null;
@@ -149,9 +157,11 @@ export default function TicketSaleEntryPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const handedOver = (location.state as { edit?: TicketSale } | null)?.edit ?? null;
+  // A converted PNR (issue 475) brings the PNR, route, travel date and passenger names; the entry is checked and saved here.
+  const [prefill] = useState(() => (location.state as { prefill?: TicketPrefill } | null)?.prefill ?? null);
   const [editing, setEditing] = useState<TicketSale | null>(handedOver);
   // Used once: a reload or Back must not reopen the edit with the entry as it was.
-  useEffect(() => { if (handedOver) navigate(location.pathname + location.search, { replace: true, state: null }); }, [handedOver, location.pathname, location.search, navigate]);
+  useEffect(() => { if (handedOver || (location.state as { prefill?: unknown } | null)?.prefill) navigate(location.pathname + location.search, { replace: true, state: null }); }, [handedOver, location.state, location.pathname, location.search, navigate]);
   if (isForbidden(options.error)) return <div className="min-w-0 space-y-6"><FinancePageHeader title="Ticket Sale Entry" description="Record a ticket sold outside the booking flow." /><FinanceForbidden /></div>;
   const finance = options.data?.is_finance ?? false;
   return (
@@ -161,17 +171,17 @@ export default function TicketSaleEntryPage() {
           : "Record a ticket sold outside the booking flow. It goes to Finance to confirm; nothing changes until they do."} />
       {options.isPending && <LoadingCards count={2} label="Loading the form" itemClassName="h-64" />}
       {options.error && <Notice tone="critical">{options.error.message}</Notice>}
-      {options.data && <SaleForm key={editing?.id ?? "new"} editing={editing} onDone={() => setEditing(null)} />}
+      {options.data && <SaleForm key={editing?.id ?? "new"} editing={editing} prefill={prefill} onDone={() => setEditing(null)} />}
       {options.data && <SalesList onEdit={setEditing} />}
     </div>
   );
 }
 
-function SaleForm({ editing, onDone }: { editing: TicketSale | null; onDone: () => void }) {
+function SaleForm({ editing, prefill, onDone }: { editing: TicketSale | null; prefill: TicketPrefill | null; onDone: () => void }) {
   const id = useId();
   const queryClient = useQueryClient();
   const options = useQuery({ queryKey: ["finance", "sale-options"], queryFn: ({ signal }) => fetchSaleOptions({ signal }) }).data!;
-  const [draft, setDraft] = useState<Draft>(() => (editing ? fromSale(editing) : blank()));
+  const [draft, setDraft] = useState<Draft>(() => (editing ? fromSale(editing) : prefill ? fromPrefill(prefill) : blank()));
   const [reason, setReason] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => { if (editing) formRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" }); }, [editing]);
@@ -267,9 +277,9 @@ function SaleForm({ editing, onDone }: { editing: TicketSale | null; onDone: () 
         )}
         <fieldset className="flex min-w-0 flex-col gap-2">
           <legend className="text-label font-medium text-muted-foreground">Channel</legend>
-          <div role="radiogroup" aria-label="Channel" className="flex flex-wrap gap-2">
+          <div role="radiogroup" aria-label="Channel" className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
             {(["direct", "b2b", "other"] as const).map(value => (
-              <Button key={value} type="button" role="radio" aria-checked={draft.channel === value} size="control-sm" variant={draft.channel === value ? "secondary" : "outline"}
+              <Button key={value} type="button" role="radio" aria-checked={draft.channel === value} size="control-sm" variant={draft.channel === value ? "secondary" : "outline"} className={CHOICE}
                 onClick={() => set({ channel: value })}>{CHANNEL_LABEL[value]}</Button>
             ))}
           </div>
@@ -299,9 +309,9 @@ function SaleForm({ editing, onDone }: { editing: TicketSale | null; onDone: () 
 
         <fieldset className="flex min-w-0 flex-col gap-2">
           <legend className="text-label font-medium text-muted-foreground">Purchased from</legend>
-          <div role="radiogroup" aria-label="Purchased from" className="flex flex-wrap gap-2">
+          <div role="radiogroup" aria-label="Purchased from" className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
             {SOURCES.map(value => (
-              <Button key={value} type="button" role="radio" aria-checked={draft.sourceType === value} size="control-sm" variant={draft.sourceType === value ? "secondary" : "outline"}
+              <Button key={value} type="button" role="radio" aria-checked={draft.sourceType === value} size="control-sm" variant={draft.sourceType === value ? "secondary" : "outline"} className={CHOICE}
                 onClick={() => chooseSource(value)}>{sourceLabel(value)}</Button>
             ))}
           </div>
@@ -507,9 +517,8 @@ function SaleForm({ editing, onDone }: { editing: TicketSale | null; onDone: () 
   );
 }
 
-const PKT_FORMAT = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Karachi", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
 /** "13 Dec 2026, 14:30" in Pakistan time, wherever the browser is. */
-const pktDateTime = (iso: string) => PKT_FORMAT.format(new Date(iso));
+const pktDateTime = (iso: string) => formatDateAndTime(iso, "Asia/Karachi");
 
 /** issue 317: Booked on and Issued on (or, on hold, the ticketing deadline: red once it has passed). Pakistan time. */
 function SaleDates({ sale }: { sale: TicketSale }) {

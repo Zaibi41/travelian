@@ -1,6 +1,9 @@
 // The tabbed menu pages of the admin sidebar (menu cleanup, 2026-11-27). Each tab is an existing screen; the open
 // tab is `?tab=` in the URL. Tabs a role may not open are left out (src/lib/admin-navigation.tsx, ADMIN_HUB_TABS).
 import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { PNR_CONVERTER_PATH } from "@/lib/pnr-converter";
 import { TabbedAdminPage, type AdminTab } from "@/components/admin/TabbedAdminPage";
 import { Notice } from "@/components/ui/feedback";
 import { useRole } from "@/contexts/RoleContext";
@@ -10,6 +13,7 @@ import InternalSearchPage from "./InternalSearchPage";
 import AuditLogPage from "./AuditLogPage";
 import BlogPage from "./BlogPage";
 import CouponsPage from "./CouponsPage";
+import FareSimulatorPage from "./FareSimulatorPage";
 import FlightPricingPage from "./FlightPricingPage";
 import IntegrationsSuppliersPage from "./IntegrationsSuppliersPage";
 import IntegrationsPaymentsPage from "./IntegrationsPaymentsPage";
@@ -48,6 +52,12 @@ export function BookingsMenuPage({ tab, newBooking = false }: { tab?: string; ne
       basePath="/admin/bookings"
       paths={{ new: "/admin/bookings/new" }}
       activeTab={newBooking ? "new" : undefined}
+      actions={(
+        <div className="flex flex-wrap gap-2">
+          {!newBooking && <Button asChild size="control" variant="outline" className="max-md:min-h-11"><Link to="/admin/bookings/hotel-voucher">Hotel voucher</Link></Button>}
+          <Button asChild size="control" variant="outline" className="max-md:min-h-11"><Link to={PNR_CONVERTER_PATH}>PNR to itinerary</Link></Button>
+        </div>
+      )}
       // New Booking is capped at 1600px and centred (a big monitor doesn't stretch rows); the whole page follows so
       // the title, tabs and each tab share the same edges.
       className="mx-auto w-full max-w-[100rem]"
@@ -64,6 +74,7 @@ export function PricingMenuPage() {
     <MenuPage title="Pricing" basePath="/admin/pricing" renderers={{
       rules: () => <FlightPricingPage />,
       promotions: () => <CouponsPage />,
+      simulator: () => <FareSimulatorPage />,
     }} />
   );
 }

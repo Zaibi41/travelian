@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import type { TicketPrefill } from "@/lib/pnr-converter";
 import { HandCoins, Pencil, Plus } from "lucide-react";
 import { MoreActions } from "@/components/admin/MoreActions";
 import { Button } from "@/components/ui/button";
@@ -12,8 +14,13 @@ import { useBooksSales, voidSale, type BooksSale } from "@/lib/agency-books";
 export default function AgencyTicketSalesPage() {
   const [range] = useRange();
   const sales = useBooksSales(range);
-  const [open, setOpen] = useState<{ type: "edit" | "pay" | "void" | "new"; sale?: BooksSale } | null>(null);
-  const close = () => setOpen(null);
+  // A converted PNR (issue 475) opens the New ticket sale form filled in; the agency checks and saves it.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [prefill, setPrefill] = useState(() => (location.state as { prefill?: TicketPrefill } | null)?.prefill ?? null);
+  useEffect(() => { if ((location.state as { prefill?: unknown } | null)?.prefill) navigate(location.pathname + location.search, { replace: true, state: null }); }, [location.state, location.pathname, location.search, navigate]);
+  const [open, setOpen] = useState<{ type: "edit" | "pay" | "void" | "new"; sale?: BooksSale } | null>(prefill ? { type: "new" } : null);
+  const close = () => { setOpen(null); setPrefill(null); };
   const items = sales.data?.items ?? [];
   return (
     <div className="flex min-w-0 flex-col gap-section-gap animate-fade-in">
@@ -39,7 +46,7 @@ export default function AgencyTicketSalesPage() {
           )} />
         </>
       )}
-      {(open?.type === "new" || open?.type === "edit") && <SaleDialog editing={open.sale ?? null} onClose={close} />}
+      {(open?.type === "new" || open?.type === "edit") && <SaleDialog editing={open.sale ?? null} prefill={prefill} onClose={close} />}
       {open?.type === "pay" && <PaymentDialog sale={open.sale!} onClose={close} />}
       {open?.type === "void" && <VoidDialog title={`Void sale #${open.sale!.number}?`} description="The sale and the payments recorded on it stop counting."
         onVoid={reason => voidSale(open.sale!.id, reason)} onClose={close} />}
