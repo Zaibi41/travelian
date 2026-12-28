@@ -1553,7 +1553,8 @@ export interface paths {
         put?: never;
         /**
          * Add Agency Wallet Entry
-         * @description A deposit (adds) or an adjustment (+/- with a reason). A wallet never goes below zero.
+         * @description A deposit (adds) or an adjustment (+/- with a reason). A wallet never goes below zero, and an adjustment can't take
+         *     money set aside for held bookings.
          */
         post: operations["add_agency_wallet_entry_v1_admin_finance_agency_wallets__agency_id__entries_post"];
         delete?: never;
@@ -8866,8 +8867,12 @@ export interface components {
             agency_name: string;
             /** Agency Status */
             agency_status: string;
+            /** @description Balance less what is set aside. */
+            available: components["schemas"]["BookingMoney"];
             balance: components["schemas"]["BookingMoney"];
             deposits: components["schemas"]["BookingMoney"];
+            /** @description Set aside from the balance for running holds; None when there are none. */
+            held?: components["schemas"]["BookingMoney"] | null;
             /** Last Deposit At */
             last_deposit_at?: string | null;
             /**
@@ -8876,7 +8881,7 @@ export interface components {
              */
             low?: boolean | null;
             low_threshold?: components["schemas"]["BookingMoney"] | null;
-            /** @description Still due on running holds. Shown only: not reserved from the balance. */
+            /** @description Still due on running holds. */
             unpaid_holds?: components["schemas"]["BookingMoney"] | null;
             /**
              * Unpaid Holds Count
@@ -18293,6 +18298,11 @@ export interface components {
         };
         /** WalletView */
         WalletView: {
+            /**
+             * Available Minor
+             * @description Balance less what is set aside: what can be spent on something else.
+             */
+            available_minor: number;
             /** Balance Minor */
             balance_minor: number;
             /**
@@ -18304,13 +18314,19 @@ export interface components {
             /** Entries */
             entries: components["schemas"]["LedgerEntry"][];
             /**
+             * Held Minor
+             * @description Set aside from the balance for running holds (never more than the balance).
+             * @default 0
+             */
+            held_minor: number;
+            /**
              * Unpaid Holds Count
              * @default 0
              */
             unpaid_holds_count: number;
             /**
              * Unpaid Holds Minor
-             * @description Still due on running holds. Shown only: not reserved from the balance.
+             * @description Still due on running holds.
              * @default 0
              */
             unpaid_holds_minor: number;
@@ -34868,7 +34884,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Not enough in the wallet, hold expired, nothing due, or booking closed. Nothing was paid. */
+            /** @description Not enough available in the wallet, hold expired, nothing due, or booking closed. Nothing was paid. */
             409: {
                 headers: {
                     [name: string]: unknown;
