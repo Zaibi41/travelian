@@ -62,7 +62,7 @@ test("phone: customers are stacked rows, Group Tickets fits one line, endpoint-l
   const tab = page.getByRole("link", { name: "Group Tickets", exact: true });
   expect((await tab.boundingBox())!.height).toBeLessThanOrEqual(52);
   await page.goto("/admin/bookings");
-  await expect(page.getByRole("link", { name: "Quotations" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Bookings", exact: true }).getByRole("link", { name: "Group Tickets" })).toBeVisible();
   for (const name of ["Hotels", "Inquiries & Requests"]) await expect(page.getByRole("navigation", { name: "Bookings", exact: true }).getByRole("link", { name })).toHaveCount(0);
   expect(await page.locator(".tab-strip").first().evaluate(node => getComputedStyle(node).scrollbarWidth)).toBe("none");
 });
