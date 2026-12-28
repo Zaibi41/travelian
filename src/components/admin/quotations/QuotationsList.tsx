@@ -66,7 +66,7 @@ export function QuotationsList() {
 
   return (
     <div className="flex min-w-0 flex-col gap-section-gap">
-      {/* #467: on phones each label sits beside its 44px field, so the list starts on the first screen. */}
+      {/* Issue 467: on phones each label sits beside its 44px field, so the list starts on the first screen. */}
       <section aria-label="Filters" className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-card px-card py-3.5 shadow-card md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] max-md:gap-2 max-md:[&>*]:flex-row max-md:[&>*]:items-center max-md:[&>*]:gap-2 max-md:[&_label]:w-12 max-md:[&_label]:shrink-0">
         <form role="search" className="flex min-w-0 flex-col gap-1" onSubmit={event => { event.preventDefault(); change({ q: search.trim() || null, page: 1 }); }}>
           <label htmlFor="quotations-search" className="text-label font-medium text-muted-foreground">Search</label>
