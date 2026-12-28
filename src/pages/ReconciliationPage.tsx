@@ -12,6 +12,7 @@ import { FieldShell, Textarea } from "@/components/ui/field";
 import { StatusBadge, Tag } from "@/components/ui/status-badge";
 import { TABLE } from "@/components/ui/classes";
 import { NotAvailableNotice } from "@/components/admin/bookings/NotAvailable";
+import { AlfalahCheck } from "@/components/admin/finance/AlfalahCheck";
 import { ImportStatementDialog } from "@/components/admin/finance/ImportStatementDialog";
 import { formatDateTime, formatMoney } from "@/lib/admin-bookings/format";
 import {
@@ -24,9 +25,9 @@ import { cn } from "@/lib/utils";
 
 // Finance > Reconciliation (travelian#71): import PayFast settlements, bank statements and supplier statements, confirm
 // suggested matches, and work through one mismatch list (explained / resolved with a reason). Nothing here changes a
-// payment or booking; the gateway matches and audits.
+// payment or booking; the gateway matches and audits. The Bank Alfalah tab (travelian#498) only compares: nothing is stored.
 const TABS = [
-  { value: "mismatches", label: "Mismatches" }, { value: "payfast", label: "PayFast" }, { value: "bank", label: "Bank" }, { value: "supplier", label: "Suppliers" },
+  { value: "mismatches", label: "Mismatches" }, { value: "payfast", label: "PayFast" }, { value: "alfalah", label: "Bank Alfalah" }, { value: "bank", label: "Bank" }, { value: "supplier", label: "Suppliers" },
 ] as const;
 type Tab = (typeof TABS)[number]["value"];
 const KEY = ["finance", "recon"];
@@ -56,7 +57,7 @@ export default function ReconciliationPage() {
           <div ref={strip} role="tablist" aria-label="Reconciliation" className="tab-strip -mx-1 flex gap-2 border-b px-1">
             {TABS.map(item => (
               <button key={item.value} type="button" role="tab" aria-selected={tab === item.value} onClick={() => set("tab", item.value, "mismatches")}
-                className={cn("inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-4 py-2 text-body font-medium",
+                className={cn("inline-flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-4 py-2 text-body font-medium",
                   tab === item.value ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground")}>
                 {item.label}
                 {item.value === "mismatches" && status === "open" && !!mismatches.data?.total && <Tag tone="navy">{mismatches.data.total}</Tag>}
@@ -64,6 +65,7 @@ export default function ReconciliationPage() {
             ))}
           </div>
           {tab === "mismatches" ? <Mismatches status={status} onStatus={value => set("status", value, "open")} query={mismatches} />
+            : tab === "alfalah" ? <AlfalahCheck />
             : <Statements kind={tab} />}
         </>
       )}

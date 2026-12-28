@@ -2106,6 +2106,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/finance/reconciliation/alfalah/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Match Alfalah
+         * @description Compare a Bank Alfalah settlement file with the recorded Bank Alfalah payments. Read only: the file isn't kept and
+         *     no payment, booking, fee or ledger changes.
+         */
+        post: operations["match_alfalah_v1_admin_finance_reconciliation_alfalah_match_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/finance/reconciliation/alfalah/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Alfalah
+         * @description A Bank Alfalah file's columns and first rows, so staff can say which column is which. Nothing is saved.
+         */
+        post: operations["preview_alfalah_v1_admin_finance_reconciliation_alfalah_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/finance/reconciliation/imports": {
         parameters: {
             query?: never;
@@ -8910,6 +8951,122 @@ export interface components {
             source?: string | null;
             /** Ticket Name */
             ticket_name?: string | null;
+        };
+        /** AlfalahColumns */
+        AlfalahColumns: {
+            /** Amount */
+            amount: string;
+            /** Date */
+            date: string;
+            /**
+             * Fee
+             * @description Shown only; nothing is recorded.
+             */
+            fee?: string | null;
+            /**
+             * Reference
+             * @description The bank's transaction id, or the order id sent to it.
+             */
+            reference: string;
+        };
+        /**
+         * AlfalahFileRequest
+         * @description A Bank Alfalah settlement file (travelian#498). Read for this request only; not kept.
+         */
+        AlfalahFileRequest: {
+            /**
+             * Content Base64
+             * @description The CSV or .xlsx file, base64. Up to 2 MB.
+             */
+            content_base64: string;
+            /**
+             * Header Row
+             * @description The row of the file that holds the column names.
+             * @default 1
+             */
+            header_row: number;
+        };
+        /** AlfalahFileRow */
+        AlfalahFileRow: {
+            amount: components["schemas"]["BookingMoney"];
+            /** Booking Reference */
+            booking_reference?: string | null;
+            fee?: components["schemas"]["BookingMoney"] | null;
+            /** Line No */
+            line_no: number;
+            /** Note */
+            note?: string | null;
+            /** Occurred On */
+            occurred_on?: string | null;
+            /** @description Charged to the customer (fare plus card fee). */
+            recorded?: components["schemas"]["BookingMoney"] | null;
+            /** Reference */
+            reference?: string | null;
+        };
+        /** AlfalahMatchRequest */
+        AlfalahMatchRequest: {
+            columns: components["schemas"]["AlfalahColumns"];
+            /**
+             * Content Base64
+             * @description The CSV or .xlsx file, base64. Up to 2 MB.
+             */
+            content_base64: string;
+            /**
+             * Date Format
+             * @default DD/MM/YYYY
+             * @enum {string}
+             */
+            date_format: "DD/MM/YYYY" | "MM/DD/YYYY" | "YYYY-MM-DD" | "DD-MMM-YYYY";
+            /**
+             * Header Row
+             * @description The row of the file that holds the column names.
+             * @default 1
+             */
+            header_row: number;
+        };
+        /** AlfalahMatchResult */
+        AlfalahMatchResult: {
+            /** Amount Differs */
+            amount_differs: components["schemas"]["AlfalahFileRow"][];
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** File Only */
+            file_only: components["schemas"]["AlfalahFileRow"][];
+            /** Matched */
+            matched: components["schemas"]["AlfalahFileRow"][];
+            /**
+             * Not In File
+             * @description Payments dated within the file's dates that no row matches.
+             */
+            not_in_file: components["schemas"]["AlfalahRecordedPayment"][];
+            /** Rows */
+            rows: number;
+        };
+        /** AlfalahRecordedPayment */
+        AlfalahRecordedPayment: {
+            amount: components["schemas"]["BookingMoney"];
+            /** Booking Reference */
+            booking_reference: string;
+            /** Order Id */
+            order_id?: string | null;
+            /**
+             * Received On
+             * Format: date
+             */
+            received_on: string;
+            /**
+             * Reference
+             * @description The bank's transaction id, or the order id.
+             */
+            reference?: string | null;
         };
         /** AnnouncementList */
         AnnouncementList: {
@@ -24460,6 +24617,96 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+            /** @description Database not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    match_alfalah_v1_admin_finance_reconciliation_alfalah_match_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlfalahMatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlfalahMatchResult"];
+                };
+            };
+            /** @description Caller doesn't have the Finance permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unreadable file or rows (listed). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Database not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    preview_alfalah_v1_admin_finance_reconciliation_alfalah_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlfalahFileRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatementPreview"];
+                };
+            };
+            /** @description Caller doesn't have the Finance permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a readable CSV or .xlsx. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Database not available. */
             503: {

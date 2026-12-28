@@ -259,6 +259,18 @@ export const resolveMismatch = (id: string, status: "explained" | "resolved", re
     pathParams: { mismatch_id: id }, unavailableMessage: "It couldn't be saved right now. Nothing was changed.",
   });
 
+// Bank Alfalah settlement check (travelian#498): read only, nothing is stored.
+export type AlfalahFile = PostBody<"/v1/admin/finance/reconciliation/alfalah/preview">;
+export type AlfalahCheck = PostBody<"/v1/admin/finance/reconciliation/alfalah/match">;
+export type AlfalahResult = PostResponse<"/v1/admin/finance/reconciliation/alfalah/match">;
+export type AlfalahRow = AlfalahResult["matched"][number];
+
+export const previewAlfalahFile = (body: AlfalahFile) =>
+  gatewayPost("/v1/admin/finance/reconciliation/alfalah/preview", body, { unavailableMessage: "The file couldn't be read right now." });
+
+export const matchAlfalahFile = (body: AlfalahCheck) =>
+  gatewayPost("/v1/admin/finance/reconciliation/alfalah/match", body, { unavailableMessage: "The file couldn't be checked right now." });
+
 export const MISMATCH_LABEL: Record<string, string> = {
   payfast_line_not_found: "PayFast line not in Travelian", payfast_amount_differs: "PayFast amount differs", payfast_net_differs: "PayFast net differs",
   payment_not_in_payfast: "Card payment not in PayFast file", bank_credit_unmatched: "Bank credit not matched", payment_not_in_bank: "Payment not on statement",
