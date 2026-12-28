@@ -2107,6 +2107,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/finance/reconciliation/alfalah/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Match Alfalah
+         * @description Compare a Bank Alfalah settlement file with the recorded Bank Alfalah payments. Read only: the file isn't kept and
+         *     no payment, booking, fee or ledger changes.
+         */
+        post: operations["match_alfalah_v1_admin_finance_reconciliation_alfalah_match_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/finance/reconciliation/alfalah/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Alfalah
+         * @description A Bank Alfalah file's columns and first rows, so staff can say which column is which. Nothing is saved.
+         */
+        post: operations["preview_alfalah_v1_admin_finance_reconciliation_alfalah_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/finance/reconciliation/imports": {
         parameters: {
             query?: never;
@@ -3042,6 +3083,26 @@ export interface paths {
          * @description Kept for older pages: the same as /void.
          */
         post: operations["delete_sale_v1_admin_finance_ticket_sales__sale_id__delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/finance/ticket-sales/{sale_id}/fee-payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Fee Payment
+         * @description travelian#495: the customer's payment of the fees on a voided entry. The entry is not changed. Audited.
+         */
+        post: operations["record_fee_payment_v1_admin_finance_ticket_sales__sale_id__fee_payments_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8985,6 +9046,122 @@ export interface components {
             /** Ticket Name */
             ticket_name?: string | null;
         };
+        /** AlfalahColumns */
+        AlfalahColumns: {
+            /** Amount */
+            amount: string;
+            /** Date */
+            date: string;
+            /**
+             * Fee
+             * @description Shown only; nothing is recorded.
+             */
+            fee?: string | null;
+            /**
+             * Reference
+             * @description The bank's transaction id, or the order id sent to it.
+             */
+            reference: string;
+        };
+        /**
+         * AlfalahFileRequest
+         * @description A Bank Alfalah settlement file (travelian#498). Read for this request only; not kept.
+         */
+        AlfalahFileRequest: {
+            /**
+             * Content Base64
+             * @description The CSV or .xlsx file, base64. Up to 2 MB.
+             */
+            content_base64: string;
+            /**
+             * Header Row
+             * @description The row of the file that holds the column names.
+             * @default 1
+             */
+            header_row: number;
+        };
+        /** AlfalahFileRow */
+        AlfalahFileRow: {
+            amount: components["schemas"]["BookingMoney"];
+            /** Booking Reference */
+            booking_reference?: string | null;
+            fee?: components["schemas"]["BookingMoney"] | null;
+            /** Line No */
+            line_no: number;
+            /** Note */
+            note?: string | null;
+            /** Occurred On */
+            occurred_on?: string | null;
+            /** @description Charged to the customer (fare plus card fee). */
+            recorded?: components["schemas"]["BookingMoney"] | null;
+            /** Reference */
+            reference?: string | null;
+        };
+        /** AlfalahMatchRequest */
+        AlfalahMatchRequest: {
+            columns: components["schemas"]["AlfalahColumns"];
+            /**
+             * Content Base64
+             * @description The CSV or .xlsx file, base64. Up to 2 MB.
+             */
+            content_base64: string;
+            /**
+             * Date Format
+             * @default DD/MM/YYYY
+             * @enum {string}
+             */
+            date_format: "DD/MM/YYYY" | "MM/DD/YYYY" | "YYYY-MM-DD" | "DD-MMM-YYYY";
+            /**
+             * Header Row
+             * @description The row of the file that holds the column names.
+             * @default 1
+             */
+            header_row: number;
+        };
+        /** AlfalahMatchResult */
+        AlfalahMatchResult: {
+            /** Amount Differs */
+            amount_differs: components["schemas"]["AlfalahFileRow"][];
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** File Only */
+            file_only: components["schemas"]["AlfalahFileRow"][];
+            /** Matched */
+            matched: components["schemas"]["AlfalahFileRow"][];
+            /**
+             * Not In File
+             * @description Payments dated within the file's dates that no row matches.
+             */
+            not_in_file: components["schemas"]["AlfalahRecordedPayment"][];
+            /** Rows */
+            rows: number;
+        };
+        /** AlfalahRecordedPayment */
+        AlfalahRecordedPayment: {
+            amount: components["schemas"]["BookingMoney"];
+            /** Booking Reference */
+            booking_reference: string;
+            /** Order Id */
+            order_id?: string | null;
+            /**
+             * Received On
+             * Format: date
+             */
+            received_on: string;
+            /**
+             * Reference
+             * @description The bank's transaction id, or the order id.
+             */
+            reference?: string | null;
+        };
         /** AnnouncementList */
         AnnouncementList: {
             /** Items */
@@ -11478,6 +11655,18 @@ export interface components {
             time_limit?: string | null;
             /** @description Selling total of this fare for every traveler searched (adults, children, infants), each passenger type at the supplier's own price for it. Omitted when the supplier didn't price every type searched. */
             total_price?: components["schemas"]["FlightMoney"] | null;
+        };
+        /** FeePaymentRequest */
+        FeePaymentRequest: {
+            /**
+             * Account Id
+             * @description The account the money was received into.
+             */
+            account_id: string;
+            /** Amount Minor */
+            amount_minor: number;
+            /** Reference */
+            reference?: string | null;
         };
         /** FilterOption */
         FilterOption: {
@@ -16116,6 +16305,12 @@ export interface components {
             /** Booked At */
             booked_at?: string | null;
             /**
+             * Can Record Fee Payment
+             * @description Finance, voided entry whose customer still owes a fee.
+             * @default false
+             */
+            can_record_fee_payment: boolean;
+            /**
              * Can Void
              * @default false
              */
@@ -16139,6 +16334,8 @@ export interface components {
             due: components["schemas"]["BookingMoney"];
             /** @description Super Admin, on a confirmed or pending entry: what the edit form starts from. */
             editable?: components["schemas"]["SaleView"] | null;
+            /** @description Voided entry: paid by the customer against its fees. */
+            fee_received?: components["schemas"]["BookingMoney"] | null;
             /** Final Pnr */
             final_pnr?: string | null;
             /** Flight Number */
@@ -16388,6 +16585,12 @@ export interface components {
          * @description travelian#495: the entry's reissue, void and penalty charges and who pays a new one.
          */
         SaleServicing: {
+            /**
+             * Can Correct
+             * @description Voided, with fees: only a minus amount can be recorded.
+             * @default false
+             */
+            can_correct: boolean;
             /**
              * Can Record
              * @description A confirmed, ticketed entry.
@@ -24659,6 +24862,96 @@ export interface operations {
             };
         };
     };
+    match_alfalah_v1_admin_finance_reconciliation_alfalah_match_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlfalahMatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlfalahMatchResult"];
+                };
+            };
+            /** @description Caller doesn't have the Finance permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unreadable file or rows (listed). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Database not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    preview_alfalah_v1_admin_finance_reconciliation_alfalah_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlfalahFileRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatementPreview"];
+                };
+            };
+            /** @description Caller doesn't have the Finance permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a readable CSV or .xlsx. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Database not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_statement_imports_v1_admin_finance_reconciliation_imports_get: {
         parameters: {
             query?: {
@@ -27610,6 +27903,65 @@ export interface operations {
                 };
             };
             /** @description Database not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    record_fee_payment_v1_admin_finance_ticket_sales__sale_id__fee_payments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sale_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeePaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not allowed for this role. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Service Unavailable */
             503: {
                 headers: {
                     [name: string]: unknown;
