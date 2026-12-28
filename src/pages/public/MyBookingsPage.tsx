@@ -1,6 +1,6 @@
 import { PaymentSlipUpload } from "@/components/public/PaymentSlipUpload";
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +13,7 @@ import { toast } from "@/hooks/use-toast";
 import { SEO } from "@/components/SEO";
 import { CopyPnr } from "@/components/CopyPnr";
 import { useSiteSwitches } from "@/lib/site-switches";
+import { BOOKING_GROUPS, bookingGroup } from "@/lib/my-booking-groups";
 
 // #463: tints light enough that the text on them keeps 4.5:1.
 function statusClass(status: BookingRecord["status"]) {
@@ -155,6 +156,14 @@ export default function MyBookingsPage() {
     return () => { window.removeEventListener("travelian:bookings:updated", handler); if (timer) clearTimeout(timer); };
   }, []);
 
+  // #463: the chosen filter is kept in the address; without one, the first group that has a booking.
+  const [params, setParams] = useSearchParams();
+  const grouped = bookings.map(booking => ({ booking, group: bookingGroup(booking) }));
+  const count = (id: string) => grouped.filter(item => item.group === id).length;
+  const show = BOOKING_GROUPS.find(group => group.id === params.get("show"))
+    ?? BOOKING_GROUPS.find(group => count(group.id) > 0) ?? BOOKING_GROUPS[0];
+  const shown = grouped.filter(item => item.group === show.id).map(item => item.booking);
+
   const handleCancel = (id: string) => {
     cancelBooking(id);
     toast({ title: "Booking cancelled", description: "Refund (if applicable) will be processed within 5-7 business days." });
@@ -194,7 +203,18 @@ export default function MyBookingsPage() {
           </Card>
         ) : (
           <div className="space-y-4">
-            {bookings.map(b => (
+            <div role="group" aria-label="Filter bookings" className="grid grid-cols-3 gap-1 rounded-xl border bg-card p-1 sm:w-fit sm:min-w-96">
+              {BOOKING_GROUPS.map(group => (
+                <Button key={group.id} type="button" variant={group.id === show.id ? "default" : "ghost"} aria-pressed={group.id === show.id}
+                  className="h-11 rounded-lg px-2" onClick={() => setParams({ show: group.id }, { replace: true })}>
+                  {group.label} <span className="tabular-nums">({count(group.id)})</span>
+                </Button>
+              ))}
+            </div>
+            {shown.length === 0 && (
+              <p role="status" className="rounded-xl bg-card px-4 py-8 text-center text-sm text-muted-foreground shadow-card">No {show.label.toLowerCase()} bookings.</p>
+            )}
+            {shown.map(b => (
               <Card key={b.id} className="shadow-card border-0 overflow-hidden">
                 <CardContent className="p-5">
                   <div className="flex items-start gap-3">
