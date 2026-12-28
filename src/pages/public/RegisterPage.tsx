@@ -146,7 +146,7 @@ export default function RegisterPage() {
 
   return (
     <div data-auth-page className="flex-1 travelian-hero-background">
-      <SEO title="Create Account | Travelian" description="Create a Travelian customer or partner agency account to manage your travel bookings." noIndex />
+      <SEO title="Create Account | Travelian" description="Create a Travelian traveler or agency partner account to manage your travel bookings." noIndex />
       <div className="flex items-start justify-center px-4 py-6 sm:px-6 sm:py-8">
         <Card className="w-full max-w-[880px] shrink-0 overflow-hidden rounded-xl border border-border/60 bg-white shadow-md">
           <CardContent className="grid p-0 lg:grid-cols-[44fr_56fr]">
@@ -160,7 +160,7 @@ export default function RegisterPage() {
                     <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
                     <span>
                       {done.kind === "partner" ? SIGN_IN_NOTICE_TEXT.partner
-                        : done.kind === "partner-unsent" ? "Your email is verified, but we couldn't send your Travel Partner application to Travelian. Check your connection and try again. Your details are kept, and signing in will also send them."
+                        : done.kind === "partner-unsent" ? "Your email is verified, but we couldn't send your agency partner application to Travelian. Check your connection and try again. Your details are kept, and signing in will also send them."
                           : "Account created. Taking you to sign in…"}
                     </span>
                   </p>
@@ -201,7 +201,7 @@ export default function RegisterPage() {
                     <fieldset aria-describedby="partner-help" className="min-w-0">
                       <legend className="text-sm font-medium">Account Type</legend>
                       <div className="mt-2 grid h-12 grid-cols-2 rounded-lg border border-input">
-                        {[{ value: "customer", label: "Customer" }, { value: "partner", label: "Travel Partner" }].map(option => (
+                        {[{ value: "customer", label: "Traveler" }, { value: "partner", label: "Agency partner" }].map(option => (
                           <label key={option.value} className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-md px-1 text-xs font-medium ${accountType === option.value ? "bg-accent text-primary" : "text-muted-foreground"}`}>
                             <input type="radio" name="accountType" value={option.value} checked={accountType === option.value} onChange={() => setAccountType(option.value)} className="h-5 w-5 shrink-0 accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2" />
                             {option.label}
@@ -210,7 +210,7 @@ export default function RegisterPage() {
                       </div>
                     </fieldset>
                     <p id="partner-help" aria-live="polite" className="min-h-12 text-xs leading-4 text-muted-foreground sm:col-span-2 sm:min-h-8">
-                      {accountType === "partner" ? "Travel Partner accounts are reviewed by the Travelian team before agency access is enabled." : ""}
+                      {accountType === "partner" ? "Agency partner accounts are reviewed by the Travelian team before agency access is enabled." : ""}
                     </p>
                     {accountType === "partner" && (
                       <div className="sm:col-span-2">

@@ -41,17 +41,17 @@ describe("registration presentation", () => {
     expect(signUpWithPassword).not.toHaveBeenCalled();
   });
 
-  it.each([["Customer", "customer"], ["Travel Partner", "agency_owner"]])("preserves %s role mapping and registration payload", async (label, role) => {
+  it.each([["Traveler", "customer"], ["Agency partner", "agency_owner"]])("preserves %s role mapping and registration payload", async (label, role) => {
     vi.mocked(signUpWithPassword).mockResolvedValue({ UserSub: "test", UserConfirmed: true });
     renderPage(); fill();
     fireEvent.click(screen.getByRole("radio", { name: label }));
-    if (label === "Travel Partner") fireEvent.change(screen.getByLabelText("Agency Name"), { target: { value: "Test Agency" } });
+    if (label === "Agency partner") fireEvent.change(screen.getByLabelText("Agency Name"), { target: { value: "Test Agency" } });
     expect(screen.getAllByRole("radio", { checked: true })).toHaveLength(1);
-    if (label === "Travel Partner") expect(screen.getByText(/Travel Partner accounts are reviewed/)).toBeInTheDocument();
-    else expect(screen.queryByText(/Travel Partner accounts are reviewed/)).not.toBeInTheDocument();
+    if (label === "Agency partner") expect(screen.getByText(/Agency partner accounts are reviewed/)).toBeInTheDocument();
+    else expect(screen.queryByText(/Agency partner accounts are reviewed/)).not.toBeInTheDocument();
     submit();
     await waitFor(() => expect(rememberAccountRole).toHaveBeenCalledWith("member@example.test", role));
-    if (label === "Travel Partner") expect(signUpWithPassword).toHaveBeenCalledWith("member@example.test", "test-password", "Test Member", { agencyName: "Test Agency", contactPhone: "+92 300 0000000" });
+    if (label === "Agency partner") expect(signUpWithPassword).toHaveBeenCalledWith("member@example.test", "test-password", "Test Member", { agencyName: "Test Agency", contactPhone: "+92 300 0000000" });
     else expect(signUpWithPassword).toHaveBeenCalledWith("member@example.test", "test-password", "Test Member");
   });
 
@@ -59,7 +59,7 @@ describe("registration presentation", () => {
     vi.mocked(signUpWithPassword).mockResolvedValue({ UserSub: "test", UserConfirmed: true });
     renderPage(); fill();
     expect(screen.queryByLabelText("Agency Name")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("radio", { name: "Travel Partner" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Agency partner" }));
     submit();
     expect(screen.getByText("Enter your agency name.")).toBeInTheDocument();
     expect(signUpWithPassword).not.toHaveBeenCalled();
@@ -72,7 +72,7 @@ describe("registration presentation", () => {
   it("asks a Travel Partner for the mobile number with its country code", async () => {
     renderPage(); fill();
     fireEvent.change(screen.getByLabelText("Mobile Number"), { target: { value: "300 0000000" } });
-    fireEvent.click(screen.getByRole("radio", { name: "Travel Partner" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Agency partner" }));
     fireEvent.change(screen.getByLabelText("Agency Name"), { target: { value: "Test Agency" } });
     submit();
     expect(screen.getByText(/with the country code/)).toBeInTheDocument();
@@ -99,16 +99,16 @@ describe("registration presentation", () => {
 
   const SignInProbe = () => { const location = useLocation(); return <p>At {location.pathname}{location.search} {JSON.stringify(location.state)}</p>; };
   const renderRoutes = () => render(<HelmetProvider><MemoryRouter initialEntries={["/before", "/register"]}><Routes><Route path="/register" element={<RegisterPage />} /><Route path="*" element={<SignInProbe />} /></Routes></MemoryRouter></HelmetProvider>);
-  const verify = async (label: "Customer" | "Travel Partner", code = "123456") => {
+  const verify = async (label: "Traveler" | "Agency partner", code = "123456") => {
     vi.mocked(signUpWithPassword).mockResolvedValue({ UserSub: "test", UserConfirmed: false });
     renderRoutes(); fill();
-    if (label === "Travel Partner") { fireEvent.click(screen.getByRole("radio", { name: label })); fireEvent.change(screen.getByLabelText("Agency Name"), { target: { value: "Test Agency" } }); }
+    if (label === "Agency partner") { fireEvent.click(screen.getByRole("radio", { name: label })); fireEvent.change(screen.getByLabelText("Agency Name"), { target: { value: "Test Agency" } }); }
     submit();
     fireEvent.change(await screen.findByLabelText("Verification code"), { target: { value: code } });
     fireEvent.click(screen.getByRole("button", { name: "Verify Account" }));
   };
 
-  it.each([["Customer", "customer"], ["Travel Partner", "partner"]] as const)("after verifying a %s, announces success and goes to /signin by itself, with no email or token in the URL", async (label, kind) => {
+  it.each([["Traveler", "customer"], ["Agency partner", "partner"]] as const)("after verifying a %s, announces success and goes to /signin by itself, with no email or token in the URL", async (label, kind) => {
     vi.mocked(confirmSignUp).mockResolvedValue({});
     await verify(label);
     const status = await screen.findByRole("status");
@@ -123,7 +123,7 @@ describe("registration presentation", () => {
 
   it("sends the Travel Partner application as soon as the code is accepted, and only says sent when it was", async () => {
     vi.mocked(confirmSignUp).mockResolvedValue({});
-    await verify("Travel Partner");
+    await verify("Agency partner");
     expect(await screen.findByText(/application has been sent to Travelian/)).toBeInTheDocument();
     expect(sendVerifiedPartnerApplication).toHaveBeenCalledWith("member@example.test", "test-password", { agencyName: "Test Agency", contactName: "Test Member", contactPhone: "+92 300 0000000" });
   });
@@ -131,8 +131,8 @@ describe("registration presentation", () => {
   it("says so when the application could not be sent, stays on the page and sends it again on request", async () => {
     vi.mocked(confirmSignUp).mockResolvedValue({});
     vi.mocked(sendVerifiedPartnerApplication).mockResolvedValueOnce(false);
-    await verify("Travel Partner");
-    expect(await screen.findByText(/couldn't send your Travel Partner application/)).toBeInTheDocument();
+    await verify("Agency partner");
+    expect(await screen.findByText(/couldn't send your agency partner application/)).toBeInTheDocument();
     expect(screen.queryByText(/has been sent/)).not.toBeInTheDocument();
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 2300)); });
     expect(screen.queryByText(/^At \/signin/)).not.toBeInTheDocument();
@@ -143,14 +143,14 @@ describe("registration presentation", () => {
 
   it("sends no application for a Customer", async () => {
     vi.mocked(confirmSignUp).mockResolvedValue({});
-    await verify("Customer");
+    await verify("Traveler");
     await screen.findByRole("status");
     expect(sendVerifiedPartnerApplication).not.toHaveBeenCalled();
   });
 
   it("goes to /signin at once from Sign in now, replacing the page so Back does not return to it", async () => {
     vi.mocked(confirmSignUp).mockResolvedValue({});
-    await verify("Customer");
+    await verify("Traveler");
     fireEvent.click(await screen.findByRole("button", { name: "Sign in now" }));
     expect(await screen.findByText(/^At \/signin/)).toBeInTheDocument();
     expect(window.history.length).toBeGreaterThan(0);
@@ -158,14 +158,14 @@ describe("registration presentation", () => {
 
   it("sends an account that is already verified to /signin with the already-verified notice", async () => {
     vi.mocked(confirmSignUp).mockRejectedValue(new Error("User cannot be confirmed. Current status is CONFIRMED"));
-    await verify("Customer");
+    await verify("Traveler");
     const landed = await screen.findByText(/^At \/signin/);
     expect(landed.textContent).toContain("already-verified");
   });
 
   it("keeps the verification form and the error for a wrong code", async () => {
     vi.mocked(confirmSignUp).mockRejectedValue(new Error("Invalid verification code provided, please try again."));
-    await verify("Customer", "000000");
+    await verify("Traveler", "000000");
     expect(await screen.findByRole("alert")).toHaveTextContent("Invalid verification code");
     expect(screen.getByLabelText("Verification code")).toBeInTheDocument();
   });

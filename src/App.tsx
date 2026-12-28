@@ -114,7 +114,7 @@ const LogsMenuPage = lazy(() => import("./pages/AdminMenuPages").then(m => ({ de
 
 const queryClient = new QueryClient();
 
-/** #464: the old address keeps its query (?redirect=, ?reason=). */
+/** #464: the other addresses (/sign-in, /login) keep their query (?redirect=, ?reason=). */
 const OldSignInAddress = () => <Navigate to={`/signin${useLocation().search}`} replace />;
 
 // On b2b and admin the address bar shows staff pages without "/admin" (lib/portal.ts); everywhere else the normal router.
@@ -169,6 +169,7 @@ const App = () => (
             <Route path="/quotation/:token" element={<QuotationSharePage />} />
             <Route path="/signin" element={<PublicLayout showFooter={false}><SignInPage /></PublicLayout>} />
             <Route path="/sign-in" element={<OldSignInAddress />} />
+            <Route path="/login" element={<OldSignInAddress />} />
             <Route path="/reset-password" element={<PublicLayout showFooter={false}><ResetPasswordPage /></PublicLayout>} />
             <Route path="/register" element={<PublicLayout showFooter={false}><RegisterPage /></PublicLayout>} />
             <Route path="/auth/callback" element={<PublicLayout showFooter={false}><AuthCallbackPage /></PublicLayout>} />
