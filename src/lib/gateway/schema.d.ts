@@ -8107,6 +8107,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/agent-tools/pnr/invoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pnr Invoice File
+         * @description An invoice PDF for the converted text. An agency's carries its own name, logo and contact details; Travelian's also
+         *     prints the bank accounts customers pay into. Nothing is recorded in books, wallets or bookings.
+         */
+        post: operations["pnr_invoice_file_v1_agent_tools_pnr_invoice_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agent-tools/pnr/invoice-number": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Next Invoice Number
+         * @description The caller's next invoice number (an agency has its own series, Travelian another).
+         */
+        post: operations["next_invoice_number_v1_agent_tools_pnr_invoice_number_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/agent-tools/pnr/itinerary": {
         parameters: {
             query?: never;
@@ -8236,10 +8277,16 @@ export interface components {
             person_id?: string | null;
             /** Phone */
             phone?: string | null;
+            /** Pnr */
+            pnr?: string | null;
             /** Quotation Id */
             quotation_id?: string | null;
             /** Stage */
             stage?: ("enquiry" | "quoted" | "accepted" | "won" | "lost") | null;
+            /** Ticket By */
+            ticket_by?: string | null;
+            /** Ticket Remind Hours */
+            ticket_remind_hours?: (1 | 3 | 6 | 24 | 48) | null;
         };
         /** BoardCardCreate */
         BoardCardCreate: {
@@ -8255,6 +8302,8 @@ export interface components {
             person_id?: string | null;
             /** Phone */
             phone?: string | null;
+            /** Pnr */
+            pnr?: string | null;
             /** Quotation Id */
             quotation_id?: string | null;
             /**
@@ -8263,6 +8312,16 @@ export interface components {
              * @enum {string}
              */
             stage: "enquiry" | "quoted" | "accepted" | "won" | "lost";
+            /**
+             * Ticket By
+             * @description The ticketing time limit, with its UTC offset.
+             */
+            ticket_by?: string | null;
+            /**
+             * Ticket Remind Hours
+             * @description Hours before the limit; 24 when not sent.
+             */
+            ticket_remind_hours?: (1 | 3 | 6 | 24 | 48) | null;
         };
         /** BoardCard */
         BoardCard: {
@@ -8280,12 +8339,24 @@ export interface components {
             person_id?: string | null;
             /** Phone */
             phone?: string | null;
+            /** Pnr */
+            pnr?: string | null;
             quotation?: components["schemas"]["BoardQuotation"] | null;
             /**
              * Stage
              * @enum {string}
              */
             stage: "enquiry" | "quoted" | "accepted" | "won" | "lost";
+            /**
+             * Ticket By
+             * @description The ticketing time limit.
+             */
+            ticket_by?: string | null;
+            /**
+             * Ticket Remind Hours
+             * @description Hours before the limit the email is sent.
+             */
+            ticket_remind_hours?: number | null;
             /**
              * Updated At
              * Format: date-time
@@ -15085,6 +15156,27 @@ export interface components {
              */
             content_type: "image/png" | "image/jpeg" | "image/webp";
         };
+        /**
+         * PnrTimeLimit
+         * @description The ticketing time limit read from the text (the earliest one).
+         */
+        PnrTimeLimit: {
+            /**
+             * Date
+             * @description YYYY-MM-DD, in Pakistan time.
+             */
+            date: string;
+            /**
+             * Stated Zone
+             * @description The time zone the text says (another zone is converted to Pakistan time; 'local time' is not). Absent: none is written, Pakistan time is assumed.
+             */
+            stated_zone?: string | null;
+            /**
+             * Time
+             * @description HH:MM in Pakistan time. Absent when the text gives no time.
+             */
+            time?: string | null;
+        };
         /** PreviewPassenger */
         PreviewPassenger: {
             /**
@@ -19371,6 +19463,7 @@ export interface components {
              * @default
              */
             route: string;
+            ticketing_limit?: components["schemas"]["PnrTimeLimit"] | null;
             /**
              * Travel Date
              * @description The first departure date, YYYY-MM-DD.
@@ -19429,6 +19522,53 @@ export interface components {
             origin: components["schemas"]["PnrAirport"];
             /** Warnings */
             warnings?: string[];
+        };
+        /**
+         * PnrInvoice
+         * @description An invoice made from the pasted text. A document only: nothing is recorded in books, wallets or bookings.
+         */
+        PnrInvoice: {
+            /**
+             * Amount Due Minor
+             * @description Absent: the items' total less the discount.
+             */
+            amount_due_minor?: number | null;
+            /**
+             * Bill To Details
+             * @description Phone, email or address, as typed.
+             */
+            bill_to_details?: string | null;
+            /** Bill To Name */
+            bill_to_name: string;
+            /**
+             * Discount Minor
+             * @default 0
+             */
+            discount_minor: number;
+            /** Invoice Number */
+            invoice_number: string;
+            /** Lines */
+            lines: components["schemas"]["PnrInvoiceLine"][];
+            /**
+             * Text
+             * @description The pasted booking text. Never stored or logged.
+             */
+            text: string;
+        };
+        /** PnrInvoiceLine */
+        PnrInvoiceLine: {
+            /**
+             * Amount Minor
+             * @description Paisa, as typed by the agent.
+             */
+            amount_minor: number;
+            /** Description */
+            description: string;
+        };
+        /** PnrInvoiceNumber */
+        PnrInvoiceNumber: {
+            /** Invoice Number */
+            invoice_number: string;
         };
         /** PnrLayover */
         PnrLayover: {
@@ -19681,7 +19821,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description A missing name, a bad value, or a customer or quotation that isn't the caller's. */
+            /** @description A missing name, a bad value, a passed time limit, or a customer or quotation that isn't the caller's. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -42794,6 +42934,92 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    pnr_invoice_file_v1_agent_tools_pnr_invoice_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PnrInvoice"];
+            };
+        };
+        responses: {
+            /** @description The invoice. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use agent tools. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No flight was found in the text, or the amounts don't fit. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    next_invoice_number_v1_agent_tools_pnr_invoice_number_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PnrInvoiceNumber"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use agent tools. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

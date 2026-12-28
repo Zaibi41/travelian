@@ -2,6 +2,7 @@
 // office Travelian's), checks the linked customer and quotation and sends the follow-up reminder.
 import { gatewayDelete, gatewayGet, gatewayPatch, gatewayPost } from "@/lib/gateway/client";
 import type { components } from "@/lib/gateway/schema";
+import { formatDateAndTime } from "@/lib/format-date";
 
 export type Board = components["schemas"]["Board"];
 export type BoardCard = components["schemas"]["BoardCard"];
@@ -33,6 +34,27 @@ export function followUpState(card: BoardCard, today: string): "due" | "overdue"
   if (card.follow_up_on === today) return "due";
   return card.follow_up_on < today ? "overdue" : null;
 }
+
+// Ticketing time limits are kept with their offset and always written in Pakistan time (no daylight saving).
+const PKT = "Asia/Karachi";
+export const REMIND_OPTIONS = [
+  { value: "1", label: "1 hour before" },
+  { value: "3", label: "3 hours before" },
+  { value: "6", label: "6 hours before" },
+  { value: "24", label: "24 hours before" },
+  { value: "48", label: "48 hours before" },
+];
+export const toPakistanInstant = (date: string, time: string) => `${date}T${time}:00+05:00`;
+export const formatTimeLimit = (instant: string) => formatDateAndTime(instant, PKT);
+/** The instant as the Pakistan date (yyyy-mm-dd) and time (HH:MM) the form fields take. */
+export function pakistanParts(instant: string) {
+  const shifted = new Date(new Date(instant).getTime() + 5 * 3_600_000).toISOString();
+  return { date: shifted.slice(0, 10), time: shifted.slice(11, 16) };
+}
+/** Open cards with a ticketing time limit, the nearest (or longest passed) first. */
+export const openTimeLimits = (cards: BoardCard[]) => cards
+  .filter((card): card is BoardCard & { ticket_by: string } => !!card.ticket_by && card.stage !== "won" && card.stage !== "lost")
+  .sort((a, b) => Date.parse(a.ticket_by) - Date.parse(b.ticket_by));
 
 /** wa.me wants the country code: a Pakistani number written 03… becomes 923…. */
 export function whatsappDigits(phone: string) {

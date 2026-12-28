@@ -9,6 +9,8 @@ import type { components } from "@/lib/gateway/schema";
 export type PnrConversion = components["schemas"]["PnrConversion"];
 export type PnrFlight = components["schemas"]["PnrFlight"];
 export type PnrPassenger = components["schemas"]["PnrPassenger"];
+export type PnrTimeLimit = components["schemas"]["PnrTimeLimit"];
+export type PnrInvoice = components["schemas"]["PnrInvoice"];
 
 export const PNR_CONVERTER_PATH = "/admin/bookings/pnr-converter";
 /** The gateway's limit on the pasted text. */
@@ -33,6 +35,25 @@ export async function downloadPnrItinerary(text: string, format: "pdf" | "png", 
   const file = await gatewayPostFile("/v1/agent-tools/pnr/itinerary", { text }, format === "png" ? "image/png" : "application/pdf",
     { unavailableMessage: "The itinerary can't be made right now. Try again in a minute." }, { format });
   saveFile(file, `${(pnr ?? "").replace(/[^A-Za-z0-9]/g, "") || "flight"}-itinerary.${format}`);
+}
+
+/** Which time zone the time limit was read in: always said, never assumed silently. */
+export function timeLimitZoneNote(limit: PnrTimeLimit) {
+  const zone = limit.stated_zone;
+  if (!zone) return "The text gives no time zone, so Pakistan time is assumed.";
+  if (zone === "Pakistan time") return "The text says Pakistan time.";
+  if (zone === "local time") return "The text says local time without naming the place; Pakistan time is assumed. Check it.";
+  return limit.time ? `The text says ${zone}; shown here in Pakistan time.` : `The text says ${zone} but gives no time. Check the date in Pakistan time.`;
+}
+
+const INVOICE_UNAVAILABLE = "The invoice can't be made right now. Try again in a minute.";
+
+export const nextInvoiceNumber = async () =>
+  (await gatewayPost("/v1/agent-tools/pnr/invoice-number", undefined as never, { unavailableMessage: INVOICE_UNAVAILABLE })).invoice_number;
+
+export async function downloadPnrInvoice(body: PnrInvoice) {
+  const file = await gatewayPostFile("/v1/agent-tools/pnr/invoice", body, "application/pdf", { unavailableMessage: INVOICE_UNAVAILABLE });
+  saveFile(file, `${body.invoice_number.replace(/[^A-Za-z0-9_-]/g, "-")}.pdf`);
 }
 
 export const ticketPrefill = (result: PnrConversion): TicketPrefill => ({
