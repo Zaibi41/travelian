@@ -1,6 +1,7 @@
 import { useIsAgencyPhone, useIsAgencyUser } from "@/hooks/use-agency-user";
 import { createPortal } from "react-dom";
 import { useState, type ReactNode, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { ChevronLeft, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,8 @@ import { SavedTravelersDialog } from "@/components/admin/people/SavedTravelersDi
 import { PassengerFields } from "@/components/booking/PassengerFields";
 import { GroupBookingSteps } from "./GroupBookingSteps";
 import { DEFAULT_COUNTRY_CODE } from "@/data/countries";
-import type { GatewayFieldError } from "@/lib/gateway/client";
+import { gatewayGet, type GatewayFieldError } from "@/lib/gateway/client";
+import { useSiteContact } from "@/lib/site-switches";
 import { addDocument, type DocumentInput, type PersonSummary } from "@/lib/saved-people/api";
 import { fullName } from "@/lib/saved-people/states";
 import { formatMoney } from "@/lib/admin-bookings/format";
@@ -274,11 +276,21 @@ export function passengerText({ adults, children, infants }: PassengerCounts) {
     .filter(Boolean).join(" · ");
 }
 
-// Customer, then one card per traveler, then (Group) the selling price. The Hold seats button sits
+/** The signed-in account's own number and email (issue 538): the agency's registered ones for agency users, Travelian's
+ *  (Website > Branding) for Travelian users. */
+function useAccountContact(enabled: boolean): { phone: string; email: string } {
+  const agencyUser = useIsAgencyUser();
+  const site = useSiteContact();
+  const agency = useQuery({ queryKey: ["agency-me"], queryFn: () => gatewayGet("/v1/agencies/me"), enabled: enabled && agencyUser, staleTime: 60_000 });
+  return agencyUser ? { phone: agency.data?.contact_phone ?? "", email: agency.data?.contact_email ?? "" } : { phone: site.phone, email: site.email };
+}
+
+// Customer (Group), then one card per traveler, then (Group) the selling price. Flights (onePassenger, issue 538): the
+// customer is Adult 1 and their number and email sit in Contact information. The Hold seats button sits
 // in the fare panel and submits this form by its id.
 const AGE_LABEL = { adult: "Adult", child: "Child", infant: "Infant" } as const;
 
-export function BookingHoldForm({ formId, counts, canSubmit, onSubmit, errors, defaultSelling, travelDate, documents, needsIssueDate = false }: {
+export function BookingHoldForm({ formId, counts, canSubmit, onSubmit, errors, defaultSelling, travelDate, documents, needsIssueDate = false, onePassenger = false }: {
   formId: string;
   counts: PassengerCounts;
   canSubmit: boolean;
@@ -293,17 +305,24 @@ export function BookingHoldForm({ formId, counts, canSubmit, onSubmit, errors, d
   needsIssueDate?: boolean;
   /** From the fare check: travelers whose airline needs a CNIC (or a passport) on this fare, asked for before the hold. */
   documents?: RequiredDocument[] | null;
+  /** Flights (issue 538): no separate customer card. Adult 1 is the customer and is always saved. */
+  onePassenger?: boolean;
 }) {
   // An agency saves a customer only on purpose (issue 470).
   const agency = useIsAgencyUser();
   const agencyPhone = useIsAgencyPhone();
-  const emptyCustomer = () => ({ ...blankCustomer(), save: !agency });
+  const emptyCustomer = () => ({ ...blankCustomer(), save: onePassenger || !agency });
   const [customer, setCustomer] = useState<BookingCustomer>(emptyCustomer);
   const [travelers, setTravelers] = useState<BookingTraveler[]>(() => initialTravelers(counts));
   /** Issue 167: which traveler's "Saved Travelers" popup is open. */
   const [pickerFor, setPickerFor] = useState<number | null>(null);
   const [selling, setSelling] = useState<string | null>(null);
   const [localErrors, setLocalErrors] = useState<FormErrors | null>(null);
+  /** Contact information as typed or filled from a saved customer; null follows the account's. */
+  const [contact, setContact] = useState<{ phone: string | null; email: string | null }>({ phone: null, email: null });
+  const account = useAccountContact(onePassenger);
+  const ownContact = () => setContact({ phone: null, email: null });
+  const booking: BookingCustomer = onePassenger ? { ...customer, phone: contact.phone ?? account.phone, email: contact.email ?? account.email } : customer;
   const shown = localErrors ?? errors;
   // The form's own checks are already in the website's words; only the gateway's technical ones are reworded.
   const fieldError = (key: string) => shown.fields[key]?.map(message => (localErrors ? message : fieldMessage(key, message))).join(" ");
@@ -345,6 +364,7 @@ export function BookingHoldForm({ formId, counts, canSubmit, onSubmit, errors, d
       ...current, saved: person, first_name: person.first_name, last_name: person.last_name, phone: person.phone ?? "", email: person.email ?? "",
       id_type: document?.id_type === "NATI" ? "NATI" : "PSPT", document_number: document?.document_number ?? "",
     }));
+    setContact({ phone: person.phone || null, email: person.email || null });
     if (customer.alsoAdult1 && travelers[0]) {
       const { firstName: _first, lastName: _last, docType: _type, docNumber: _number, ...rest } = detailsFromPerson(person, travelers[0].details, requiredDocs[0]);
       setDetails(0, rest);
@@ -358,8 +378,9 @@ export function BookingHoldForm({ formId, counts, canSubmit, onSubmit, errors, d
     const fields: Record<string, string[]> = {};
     // Issue 333: a customer or traveler whose passport has only one name has the other name empty.
     const oneName = Boolean(customer.saved?.passport_single_name);
-    for (const name of ["first_name", "last_name", "phone", "email"] as const) {
-      if (!customer[name].trim() && !(oneName && (name === "first_name" || name === "last_name"))) fields[`contact.${name}`] = [`${FIELD_LABELS[name]} is required`];
+    // One passenger card (Flights): the names are checked on Adult 1's own fields.
+    for (const name of onePassenger ? ["phone", "email"] as const : ["first_name", "last_name", "phone", "email"] as const) {
+      if (!booking[name].trim() && !(oneName && (name === "first_name" || name === "last_name"))) fields[`contact.${name}`] = [`${FIELD_LABELS[name]} is required`];
     }
     travelers.forEach((traveler, index) => {
       const oneNameCard = singleNamePerson(traveler, index, customer) !== null;
@@ -384,42 +405,57 @@ export function BookingHoldForm({ formId, counts, canSubmit, onSubmit, errors, d
       return;
     }
     setLocalErrors(null);
-    onSubmit({ customer, travelers, sellingPerAdult: defaultSelling ? { amount_minor: Number(rupees) * 100, currency: defaultSelling.currency } : null });
+    onSubmit({ customer: booking, travelers, sellingPerAdult: defaultSelling ? { amount_minor: Number(rupees) * 100, currency: defaultSelling.currency } : null });
   };
 
   /** One traveler's errors for the shared fields: "passengers.0.first_name" -> firstName. */
   const travelerErrors = (index: number) => Object.fromEntries(Object.keys(shown.fields)
-    .filter(key => key.startsWith(`passengers.${index}.`))
+    // One passenger card: what the gateway says about the customer's name or document is about Adult 1.
+    .filter(key => key.startsWith(`passengers.${index}.`) || (onePassenger && index === 0 && /^contact\.(first_name|last_name|id_type|document_number)$/.test(key)))
+    // Adult 1's own message wins when both are about the same field.
+    .sort(key => (key.startsWith("contact.") ? -1 : 1))
     .map(key => { const name = key.split(".").pop()!; return [TO_FIELD[name] ?? name, fieldError(key)]; }));
 
   const customerInput = (name: "first_name" | "last_name" | "phone" | "email" | "document_number", label: string, placeholder: string, type = "text") => (
     <Field id={`customer-${name}`} label={label} error={fieldError(`contact.${name}`)}>
-      <Input id={`customer-${name}`} type={type} value={customer[name]} placeholder={placeholder} autoComplete="off"
+      <Input id={`customer-${name}`} type={type} value={booking[name]} placeholder={placeholder} autoComplete="off"
         maxLength={name === "email" ? 50 : name === "document_number" ? 20 : name === "phone" ? 24 : 30}
         aria-invalid={Boolean(fieldError(`contact.${name}`))} aria-describedby={fieldError(`contact.${name}`) ? `customer-${name}-error` : undefined}
-        onChange={event => setCustomer({ ...customer, [name]: name === "document_number" && customer.id_type === "NATI" ? event.target.value.replace(/[^\d]/g, "") : event.target.value })} />
+        onChange={event => {
+          if (onePassenger && (name === "phone" || name === "email")) { setContact(current => ({ ...current, [name]: event.target.value })); return; }
+          setCustomer({ ...customer, [name]: name === "document_number" && customer.id_type === "NATI" ? event.target.value.replace(/[^\d]/g, "") : event.target.value });
+        }} />
     </Field>
+  );
+
+  const customerSearch = (
+    <>
+      <div className="flex flex-col gap-1">
+        <FieldLabel htmlFor="customer-find">Search existing customer</FieldLabel>
+        <PersonTypeahead id="customer-find" label="Search existing customer" kind="customer" placeholder="Name, phone, email, or passport or CNIC number"
+          emptyText={agency && !onePassenger ? "No customer matches. Type the details below." : "No customer matches. Type the details below: a new customer is saved with the booking."}
+          onPick={pickCustomer} />
+      </div>
+      {customer.saved && (
+        <FilledFrom person={customer.saved} what="existing customer" onClear={() => {
+          setCustomer(current => ({ ...emptyCustomer(), alsoAdult1: current.alsoAdult1 }));
+          // One passenger card: clearing empties all of Adult 1 and puts the account's contact back.
+          if (onePassenger) { ownContact(); setTravelers(current => current.map((entry, i) => (i === 0 ? blankTraveler(entry.type, entry.travels_with, entry.details.label) : entry))); }
+        }} />
+      )}
+    </>
   );
 
   return (
     <>
       <form id={formId} noValidate aria-label="Traveler details"
         className={cn("flex min-w-0 flex-col gap-section-gap", agencyPhone && "[&_[class*=h-control]]:h-11 [&_label:has([role=checkbox])]:min-h-11")} onSubmit={event => { event.preventDefault(); submit(); }}>
-        <section aria-labelledby="customer-title" className={CARD}>
+        {!onePassenger && <section aria-labelledby="customer-title" className={CARD}>
           <div>
             <h2 id="customer-title" className="font-display text-section font-semibold text-brand-navy">Customer</h2>
             <p className="text-body text-muted-foreground">The person who pays for this booking. Search for an existing customer, or type the details to add one.</p>
           </div>
-          <div className="flex flex-col gap-1">
-            <FieldLabel htmlFor="customer-find">Search existing customer</FieldLabel>
-            <PersonTypeahead id="customer-find" label="Search existing customer" kind="customer" placeholder="Name, phone, email, or passport or CNIC number"
-              emptyText={agency ? "No customer matches. Type the details below." : "No customer matches. Type the details below: a new customer is saved with the booking."}
-              onPick={pickCustomer} />
-          </div>
-          {customer.saved && (
-            <FilledFrom person={customer.saved} what="existing customer"
-              onClear={() => setCustomer(current => ({ ...emptyCustomer(), alsoAdult1: current.alsoAdult1 }))} />
-          )}
+          {customerSearch}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {customerInput("first_name", "First Name *", "Given Name")}
             {customerInput("last_name", "Last Name *", "Surnames")}
@@ -455,7 +491,7 @@ export function BookingHoldForm({ formId, counts, canSubmit, onSubmit, errors, d
               </label>
             )}
           </div>
-        </section>
+        </section>}
 
         {travelers.map((traveler, index) => {
           const label = traveler.details.label;
@@ -468,13 +504,17 @@ export function BookingHoldForm({ formId, counts, canSubmit, onSubmit, errors, d
                   <h2 className="font-display text-section font-semibold text-brand-navy">{label}</h2>
                   <p className="text-label text-muted-foreground">{AGE_TEXT[traveler.details.passengerType]}</p>
                 </div>
-                {customerIsAdult1 ? <Tag tone="teal">The customer</Tag> : (
+                {customerIsAdult1 ? (!onePassenger && <Tag tone="teal">The customer</Tag>) : (
                   // Issue 167: the website's Traveler Details form plus one button that opens the saved travelers in a popup.
                   <Button size="control" type="button" variant="outline" onClick={() => setPickerFor(index)} aria-label={`Saved Travelers, ${label}`}>
                     <Users className="h-4 w-4" aria-hidden="true" /> Saved Travelers
                   </Button>
                 )}
               </div>
+              {onePassenger && index === 0 && customerSearch}
+              {onePassenger && index === 0 && customer.saved && (
+                <p className="text-helper text-muted-foreground">Changes to the phone, email or document are saved to this customer's record.</p>
+              )}
               {!customerIsAdult1 && traveler.picked && (
                 <FilledFrom person={traveler.picked} what="saved traveler" onClear={() => setTravelers(current => current.map((entry, i) => (
                   i === index ? { ...blankTraveler(entry.type, entry.travels_with, entry.details.label), save: entry.save } : entry)))} />
@@ -505,6 +545,20 @@ export function BookingHoldForm({ formId, counts, canSubmit, onSubmit, errors, d
           );
         })}
 
+        {onePassenger && (
+          <section aria-labelledby="contact-title" className={CARD}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 id="contact-title" className="font-display text-section font-semibold text-brand-navy">Contact information</h2>
+              <Button type="button" variant="outline" size="control" onClick={ownContact}
+                disabled={booking.phone === account.phone && booking.email === account.email}>Use my account details</Button>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {customerInput("phone", "Mobile Number *", "+92 300 1234567", "tel")}
+              {customerInput("email", "Email *", "name@example.com", "email")}
+            </div>
+          </section>
+        )}
+
         {defaultSelling && (
           <section aria-labelledby="selling-title" className={CARD}>
             <div>
@@ -527,7 +581,8 @@ export function BookingHoldForm({ formId, counts, canSubmit, onSubmit, errors, d
           // A field whose message says more than "is required" / "isn't valid" (e.g. the airline needs a CNIC) carries it.
           const fields = Object.keys(shown.fields).filter(key => FIELD_LABELS[key.split(".").pop() ?? ""]).map(key => {
             const [scope, position] = key.split(".");
-            const where = scope === "contact" ? "Customer" : scope === "passengers" ? cardLabel(Number(position)) : null;
+            const contactPlace = !onePassenger ? "Customer" : /^(phone|email)/.test(position) ? "Contact information" : cardLabel(0);
+            const where = scope === "contact" ? contactPlace : scope === "passengers" ? cardLabel(Number(position)) : null;
             const label = `${FIELD_LABELS[key.split(".").pop()!]}${where ? ` (${where})` : ""}`;
             const said = fieldError(key) ?? "";
             const plain = !said || /\b(is required|isn't valid)$/.test(said);

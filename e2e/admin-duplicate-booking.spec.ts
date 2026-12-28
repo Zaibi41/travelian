@@ -74,12 +74,12 @@ for (const width of [1440, 390]) {
     await open(page, width);
     await page.getByRole("button", { name: "Hold Z8266 EB" }).click();
     await expect(page.getByRole("heading", { name: "Hold flight", level: 1 })).toBeVisible();
-    const customer = page.getByRole("region", { name: "Customer" });
-    await customer.getByRole("textbox", { name: "First Name *" }).fill("Muhammad Abdullah");
-    await customer.getByRole("textbox", { name: "Last Name *" }).fill("Rehmanullah Khan Durrani");
-    await customer.getByRole("textbox", { name: "Mobile Number *" }).fill("+92 300 1234567");
-    await customer.getByRole("textbox", { name: "Email *" }).fill("a.very.long.customer.address@example.invalid");
     const adult = page.getByRole("region", { name: "Adult 1" });
+    await adult.getByRole("textbox", { name: "First Name *" }).fill("Muhammad Abdullah");
+    await adult.getByRole("textbox", { name: "Last Name *" }).fill("Rehmanullah Khan Durrani");
+    const contact = page.getByRole("region", { name: "Contact information" });
+    await contact.getByRole("textbox", { name: "Mobile Number *" }).fill("+92 300 1234567");
+    await contact.getByRole("textbox", { name: "Email *" }).fill("a.very.long.customer.address@example.invalid");
     await choose(page, adult.getByRole("combobox", { name: "Title *" }), "Mr");
     await choose(page, adult.getByRole("combobox", { name: "Gender *" }), "Male");
     await pickDate(page, adult.getByRole("button", { name: "Date of Birth *" }), "1990-04-12");
@@ -91,7 +91,7 @@ for (const width of [1440, 390]) {
     await expect(alert).toContainText(DUPLICATE);
     expect(holds).toHaveLength(1);
     await expect(page.getByRole("heading", { name: "Hold flight", level: 1 })).toBeVisible();       // stays on the form
-    await expect(customer.getByRole("textbox", { name: "First Name *" })).toHaveValue("Muhammad Abdullah");
+    await expect(adult.getByRole("textbox", { name: "First Name *" })).toHaveValue("Muhammad Abdullah");
     expect(await overflow(page)).toBe(0);
     await expectReadableText(page, `double booking message at ${width}px`);
     if (process.env.SHOTS_DIR) {
