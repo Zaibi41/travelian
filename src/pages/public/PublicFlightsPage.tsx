@@ -1148,7 +1148,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
   const formatProviderGroup = (_provider?: string) => "Live API";
 
   const searchExpired = useDeadlinePassed(deadline) && apiStatus === "success" && flights.length > 0;
-  /** Flight Details on the public site shows Flight Info only. */
+  /** Flight Details on the public site has no tabs: the itinerary, then every fare's baggage. */
   const shownDetailsTab = adminMode ? fareDetailsTab : "flight";
   /** "Search again" on the expiry popup: the same search with the same filters; every window over the old results closes. */
   const searchAgain = () => {
@@ -1795,6 +1795,38 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
     const fare = anyDate ? anyDateFares.get(dateKey) : dateFareMap[dateKey];
     return fare ? formatFare(fare.price, fare.currency) : "-";
   };
+  /** #123: every fare's baggage (hand carry and checked), not only the fare shown first; a round trip shows each
+   *  flight's own allowance. */
+  const baggageTable = (flight: TravelianFlight) => (
+        <div className="overflow-hidden rounded-2xl border border-line-soft bg-white shadow-sm" role="table" aria-label="Baggage by fare">
+          <div role="row" className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] gap-3 border-b bg-surface-subtle px-4 py-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+            <span role="columnheader">Fare</span>
+            <span role="columnheader">Hand carry</span>
+            <span role="columnheader">Checked baggage</span>
+          </div>
+          {fareRows(flight).flatMap((fare, fareIndex) => {
+            const legs = fare.legBags?.length
+              ? fare.legBags.map((leg) => ({ label: leg.label, baggage: baggageText(leg.bags, leg.bagsDetail) }))
+              : [{ label: "", baggage: fareBaggage(fare, flight) }];
+            return legs.map((leg, legIndex) => (
+              <div
+                key={`${fare.tier}-${fareIndex}-${legIndex}`}
+                role="row"
+                aria-label={leg.label ? `${fare.tier}, ${leg.label}` : fare.tier}
+                className={cn("grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] items-start gap-3 px-4 py-3 text-sm", legIndex === 0 && fareIndex > 0 && "border-t")}
+              >
+                <div role="cell" className="min-w-0">
+                  {legIndex === 0 && <p className="truncate font-bold text-ink" title={fare.tier}>{fare.tier}</p>}
+                  {leg.label && <p className="text-xs font-bold uppercase tracking-wide text-primary">{leg.label}</p>}
+                  <p className="mt-0.5 text-xs text-muted-foreground">{leg.baggage.detail}</p>
+                </div>
+                <p role="cell" className="min-w-0 break-words font-semibold text-ink-deep">{handCarryText(leg.baggage)}</p>
+                <p role="cell" className="min-w-0 break-words font-semibold text-ink-deep">{checkedText(leg.baggage)}</p>
+              </div>
+            ));
+          })}
+        </div>
+  );
   const openFlightDetails = async (flight: TravelianFlight, primaryFare: DisplayFare) => {
     setFareDetailsTab("flight");
     setExpandedFareRule(primaryFare.tier);
@@ -2869,7 +2901,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                 </DialogTitle>
               </DialogHeader>
 
-              {/* Public: Flight Info only (fare and baggage are on the card already); the admin keeps all three tabs. */}
+              {/* Public: no tabs (fares are on the card); the admin keeps all three tabs. */}
               {adminMode && (
               <div className="shrink-0 bg-white/60 px-4 pt-3 sm:px-5">
                 <div className="grid grid-cols-3 gap-1 overflow-hidden rounded-xl border border-primary/15 bg-white p-1 text-xs font-bold text-ink-soft shadow-sm">
@@ -2953,37 +2985,14 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                   </div>
                 )}
 
-                {shownDetailsTab === "baggage" && (
-                  // #123: every fare's baggage (hand carry and checked), not only the fare shown first; a round trip
-                  // shows each flight's own allowance.
-                  <div className="overflow-hidden rounded-2xl border border-line-soft bg-white shadow-sm" role="table" aria-label="Baggage by fare">
-                    <div role="row" className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] gap-3 border-b bg-surface-subtle px-4 py-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                      <span role="columnheader">Fare</span>
-                      <span role="columnheader">Hand carry</span>
-                      <span role="columnheader">Checked baggage</span>
-                    </div>
-                    {fareRows(fareDetails.flight).flatMap((fare, fareIndex) => {
-                      const legs = fare.legBags?.length
-                        ? fare.legBags.map((leg) => ({ label: leg.label, baggage: baggageText(leg.bags, leg.bagsDetail) }))
-                        : [{ label: "", baggage: fareBaggage(fare, fareDetails.flight) }];
-                      return legs.map((leg, legIndex) => (
-                        <div
-                          key={`${fare.tier}-${fareIndex}-${legIndex}`}
-                          role="row"
-                          aria-label={leg.label ? `${fare.tier}, ${leg.label}` : fare.tier}
-                          className={cn("grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] items-start gap-3 px-4 py-3 text-sm", legIndex === 0 && fareIndex > 0 && "border-t")}
-                        >
-                          <div role="cell" className="min-w-0">
-                            {legIndex === 0 && <p className="truncate font-bold text-ink" title={fare.tier}>{fare.tier}</p>}
-                            {leg.label && <p className="text-xs font-bold uppercase tracking-wide text-primary">{leg.label}</p>}
-                            <p className="mt-0.5 text-xs text-muted-foreground">{leg.baggage.detail}</p>
-                          </div>
-                          <p role="cell" className="min-w-0 break-words font-semibold text-ink-deep">{handCarryText(leg.baggage)}</p>
-                          <p role="cell" className="min-w-0 break-words font-semibold text-ink-deep">{checkedText(leg.baggage)}</p>
-                        </div>
-                      ));
-                    })}
-                  </div>
+                {shownDetailsTab === "baggage" && baggageTable(fareDetails.flight)}
+
+                {/* issue 441: the public popup has no tabs, so baggage follows the itinerary. */}
+                {!adminMode && (
+                  <section aria-labelledby="popup-baggage" className="mt-4 space-y-2">
+                    <h3 id="popup-baggage" className="font-display text-base font-bold text-foreground">Baggage</h3>
+                    {baggageTable(fareDetails.flight)}
+                  </section>
                 )}
               </div>
             </>
