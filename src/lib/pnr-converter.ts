@@ -12,7 +12,7 @@ export type PnrPassenger = components["schemas"]["PnrPassenger"];
 export type PnrTimeLimit = components["schemas"]["PnrTimeLimit"];
 export type PnrInvoice = components["schemas"]["PnrInvoice"];
 
-export const PNR_CONVERTER_PATH = "/admin/bookings/pnr-converter";
+export const PNR_CONVERTER_PATH = "/admin/quotations/pnr-converter";
 /** The gateway's limit on the pasted text. */
 export const PNR_TEXT_LIMIT = 20_000;
 

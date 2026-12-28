@@ -197,7 +197,8 @@ const App = () => (
             <Route path="/admin/bookings" element={<AdminLayout><BookingsRoute /></AdminLayout>} />
             {/* New Booking: the old Search page (agency and customer roles keep their own search on it). */}
             <Route path="/admin/bookings/new" element={<AdminLayout><AdminSearchPage /></AdminLayout>} />
-            <Route path="/admin/bookings/pnr-converter" element={<AdminLayout><PnrConverterPage /></AdminLayout>} />
+            <Route path="/admin/quotations/pnr-converter" element={<AdminLayout><PnrConverterPage /></AdminLayout>} />
+            <Route path="/admin/bookings/pnr-converter" element={<Navigate to="/admin/quotations/pnr-converter" replace />} />
             <Route path="/admin/bookings/umrah" element={<Navigate to="/admin/bookings" replace />} />
             {["flights", "group-ticketing", "hotels", "inquiries-requests"].map(tab => (
               <Route key={tab} path={`/admin/bookings/${tab}`} element={<AdminLayout><BookingsRoute tab={tab} /></AdminLayout>} />
@@ -250,7 +251,8 @@ const App = () => (
             <Route path="/admin/finance/customer-dues" element={<AdminLayout><DuesRoute /></AdminLayout>} />
             <Route path="/admin/finance/pending-tickets" element={<AdminLayout><PendingTicketsPage /></AdminLayout>} />
             <Route path="/admin/customers/board" element={<AdminLayout><CustomerBoardPage /></AdminLayout>} />
-            <Route path="/admin/bookings/hotel-voucher" element={<AdminLayout><HotelVoucherPage /></AdminLayout>} />
+            <Route path="/admin/quotations/hotel-voucher" element={<AdminLayout><HotelVoucherPage /></AdminLayout>} />
+            <Route path="/admin/bookings/hotel-voucher" element={<Navigate to="/admin/quotations/hotel-voucher" replace />} />
             <Route path="/admin/customers" element={<AdminLayout><CustomersTravelersPage /></AdminLayout>} />
             <Route path="/admin/customers/travelers" element={<AdminLayout><CustomersTravelersPage tab="travelers" /></AdminLayout>} />
             <Route path="/admin/customers/communications" element={<AdminLayout><CustomersTravelersPage tab="communications" /></AdminLayout>} />

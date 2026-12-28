@@ -23,7 +23,7 @@ const TICKET_SALES_PATH = "/admin/finance/ticket-sales";
 
 const span = (minutes: number) => `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, "0")}m`;
 
-/** Agent tools > PNR to itinerary (issue 475), for Travelian staff and agency users. */
+/** Quotations > PNR to itinerary (issue 475), for Travelian staff and agency users. */
 export default function PnrConverterPage() {
   const { currentRole, modules } = useRole();
   const [text, setText] = useState("");

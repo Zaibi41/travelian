@@ -68,7 +68,7 @@ for (const width of [390, 768, 1024, 1440]) {
 
   test(`hotel voucher previews, fits and downloads at ${width}px`, async ({ page }) => {
     test.slow(); // drawing the PDF takes a while on a busy machine
-    await open(page, width, "/admin/bookings/hotel-voucher", { role: "agency_owner" });
+    await open(page, width, "/admin/quotations/hotel-voucher", { role: "agency_owner" });
     const sheet = page.getByTestId("voucher-sheet");
     await expect(sheet).toContainText("Synthetic Travel and Tours");
     await page.getByRole("button", { name: "Download PDF" }).click();

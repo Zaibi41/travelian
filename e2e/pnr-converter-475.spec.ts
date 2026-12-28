@@ -31,7 +31,7 @@ async function open(page: Page, { width = 1440, role = "agency_owner", fail = fa
     email: "layout-test@travelian.com", groups: ["agency_owner"], name: "Layout Test", createdAt: new Date().toISOString(),
     accessToken: "local-test-only", idToken: "local-test-only", expiresAt: Date.now() + 3_600_000,
   })));
-  await page.goto("/admin/bookings/pnr-converter");
+  await page.goto("/admin/quotations/pnr-converter");
 }
 
 async function convert(page: Page) {
