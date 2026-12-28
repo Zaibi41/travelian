@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Wallet } from "lucide-react";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -26,7 +27,12 @@ export function PayFromWalletCard({ bookingId, due }: { bookingId: string; due: 
       <p className="mt-1 text-body text-muted-foreground">
         {formatMoney(due)} is due.{wallet.data ? ` Wallet balance: ${formatMoney({ amount_minor: wallet.data.balance_minor, currency: "PKR" })}.` : ""}
       </p>
-      {short && <p className="mt-2 text-body text-status-action-text">Your wallet doesn't cover this. Ask Travelian to add funds to your wallet.</p>}
+      {short && (
+        <p className="mt-2 text-body text-status-action-text">
+          Your wallet doesn't cover this.{" "}
+          <Link to="/admin/finance/deposits" className="inline-flex items-center font-semibold underline underline-offset-2 max-md:min-h-11">Add money in Deposits</Link>
+        </p>
+      )}
       {message && <div className="mt-2"><Notice tone="critical">{message}</Notice></div>}
       <Button type="button" className="mt-3" disabled={pay.isPending || wallet.isPending || short} onClick={() => { pay.reset(); setConfirming(true); }}>
         {pay.isPending ? "Paying…" : `Pay ${formatMoney(due)} from wallet`}

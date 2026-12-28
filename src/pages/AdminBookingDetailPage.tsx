@@ -1,4 +1,6 @@
+import { useIsAgencyPhone } from "@/hooks/use-agency-user";
 import { useState } from "react";
+import { cn } from "@/lib/utils";
 import { formatDay } from "@/lib/admin-search/date-display";
 import { Navigate, useParams } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -7,6 +9,7 @@ import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } fr
 import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input, Textarea } from "@/components/ui/field";
+import { BookingDownloadMenu } from "@/components/admin/bookings/BookingDownloadMenu";
 import { DownloadInvoiceButton } from "@/components/admin/agency/DownloadInvoiceButton";
 import { PayFromWalletCard } from "@/components/admin/agency/PayFromWalletCard";
 import { DashboardErrorNotice } from "@/components/admin/dashboard/DashboardStates";
@@ -22,6 +25,7 @@ import { EmailNotSentNotice } from "@/components/admin/bookings/EmailNotSentNoti
 import { SupplierBookingCard } from "@/components/admin/bookings/SupplierBookingCard";
 import { HotelStayCard } from "@/components/admin/bookings/HotelStayCard";
 import { SoldThroughValue, SupplierPaymentPanel } from "@/components/admin/bookings/BookingFinanceOps";
+import { ServicingCharges } from "@/components/admin/bookings/ServicingCharges";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { GROUP_TICKETING_LABEL } from "@/lib/admin-search/group-holds";
 import { SampleDataBadge, StatusChips } from "@/components/admin/bookings/BookingChips";
@@ -41,11 +45,11 @@ import { BookingNotes } from "@/components/admin/bookings/BookingNotes";
 
 // Tabs the gateway doesn't record yet: the mockup's columns with a not-available row
 // (docs/backend-todo.md, Booking detail). No "Edit booking" (decided 2026-11-09).
-const SHELL_TABS: Partial<Record<DetailTabSlug, { columns: string[]; what: string }>> = {
-  itinerary: { columns: ["Segment", "From", "To", "Departs", "Arrives", "Airline / flight", "Fare", "Baggage"], what: "itinerary segments" },
-  passengers: { columns: ["Passenger name", "Type", "Document", "Date of birth", "Nationality", "Ticket number"], what: "passengers" },
-  servicing: { columns: ["Case", "Type (refund, reissue, void, cancellation)", "Opened", "Status", "Amount (Rs)", "Owner"], what: "refund, reissue, void or cancellation cases" },
-  audit: { columns: ["When", "Who", "Action", "Details"], what: "an audit trail" },
+const SHELL_TABS: Partial<Record<DetailTabSlug, { columns: string[]; message: string }>> = {
+  itinerary: { columns: ["Segment", "From", "To", "Departs", "Arrives", "Airline / flight", "Fare", "Baggage"], message: "Not recorded for this booking. Flights are saved with holds placed from 14 November 2026." },
+  passengers: { columns: ["Passenger name", "Type", "Document", "Date of birth", "Nationality", "Ticket number"], message: "Passengers aren't available for this booking." },
+  servicing: { columns: ["Case", "Type", "Opened", "Status", "Amount (Rs)", "Owner"], message: "Refunds, reissues, voids and cancellations aren't available yet." },
+  audit: { columns: ["When", "Who", "Action", "Details"], message: "The audit trail isn't available for this booking." },
 };
 
 function errorMessage(error: unknown) {
@@ -62,6 +66,7 @@ export default function AdminBookingDetailPage() {
   const booking = detail.data;
   // An agency sees its own booking without the staff tabs: payments and audit are back office (the gateway leaves their data out).
   const agency = useBookingsScope() === "agency";
+  const isPhone = useIsAgencyPhone();
   const staffOnlyTab = (slug: string) => agency && ["payments", "audit", "supplier-payment", "servicing"].includes(slug);
   const known = DETAIL_TABS.some(entry => entry.slug === tab) && !staffOnlyTab(tab);
   const visibleTabs = DETAIL_TABS.filter(entry => !staffOnlyTab(entry.slug) && (entry.slug !== "supplier-payment" || booking?.supplier_payment));
@@ -100,9 +105,16 @@ export default function AdminBookingDetailPage() {
           {booking.group_ticketing_status && (
             <StatusBadge severity={booking.group_ticketing_status === "ticketed" ? "fine" : "action"}>{GROUP_TICKETING_LABEL[booking.group_ticketing_status]}</StatusBadge>
           )}
-          {agency && <DownloadInvoiceButton bookingId={booking.booking_id} />}
-          {/* Hotels have the supplier's voucher on the Hotel stay card instead of a flight itinerary. */}
-          {booking.product !== "hotel" && <DownloadItineraryButton scope={agency ? "agency" : "admin"} bookingId={booking.booking_id} available={booking.itinerary_available} />}
+          {/* Phones (issue 470): one Download menu instead of stacked buttons, so the booking starts higher. */}
+          {isPhone ? (
+            <BookingDownloadMenu scope="agency" bookingId={booking.booking_id} itinerary={booking.product !== "hotel"} available={booking.itinerary_available} />
+          ) : (
+            <>
+              {agency && <DownloadInvoiceButton bookingId={booking.booking_id} />}
+              {/* Hotels have the supplier's voucher on the Hotel stay card instead of a flight itinerary. */}
+              {booking.product !== "hotel" && <DownloadItineraryButton scope={agency ? "agency" : "admin"} bookingId={booking.booking_id} available={booking.itinerary_available} />}
+            </>
+          )}
         </div>
       </div>
       {booking.product === "group" && <GroupNoCancelNotice />}
@@ -121,22 +133,21 @@ export default function AdminBookingDetailPage() {
       {tab === "fare" && <Fare booking={booking} />}
       {tab === "supplier-payment" && booking.supplier_payment && <SupplierPaymentPanel booking={booking} />}
       {tab === "payments" && <PaymentsAndIssuing booking={booking} />}
-      {tab === "tickets" && (booking.product === "group" ? <GroupTicketsTab booking={booking} /> : <TicketsTab booking={booking} />)}
+      {tab === "tickets" && (booking.product === "group" ? <GroupTicketsTab booking={booking} /> : <TicketsTab booking={booking} agency={agency} />)}
       {tab === "itinerary" && booking.itinerary?.length ? <ItineraryTab segments={booking.itinerary} /> : null}
       {tab === "itinerary" && booking.itinerary?.length ? null
         : tab === "passengers" && booking.passengers?.length ? <Passengers booking={booking} />
         : tab === "audit" && booking.audit?.length ? <Audit entries={booking.audit} />
-        : shell && <NotAvailableTable columns={shell.columns} message={tab === "itinerary"
-          ? "Not recorded for this booking. Flights are saved with holds placed from 14 November 2026."
-          : `Not available yet. The gateway doesn't record ${shell.what} for bookings yet.`} />}
+        : shell && <NotAvailableTable columns={shell.columns} message={shell.message} />}
     </div>
   );
 }
 
 function FieldTable({ rows, label }: { rows: [string, React.ReactNode][]; label: string }) {
+  const agencyPhone = useIsAgencyPhone();
   return (
     <section aria-label={label} className="rounded-xl border border-border bg-card px-card py-3.5 shadow-card">
-      <dl className="grid grid-cols-1 sm:grid-cols-[minmax(10rem,16rem)_minmax(0,1fr)]">
+      <dl className={cn("grid sm:grid-cols-[minmax(10rem,16rem)_minmax(0,1fr)]", agencyPhone ? "grid-cols-[minmax(6rem,38%)_minmax(0,1fr)]" : "grid-cols-1")}>
         {rows.map(([name, value]) => (
           <div key={name} className="contents">
             <dt className="border-b border-border bg-muted px-2.5 py-2 text-body font-semibold text-foreground">{name}</dt>
@@ -215,6 +226,8 @@ function Fare({ booking }: { booking: BookingDetail }) {
     if (profit.supplier_charge && profit.supplier_charge_basis === "recorded") rows.push(["Supplier actual charge", formatMoney(profit.supplier_charge)]);
     // Issue 202: the Supplier payment tab's billable amount, the one figure for what the supplier charges.
     if (profit.supplier_charge && profit.supplier_charge_basis === "billable") rows.push(["Supplier billable amount", formatMoney(profit.supplier_charge)]);
+    // travelian issue 495: reissue, void and penalty charges; a recorded or billable supplier figure above already includes them.
+    if (profit.servicing) rows.push([["recorded", "billable"].includes(profit.supplier_charge_basis) ? "Of which reissue, void and penalty" : "Reissue, void and penalty charges", formatMoney(profit.servicing)]);
     if (profit.shortfall?.amount_minor) rows.push(["Accepted payment difference", `−${formatMoney(profit.shortfall)}`]);
     rows.push(["Payment fees", profit.missing.includes("payment_fees") && !profit.payment_fees.amount_minor ? "Not recorded" : formatMoney(profit.payment_fees)]);
     if (profit.refunds.amount_minor) rows.push(["Refunds paid", formatMoney(profit.refunds)]);
@@ -241,6 +254,8 @@ function Fare({ booking }: { booking: BookingDetail }) {
         </table>
       </section>
       {booking.can_set_selling_price && booking.fare.per_passenger && <SellingPriceForm booking={booking} />}
+      {/* travelian issue 495: only with cost access (profit is sent) on a ticketed flight or group booking. */}
+      {profit && booking.statuses.issuance === "issued" && booking.product !== "hotel" && !booking.test && <ServicingCharges reference={booking.booking_id} />}
     </div>
   );
 }
@@ -294,10 +309,31 @@ function Passengers({ booking }: { booking: BookingDetail }) {
   // Issue 225: Super Admin corrects a traveler (can_correct from the gateway, which also refuses everyone else).
   const canCorrect = !!booking.can_correct;
   const [correcting, setCorrecting] = useState<BookingPassenger | null>(null);
+  const isPhone = useIsAgencyPhone();
   const columns = ["Passenger name", "Type", "Document", "Date of birth", "Nationality", "Ticket number"];
   return (
     <section aria-label="Passengers" className="flex flex-col gap-2">
       {correcting && <CorrectTravelerDialog booking={booking} passenger={correcting} onClose={() => setCorrecting(null)} />}
+      {isPhone ? (
+        <ul className="flex flex-col gap-2.5">
+          {passengers.map(passenger => {
+            const name = [titleText(passenger.title), passenger.first_name, passenger.last_name].filter(Boolean).join(" ");
+            const type = PASSENGER_TYPE[passenger.type] + (passenger.type === "INF" && passenger.infant_of_position != null ? ` (with passenger ${passenger.infant_of_position + 1})` : "");
+            return (
+              <li key={passenger.position} className="min-w-0 rounded-xl border border-border bg-card px-card py-3 text-table shadow-card">
+                <p className="break-words font-semibold text-foreground">{name}</p>
+                <dl className="mt-1 grid grid-cols-[minmax(6rem,38%)_minmax(0,1fr)] gap-y-1">
+                  {([["Type", type], ["Document", `${ID_TYPE[passenger.id_type]} ${passenger.document_number ?? "—"}`], ["Date of birth", formatDay(passenger.date_of_birth)],
+                    ["Nationality", passenger.nationality ?? "—"], ["Ticket number", passenger.ticket_number ?? "—"]] as const).map(([label, value]) => (
+                    <div key={label} className="contents"><dt className="text-muted-foreground">{label}</dt><dd className="min-w-0 break-words text-foreground">{value}</dd></div>
+                  ))}
+                </dl>
+                {canCorrect && <Button size="control" type="button" variant="outline" className="mt-2 h-11 w-full" onClick={() => setCorrecting(passenger)} aria-label={`Correct ${name}`}>Correct</Button>}
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
       <div className="relative overflow-x-auto rounded-xl border border-border bg-card px-card py-3.5 shadow-card">
         <table className="w-full min-w-[44rem] border-collapse text-table">
           <thead>
@@ -329,6 +365,7 @@ function Passengers({ booking }: { booking: BookingDetail }) {
           </tbody>
         </table>
       </div>
+      )}
     </section>
   );
 }
@@ -365,33 +402,38 @@ function auditDetails(entry: BookingAuditEntry) {
     return [d.final_pnr && `Final PNR ${d.final_pnr}`, typeof d.tickets === "number" && `${d.tickets} ${d.tickets === 1 ? "ticket" : "tickets"}`,
       typeof d.travelers === "number" && `of ${d.travelers} travelers`].filter(Boolean).join(" ");
   }
-  return Object.entries(d).map(([key, value]) => `${key.replace(/_/g, " ")}: ${String(value)}`).join(" · ");
+  // Amounts arrive in paisa: show them in rupees, without the field's internal name or a separate currency.
+  return Object.entries(d).filter(([key]) => key !== "currency").map(([key, value]) => key.endsWith("amount_minor") && typeof value === "number"
+    ? `${key.replace(/_minor$/, "").replace(/_/g, " ")}: ${formatMoney({ amount_minor: value, currency: "PKR" })}`
+    : `${key.replace(/_/g, " ")}: ${String(value)}`).join(" · ");
 }
 
+/** The person's name and role; never the user's ID. */
 function who(entry: BookingAuditEntry) {
   if (!entry.actor_user_id) return "System";
   const role = entry.actor_role ? entry.actor_role.replace(/_/g, " ").replace(/\b\w/g, letter => letter.toUpperCase()) : "User";
-  return `${role} · ${entry.actor_user_id.slice(0, 8)}`;
+  return entry.actor_name ? `${entry.actor_name} · ${role}` : role;
 }
 
-// Audit tab (mockup booking-detail-audit): When, Who, Action, Details. User names aren't
-// stored in the gateway yet, so Who is the role and a short user reference.
+// Audit tab (mockup booking-detail-audit): When, Who, Action, Details. Stacked rows on phones (issue 471).
+// As `Cell`, but its own line on phones.
+const AUDIT_CELL = "h-table-row break-words px-2.5 text-foreground max-sm:block max-sm:h-auto max-sm:px-0";
 function Audit({ entries }: { entries: BookingAuditEntry[] }) {
   return (
     <section aria-label="Audit" className="overflow-x-auto rounded-xl border border-border bg-card px-card py-3.5 shadow-card">
-      <table className="w-full min-w-[40rem] border-collapse text-table">
-        <thead>
+      <table className="w-full border-collapse text-table max-sm:block max-sm:[&_tbody]:block sm:min-w-[40rem]">
+        <thead className="max-sm:sr-only">
           <tr className="bg-muted text-left">
             {["When", "Who", "Action", "Details"].map(column => <th key={column} scope="col" className="h-table-header px-2.5 font-semibold text-foreground">{column}</th>)}
           </tr>
         </thead>
         <tbody>
           {entries.map((entry, index) => (
-            <tr key={`${entry.at}-${index}`} className="border-b border-border last:border-b-0">
-              <td className="h-table-row whitespace-nowrap px-2.5 tabular-nums text-foreground">{formatDateTime(entry.at)}</td>
-              <Cell>{who(entry)}</Cell>
-              <Cell>{AUDIT_ACTION[entry.action] ?? entry.action.replace(/_/g, " ")}</Cell>
-              <Cell>{auditDetails(entry)}</Cell>
+            <tr key={`${entry.at}-${index}`} className="border-b border-border last:border-b-0 max-sm:block max-sm:py-2">
+              <td className="h-table-row whitespace-nowrap px-2.5 tabular-nums text-foreground max-sm:block max-sm:h-auto max-sm:px-0 max-sm:text-muted-foreground">{formatDateTime(entry.at)}</td>
+              <td className={AUDIT_CELL}>{who(entry)}</td>
+              <td className={AUDIT_CELL}>{AUDIT_ACTION[entry.action] ?? entry.action.replace(/_/g, " ")}</td>
+              <td className={AUDIT_CELL}>{auditDetails(entry)}</td>
             </tr>
           ))}
         </tbody>

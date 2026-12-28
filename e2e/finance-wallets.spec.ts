@@ -14,7 +14,7 @@ const wallet = (id: string, name: string, balance: number, low: boolean) => ({
 });
 const WALLETS = { wallets: [
   wallet("ag-1", "Karachi Travels", 90_000, true),
-  wallet("ag-2", "Al Noor International Travel and Tours Private Limited (Gulberg Branch)", 453_000, false),
+  { ...wallet("ag-2", "Al Noor International Travel and Tours Private Limited (Gulberg Branch)", 453_000, false), unpaid_holds_count: 2, unpaid_holds: rs(125_000) },
 ], total_balance: rs(543_000), low_count: 1 };
 const STATEMENT = { wallet: WALLETS.wallets[1], entries: [
   { at: "2026-11-21T05:00:00Z", kind: "deposit", amount: rs(500_000), balance_after: rs(500_000), reference: "IBFT-998877", account: "Meezan Bank" },
@@ -33,6 +33,7 @@ for (const width of [1440, 768, 390]) {
   test(`wallets at ${width}px`, async ({ page }) => {
     await openAdmin(page, "/admin/wallet", width, answer);
     if (!BEFORE) await expect(page.getByText("Rs 90,000").locator("visible=true").first()).toBeVisible();
+    if (!BEFORE) await expect(page.getByText("Rs 125,000").locator("visible=true").first()).toBeAttached();
     await shot(page, `wallets-${width}`);
     if (BEFORE) return;
     expect(await overflow(page)).toBe(0);

@@ -157,6 +157,11 @@ const Sidebar = React.forwardRef<
           data-sidebar="sidebar"
           data-mobile="true"
           className="w-[--sidebar-width] bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden"
+          // Opened by the toggle, not a SheetTrigger, so Radix has nowhere to return focus to on close (issue 466).
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            document.querySelector<HTMLElement>('[data-sidebar="trigger"]')?.focus();
+          }}
           style={
             {
               "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
@@ -164,7 +169,15 @@ const Sidebar = React.forwardRef<
           }
           side={side}
         >
-          <div className="flex h-full w-full flex-col">{children}</div>
+          {/* Any page link closes the drawer, the current page's too. Group headers are buttons: they only open or fold. */}
+          <div
+            className="flex h-full w-full flex-col"
+            onClick={(event) => {
+              if ((event.target as Element).closest("a[href]")) setOpenMobile(false);
+            }}
+          >
+            {children}
+          </div>
         </SheetContent>
       </Sheet>
     );

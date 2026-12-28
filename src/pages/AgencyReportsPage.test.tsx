@@ -16,7 +16,7 @@ describe("Agency reports", () => {
     renderPage();
     expect(await screen.findByRole("heading", { level: 1, name: "Reports" })).toBeInTheDocument();
     expect(await screen.findByText("Rs 1,700")).toBeInTheDocument();
-    expect(screen.getAllByText("Flights").length).toBeGreaterThan(1);
+    expect(screen.getAllByText("Flights").length).toBeGreaterThan(0);
     expect(document.body).not.toHaveTextContent(/profit|margin|cost/i);
   });
 

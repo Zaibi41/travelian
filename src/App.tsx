@@ -3,7 +3,7 @@ import { isAgencyRole } from "@/lib/admin-navigation";
 import { lazy, Suspense } from "react";
 import { AnalyticsTracker } from "@/components/AnalyticsTracker";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Navigate, Route, Routes, unstable_HistoryRouter as HistoryRouter } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation, unstable_HistoryRouter as HistoryRouter } from "react-router-dom";
 import { PortalGate } from "@/components/PortalGate";
 import { currentPortal } from "@/lib/portal";
 import { createPortalHistory } from "@/lib/portal-history";
@@ -65,6 +65,7 @@ const ExpensesPage = lazy(() => import("./pages/ExpensesPage"));
 const SupplierRefundsPage = lazy(() => import("./pages/SupplierRefundsPage"));
 const CustomerDuesPage = lazy(() => import("./pages/CustomerDuesPage"));
 const ReconciliationPage = lazy(() => import("./pages/ReconciliationPage"));
+const PendingTicketsPage = lazy(() => import("./pages/PendingTicketsPage"));
 const AdminSearchPage = lazy(() => import("./pages/AdminSearchPage"));
 const HoldFlightPage = lazy(() => import("./pages/HoldFlightPage"));
 const HoldResultPage = lazy(() => import("./pages/HoldResultPage"));
@@ -82,6 +83,7 @@ const DepositsPage = lazy(() => import("./pages/DepositsPage"));
 const AgencyProfilePage = lazy(() => import("./pages/AgencyProfilePage"));
 // System > Settings is the staff settings; an agency's own version of the same address is its Agency Profile.
 const SettingsPage = () => (isAgencyRole(useRole().currentRole) ? <AgencyProfilePage /> : <StaffSettingsPage />);
+const TicketSaleDetailsPage = lazy(() => import("./pages/TicketSaleDetailsPage"));
 const AgencyTicketSalesPage = lazy(() => import("./pages/agency-books/AgencyTicketSalesPage"));
 const AgencyExpensesPage = lazy(() => import("./pages/agency-books/AgencyExpensesPage"));
 const AgencyLedgerPage = lazy(() => import("./pages/agency-books/AgencyLedgerPage"));
@@ -111,6 +113,9 @@ const WebsiteMenuPage = lazy(() => import("./pages/AdminMenuPages").then(m => ({
 const LogsMenuPage = lazy(() => import("./pages/AdminMenuPages").then(m => ({ default: m.LogsMenuPage })));
 
 const queryClient = new QueryClient();
+
+/** #464: the old address keeps its query (?redirect=, ?reason=). */
+const OldSignInAddress = () => <Navigate to={`/signin${useLocation().search}`} replace />;
 
 // On b2b and admin the address bar shows staff pages without "/admin" (lib/portal.ts); everywhere else the normal router.
 const portal = currentPortal();
@@ -163,6 +168,7 @@ const App = () => (
             {/* Wraps itself: PublicLayout for Travelian's quotations, none of Travelian's chrome for an agency's. */}
             <Route path="/quotation/:token" element={<QuotationSharePage />} />
             <Route path="/signin" element={<PublicLayout showFooter={false}><SignInPage /></PublicLayout>} />
+            <Route path="/sign-in" element={<OldSignInAddress />} />
             <Route path="/reset-password" element={<PublicLayout showFooter={false}><ResetPasswordPage /></PublicLayout>} />
             <Route path="/register" element={<PublicLayout showFooter={false}><RegisterPage /></PublicLayout>} />
             <Route path="/auth/callback" element={<PublicLayout showFooter={false}><AuthCallbackPage /></PublicLayout>} />
@@ -223,9 +229,11 @@ const App = () => (
             <Route path="/admin/finance" element={<AdminLayout><FinanceOverviewPage /></AdminLayout>} />
             <Route path="/admin/finance/supplier-balances" element={<AdminLayout><SupplierBalancesPage /></AdminLayout>} />
             <Route path="/admin/finance/ticket-sales" element={<AdminLayout><TicketSalesRoute /></AdminLayout>} />
+            <Route path="/admin/finance/ticket-sales/:number" element={<AdminLayout><TicketSaleDetailsPage /></AdminLayout>} />
             <Route path="/admin/finance/expenses" element={<AdminLayout><ExpensesRoute /></AdminLayout>} />
             <Route path="/admin/finance/supplier-refunds" element={<AdminLayout><SupplierRefundsPage /></AdminLayout>} />
             <Route path="/admin/finance/customer-dues" element={<AdminLayout><DuesRoute /></AdminLayout>} />
+            <Route path="/admin/finance/pending-tickets" element={<AdminLayout><PendingTicketsPage /></AdminLayout>} />
             <Route path="/admin/customers" element={<AdminLayout><CustomersTravelersPage /></AdminLayout>} />
             <Route path="/admin/customers/travelers" element={<AdminLayout><CustomersTravelersPage tab="travelers" /></AdminLayout>} />
             <Route path="/admin/customers/communications" element={<AdminLayout><CustomersTravelersPage tab="communications" /></AdminLayout>} />

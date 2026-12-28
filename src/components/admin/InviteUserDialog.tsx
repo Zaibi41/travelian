@@ -73,8 +73,8 @@ export function InviteUserDialog({ isSuperAdmin, agency, onClose }: { isSuperAdm
           <DialogTitle className="break-words">{issued ? "Sign-in details" : agency ? `Add a user to ${agency.name}` : "Add user"}</DialogTitle>
           <DialogDescription>
             {issued ? "Note them before closing."
-              : teamLogin ? "They get an email with the sign-in link and their username. You see the temporary password once, and they choose their own at first sign-in."
-                : "Someone new gets an email with a temporary password and chooses their own at first sign-in."}
+              : teamLogin ? <>They get an email with the sign-in link and their username.<span className="max-sm:hidden"> You see the temporary password once, and they choose their own at first sign-in.</span></>
+                : <>Someone new gets an email with a temporary password<span className="max-sm:hidden"> and chooses their own at first sign-in</span>.</>}
           </DialogDescription>
         </DialogHeader>
         {issued ? <StaffIssuedDetails issued={issued} /> : <div className="flex flex-col gap-3">

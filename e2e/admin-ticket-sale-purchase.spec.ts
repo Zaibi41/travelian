@@ -7,7 +7,7 @@ import { gatewayView, isGateway, isLocal } from "./support/gateway";
 if (process.env.PLAYWRIGHT_CHANNEL) test.use({ channel: process.env.PLAYWRIGHT_CHANNEL });
 
 const rs = (rupees: number) => ({ amount_minor: rupees * 100, currency: "PKR" });
-const LONG_GROUP = "Ameer e Millat Travel and Tours Group Ticketing Division (Lahore head office)";
+const LONG_GROUP = "Ameer e Millat Travel and Tours Group Tickets Division (Lahore head office)";
 const LONG_NAME = "Muhammad Azam Khan Niazi Abdul Rehman";
 const OPTIONS = { is_finance: true, accounts: [{ id: "a1", name: "UBL Business", detail: "business" }, { id: "a2", name: "Meezan Business Current Account", detail: "business" }],
   partners: [{ id: "p1", name: "Karachi Travels and Tours (Private) Limited, Saddar branch" }],

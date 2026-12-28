@@ -59,7 +59,7 @@ export default function HomePage() {
           },
         ]}
       />
-      <SearchPageHero title={<><span className="text-xl sm:hidden">Book travel with Travelian</span><span className="hidden sm:inline sm:text-2xl md:text-[1.75rem]">{umrah ? "Book Flights, Group Tickets, Hotels & Umrah" : "Book Flights, Group Tickets & Hotels"}</span></>} support={<ProductValuePills product="flights" />}>
+      <SearchPageHero title={<><span className="text-[length:min(1.25rem,5vw)] sm:hidden">Find the Right Fare</span><span className="hidden sm:inline">Find the Right Fare, Fly with Confidence</span></>} support={<ProductValuePills product="flights" />}>
         <div className="home-search"><SearchTabs /></div>
       </SearchPageHero>
 

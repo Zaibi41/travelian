@@ -4,7 +4,8 @@ import { Link } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Plane, Download, X, Search, Calendar, MapPin, Upload, Hotel, BedDouble } from "lucide-react";
+import { Plane, Download, X, Search, Calendar, MapPin, Upload, Hotel, BedDouble, Clock, Trash2 } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { listBookings, cancelBooking, deleteBooking, updateBooking, type BookingRecord } from "@/lib/booking-store";
 import { confirmPayFastReturn, downloadPublicHotelVoucher, getPublicBooking, isPayFastReturn, PublicBookingError, type PublicBooking } from "@/lib/public-booking";
 import { downloadETicket } from "@/lib/eticket-pdf-lazy";
@@ -13,10 +14,52 @@ import { SEO } from "@/components/SEO";
 import { CopyPnr } from "@/components/CopyPnr";
 import { useSiteSwitches } from "@/lib/site-switches";
 
+// #463: tints light enough that the text on them keeps 4.5:1.
 function statusClass(status: BookingRecord["status"]) {
-  if (status === "confirmed" || status === "ticket_issued" || status === "payment_received") return "bg-success/10 text-success border-0";
-  if (status === "held" || status === "pending_payment" || status === "requested") return "bg-warning/10 text-warning border-0";
-  return "bg-destructive/10 text-destructive border-0";
+  if (status === "confirmed" || status === "ticket_issued" || status === "payment_received") return "border-success/40 bg-success/5 text-success hover:bg-success/5";
+  if (status === "held" || status === "pending_payment" || status === "requested") return "border-transparent bg-warning/10 text-warning-foreground hover:bg-warning/10";
+  return "border-destructive/40 bg-card text-destructive hover:bg-card";
+}
+
+const STATUS_LABEL: Record<BookingRecord["status"], string> = {
+  requested: "Request received", held: "On hold", pending_payment: "Pending payment", payment_received: "Payment received",
+  confirmed: "Confirmed", ticket_issued: "Ticket issued", cancelled: "Cancelled", expired: "Expired",
+};
+
+/** "21 Dec 2026". A date-only value is that day in every time zone; anything unreadable is shown as stored. */
+function formatDay(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", ...(/^\d{4}-\d{2}-\d{2}$/.test(value) ? { timeZone: "UTC" } : {}) });
+}
+
+/** "PKR 25,303"; decimals only when there are some. */
+function formatPrice(currency: string, amount: number) {
+  const decimals = Number.isInteger(amount) ? 0 : 2;
+  return `${currency} ${amount.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
+}
+
+/** What to do with a held booking and how long is left (the gateway's hold time; the wording is Find my booking's). */
+function HoldNote({ until, seats }: { until: string; seats: boolean }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const ends = new Date(until);
+  const minutes = Math.ceil((ends.getTime() - now) / 60_000);
+  if (Number.isNaN(minutes)) return null;
+  return (
+    <div className="mt-3 flex items-start gap-2 rounded-xl bg-warning/10 px-3 py-2 text-sm text-warning-foreground">
+      <Clock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+      {minutes <= 0 ? <p className="font-semibold">The hold has ended. Please search again to book.</p> : (
+        <div>
+          <p className="font-semibold">{Math.floor(minutes / 60)}h {String(minutes % 60).padStart(2, "0")}m left to pay (hold ends {formatDay(until)}, {ends.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })})</p>
+          {seats && <p>Your seats are held. Pay before the hold time ends, or the booking expires and you'll need to search again.</p>}
+        </div>
+      )}
+    </div>
+  );
 }
 
 // Gateway booking state → this page's statuses.
@@ -53,8 +96,8 @@ const HOTEL_NOTE = {
   contact: "Payment received. Our team will contact you shortly about your booking.",
 } as const;
 
-/** Hotels say "confirmed" where flights say "ticket issued". */
-const labelFor = (booking: BookingRecord) => (booking.type === "hotel" && booking.status === "ticket_issued" ? "confirmed" : statusLabel(booking.status));
+/** Hotels say "Confirmed" where flights say "Ticket issued". */
+const labelFor = (booking: BookingRecord) => STATUS_LABEL[booking.type === "hotel" && booking.status === "ticket_issued" ? "confirmed" : booking.status];
 
 const ISSUANCE_NOTE = {
   in_progress: "Payment received. Issuance in progress: we'll notify you when your ticket is ready.",
@@ -88,10 +131,6 @@ async function syncGatewayBookings() {
     }
   }
   return issuing;
-}
-
-function statusLabel(status: BookingRecord["status"]) {
-  return status.replace(/_/g, " ");
 }
 
 export default function MyBookingsPage() {
@@ -129,17 +168,16 @@ export default function MyBookingsPage() {
   return (
     <div className="bg-muted/20 min-h-screen">
       <SEO title="My Bookings - Travelian" description={`View, manage and download your Travelian flight${umrah ? ", hotel and Umrah" : " and hotel"} bookings.`} />
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-28 md:py-8">
         <div className="flex items-center justify-between flex-wrap gap-3 mb-6">
           <div>
             <h1 className="text-2xl md:text-3xl font-bold text-foreground">My Bookings</h1>
-            <p className="text-sm text-muted-foreground">Booked on another device? <Link to="/find-booking" className="text-primary underline-offset-2 hover:underline">Find my booking</Link> with your reference and email or phone.</p>
             <p className="text-sm text-muted-foreground mt-1">Manage your trips, download e-tickets, and track upcoming travel.</p>
           </div>
           <div className="flex flex-wrap gap-2">
             {/* Booked on another device or browser: find it with the reference and email or phone (no login). */}
-            <Link to="/find-booking"><Button variant="outline" className="rounded-xl gap-2">Find a booking</Button></Link>
-            <Link to="/"><Button variant="outline" className="rounded-xl gap-2"><Search className="h-4 w-4" /> New Search</Button></Link>
+            <Button asChild variant="outline" className="h-11 rounded-xl gap-2"><Link to="/find-booking">Find a booking</Link></Button>
+            <Button asChild variant="outline" className="h-11 rounded-xl gap-2"><Link to="/"><Search className="h-4 w-4" aria-hidden="true" /> New Search</Link></Button>
           </div>
         </div>
 
@@ -151,7 +189,7 @@ export default function MyBookingsPage() {
               </div>
               <h2 className="text-lg font-semibold mb-1">No bookings yet</h2>
               <p className="text-sm text-muted-foreground mb-5">Your confirmed bookings will appear here.</p>
-              <Link to="/"><Button className="gradient-primary text-primary-foreground rounded-xl">Search Flights</Button></Link>
+              <Button asChild className="h-11 gradient-primary text-primary-foreground rounded-xl"><Link to="/">Search Flights</Link></Button>
             </CardContent>
           </Card>
         ) : (
@@ -159,53 +197,55 @@ export default function MyBookingsPage() {
             {bookings.map(b => (
               <Card key={b.id} className="shadow-card border-0 overflow-hidden">
                 <CardContent className="p-5">
-                  <div className="flex items-start justify-between flex-wrap gap-3">
-                    <div className="flex items-center gap-3">
-                      <div className="h-12 w-12 shrink-0 rounded-xl gradient-primary flex items-center justify-center">
-                        {b.type === "hotel" ? <Hotel className="h-5 w-5 text-primary-foreground" aria-hidden="true" /> : <Plane className="h-5 w-5 text-primary-foreground" />}
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <h3 className="font-semibold text-foreground">
-                            {b.paymentTest ? "PayFast test payment (Rs 10)" : b.flight ? `${b.flight.from} → ${b.flight.to}` : b.hotel ? b.hotel.name : b.type.toUpperCase()}
-                          </h3>
-                          {/* B19: a booking saved only in this browser was never booked with an airline: it is a request,
-                              whatever an older version of this page stored for it. */}
-                          <Badge className={b.gateway ? statusClass(b.status) : "bg-warning/10 text-warning border-0"}>
-                            {b.gateway ? labelFor(b) : "Request (not ticketed)"}
-                          </Badge>
-                        </div>
-                        <p className="text-xs text-muted-foreground mt-0.5 font-mono">
-                          {b.gateway && b.pnr ? <>PNR: {b.pnr} <CopyPnr pnr={b.pnr} className="h-5 w-5" /> · </> : null}{b.id}
-                        </p>
-                        {b.gateway && b.status === "payment_received" && b.issuance && (
-                          <p role="status" className="text-xs text-muted-foreground mt-1">{(b.type === "hotel" ? HOTEL_NOTE : ISSUANCE_NOTE)[b.issuance]}</p>
-                        )}
-                      </div>
+                  <div className="flex items-start gap-3">
+                    <div className="h-12 w-12 shrink-0 rounded-xl gradient-primary flex items-center justify-center">
+                      {b.type === "hotel" ? <Hotel className="h-5 w-5 text-primary-foreground" aria-hidden="true" /> : <Plane className="h-5 w-5 text-primary-foreground" aria-hidden="true" />}
                     </div>
-                    <div className="text-right">
-                      <p className="text-lg font-bold text-primary">{b.pricing.currency} {b.pricing.total.toFixed(2)}</p>
-                      <p className="text-xs text-muted-foreground">{new Date(b.createdAt).toLocaleDateString()}</p>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-x-2 gap-y-1 flex-wrap">
+                        <h3 className="min-w-0 break-words font-semibold text-foreground">
+                          {b.paymentTest ? "PayFast test payment (Rs 10)" : b.flight ? `${b.flight.from} → ${b.flight.to}` : b.hotel ? b.hotel.name : b.type.toUpperCase()}
+                        </h3>
+                        {/* B19: a booking saved only in this browser was never booked with an airline: it is a request,
+                            whatever an older version of this page stored for it. */}
+                        <Badge className={b.gateway ? statusClass(b.status) : statusClass("requested")}>
+                          {b.gateway ? labelFor(b) : "Request (not ticketed)"}
+                        </Badge>
+                      </div>
+                      <p className="break-words text-xs text-muted-foreground mt-0.5 font-mono">
+                        {b.gateway && b.pnr ? <>PNR: {b.pnr} <CopyPnr pnr={b.pnr} className="h-5 w-5" /> · </> : null}{b.id}
+                      </p>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p className="whitespace-nowrap text-base font-bold text-primary sm:text-lg">{formatPrice(b.pricing.currency, b.pricing.total)}</p>
+                      <p className="text-xs text-muted-foreground">{formatDay(b.createdAt)}</p>
                     </div>
                   </div>
+                  {b.gateway && b.status === "payment_received" && b.issuance && (
+                    <p role="status" className="text-xs text-muted-foreground mt-2">{(b.type === "hotel" ? HOTEL_NOTE : ISSUANCE_NOTE)[b.issuance]}</p>
+                  )}
+                  {b.gateway?.live && (b.status === "held" || b.status === "pending_payment") && b.holdExpiresAt && (
+                    <HoldNote until={b.holdExpiresAt} seats={b.type === "flight"} />
+                  )}
 
                   {b.flight && (
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4 pt-4 border-t text-sm">
-                      <div>
+                      <div className="min-w-0">
                         <p className="text-xs text-muted-foreground">Flight</p>
-                        <p className="font-medium">{b.flight.airline} · {b.flight.flightNumber}</p>
+                        <p className="font-medium truncate" title={b.flight.airline}>{b.flight.airline}</p>
+                        <p className="font-medium truncate" title={b.flight.flightNumber}>{b.flight.flightNumber}</p>
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <p className="text-xs text-muted-foreground flex items-center gap-1"><Calendar className="h-3 w-3" /> Date</p>
-                        <p className="font-medium">{b.flight.date}</p>
+                        <p className="font-medium">{formatDay(b.flight.date)}</p>
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <p className="text-xs text-muted-foreground flex items-center gap-1"><MapPin className="h-3 w-3" /> Route</p>
                         <p className="font-medium">{b.flight.fromCode} → {b.flight.toCode}</p>
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <p className="text-xs text-muted-foreground">Passenger</p>
-                        <p className="font-medium truncate">{b.travelers[0]?.firstName} {b.travelers[0]?.lastName}{b.seat ? ` · ${b.seat}` : ""}</p>
+                        <p className="font-medium truncate" title={`${b.travelers[0]?.firstName ?? ""} ${b.travelers[0]?.lastName ?? ""}`.trim()}>{b.travelers[0]?.firstName} {b.travelers[0]?.lastName}{b.seat ? ` · ${b.seat}` : ""}</p>
                       </div>
                     </div>
                   )}
@@ -214,11 +254,11 @@ export default function MyBookingsPage() {
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4 pt-4 border-t text-sm">
                       <div className="min-w-0">
                         <p className="text-xs text-muted-foreground flex items-center gap-1"><Calendar className="h-3 w-3" aria-hidden="true" /> Check-in</p>
-                        <p className="font-medium">{b.hotel.checkIn}</p>
+                        <p className="font-medium">{formatDay(b.hotel.checkIn)}</p>
                       </div>
                       <div className="min-w-0">
                         <p className="text-xs text-muted-foreground flex items-center gap-1"><Calendar className="h-3 w-3" aria-hidden="true" /> Check-out</p>
-                        <p className="font-medium">{b.hotel.checkOut} ({b.hotel.nights} night{b.hotel.nights === 1 ? "" : "s"})</p>
+                        <p className="font-medium">{formatDay(b.hotel.checkOut)} ({b.hotel.nights} night{b.hotel.nights === 1 ? "" : "s"})</p>
                       </div>
                       <div className="min-w-0">
                         <p className="text-xs text-muted-foreground flex items-center gap-1"><BedDouble className="h-3 w-3" aria-hidden="true" /> Room</p>
@@ -233,7 +273,7 @@ export default function MyBookingsPage() {
 
                   <div className="flex flex-wrap gap-2 mt-4">
                     {b.gateway && b.type === "hotel" ? (b.status === "ticket_issued" ? (
-                      <Button size="sm" variant="outline" className="rounded-lg gap-1.5" onClick={() => {
+                      <Button size="sm" variant="outline" className="h-11 rounded-lg gap-1.5" onClick={() => {
                         downloadPublicHotelVoucher(b.gateway!.reference, b.gateway!.token).catch(error => toast({
                           title: "Voucher not downloaded", variant: "destructive",
                           description: error instanceof PublicBookingError ? error.message : "Please try again in a few minutes.",
@@ -242,29 +282,45 @@ export default function MyBookingsPage() {
                         <Download className="h-3.5 w-3.5" /> Hotel voucher
                       </Button>
                     ) : null) : b.gateway && b.status === "ticket_issued" ? (
-                      <Button size="sm" variant="outline" className="rounded-lg gap-1.5" onClick={() => downloadETicket({ ...b, ticketStatus: "issued" })}>
+                      <Button size="sm" variant="outline" className="h-11 rounded-lg gap-1.5" onClick={() => downloadETicket({ ...b, ticketStatus: "issued" })}>
                         <Download className="h-3.5 w-3.5" /> E-Ticket
                       </Button>
                     ) : !b.gateway ? (
-                      <Button size="sm" variant="outline" className="rounded-lg gap-1.5" onClick={() => downloadETicket({ ...b, pnr: "", ticketStatus: "not_issued", paymentStatus: "unpaid" })}>
+                      <Button size="sm" variant="outline" className="h-11 rounded-lg gap-1.5" onClick={() => downloadETicket({ ...b, pnr: "", ticketStatus: "not_issued", paymentStatus: "unpaid" })}>
                         <Download className="h-3.5 w-3.5" /> Summary
                       </Button>
                     ) : null}
                     {!b.gateway && (b.status === "confirmed" || b.status === "held" || b.status === "pending_payment") && (
-                      <Button size="sm" variant="outline" className="rounded-lg gap-1.5 text-destructive hover:text-destructive" onClick={() => handleCancel(b.id)}>
+                      <Button size="sm" variant="outline" className="h-11 rounded-lg gap-1.5 text-destructive hover:text-destructive" onClick={() => handleCancel(b.id)}>
                         <X className="h-3.5 w-3.5" /> Cancel
                       </Button>
                     )}
                     {b.gateway?.live && (b.status === "held" || b.status === "pending_payment") && (b.paymentMethod === "bank" || b.paymentMethod === "wallet") && (
-                      <Button size="sm" variant="outline" className="rounded-lg gap-1.5" aria-expanded={slipFor === b.id}
+                      <Button size="sm" variant="outline" className="h-11 rounded-lg gap-1.5" aria-expanded={slipFor === b.id}
                         onClick={() => setSlipFor(slipFor === b.id ? null : b.id)}>
                         <Upload className="h-3.5 w-3.5" /> Upload payment slip
                       </Button>
                     )}
                     {b.status === "cancelled" && (
-                      <Button size="sm" variant="ghost" className="rounded-lg text-muted-foreground" onClick={() => handleDelete(b.id)}>
-                        Remove
-                      </Button>
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button size="sm" variant="outline" className="h-11 rounded-lg gap-1.5 border-destructive/40 text-destructive hover:bg-destructive/5 hover:text-destructive">
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Remove
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent className="max-h-[85vh] w-[calc(100%-2rem)] overflow-y-auto rounded-xl">
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Remove this booking?</AlertDialogTitle>
+                            <AlertDialogDescription className="break-words">
+                              {b.flight ? `${b.flight.from} → ${b.flight.to}` : b.hotel ? b.hotel.name : "This booking"} ({b.id}) will be removed from My Bookings on this device. This cannot be undone.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter className="gap-2">
+                            <AlertDialogCancel className="h-11">Keep booking</AlertDialogCancel>
+                            <AlertDialogAction className="h-11 bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => handleDelete(b.id)}>Remove</AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
                     )}
                   </div>
                   {slipFor === b.id && b.gateway && (

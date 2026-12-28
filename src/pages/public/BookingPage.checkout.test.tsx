@@ -337,7 +337,7 @@ describe("Checkout redesign (owner's mockups, 12 Dec 2026)", () => {
     fireEvent.change(cnic, { target: { value: "3520112345671" } });
     expect(cnic).toHaveValue("35201-1234567-1");
     expect(screen.getByText("Dashes are added for you. PIA needs this for this flight.")).toBeInTheDocument();
-    expect(screen.getByText("Enter names exactly as shown on the CNIC.")).toBeInTheDocument();
+    expect(screen.getByText("Enter names exactly as shown on the CNIC / B-form.")).toBeInTheDocument();
   });
 
   it("a fare that accepts both keeps the Passport / CNIC choice", () => {

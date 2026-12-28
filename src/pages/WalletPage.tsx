@@ -50,10 +50,10 @@ function AgencyWallets() {
         description="Each B2B agency's prepaid wallet: deposits they've paid in and corrections. Customers don't have wallets; supplier balances are on Supplier Balances." />
       {isForbidden(wallets.error) ? <FinanceForbidden>Agency wallets need the Finance permission. A super admin can grant it.</FinanceForbidden> : (
         <>
-          {wallets.isPending && <LoadingCards count={3} label="Loading agency wallets" className="grid grid-cols-2 gap-card-gap lg:grid-cols-3" itemClassName="h-24" />}
+          {wallets.isPending && <LoadingCards count={3} label="Loading agency wallets" className="grid grid-cols-1 gap-card-gap sm:grid-cols-3" itemClassName="h-24" />}
           {wallets.error && <Notice tone="critical">{wallets.error.message}</Notice>}
           {wallets.data && (
-            <div className="grid grid-cols-2 gap-card-gap lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-card-gap sm:grid-cols-3">
               <StatusKpiCard size="sm" label="Held for agencies" value={moneyOrDash(wallets.data.total_balance)} hint="Total of all agency wallets" />
               <StatusKpiCard size="sm" label="Agencies" value={String(items.length)} />
               <StatusKpiCard size="sm" label="Low balance" value={String(wallets.data.low_count)} severity={wallets.data.low_count ? "action" : "fine"} />
@@ -77,6 +77,7 @@ function AgencyWallets() {
                       <dl className="grid grid-cols-2 gap-2">
                         <Fact label="Balance"><span className="text-section">{moneyOrDash(wallet.balance)}</span></Fact>
                         <Fact label="Last deposit">{wallet.last_deposit_at ? formatDateTime(wallet.last_deposit_at) : "—"}</Fact>
+                        {!!wallet.unpaid_holds && <Fact label="Unpaid holds (not reserved)">{moneyOrDash(wallet.unpaid_holds)}</Fact>}
                       </dl>
                       <Actions wallet={wallet} onAction={kind => setAction({ wallet, kind })} onStatement={() => setStatementFor(wallet)} />
                     </Panel>
@@ -84,11 +85,11 @@ function AgencyWallets() {
                 ))}
               </ul>
               <div className={cn(TABLE.wrap, "relative hidden md:block")}>
-                <table className={cn(TABLE.table, "min-w-[46rem]")}>
+                <table className={cn(TABLE.table, "min-w-[54rem]")}>
                   <thead>
                     <tr className={TABLE.headRow}>
-                      {["Agency", "Balance", "Low below", "Total deposited", "Last deposit", "Status", ""].map(column => (
-                        <th key={column || "actions"} scope="col" className={cn(TABLE.th, ["Balance", "Low below", "Total deposited"].includes(column) && "text-right")}>
+                      {["Agency", "Balance", "Unpaid holds", "Low below", "Total deposited", "Last deposit", "Status", ""].map(column => (
+                        <th key={column || "actions"} scope="col" className={cn(TABLE.th, ["Balance", "Unpaid holds", "Low below", "Total deposited"].includes(column) && "text-right")}>
                           {column || <span className="sr-only">Actions</span>}
                         </th>
                       ))}
@@ -99,6 +100,7 @@ function AgencyWallets() {
                       <tr key={wallet.agency_id} className={TABLE.row}>
                         <td className={TABLE.td}><span className="block max-w-[16rem] truncate font-semibold" title={wallet.agency_name}>{wallet.agency_name}</span></td>
                         <td className={cn(TABLE.td, "whitespace-nowrap text-right font-semibold tabular-nums")}>{moneyOrDash(wallet.balance)}</td>
+                        <td className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")} title="Still due on running holds. Not reserved from the balance.">{moneyOrDash(wallet.unpaid_holds)}</td>
                         <td className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(wallet.low_threshold)}</td>
                         <td className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(wallet.deposits)}</td>
                         <td className={cn(TABLE.td, "tabular-nums text-muted-foreground")}>{wallet.last_deposit_at ? formatDateTime(wallet.last_deposit_at) : "—"}</td>

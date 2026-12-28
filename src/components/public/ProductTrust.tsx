@@ -42,8 +42,8 @@ export function ProductValuePills({ product }: { product: Product }) {
           </li>
         ))}
       </ul>
-      {/* 12px on phones too on Group Ticketing and Hotels (#457, #458). */}
-      {product !== "umrah" && <BrandTagline className={product === "flights" ? undefined : "brand-tagline--readable"} />}
+      {/* 12px on phones too (#445, #457, #458). */}
+      {product !== "umrah" && <BrandTagline className="brand-tagline--readable" />}
     </>
   );
 }

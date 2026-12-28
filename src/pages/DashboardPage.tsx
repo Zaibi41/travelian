@@ -1,5 +1,6 @@
 import { useSearchParams } from "react-router-dom";
 import { Tag } from "@/components/ui/status-badge";
+import { TestBookingsNote } from "@/components/admin/bookings/TestBookingsNote";
 import { useRole } from "@/contexts/RoleContext";
 import { GatewayError } from "@/lib/gateway/client";
 import { parseDashboardQuery, serializeDashboardQuery } from "@/lib/admin-dashboard/query-params";
@@ -47,6 +48,8 @@ export default function DashboardPage() {
       </div>
 
       <DashboardFilters query={query} options={filterOptions.data} onChange={setQuery} />
+
+      {!summary.error && <TestBookingsNote count={summary.data?.test_bookings} where="on this page" />}
 
       {pageError ? (
         <DashboardErrorNotice message={errorMessage(pageError)} />

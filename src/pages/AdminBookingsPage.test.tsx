@@ -56,12 +56,11 @@ describe("Bookings register", () => {
     list.current = ok(ADMIN_LIST);
   });
 
-  it("shows the six sub-menus as page links (Umrah hidden), All Bookings active", () => {
+  it("shows the sub-menus with data as page links (Umrah, Hotels, Inquiries hidden), All Bookings active", () => {
     renderPage();
     const tabs = screen.getByRole("navigation", { name: "Bookings" });
     expect(within(tabs).getAllByRole("link").map(link => [link.textContent, link.getAttribute("href")])).toEqual([
-      ["All Bookings", "/admin/bookings"], ["Flights", "/admin/bookings/flights"], ["Group Ticketing", "/admin/bookings/group-ticketing"],
-      ["Hotels", "/admin/bookings/hotels"], ["Inquiries & Requests", "/admin/bookings/inquiries-requests"],
+      ["All Bookings", "/admin/bookings"], ["Flights", "/admin/bookings/flights"], ["Group Tickets", "/admin/bookings/group-ticketing"],
       ["Quotations", "/admin/bookings/quotations"],
     ]);
     expect(within(tabs).getByRole("link", { name: "All Bookings" })).toHaveAttribute("aria-current", "page");
@@ -107,9 +106,16 @@ describe("Bookings register", () => {
     list.current = ok({ ...ADMIN_LIST, total: 2, items: [row("TSE-12", { pnr: null, provider: null }), row("1")] });
     renderPage();
     const rows = screen.getAllByRole("row").slice(1);
-    expect(within(rows[0]).getByRole("link", { name: "TSE-12" })).toHaveAttribute("href", "/admin/finance/ticket-sales?entry=12");
-    expect(within(rows[0]).getByRole("link", { name: /(Open|View) booking TSE-12/ })).toHaveAttribute("href", "/admin/finance/ticket-sales?entry=12");
+    expect(within(rows[0]).getByRole("link", { name: "TSE-12" })).toHaveAttribute("href", "/admin/finance/ticket-sales/12");
+    expect(within(rows[0]).getByRole("link", { name: /(Open|View) booking TSE-12/ })).toHaveAttribute("href", "/admin/finance/ticket-sales/12");
     expect(within(rows[1]).getByRole("link", { name: "PNR1" })).toHaveAttribute("href", "/admin/bookings/1");
+  });
+
+  it("says how many test bookings are left out of the counts, and labels a manual entry (issues 469 and 472)", () => {
+    list.current = ok({ ...ADMIN_LIST, cards: { ...ADMIN_LIST.cards, test_bookings: 2 }, total: 1, items: [row("TSE-12", { pnr: null, provider: null })] });
+    renderPage();
+    expect(screen.getByText("2 test bookings are not counted in these numbers.")).toBeInTheDocument();
+    expect(screen.getAllByText("Manual entry TSE-12").length).toBeGreaterThan(0);
   });
 
   it("labels sample rows and truncates long agency names", () => {
@@ -166,7 +172,7 @@ describe("Bookings register", () => {
     expect(picked).toHaveAttribute("href", "/admin/bookings");
   });
 
-  it("Group Ticketing tab lists group bookings in the Flights layout", () => {
+  it("Group Tickets tab lists group bookings in the Flights layout", () => {
     list.current = ok({ ...ADMIN_LIST, cards: { ...ADMIN_LIST.cards, hold_deadlines: 1 } });
     renderPage("group-ticketing", "/admin/bookings/group-ticketing");
     expect(list.product).toBe("group");
@@ -183,11 +189,15 @@ describe("Bookings register", () => {
     expect(screen.getByRole("link", { name: /^Unknown issuance:/ })).toHaveAttribute("aria-current", "true");
   });
 
-  it("tabs without recorded data say so instead of showing empty tables", () => {
+  it("a hidden tab's old address opens All Bookings", () => {
     for (const tab of ["hotels", "inquiries-requests"]) {
-      const { unmount } = renderPage(tab, `/admin/bookings/${tab}`);
-      expect(screen.getByRole("status")).toHaveTextContent(/aren't available yet/);
-      expect(screen.queryByRole("table")).not.toBeInTheDocument();
+      const Where = () => <p>at {useLocation().pathname}</p>;
+      const { unmount } = render(
+        <MemoryRouter initialEntries={[`/admin/bookings/${tab}`]}>
+          <Routes><Route path="/admin/bookings" element={<Where />} /><Route path="*" element={<AdminBookingsPage tab={tab} />} /></Routes>
+        </MemoryRouter>,
+      );
+      expect(screen.getByText("at /admin/bookings")).toBeInTheDocument();
       unmount();
     }
   });

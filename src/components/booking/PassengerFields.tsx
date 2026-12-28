@@ -41,7 +41,7 @@ const STYLES = {
   },
 } as const;
 
-export function PassengerFields({ idPrefix, value, onChange, errors = {}, appearance = "public", travelDate, requiredDoc, needsIssueDate = false, airlineName }: {
+export function PassengerFields({ idPrefix, value, onChange, errors = {}, appearance = "public", agencyPhone = false, travelDate, requiredDoc, needsIssueDate = false, airlineName }: {
   /** Unique per passenger, e.g. "passenger-0": field ids and the data-error-key of each field ("passenger-0-firstName"). */
   idPrefix: string;
   value: PassengerDetails;
@@ -49,6 +49,8 @@ export function PassengerFields({ idPrefix, value, onChange, errors = {}, appear
   /** Messages to show now, per field (the page decides when: after Continue, or the gateway's answer). */
   errors?: Partial<Record<PassengerField | string, string>>;
   appearance?: "public" | "admin";
+  /** An agency user on a phone (issue 470): adult birth dates open at 1990 and calendars stay on screen. */
+  agencyPhone?: boolean;
   /** The last travel date (ISO): passport expiry must be after it, so earlier days can't be picked. */
   travelDate?: string;
   /** The document the airline asks for on this fare (the gateway's fare check): only that one can be chosen. */
@@ -151,7 +153,8 @@ export function PassengerFields({ idPrefix, value, onChange, errors = {}, appear
         <div className={s.gap}>
           <DatePickerField id={id("dob")} value={value.dob} onChange={dob => onChange({ dob })} placeholder="Select date of birth"
             min={`${thisYear - 120}-01-01`} max={today} appearance={appearance} invalid={Boolean(errors.dob)}
-            defaultMonth={dobCalendarStart(value.passengerType)} typeable={appearance === "public"}
+            keepOnScreen={agencyPhone}
+            defaultMonth={agencyPhone && value.passengerType === "adult" ? "1990-01-01" : dobCalendarStart(value.passengerType)} typeable={appearance === "public"}
             describedBy={describedBy("dob")} />
         </div>
         {error("dob")}
@@ -237,7 +240,7 @@ export function PassengerFields({ idPrefix, value, onChange, errors = {}, appear
             <label htmlFor={id("expiryDate")} className={s.label}>{label("Date of Expiry *", "Date of expiry")}</label>
             <div className={s.gap}>
               <DatePickerField id={id("expiryDate")} value={value.expiryDate} onChange={expiryDate => onChange({ expiryDate })} placeholder="Select expiry date"
-                min={expiryMin} max={`${thisYear + 25}-12-31`} appearance={appearance} invalid={Boolean(errors.expiryDate)} describedBy={describedBy("expiryDate")} />
+                min={expiryMin} max={`${thisYear + 25}-12-31`} appearance={appearance} keepOnScreen={agencyPhone} invalid={Boolean(errors.expiryDate)} describedBy={describedBy("expiryDate")} />
             </div>
             {error("expiryDate")}
           </div>
@@ -246,7 +249,7 @@ export function PassengerFields({ idPrefix, value, onChange, errors = {}, appear
               <label htmlFor={id("issueDate")} className={s.label}>{label("Date of Issue *", "Date of issue")}</label>
               <div className={s.gap}>
                 <DatePickerField id={id("issueDate")} value={value.issueDate} onChange={issueDate => onChange({ issueDate })} placeholder="Select issue date"
-                  min={`${thisYear - 25}-01-01`} max={today} appearance={appearance} invalid={Boolean(errors.issueDate)} describedBy={describedBy("issueDate")} />
+                  min={`${thisYear - 25}-01-01`} max={today} appearance={appearance} keepOnScreen={agencyPhone} invalid={Boolean(errors.issueDate)} describedBy={describedBy("issueDate")} />
               </div>
               {error("issueDate")}
             </div>

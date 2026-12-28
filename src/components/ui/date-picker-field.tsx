@@ -32,6 +32,8 @@ export interface DatePickerFieldProps {
   ariaLabel?: string;
   /** "public": the website's 44px rounded field; "admin": the admin control height and radius. */
   appearance?: "public" | "admin";
+  /** The calendar opens to the side with more room, clear of the admin header, and scrolls inside if it must (issue 470). */
+  keepOnScreen?: boolean;
   className?: string;
   /** Where the calendar opens while nothing is picked (ISO), e.g. a date of birth about 30 years back. Default: today. */
   defaultMonth?: string;
@@ -42,7 +44,7 @@ export interface DatePickerFieldProps {
 const isoToDayFirst = (iso?: string | null) => (iso && isoToDate(iso) ? iso.split("-").reverse().join("/") : "");
 
 export function DatePickerField({
-  id, value, onChange, min, max, placeholder = "Select date", disabled, invalid, describedBy, ariaLabel, appearance = "public", className,
+  id, value, onChange, min, max, placeholder = "Select date", disabled, invalid, describedBy, ariaLabel, appearance = "public", keepOnScreen = false, className,
   defaultMonth, typeable,
 }: DatePickerFieldProps) {
   const selected = toDate(value);
@@ -175,12 +177,13 @@ export function DatePickerField({
       </PopoverTrigger>
       )}
       <PopoverContent
-        className="w-auto max-w-[calc(100vw-1.5rem)] p-0"
+        className={cn("w-auto max-w-[calc(100vw-1.5rem)] p-0", keepOnScreen && "overflow-y-auto")}
         align="start"
         side="bottom"
         sideOffset={6}
-        collisionPadding={12}
-        flip
+        collisionPadding={keepOnScreen ? { top: 72, bottom: 96, left: 12, right: 12 } : 12}
+        flip={!keepOnScreen}
+        fit={keepOnScreen}
         // Typeable: a click on the field's own text isn't an outside click (it would close and reopen the calendar).
         onInteractOutside={event => { if (typeable && fieldRef.current?.contains(event.target as Node)) event.preventDefault(); }}
         // The calendar opens below its field, or above it when there's more room there (flip); then the chosen day (or

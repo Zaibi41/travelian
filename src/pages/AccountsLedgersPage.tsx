@@ -24,10 +24,9 @@ import { cn } from "@/lib/utils";
 import { AccountBalances } from "@/components/admin/finance/AccountBalances";
 
 // Finance > Accounts & Ledgers (spec 5, "bank and cash book" tab). Only this tab is built; the
-// others are shown disabled. Page header, tabs and card follow the Payments page. The gateway
+// others are hidden until the gateway has them (docs/backend-todo.md). Page header, tabs and card follow the Payments page. The gateway
 // decides who may see and change receiving accounts (403 for other roles).
 
-const TABS = ["Bank and cash book", "Chart of accounts", "Provider accounts", "General ledger", "Manual journals"];
 const ACCOUNTS_KEY = ["finance", "payment-accounts"];
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -47,18 +46,11 @@ export default function AccountsLedgersPage() {
     <div className="space-y-6 animate-fade-in">
       <h1 className="text-page-title font-bold font-display">Accounts &amp; Ledgers</h1>
 
-      <div role="tablist" aria-label="Accounts & Ledgers" className="-mx-1 flex gap-2 overflow-x-auto border-b px-1">
-        {TABS.map((label, index) => index === 0 ? (
-          <button key={label} type="button" role="tab" aria-selected="true"
-            className="whitespace-nowrap border-b-2 border-primary px-4 py-2 text-body font-medium text-primary">
-            {label}
-          </button>
-        ) : (
-          <button key={label} type="button" role="tab" aria-selected="false" aria-disabled="true" disabled
-            className="inline-flex items-center gap-2 whitespace-nowrap border-b-2 border-transparent px-4 py-2 text-body font-medium text-muted-foreground">
-            {label}<Tag>Not built</Tag>
-          </button>
-        ))}
+      <div role="tablist" aria-label="Accounts & Ledgers" className="-mx-1 flex gap-2 border-b px-1">
+        <button type="button" role="tab" aria-selected="true"
+          className="whitespace-nowrap border-b-2 border-primary px-4 py-2 text-body font-medium text-primary">
+          Bank and cash book
+        </button>
       </div>
 
       {forbidden ? (

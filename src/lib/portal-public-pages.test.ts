@@ -5,7 +5,7 @@ import { portalMove } from "@/lib/portal";
 const routes = [...readFileSync("src/App.tsx", "utf8").matchAll(/path="(\/[^"]*)"/g)].map(m => m[1]);
 const first = (path: string) => path.split("/")[1];
 const staff = new Set(routes.filter(r => r.startsWith("/admin/")).map(r => r.split("/")[2]));
-const signInPages = ["signin", "reset-password", "auth"];
+const signInPages = ["signin", "sign-in", "reset-password", "auth"];
 
 describe("public links on b2b and admin", () => {
   it("opens every public page of the website on the public address, signed in or not", () => {

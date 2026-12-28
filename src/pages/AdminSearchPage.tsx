@@ -10,7 +10,7 @@ import { BookingsMenuPage } from "./AdminMenuPages";
 
 const searchTabs = [
   { id: "flights", label: "Flights", icon: Plane },
-  { id: "group-ticketing", label: "Group Ticketing", icon: Users },
+  { id: "group-ticketing", label: "Group Tickets", icon: Users },
   { id: "hotels", label: "Hotels", icon: Hotel },
 ] as const;
 

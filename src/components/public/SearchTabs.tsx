@@ -314,7 +314,7 @@ export function SearchTabs({
                   </button>
                 ))}
               </div>
-              <div className="flex items-center gap-0.5 bg-muted/40 rounded-lg p-0.5">
+              <div className="flex items-center gap-3">
                 <TravelersClassPicker value={travelers} onChange={setTravelers} variant="segmented" mode="travelers" className="w-auto" />
                 <TravelersClassPicker value={travelers} onChange={setTravelers} variant="segmented" mode="cabin" className="w-auto" />
               </div>

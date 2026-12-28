@@ -19,6 +19,7 @@ import {
   REPORT_SECTIONS, exportReportCsv, exportReportXlsx, fetchFinanceReport, saveBlob, type FinanceReport, type FinanceReportQuery,
 } from "@/lib/finance/api";
 import { GatewayError } from "@/lib/gateway/client";
+import { useTabStrip } from "@/hooks/use-tab-strip";
 import { cn } from "@/lib/utils";
 import { ticketSaleEntryPath } from "@/lib/admin-dashboard/links";
 
@@ -26,7 +27,7 @@ import { ticketSaleEntryPath } from "@/lib/admin-dashboard/links";
 // due, supplier spend, payments by method and account. Every number comes from the gateway, with the same profit
 // formula as the booking and the dashboard. Filters in the URL; Date defaults to All.
 const GRANULARITY = [{ value: "day", label: "Day" }, { value: "week", label: "Week" }, { value: "month", label: "Month" }];
-const PRODUCTS = [{ value: "all", label: "All" }, { value: "flight", label: "Flights" }, { value: "group", label: "Group Ticketing" },
+const PRODUCTS = [{ value: "all", label: "All" }, { value: "flight", label: "Flights" }, { value: "group", label: "Group Tickets" },
   { value: "hotel", label: "Hotels" }, { value: "umrah", label: "Umrah" }];
 const CHANNELS = [{ value: "all", label: "All" }, { value: "b2c", label: "B2C" }, { value: "b2b", label: "B2B" }];
 const SECTIONS = [
@@ -116,6 +117,7 @@ function Tile({ label, value, note, tone, to, link }: {
 function Report({ report, query }: { report: FinanceReport; query: FinanceReportQuery }) {
   const t = report.totals;
   const [params, setParams] = useSearchParams();
+  const strip = useTabStrip(params.get("section"));
   const sectionsRef = useRef<HTMLDivElement>(null);
   const missingCost = params.get("cost") === "missing";
   const asked = SECTIONS.find(s => s.value === params.get("section"))?.value;
@@ -191,7 +193,7 @@ function Report({ report, query }: { report: FinanceReport; query: FinanceReport
       <Card className="rounded-xl shadow-card">
         <CardContent ref={sectionsRef} className="flex scroll-mt-20 flex-col gap-3 p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div role="tablist" aria-label="Report sections" className="-mx-1 flex gap-1 overflow-x-auto px-1">
+            <div ref={strip} role="tablist" aria-label="Report sections" className="tab-strip -mx-1 flex gap-1 px-1">
               {sections.map(s => (
                 <button key={s.value} type="button" role="tab" aria-selected={section === s.value} onClick={() => setSection(s.value)}
                   className={cn("whitespace-nowrap rounded-md px-3 py-1.5 text-body font-medium", section === s.value ? "bg-accent text-brand-navy" : "text-muted-foreground hover:text-foreground")}>

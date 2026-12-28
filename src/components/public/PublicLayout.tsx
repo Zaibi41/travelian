@@ -5,6 +5,7 @@ import { PublicFooter } from "./PublicFooter";
 import { WhatsAppIcon } from "./WhatsAppIcon";
 import { MoveToTopButton } from "@/components/MoveToTopButton";
 import { useEffect } from "react";
+import { useFloatingClearance } from "@/hooks/use-floating-clearance";
 import { whatsappUrlFor } from "@/lib/site-config";
 import { PageErrorBoundary } from "@/components/PageErrorBoundary";
 import { isUmrahPath, useSiteContact, useSiteSwitches } from "@/lib/site-switches";
@@ -26,11 +27,17 @@ export function PublicLayout({ children, showFooter = true }: { children: React.
       link.href = favicon;
     });
   }, [favicon]);
+  // #461: no footer on the checkout steps (flight and hotel).
+  const checkout = /^\/booking(\/hotel)?\/?$/.test(pathname);
+  // Results place the floating buttons themselves (#446, #459); elsewhere, below desktop, they step aside from content.
+  const placedByResults = pathname === "/flights-search" || pathname === "/group-ticketing/results" || (pathname === "/hotels-search" && search.includes("location="));
+  useFloatingClearance(!placedByResults);
   if (!isPublicPathVisible(pathname + search)) return <Navigate to="/" replace />;
   // D39: with Umrah switched off, its URLs show the normal "page not found" state, never a working page.
   const hidden = isUmrahPath(pathname + search) && !umrah;
   const page = hidden ? (loaded ? <NotFound /> : null) : children;
   const resultsPage = pathname === "/flights-search" || pathname === "/group-ticketing/results" || pathname === "/hotels-search";
+  const flightCheckout = pathname === "/booking";
   return (
     <div className={showFooter ? "relative min-h-screen overflow-x-hidden flex flex-col" : "relative h-dvh overflow-hidden flex flex-col"}>
       <a
@@ -47,14 +54,16 @@ export function PublicLayout({ children, showFooter = true }: { children: React.
         <>
         {/* #446: on results the floating buttons never sit on a card: phones have WhatsApp in the filter bar (and no
             scroll-to-top), tablets have both on the left, over the filter column. */}
-        <MoveToTopButton className={resultsPage ? "max-md:hidden max-lg:left-6 max-lg:right-auto" : undefined} />
+        {/* #452: on checkout the floating buttons would cover form fields and buttons below xl, so neither shows there. */}
+        <MoveToTopButton className={flightCheckout ? "max-xl:hidden" : resultsPage ? "max-md:hidden max-lg:left-6 max-lg:right-auto" : undefined} />
         <a
+          data-floating
           href={whatsappUrlFor(contact.whatsappDigits, "Assalam o Alaikum Travelian, I need help with a booking.")}
           target="_blank"
           rel="noreferrer"
           aria-label="Chat with Travelian on WhatsApp"
-          // Checkout has its own WhatsApp Help button in its action row; on phones the floating one would cover those buttons.
-          className={`group fixed bottom-5 right-5 z-50 ${pathname === "/booking" ? "hidden md:flex" : "flex"} ${resultsPage ? "max-lg:left-5 max-lg:right-auto max-md:[body:has([data-phone-whatsapp])_&]:hidden" : ""} items-center rounded-full bg-primary/95 p-1.5 text-primary-foreground shadow-xl ring-1 ring-white/15 backdrop-blur transition-all duration-300 hover:-translate-y-0.5 hover:bg-primary hover:shadow-2xl sm:hover:pr-5 sm:focus-visible:pr-5`}
+          // Checkout has its own WhatsApp Help button in its action row.
+          className={`group fixed bottom-5 right-5 z-50 ${flightCheckout ? "hidden xl:flex" : "flex"} ${resultsPage ? "max-lg:left-5 max-lg:right-auto max-md:[body:has([data-phone-whatsapp])_&]:hidden" : ""} items-center rounded-full bg-primary/95 p-1.5 text-primary-foreground shadow-xl ring-1 ring-white/15 backdrop-blur transition-all duration-300 hover:-translate-y-0.5 hover:bg-primary hover:shadow-2xl sm:hover:pr-5 sm:focus-visible:pr-5`}
         >
           <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-whatsapp text-whatsapp-foreground shadow-md transition-transform duration-300 group-hover:scale-105">
             <span className="absolute inset-0 rounded-full bg-whatsapp/50 animate-ping opacity-40" aria-hidden="true" />
@@ -68,7 +77,7 @@ export function PublicLayout({ children, showFooter = true }: { children: React.
 
         </>
       )}
-      {showFooter && <PublicFooter />}
+      {showFooter && !checkout && <PublicFooter />}
     </div>
   );
 }

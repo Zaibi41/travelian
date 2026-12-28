@@ -60,10 +60,11 @@ for (const [width, height] of [[390, 844], [360, 740]]) {
         await page.evaluate(top => window.scrollTo(0, top), y);
         expect(await inViewport(page, bar)).toBe(true);
       }
-      // At the very bottom the footer isn't covered: the page has room below it.
-      const footerBottom = await page.evaluate(() => document.querySelector("footer")!.getBoundingClientRect().bottom);
+      // #461: checkout has no footer, and at the very bottom the page itself isn't covered by the bar.
+      await expect(page.locator("footer.travelian-footer")).toHaveCount(0);
+      const pageBottom = await page.evaluate(() => document.querySelector("main")!.getBoundingClientRect().bottom);
       const barTop = (await bar.boundingBox())!.y;
-      expect(footerBottom).toBeLessThanOrEqual(barTop + 1);
+      expect(pageBottom).toBeLessThanOrEqual(barTop + 1);
 
       // Keyboard up (a text field has focus): the bar steps aside.
       await page.locator("#contact-phone").focus();

@@ -135,7 +135,7 @@ function OpenRefundDialog({ suppliers, onClose }: { suppliers: { value: string; 
         </DialogHeader>
         <form id={id} className="flex flex-col gap-3" onSubmit={event => { event.preventDefault(); setTouched(true); if (!problem) save.mutate(); }}>
           <LabeledSelect id={`${id}-supplier`} label="Supplier" value={supplier} onChange={setSupplier} options={[{ value: "none", label: "Choose the supplier" }, ...suppliers]} />
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid gap-2 sm:grid-cols-2">
             <FieldShell id={`${id}-booking`} label="Linked booking (optional)"><Input id={`${id}-booking`} value={booking} maxLength={32} placeholder="TRV-…" onChange={event => setBooking(event.target.value)} /></FieldShell>
             <FieldShell id={`${id}-ref`} label="Supplier reference (optional)"><Input id={`${id}-ref`} value={reference} maxLength={64} onChange={event => setReference(event.target.value)} /></FieldShell>
           </div>

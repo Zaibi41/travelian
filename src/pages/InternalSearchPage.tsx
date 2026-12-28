@@ -11,7 +11,7 @@ void loadAirports().catch(() => undefined);
 
 const TABS = [
   { id: "flights", label: "Flights" },
-  { id: "group-ticketing", label: "Group Ticketing" },
+  { id: "group-ticketing", label: "Group Tickets" },
   { id: "hotels", label: "Hotels" },
 ] as const;
 

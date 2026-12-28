@@ -4,7 +4,7 @@ import { expectReadableText } from "./support/type-scale";
 import { docsShot } from "./support/docs-shot";
 import { expectRowAligned } from "./support/row-alignment";
 
-// Search > Group Ticketing booking flow (mockup PDF docs/2026-11-14 pages 9-13): results with
+// Search > Group Tickets booking flow (mockup PDF docs/2026-11-14 pages 9-13): results with
 // Hold seats, traveler details, seats held, payment and issue tickets, the price-changed dialog.
 // Local-only session and intercepted gateway answers (made-up values). Checked at 1440 and 390.
 if (process.env.PLAYWRIGHT_CHANNEL) test.use({ channel: process.env.PLAYWRIGHT_CHANNEL });

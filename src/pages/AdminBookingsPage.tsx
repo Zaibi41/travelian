@@ -5,16 +5,15 @@ import { ProductTabLinks } from "@/components/admin/ui/ProductTabLinks";
 import { SimplePagination as Pagination } from "@/components/ui/simple-pagination";
 import { AirlineLogo } from "@/components/ui/airline-logo";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
-import { FileText, Hotel, LayoutList, MessageSquare, Plane, Search, Users, type LucideIcon } from "lucide-react";
+import { FileText, LayoutList, Plane, Search, Users, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DashboardErrorNotice } from "@/components/admin/dashboard/DashboardStates";
 import { LabeledSelect } from "@/components/ui/labeled-select";
 import { HoldExpiry } from "@/components/admin/bookings/HoldExpiry";
-import { NotAvailableNotice } from "@/components/admin/bookings/NotAvailable";
 import { QuotationsList } from "@/components/admin/quotations/QuotationsList";
-import { StatusBadge } from "@/components/ui/status-badge";
+import { StatusBadge, Tag } from "@/components/ui/status-badge";
 import { PaidChip, SampleDataBadge, StatusChips } from "@/components/admin/bookings/BookingChips";
 import { GatewayError } from "@/lib/gateway/client";
 import { bookingReportPeriods } from "@/lib/booking-report-period";
@@ -28,10 +27,11 @@ import {
   BOOKING_STATUS_LABEL, ISSUANCE_STATUS_LABEL, PAYMENT_STATUS_LABEL, formatDateTime, formatMoney,
 } from "@/lib/admin-bookings/format";
 import { BOOKINGS_TABS, bookingDetailPath, bookingsTabPath, type BookingsTab } from "@/lib/admin-bookings/tabs";
-import { attentionRowHref } from "@/lib/admin-dashboard/links";
+import { attentionRowHref, ticketSaleDetailsPath } from "@/lib/admin-dashboard/links";
 import { useBookings, useBookingsScope } from "@/lib/admin-bookings/use-bookings";
 import type { BookingCard, BookingList, BookingPeriod } from "@/lib/admin-bookings/types";
 import { CopyPnr } from "@/components/CopyPnr";
+import { TestBookingsNote } from "@/components/admin/bookings/TestBookingsNote";
 import { useIsMobile } from "@/hooks/use-mobile";
 
 const ANY = "any";
@@ -39,22 +39,6 @@ const ANY = "any";
 function errorMessage(error: unknown) {
   return error instanceof GatewayError ? error.message : "Bookings couldn't be loaded. They will load when the service responds.";
 }
-
-// Tabs whose data the gateway doesn't record yet (docs/backend-todo.md, Bookings).
-const NOT_AVAILABLE: Record<string, { title: string; body: string }> = {
-  hotels: {
-    title: "Hotel bookings aren't available yet",
-    body: "The gateway doesn't record hotel, rooms, dates, voucher or cancellation date for hotel bookings yet. Hotel bookings are listed under All Bookings.",
-  },
-  umrah: {
-    title: "Umrah bookings aren't available yet",
-    body: "The gateway doesn't record package, travelers, visa status, installments or service status for Umrah bookings yet. Umrah bookings are listed under All Bookings.",
-  },
-  "inquiries-requests": {
-    title: "Inquiries & Requests aren't available yet",
-    body: "The gateway doesn't have inquiries or customer requests yet.",
-  },
-};
 
 // Bookings (spec 7, mockups bookings-*). Data: travelian-api-gateway only.
 // The gateway leaves supplier names out for viewers without permission (D23);
@@ -66,15 +50,14 @@ const NOT_AVAILABLE: Record<string, { title: string; body: string }> = {
 /** `showTitle` is false inside the Bookings menu page, whose own title is "Bookings". */
 export default function AdminBookingsPage({ tab = "", showTitle = true }: { tab?: string; showTitle?: boolean }) {
   const current: BookingsTab = BOOKINGS_TABS.find(entry => entry.slug === tab) ?? BOOKINGS_TABS[0];
-  const unavailable = NOT_AVAILABLE[current.slug];
+  // A hidden tab (no endpoint yet, docs/backend-todo.md): its old address opens All Bookings.
+  if (current.hidden) return <Navigate to={bookingsTabPath(BOOKINGS_TABS[0])} replace />;
   return (
     <div className="flex min-w-0 flex-col gap-section-gap">
       {showTitle && <h1 className="font-display text-page-title font-bold text-foreground">Bookings</h1>}
       <ProductTabLinks label="Bookings"
         tabs={BOOKINGS_TABS.filter(entry => !entry.hidden).map(entry => ({ to: bookingsTabPath(entry), label: entry.label, icon: TAB_ICONS[entry.slug] }))} />
-      {unavailable ? (
-        <NotAvailableNotice title={unavailable.title}>{unavailable.body}</NotAvailableNotice>
-      ) : current.slug === "quotations" ? (
+      {current.slug === "quotations" ? (
         <QuotationsList />
       ) : (
         <BookingsRegister tab={current} />
@@ -84,7 +67,7 @@ export default function AdminBookingsPage({ tab = "", showTitle = true }: { tab?
 }
 
 const TAB_ICONS: Record<string, LucideIcon> = {
-  "": LayoutList, flights: Plane, "group-ticketing": Users, hotels: Hotel, "inquiries-requests": MessageSquare, quotations: FileText,
+  "": LayoutList, flights: Plane, "group-ticketing": Users, quotations: FileText,
 };
 
 function BookingsRegister({ tab }: { tab: BookingsTab }) {
@@ -110,6 +93,7 @@ function BookingsRegister({ tab }: { tab: BookingsTab }) {
       ) : (
         <>
           {data ? <Cards cards={data.cards} flights={flights} filters={filters} /> : <div aria-hidden="true" className="flex flex-wrap gap-2">{Array.from({ length: flights ? 4 : 6 }, (_, i) => <Skeleton key={i} className="h-11 w-32 rounded-full" />)}</div>}
+          {data && <TestBookingsNote count={data.cards.test_bookings} where="in these numbers" />}
           <Filters filters={filters} data={data} flights={flights} onChange={change} />
           {bookings.error && <DashboardErrorNotice message={errorMessage(bookings.error)} />}
           <BookingsTable data={data} loading={bookings.isPending} flights={flights} filters={filters} onPage={page => change({ page })}
@@ -120,7 +104,12 @@ function BookingsRegister({ tab }: { tab: BookingsTab }) {
   );
 }
 
+/** Agency phones (issue 470): one row that scrolls sideways, so the filters and first booking are near the top. */
+const CHIP_ROW = "flex flex-wrap gap-2";
+const AGENCY_CHIP_ROW = `${CHIP_ROW} max-md:-mx-1 max-md:flex-nowrap max-md:overflow-x-auto max-md:px-1 max-md:py-1`;
+
 function Cards({ cards, flights, filters }: { cards: BookingList["cards"]; flights: boolean; filters: BookingsFilters }) {
+  const chipRow = useBookingsScope() === "agency" ? AGENCY_CHIP_ROW : CHIP_ROW;
   const count = (value: number) => formatCount(value);
   // Clicking a card lists the rows it counts; clicking the selected card (or All Bookings) clears it.
   const href = (card?: BookingCard) => {
@@ -137,7 +126,7 @@ function Cards({ cards, flights, filters }: { cards: BookingList["cards"]; fligh
     // Expiring are added (not in the mockup) so each dashboard needs-action card
     // opens here with its card picked and the same count (docs/mockups/README.md).
     return (
-      <nav aria-label="Show bookings" className="flex flex-wrap gap-2">
+      <nav aria-label="Show bookings" className={chipRow}>
         {cards.hold_deadlines != null && card("hold_deadlines", "Hold deadlines", cards.hold_deadlines, "action")}
         {cards.awaiting_issuance != null && card("awaiting_issuance", "Awaiting issuance", cards.awaiting_issuance, "action")}
         {cards.payment_pending != null && card("payment_pending", "Payment pending", cards.payment_pending, "action")}
@@ -151,7 +140,7 @@ function Cards({ cards, flights, filters }: { cards: BookingList["cards"]; fligh
   }
   // Unassigned is hidden: not recorded yet. Unknown issuance is on the Flights tab (issuance is flights only).
   return (
-    <nav aria-label="Show bookings" className="flex flex-wrap gap-2">
+    <nav aria-label="Show bookings" className={chipRow}>
       <FilterChip label="All" value={count(cards.all_bookings)} to={href(undefined)} selected={!filters.card} />
       {card("confirmed", "Confirmed", cards.confirmed)}
       {card("on_hold", "On Hold", cards.on_hold, "action")}
@@ -174,7 +163,7 @@ function FilterChip({ label, value, to, selected, severity }: {
   return (
     <Link to={to} aria-current={selected ? "true" : undefined}
       aria-label={`${label}: ${value}${severity ? `, ${SEVERITY_LABEL[severity]}` : ""}`}
-      className={cn("inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-body transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+      className={cn("inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-3.5 text-body transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         selected ? "border-brand-navy bg-brand-navy text-white" : "border-border bg-card text-foreground hover:border-brand-navy/40 hover:bg-accent/40")}>
       {severity && <span aria-hidden="true" className={cn("h-2 w-2 shrink-0 rounded-full", CHIP_TONE[severity])} />}
       <span className="whitespace-nowrap">{label}</span>
@@ -299,6 +288,12 @@ interface TableProps {
   onClearSearch: () => void;
 }
 
+/** A Ticket Sale Entry in the list ("TSE-12"): a sale typed in by hand, not an online booking (issue 472). */
+const manualEntry = (bookingId: string) => /^TSE-\d+$/.test(bookingId);
+/** From a Bookings list a manual entry opens its read-only details; a booking its booking page. */
+const rowHref = (item: BookingList["items"][number]) =>
+  manualEntry(item.booking_id) ? ticketSaleDetailsPath(item.booking_id.slice(4)) : attentionRowHref(item);
+
 const TH = "h-table-header px-2.5 font-semibold text-foreground";
 const TD = "px-2.5 py-2 align-top";
 
@@ -344,7 +339,7 @@ export function BookingsTable({ data, loading, flights, filters, onPage, onClear
                 {!flights && <th scope="col" className={TH}>Created at</th>}
                 {!flights && <th scope="col" className={TH}>Expiry at</th>}
                 {flights && <th scope="col" className={TH}>Time left</th>}
-                <th scope="col" className={TH}>Actions</th>
+                <th scope="col" className={`${TH} sticky right-0 bg-muted`}>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -359,7 +354,7 @@ export function BookingsTable({ data, loading, flights, filters, onPage, onClear
                     )}
                     <span className="flex min-w-0 flex-col">
                     <span className="flex min-w-0 items-center gap-1">
-                    <Link to={attentionRowHref(item)} title={item.pnr ?? item.booking_id}
+                    <Link to={rowHref(item)} title={item.pnr ?? item.booking_id}
                       className="block min-w-0 truncate rounded-sm font-semibold text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1">
                       {item.pnr ?? item.booking_id}
                     </Link>
@@ -370,7 +365,8 @@ export function BookingsTable({ data, loading, flights, filters, onPage, onClear
                         {[item.airline_name, item.flight_number].filter(Boolean).join(" · ")}
                       </span>
                     )}
-                    {!flights && <span className="block truncate text-label text-muted-foreground" title={item.booking_id}>{item.booking_id}</span>}
+                    {!flights && !manualEntry(item.booking_id) && <span className="block truncate text-label text-muted-foreground" title={item.booking_id}>{item.booking_id}</span>}
+                    {manualEntry(item.booking_id) && <Tag className="mt-1 w-fit">Manual entry {item.booking_id}</Tag>}
                     {item.sample && <SampleDataBadge className="mt-1" label={item.data_label} />}
                     {item.test && <StatusBadge severity="action" className="mt-1 flex w-fit">TEST</StatusBadge>}
                     </span>
@@ -396,9 +392,9 @@ export function BookingsTable({ data, loading, flights, filters, onPage, onClear
                   {!flights && <td className={`${TD} whitespace-nowrap tabular-nums text-foreground`}>{formatDateTime(item.created_at)}</td>}
                   {!flights && <td className={`${TD} whitespace-nowrap tabular-nums text-foreground`}><HoldExpiry expiresAt={item.expires_at} statuses={item.statuses} show="both" /></td>}
                   {flights && <td className={`${TD} whitespace-nowrap tabular-nums text-foreground`}><HoldExpiry expiresAt={item.expires_at} statuses={item.statuses} show="left" /></td>}
-                  <td className={TD}>
+                  <td className={`${TD} sticky right-0 bg-card`}>
                     <Button asChild variant="outline" size="control-sm">
-                      <Link to={attentionRowHref(item)} aria-label={`${flights ? "Open" : "View"} booking ${item.pnr ?? item.booking_id}`}>
+                      <Link to={rowHref(item)} aria-label={`${flights ? "Open" : "View"} booking ${item.pnr ?? item.booking_id}`}>
                         {flights ? "Open" : "View"}
                       </Link>
                     </Button>
@@ -429,14 +425,15 @@ function BookingCardList({ items, flights, showSource }: { items: BookingList["i
               )}
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="flex min-w-0 items-center gap-1">
-                  <Link to={attentionRowHref(item)} title={item.pnr ?? item.booking_id}
+                  <Link to={rowHref(item)} title={item.pnr ?? item.booking_id}
                     className="block min-w-0 truncate rounded-sm font-semibold text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1">
                     {item.pnr ?? item.booking_id}
                   </Link>
                   <CopyPnr pnr={item.pnr} />
                 </span>
                 {airline && <span className="block truncate text-label text-muted-foreground" title={airline}>{airline}</span>}
-                {!flights && <span className="block truncate text-label text-muted-foreground" title={item.booking_id}>{item.booking_id}</span>}
+                {!flights && !manualEntry(item.booking_id) && <span className="block truncate text-label text-muted-foreground" title={item.booking_id}>{item.booking_id}</span>}
+                {manualEntry(item.booking_id) && <Tag className="mt-1 w-fit">Manual entry {item.booking_id}</Tag>}
                 {item.sample && <SampleDataBadge className="mt-1" label={item.data_label} />}
                 {item.test && <StatusBadge severity="action" className="mt-1 flex w-fit">TEST</StatusBadge>}
               </span>
@@ -454,7 +451,7 @@ function BookingCardList({ items, flights, showSource }: { items: BookingList["i
               ) : (
                 <>
                   <div className="flex min-w-0 flex-col"><dt className="text-label text-muted-foreground">Created at</dt><dd className="tabular-nums text-foreground">{formatDateTime(item.created_at)}</dd></div>
-                  <div className="flex min-w-0 flex-col"><dt className="text-label text-muted-foreground">Expiry at</dt><dd className="tabular-nums text-foreground"><HoldExpiry expiresAt={item.expires_at} statuses={item.statuses} show="both" /></dd></div>
+                  <div className="col-span-2 flex min-w-0 flex-col items-start"><dt className="text-label text-muted-foreground">Expiry at</dt><dd className="tabular-nums text-foreground"><HoldExpiry expiresAt={item.expires_at} statuses={item.statuses} show="both" compact /></dd></div>
                 </>
               )}
             </dl>
@@ -466,7 +463,7 @@ function BookingCardList({ items, flights, showSource }: { items: BookingList["i
                 </span>
               ) : <span />}
               <Button asChild variant="outline" size="control-sm">
-                <Link to={attentionRowHref(item)} aria-label={`${flights ? "Open" : "View"} booking ${item.pnr ?? item.booking_id}`}>
+                <Link to={rowHref(item)} aria-label={`${flights ? "Open" : "View"} booking ${item.pnr ?? item.booking_id}`}>
                   {flights ? "Open" : "View"}
                 </Link>
               </Button>

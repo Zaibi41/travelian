@@ -63,7 +63,7 @@ export default function AgencyProfilePage() {
             <div className="flex flex-wrap gap-2">
               <input ref={input} type="file" accept="image/png,image/jpeg" className="sr-only" aria-label="Choose a logo file" tabIndex={-1}
                 onChange={event => { choose(event.target.files?.[0]); event.target.value = ""; }} />
-              <Button type="button" className="gap-1.5" disabled={save.isPending} onClick={() => input.current?.click()}>
+              <Button type="button" size="control" variant="primary" className="gap-1.5" disabled={save.isPending} onClick={() => input.current?.click()}>
                 <ImagePlus className="h-4 w-4" aria-hidden="true" />
                 {save.isPending ? "Saving…" : logo.data ? "Replace logo" : "Upload logo"}
               </Button>

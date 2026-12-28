@@ -11,7 +11,7 @@ for (const [width, height] of [[1366, 768], [1440, 900], [1920, 1080], [1024, 76
     const errors: string[] = [];
     page.on("pageerror", error => errors.push(error.message));
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1, name: width < 640 ? "Book travel with Travelian" : "Book Flights, Group Tickets & Hotels", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: width < 640 ? "Find the Right Fare" : "Find the Right Fare, Fly with Confidence", exact: true })).toBeVisible();
     const pills = page.getByRole("list", { name: "Travelian value highlights" });
     await expect(pills.getByRole("listitem")).toHaveCount(3);
     await expect(pills).toContainText("Secure Payments");
@@ -40,7 +40,7 @@ for (const [width, height] of [[1366, 768], [1440, 900], [1920, 1080], [1024, 76
     const baseline = await geometry();
     // D39: Umrah is hidden while the gateway switch is off.
     // Each product has its own form, so the card's height may differ; it never moves, and Flights comes back exactly.
-    for (const name of ["Group Ticketing", "Hotels", "Flights", "Hotels", "Flights"]) {
+    for (const name of ["Group Tickets", "Hotels", "Flights", "Hotels", "Flights"]) {
       await tabs.getByRole("button", { name, exact: true }).click();
       await expect.poll(async () => (await geometry()).top).toBe(baseline.top);
       if (name === "Flights") await expect.poll(geometry).toEqual(baseline);
@@ -97,7 +97,7 @@ for (const width of [1440, 1024, 320]) {
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await tabs.getByRole("button", { name: "Group Ticketing", exact: true }).click();
+    await tabs.getByRole("button", { name: "Group Tickets", exact: true }).click();
     // Group Ticketing: Origin and Destination everywhere; the "available sector" shortcut is on wider screens only.
     await expect(page.getByLabel("Origin", { exact: true })).toBeVisible();
     await expect(page.getByLabel("Destination", { exact: true })).toBeVisible();

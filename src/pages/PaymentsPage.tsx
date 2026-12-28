@@ -24,6 +24,7 @@ import {
   type FinancePayment, type PaymentList, type PaymentListQuery, type Refund, type RefundsDue,
 } from "@/lib/finance/api";
 import { GatewayError } from "@/lib/gateway/client";
+import { useTabStrip } from "@/hooks/use-tab-strip";
 import { cn } from "@/lib/utils";
 
 // Finance > Payments (travelian#69): every incoming payment across bookings (gateway), slips to check (gateway#56) and
@@ -44,6 +45,7 @@ const SEVERITY: Record<FinancePayment["status"], "action" | "fine" | "critical">
 export default function PaymentsPage() {
   const [params, setParams] = useSearchParams();
   const tab: Tab = TABS.some(t => t.value === params.get("tab")) ? params.get("tab") as Tab : "all";
+  const strip = useTabStrip(params.get("tab"));
   const [settingsOpen, setSettingsOpen] = useState(false);
   const settings = useQuery({ queryKey: ["finance", "payment-settings"], queryFn: ({ signal }) => fetchPaymentSettings({ signal }) });
   const forbidden = settings.error instanceof GatewayError && settings.error.kind === "forbidden";
@@ -69,7 +71,7 @@ export default function PaymentsPage() {
         </NotAvailableNotice>
       ) : (
         <>
-          <div role="tablist" aria-label="Payments" className="-mx-1 flex gap-2 overflow-x-auto border-b px-1">
+          <div ref={strip} role="tablist" aria-label="Payments" className="tab-strip -mx-1 flex gap-2 border-b px-1">
             {TABS.map(item => (
               <button key={item.value} type="button" role="tab" aria-selected={tab === item.value} onClick={() => setTab(item.value)}
                 className={cn("whitespace-nowrap border-b-2 px-4 py-2 text-body font-medium",

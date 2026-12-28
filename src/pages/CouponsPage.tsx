@@ -15,6 +15,7 @@ import { Progress } from "@/components/ui/progress";
 import { useRole } from "@/contexts/RoleContext";
 import { toast } from "sonner";
 import { DatePickerField } from "@/components/ui/date-picker-field";
+import { EmptyState } from "@/components/ui/feedback";
 
 export default function CouponsPage() {
   const { currentRole } = useRole();
@@ -49,13 +50,15 @@ export default function CouponsPage() {
           <PageHeading className="text-page-title font-bold font-display">Coupons & Deals</PageHeading>
           <p className="text-body text-muted-foreground">Manage promotional offers and discount codes</p>
         </div>
-        {canEdit && <Button size="control" onClick={openAdd} className="gradient-primary text-primary-foreground gap-2"><Plus className="h-4 w-4" /> Create Coupon</Button>}
+        {canEdit && <Button size="control" variant="primary" onClick={openAdd} className="gap-2"><Plus className="h-4 w-4" /> Create Coupon</Button>}
       </div>
 
       <div className="relative max-w-sm">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input placeholder="Search coupons..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
       </div>
+
+      {filtered.length === 0 && <EmptyState title={coupons.length ? "No coupons match your search" : "No coupons yet"} />}
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         {filtered.map(coupon => (
@@ -140,7 +143,7 @@ export default function CouponsPage() {
               </Select>
             </div>
             <div className="flex gap-2 pt-2">
-              <Button size="control" onClick={handleSave} className="flex-1 gradient-primary text-primary-foreground">{editing ? 'Update' : 'Create Coupon'}</Button>
+              <Button size="control" variant="primary" onClick={handleSave} className="flex-1">{editing ? 'Update' : 'Create Coupon'}</Button>
               <Button size="control" variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
             </div>
           </div>

@@ -48,6 +48,7 @@ e2e/flight-stays.spec.ts
 e2e/flight-trip-height.spec.ts
 e2e/flight-whatsapp.spec.ts
 e2e/group-connections.spec.ts
+e2e/group-return-baggage-441.spec.ts
 e2e/group-return-on-flights.spec.ts
 e2e/homepage-top.spec.ts
 e2e/meal-unknown.spec.ts
@@ -82,8 +83,19 @@ e2e/group-fare-trip-type.spec.ts
 e2e/group-full-sectors.spec.ts
 e2e/admin-ticket-name-rules.spec.ts
 e2e/group-hotels-mobile-454.spec.ts
+e2e/agency-mobile-470.spec.ts
 e2e/floating-buttons-446.spec.ts
 e2e/mobile-layover-447.spec.ts
 e2e/mobile-filter-bar-448.spec.ts
 e2e/mobile-card-actions-449.spec.ts
 e2e/agency-statement-search-494.spec.ts
+e2e/admin-mobile-drawer.spec.ts
+e2e/admin-mobile-467.spec.ts
+e2e/test-bookings-note-469.spec.ts
+e2e/mobile-checkout-450.spec.ts
+e2e/my-bookings-463.spec.ts
+e2e/account-pages-464.spec.ts
+e2e/servicing-charges-495.spec.ts
+e2e/pending-tickets-496.spec.ts
+e2e/footer-floating-461.spec.ts
+e2e/admin-ticket-sale-details-472.spec.ts

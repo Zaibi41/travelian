@@ -32,7 +32,7 @@ import { mobileInput, mobileProblem, validEmail } from "@/lib/contact-validation
 const DIALOG = "flex max-h-[85vh] w-[calc(100%-2rem)] max-w-lg flex-col gap-3 overflow-hidden";
 const BODY = "-mx-1 flex min-h-0 flex-col gap-3 overflow-y-auto px-1 pb-1";
 // Issue 424: Add Customer is wide enough to show the whole form on a desktop or tablet without scrolling.
-const ADD_DIALOG = cn(DIALOG, "max-h-[92vh] max-w-3xl gap-2");
+const ADD_DIALOG = cn(DIALOG, "max-w-3xl gap-2 sm:max-h-[92vh]");
 const ADD_BODY = cn(BODY, "gap-2");
 // Issue 424: the owner's defaults on Add Customer (Travelian's own details). Saving them asks staff to confirm.
 export const DEFAULT_PHONE = "3244440014";
@@ -339,7 +339,7 @@ export function PersonFormDialog({ open, onOpenChange, person, onSaved }: {
                   <Select value={draft.title} onValueChange={value => set({ title: value })}>
                     <SelectTrigger id={id("title")} className="h-control text-body"><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value={NONE} className="text-body">—</SelectItem>
+                      <SelectItem value={NONE} className="text-body">Not set</SelectItem>
                       {TITLES.map(title => <SelectItem key={title} value={title} className="text-body">{TITLE_LABEL[title]}</SelectItem>)}
                     </SelectContent>
                   </Select>
@@ -417,9 +417,10 @@ export function PersonFormDialog({ open, onOpenChange, person, onSaved }: {
               <CustomerDocumentFields draft={documents} onChange={setDocuments} problems={problems} showProblems={touched} personId={person?.id} sideBySide={!editing} />
               <ErrorText message={state?.kind === "error" ? state.message : null} />
             </div>
+            {missing && <p className="text-label text-muted-foreground sm:hidden">Enter the name to save.</p>}
             <DialogFooter className="gap-2">
               <Button size="control" type="button" variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>Cancel</Button>
-              <Button size="control" type="submit" disabled={busy || missing}>{busy ? "Saving…" : "Save"}</Button>
+              <Button size="control" variant="primary" type="submit" disabled={busy || missing}>{busy ? "Saving…" : "Save"}</Button>
             </DialogFooter>
           </form>
         )}

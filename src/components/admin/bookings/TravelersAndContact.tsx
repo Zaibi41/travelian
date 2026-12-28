@@ -116,7 +116,7 @@ export function TravelersAndContact({ booking }: { booking: BookingDetail }) {
           </div>
         )}
       </div>
-      <p className="text-helper text-muted-foreground">Name, date of birth or passport changes need the airline hold cancelled and made again; that isn't available here yet.</p>
+      <p className="text-helper text-muted-foreground">Name, date of birth and passport can't be changed here yet.</p>
     </section>
   );
 }

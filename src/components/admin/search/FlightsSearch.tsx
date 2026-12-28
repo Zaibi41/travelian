@@ -1,3 +1,4 @@
+import { useIsAgencyPhone } from "@/hooks/use-agency-user";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -123,6 +124,7 @@ interface FlightsSearchProps {
 // filter without refund data, Fare rules, Book, Hold, Quote. Hidden until there is data
 // (docs/backend-todo.md, Search): Quotes pending card, "Staff fare" tag, gateway-served logos (airlines without our logo file show their code).
 export function FlightsSearch({ renderFareAction, renderItineraryAction, renderBelow, actionNotes, onExpired, onSearchAgain }: FlightsSearchProps) {
+  const agencyPhone = useIsAgencyPhone();
   const [params, setParams] = useSearchParams();
   const search = parseFlightSearch(params);
   const [draft, setDraft] = useState<FlightSearch>(search);
@@ -221,7 +223,7 @@ export function FlightsSearch({ renderFareAction, renderItineraryAction, renderB
               <RouteRow
                 from={<AirportCombobox id="flight-from" label="From" placeholder="Origin" icon="departure" value={draft.from} onChange={from => setDraft({ ...draft, from })}
                   onAdvance={() => setToSignal(n => n + 1)} />}
-                to={<AirportCombobox id="flight-to" label="To" placeholder="Destination" icon="arrival" value={draft.to} onChange={to => setDraft({ ...draft, to })}
+                to={<AirportCombobox id="flight-to" label="To" placeholder="Destination" icon="arrival" value={draft.to} exclude={agencyPhone ? draft.from : undefined} onChange={to => setDraft({ ...draft, to })}
                   openSignal={toSignal} onAdvance={() => setDateSignal(n => n + 1)} />}
                 onSwap={() => setDraft({ ...draft, from: draft.to, to: draft.from })}
               />
@@ -361,6 +363,7 @@ function TripTypeControl({ value, onChange }: { value: FlightSearch["trip"]; onC
 function MultiCityLegs({ legs, draft, onChange, end }: {
   legs: SearchLeg[]; draft: FlightSearch; onChange: (legs: SearchLeg[]) => void; end: React.ReactNode;
 }) {
+  const agencyPhone = useIsAgencyPhone();
   const set = (index: number, next: Partial<SearchLeg>) => onChange(legs.map((leg, at) => (at === index ? { ...leg, ...next } : leg)));
   return (
     <div className="flex min-w-0 flex-col gap-3">
@@ -374,7 +377,7 @@ function MultiCityLegs({ legs, draft, onChange, end }: {
               <div data-size="route" className="min-w-0">
                 <RouteRow
                   from={<AirportCombobox id={`flight-${n}-from`} label="From" placeholder="Origin" icon="departure" value={leg.from} onChange={from => set(index, { from })} />}
-                  to={<AirportCombobox id={`flight-${n}-to`} label="To" placeholder="Destination" icon="arrival" value={leg.to}
+                  to={<AirportCombobox id={`flight-${n}-to`} label="To" placeholder="Destination" icon="arrival" value={leg.to} exclude={agencyPhone ? leg.from : undefined}
                     onChange={to => onChange(legs.map((item, at) => (at === index ? { ...item, to } : at === index + 1 && !item.from ? { ...item, from: to } : item)))} />}
                   onSwap={() => set(index, { from: leg.to, to: leg.from })}
                 />
@@ -505,6 +508,9 @@ type FilterKey = Exclude<keyof ResultFilters, "sort">;
 interface FilterGroup { key: FilterKey; title: string; options: { value: string; label: string }[]; disabledReason?: string }
 
 /** One filter in the rail (as on the public results page): a small card with a title and its choices. */
+/** Agency phones (issue 470): filters, fares and actions in the results are at least 44px tall. */
+const PHONE_TARGETS = "max-md:[&_button]:min-h-11 max-md:[&_summary]:h-11 max-md:[&_fieldset_label]:min-h-11";
+
 function FilterCard({ group, value, onChange }: { group: FilterGroup; value: string; onChange: (value: string) => void }) {
   const name = `flight-filter-${group.key}`;
   return (
@@ -532,6 +538,7 @@ function Results({ data, search, filters, onFilters, renderFareAction, actionNot
   /** Off when the itinerary results above already show it. */
   statusLine?: boolean;
 }) {
+  const agencyPhone = useIsAgencyPhone();
   const allFlights = data.journeys.flatMap(journey => journey.flights);
   const airlines = useMemo(() => [...new Set(allFlights.map(airlineLabel))].sort(), [allFlights]);
   const hasRefundInfo = allFlights.some(flight => flight.fares.some(fare => isRefundable(fare) !== null));
@@ -582,7 +589,7 @@ function Results({ data, search, filters, onFilters, renderFareAction, actionNot
   );
 
   return (
-    <div className="flex min-w-0 flex-col gap-3">
+    <div className={cn("flex min-w-0 flex-col gap-3", agencyPhone && PHONE_TARGETS)}>
       {statusLine && <StatusLine data={data} />}
       <div className={cn("grid min-w-0 grid-cols-1 items-start gap-section-gap", allFlights.length > 0 && "xl:grid-cols-[13rem_minmax(0,1fr)]")}>
         {allFlights.length > 0 && (
@@ -833,6 +840,7 @@ function FlightCard({ journey, flight, data, renderFareAction, actionNotes, trav
   const total = formatDuration(flight.duration_minutes);
   const below = stopsShortLine(flight, stays);
   const showsProvider = flight.fares.some(fare => fare.supplier);
+  const isPhone = useIsAgencyPhone();
   return (
     <article aria-label={`${airlineLabel(flight)} ${flight.flight_number ?? ""}`} className="min-w-0 overflow-hidden rounded-xl border border-border bg-card shadow-card">
       <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2.5 lg:grid-cols-[auto_minmax(8rem,12rem)_minmax(0,1fr)_auto]">
@@ -858,7 +866,31 @@ function FlightCard({ journey, flight, data, renderFareAction, actionNotes, trav
           <FlightDetails journey={journey} flight={flight} stays={stays} />
         </div>
       </div>
-      {/* From 1024px the table fits its card (columns wrap); only phones and tablets scroll it sideways. */}
+      {/* Phones (issue 470): each fare is a stacked card, so its price and buttons are on screen without sideways scrolling. */}
+      {isPhone ? (
+        <ul aria-label="Fares" className="flex flex-col">
+          {fares.map(fare => {
+            const refundable = isRefundable(fare);
+            return (
+              <li key={fare.id} className="flex min-w-0 flex-col gap-2 border-t border-border px-3 py-3 text-table">
+                <div className="flex min-w-0 items-start justify-between gap-3">
+                  <p className="min-w-0 break-words font-semibold text-foreground">{fare.name}</p>
+                  <p className="shrink-0 text-right tabular-nums">{fare.selling_price ? <FarePrice fare={fare} travelers={travelers} /> : <Missing value={null} />}</p>
+                </div>
+                <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-label">
+                  <span className="flex min-w-0 max-w-full"><BaggageCell fare={fare} /></span>
+                  <Missing value={fare.meal} fallback="No Meal" />
+                  {refundable !== null && <StatusBadge severity={refundable ? "fine" : "critical"}>{refundable ? "Refundable" : "Non-refundable"}</StatusBadge>}
+                  {fare.test && <StatusBadge severity="action">Test flight</StatusBadge>}
+                  {fare.testing && <StatusBadge severity="action">Testing</StatusBadge>}
+                </div>
+                {fare.supplier && <p className="truncate text-label text-muted-foreground" title={fare.supplier}>Provider: {fare.supplier}</p>}
+                {renderFareAction && <div className="[&>div>button]:flex-1">{renderFareAction({ journey, flight, fare }, data)}</div>}
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
       <div className="relative max-lg:overflow-x-auto">
         <table className="w-full border-collapse text-table max-lg:min-w-[52rem]">
           <thead>
@@ -902,6 +934,7 @@ function FlightCard({ journey, flight, data, renderFareAction, actionNotes, trav
           </tbody>
         </table>
       </div>
+      )}
       {renderFareAction && actionNotes?.length ? (
         <p className="border-t border-border px-3 py-2 text-label text-muted-foreground">{actionNotes.join(" · ")}</p>
       ) : null}
@@ -919,6 +952,7 @@ function FlightCard({ journey, flight, data, renderFareAction, actionNotes, trav
 function ItineraryResults({ data, search, renderItineraryAction, actionNotes }: {
   data: FlightSearchView; search: FlightSearch; renderItineraryAction?: FlightsSearchProps["renderItineraryAction"]; actionNotes?: string[];
 }) {
+  const agencyPhone = useIsAgencyPhone();
   const itineraries = data.itineraries ?? [];
   const providerFailed = Boolean(data.notice) || Boolean(data.providers?.some(provider => provider.status === "failed"));
   const [shown, setShown] = useState(VISIBLE_ITINERARIES);
@@ -926,7 +960,7 @@ function ItineraryResults({ data, search, renderItineraryAction, actionNotes }: 
   const legs = tripLegs(search);
   const route = legs.map(leg => `${leg.from} → ${leg.to}`).join(" · ");
   return (
-    <div className="flex min-w-0 flex-col gap-3">
+    <div className={cn("flex min-w-0 flex-col gap-3", agencyPhone && PHONE_TARGETS)}>
       <StatusLine data={data} />
       <section aria-label="Results" className="flex min-w-0 flex-col gap-3">
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">

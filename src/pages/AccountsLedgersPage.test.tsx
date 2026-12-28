@@ -40,14 +40,12 @@ beforeEach(() => {
 });
 
 describe("Accounts & Ledgers: Bank and cash book", () => {
-  it("title, tabs (others disabled, Not built), filters with counts including inactive, all accounts listed", async () => {
+  it("title, the one built tab, filters with counts including inactive, all accounts listed", async () => {
     renderPage();
     expect(screen.getByRole("heading", { level: 1, name: "Accounts & Ledgers" })).toBeInTheDocument();
     const tabs = screen.getAllByRole("tab");
-    expect(tabs.map(tab => tab.textContent)).toEqual(["Bank and cash book", "Chart of accountsNot built", "Provider accountsNot built",
-      "General ledgerNot built", "Manual journalsNot built"]);
+    expect(tabs.map(tab => tab.textContent)).toEqual(["Bank and cash book"]);
     expect(tabs[0]).toHaveAttribute("aria-selected", "true");
-    tabs.slice(1).forEach(tab => expect(tab).toBeDisabled());
     await screen.findByRole("table");
     const filters = within(screen.getByRole("group", { name: "Method" })).getAllByRole("button");
     expect(filters.map(button => button.textContent)).toEqual(["All 3", "Bank transfer 2", "JazzCash 1", "1Link 0"]);

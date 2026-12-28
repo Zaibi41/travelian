@@ -5,7 +5,7 @@ import type { DashboardQuery } from "./types";
 export const ATTENTION_LIMIT = 6;
 
 // No refresh button (decided 2026-10-31): data reloads on tab focus and every minute.
-const LIVE = { staleTime: 60_000, refetchInterval: 60_000, refetchOnWindowFocus: true, retry: 1 } as const;
+const LIVE = { staleTime: 60_000, refetchInterval: 60_000, refetchOnWindowFocus: true, refetchOnMount: "always", retry: 1 } as const;
 
 export function useDashboard(query: DashboardQuery, scope: DashboardScope = "admin") {
   const summary = useQuery({

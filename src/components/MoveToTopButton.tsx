@@ -18,6 +18,7 @@ export function MoveToTopButton({ className }: { className?: string }) {
   return (
     <Button
       type="button"
+      data-floating
       size="icon"
       variant="secondary"
       className={cn("fixed bottom-24 right-5 z-50 h-11 w-11 rounded-full shadow-xl", className)}

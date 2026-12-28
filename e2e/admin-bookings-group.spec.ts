@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { gatewayView, isGateway, isLocal } from "./support/gateway";
 import { expectReadableText } from "./support/type-scale";
 
-// Bookings > Group Ticketing: group bookings in the Flights layout. Local-only session and intercepted gateway responses.
+// Bookings > Group Tickets: group bookings in the Flights layout. Local-only session and intercepted gateway responses.
 if (process.env.PLAYWRIGHT_CHANNEL) test.use({ channel: process.env.PLAYWRIGHT_CHANNEL });
 test.use({ launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } });
 
@@ -10,11 +10,11 @@ const rs = (rupees: number) => ({ amount_minor: rupees * 100, currency: "PKR" })
 const LIST = {
   source: "gateway_bookings", contains_sample_data: false,
   cards: { all_bookings: 2, confirmed: 1, on_hold: 1, cancelled: 0, unpaid: 1, expiring_soon: 0, expiring_window_hours: 2, hold_deadlines: 1 },
-  filter_options: { agencies: [], providers: [{ value: "dhillu", label: "Dhillu And Sahi Travel Group Ticketing Supplier Lahore" }] },
+  filter_options: { agencies: [], providers: [{ value: "dhillu", label: "Dhillu And Sahi Travel Group Tickets Supplier Lahore" }] },
   total: 2, limit: 50, offset: 0,
   items: [
     { booking_id: "TRV-GRP-000123", pnr: "GRPABC", product: "group", customer_or_agency: "Karachi Travels",
-      provider: "Dhillu And Sahi Travel Group Ticketing Supplier Lahore", statuses: { booking: "held", payment: "unpaid", issuance: "not_issued" },
+      provider: "Dhillu And Sahi Travel Group Tickets Supplier Lahore", statuses: { booking: "held", payment: "unpaid", issuance: "not_issued" },
       amount: rs(250_000), created_at: "2026-11-15T09:00:00Z", expires_at: "2099-11-20T09:00:00Z", sample: false },
     { booking_id: "TRV-GRP-000124", pnr: null, product: "group", customer_or_agency: "Lahore Tours",
       statuses: { booking: "confirmed", payment: "paid", issuance: "not_issued" },

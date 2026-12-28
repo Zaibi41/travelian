@@ -25,12 +25,14 @@ interface AirportComboboxProps {
   onAdvance?: () => void;
   /** Opens the field (the picker on phones) each time this changes to a new non-zero number. */
   openSignal?: number;
+  /** The airport already chosen at the other end of the route: not offered here. */
+  exclude?: string;
 }
 
 /** Origin or destination: opening the field lists popular airports; typing a code, city, airport
  *  or country lists at most 8 matches (searched in memory, no request). Arrow keys, Enter, Escape; Tab leaves.
  *  After a choice the field shows the airport with an x to clear it. */
-export function AirportCombobox({ id, label, placeholder, value, onChange, icon = "departure", onAdvance, openSignal }: AirportComboboxProps) {
+export function AirportCombobox({ id, label, placeholder, value, onChange, icon = "departure", onAdvance, openSignal, exclude }: AirportComboboxProps) {
   const index = useAirports();
   // Phones (below 768px): a full-screen picker instead of the dropdown, which the keyboard would hide (issue 148).
   const isPhone = useIsMobile();
@@ -42,7 +44,7 @@ export function AirportCombobox({ id, label, placeholder, value, onChange, icon 
   const [text, setText] = useState("");
   const [active, setActive] = useState(0);
   const typed = text.trim().length >= MIN_QUERY;
-  const results = useMemo(() => (index ? (typed ? searchAirports(index, text) : popularAirports(index)) : []), [index, text, typed]);
+  const results = useMemo(() => (index ? (typed ? searchAirports(index, text) : popularAirports(index)) : []).filter(airport => airport.iata !== exclude), [index, text, typed, exclude]);
   const open = editing;
   const selected = value ? index?.byCode.get(value) : undefined;
 
@@ -62,14 +64,15 @@ export function AirportCombobox({ id, label, placeholder, value, onChange, icon 
   const sheetSections = useMemo<AirportPickerSection[]>(() => {
     if (!index || !sheetOpen) return [];
     const toOption = (airport: Airport) => ({ code: airport.iata, city: airport.city, detail: `${airport.name}, ${airport.country}` });
-    if (sheetTyped) return [{ id: "matches", label: "Airports", options: searchAirports(index, sheetText).map(toOption) }];
-    const recent = readRecentAirports("admin").flatMap(item => index.byCode.get(item.code) ?? []);
+    const offered = (airports: Airport[]) => airports.filter(airport => airport.iata !== exclude);
+    if (sheetTyped) return [{ id: "matches", label: "Airports", options: offered(searchAirports(index, sheetText)).map(toOption) }];
+    const recent = offered(readRecentAirports("admin").flatMap(item => index.byCode.get(item.code) ?? []));
     const recentCodes = new Set(recent.map(airport => airport.iata));
     return [
       { id: "recent", label: "Recent searches", options: recent.map(toOption) },
-      { id: "popular", label: "Popular airports", options: popularAirports(index).filter(airport => !recentCodes.has(airport.iata)).map(toOption) },
+      { id: "popular", label: "Popular airports", options: offered(popularAirports(index)).filter(airport => !recentCodes.has(airport.iata)).map(toOption) },
     ];
-  }, [index, sheetOpen, sheetText, sheetTyped]);
+  }, [index, sheetOpen, sheetText, sheetTyped, exclude]);
   const sheet = isPhone && (
     <AirportPickerSheet
       open={sheetOpen}

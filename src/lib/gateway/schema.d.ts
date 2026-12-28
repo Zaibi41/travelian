@@ -2085,6 +2085,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/finance/pending-tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pending Tickets
+         * @description Flight and group tickets on hold, with no supplier charge, or unpaid; oldest first. Without the cost and margin
+         *     permission the supplier-charge check is not sent, and a ticket listed only for it is left out.
+         */
+        get: operations["pending_tickets_v1_admin_finance_pending_tickets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/finance/reconciliation/imports": {
         parameters: {
             query?: never;
@@ -2821,6 +2842,26 @@ export interface paths {
          *     for Finance to confirm.
          */
         post: operations["create_sale_v1_admin_finance_ticket_sales_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/finance/ticket-sales/entry/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sale Detail
+         * @description As the list: Finance reads any entry; other staff only the ones they submitted. Agency and customer roles are refused.
+         */
+        get: operations["sale_detail_v1_admin_finance_ticket_sales_entry__number__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8107,6 +8148,11 @@ export interface components {
              * @description Paisa. Negative corrects an earlier charge.
              */
             amount_minor: number;
+            /**
+             * Charge Type
+             * @description travelian#495: the airline's charge for a reissue, void or penalty.
+             */
+            charge_type?: ("reissue" | "void" | "penalty") | null;
             /** Reason */
             reason: string;
             /** Supplier Reference */
@@ -8830,6 +8876,13 @@ export interface components {
              */
             low?: boolean | null;
             low_threshold?: components["schemas"]["BookingMoney"] | null;
+            /** @description Still due on running holds. Shown only: not reserved from the balance. */
+            unpaid_holds?: components["schemas"]["BookingMoney"] | null;
+            /**
+             * Unpaid Holds Count
+             * @default 0
+             */
+            unpaid_holds_count: number;
         };
         /**
          * AgencyWelcomeEmail
@@ -9132,9 +9185,14 @@ export interface components {
             action: string;
             /**
              * Actor Role
-             * @description The actor's role. User names aren't stored in the gateway yet.
+             * @description The actor's role.
              */
             actor_role?: string | null;
+            /**
+             * Actor Name
+             * @description The actor's name, or email when they have no name. Back office only.
+             */
+            actor_name?: string | null;
             /** Actor User Id */
             actor_user_id?: string | null;
             /**
@@ -9480,6 +9538,11 @@ export interface components {
              * @description The dashboard's Payment pending, on every tab: open holds not fully paid and not past their deadline, and Ticket Sale Entries sold with money still to collect.
              */
             payment_pending?: number | null;
+            /**
+             * Test Bookings
+             * @description Test bookings in the current filters: listed, but in no count. Omitted when there are none.
+             */
+            test_bookings?: number | null;
             /**
              * Unknown Issuance
              * @description Flights tab only (gateway#85): issuing timed out or was unclear, so a ticket may or may not exist; check with the supplier (the dashboard's Unknown issuance).
@@ -10865,6 +10928,11 @@ export interface components {
              * @constant
              */
             source: "gateway_bookings";
+            /**
+             * Test Bookings
+             * @description Test bookings of the chosen product and provider: in no figure on the page. Omitted when there are none.
+             */
+            test_bookings?: number | null;
         };
         /** DeleteRequest */
         DeleteRequest: {
@@ -14390,6 +14458,49 @@ export interface components {
             /** Pending */
             pending: number;
         };
+        /** PendingTicketList */
+        PendingTicketList: {
+            /** Items */
+            items: components["schemas"]["PendingTicketView"][];
+            total_due: components["schemas"]["BookingMoney"];
+        };
+        /** PendingTicketView */
+        PendingTicketView: {
+            /** Customer */
+            customer?: string | null;
+            due: components["schemas"]["BookingMoney"];
+            /**
+             * Hold Until
+             * @description When the hold or ticketing deadline ends (on hold only).
+             */
+            hold_until?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "booking" | "ticket_sale";
+            /**
+             * No Supplier Charge
+             * @description Omitted without the cost and margin permission.
+             */
+            no_supplier_charge?: boolean | null;
+            /** On Hold */
+            on_hold: boolean;
+            /** Pnr */
+            pnr?: string | null;
+            /** Reference */
+            reference: string;
+            /** Route */
+            route?: string | null;
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            total: components["schemas"]["BookingMoney"];
+            /** Unpaid */
+            unpaid: boolean;
+        };
         /** PictureUploadRequest */
         PictureUploadRequest: {
             /**
@@ -14460,6 +14571,8 @@ export interface components {
             profit?: components["schemas"]["BookingMoney"] | null;
             refunds: components["schemas"]["BookingMoney"];
             selling: components["schemas"]["BookingMoney"];
+            /** @description Reissue, void and penalty charges, included in supplier_charge (and taken off the profit). */
+            servicing?: components["schemas"]["BookingMoney"] | null;
             /** @description D57: accepted payment difference (less received than the total). */
             shortfall?: components["schemas"]["BookingMoney"] | null;
             /** @description Null when not known. */
@@ -15844,6 +15957,126 @@ export interface components {
              * @description One age (0-17) per child.
              */
             children_ages?: number[];
+        };
+        /**
+         * SaleDetail
+         * @description One entry, read only (frontend issue 472). Purchased from needs the supplier names permission; cost and profit need
+         *     cost and margin; neither is sent otherwise.
+         */
+        SaleDetail: {
+            /** Agency Name */
+            agency_name?: string | null;
+            /** Airline */
+            airline?: string | null;
+            /** Booked At */
+            booked_at?: string | null;
+            /**
+             * Can Void
+             * @default false
+             */
+            can_void: boolean;
+            /**
+             * Channel
+             * @enum {string}
+             */
+            channel: "direct" | "b2b" | "other";
+            /** Corrected By Number */
+            corrected_by_number?: number | null;
+            /** Correction Reason */
+            correction_reason?: string | null;
+            /** Corrects Number */
+            corrects_number?: number | null;
+            cost?: components["schemas"]["BookingMoney"] | null;
+            /** Customer Name */
+            customer_name: string;
+            /** Departure At */
+            departure_at?: string | null;
+            due: components["schemas"]["BookingMoney"];
+            /** @description Super Admin, on a confirmed or pending entry: what the edit form starts from. */
+            editable?: components["schemas"]["SaleView"] | null;
+            /** Final Pnr */
+            final_pnr?: string | null;
+            /** Flight Number */
+            flight_number?: string | null;
+            /** History */
+            history: components["schemas"]["SaleEvent"][];
+            /** Id */
+            id: string;
+            /** Issued At */
+            issued_at?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Number */
+            number: number;
+            /** Passengers */
+            passengers: components["schemas"]["SaleDetailPassenger"][];
+            /** Payment Account */
+            payment_account?: string | null;
+            /** Pnr */
+            pnr?: string | null;
+            profit?: components["schemas"]["BookingMoney"] | null;
+            /** Purchased From */
+            purchased_from?: string | null;
+            received: components["schemas"]["BookingMoney"];
+            /** Rejected Reason */
+            rejected_reason?: string | null;
+            /** Route */
+            route?: string | null;
+            sale: components["schemas"]["BookingMoney"];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "confirmed" | "pending" | "rejected" | "reversed" | "deleted";
+            /**
+             * Submitted At
+             * Format: date-time
+             */
+            submitted_at: string;
+            /** Supplier Booking Ref */
+            supplier_booking_ref?: string | null;
+            /** Supplier Type */
+            supplier_type?: ("own_airline_id" | "b2b_partner" | "group_supplier") | null;
+            /**
+             * Ticket Status
+             * @enum {string}
+             */
+            ticket_status: "issued" | "on_hold" | "awaiting_final_pnr";
+            /** Ticketing Deadline */
+            ticketing_deadline?: string | null;
+            /** Travel Date */
+            travel_date?: string | null;
+        };
+        /** SaleDetailPassenger */
+        SaleDetailPassenger: {
+            /** @description Only with the cost and margin permission. */
+            cost?: components["schemas"]["BookingMoney"] | null;
+            /** Name */
+            name: string;
+            sale: components["schemas"]["BookingMoney"];
+            /** Ticket Number */
+            ticket_number?: string | null;
+        };
+        /** SaleEvent */
+        SaleEvent: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** By Name */
+            by_name?: string | null;
+            /** By Role */
+            by_role?: string | null;
+            /** Label */
+            label: string;
+            /**
+             * Number
+             * @description The entry the event is on (a correction has its own number).
+             */
+            number: number;
+            /** Reason */
+            reason?: string | null;
         };
         /** SaleList */
         SaleList: {
@@ -17266,7 +17499,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "issuance" | "manual" | "supplier_report";
+            source: "issuance" | "manual" | "supplier_report" | "reissue" | "void" | "penalty";
             /** Supplier Reference */
             supplier_reference?: string | null;
             /** Traveler Name */
@@ -18070,6 +18303,17 @@ export interface components {
             currency: "PKR";
             /** Entries */
             entries: components["schemas"]["LedgerEntry"][];
+            /**
+             * Unpaid Holds Count
+             * @default 0
+             */
+            unpaid_holds_count: number;
+            /**
+             * Unpaid Holds Minor
+             * @description Still due on running holds. Shown only: not reserved from the balance.
+             * @default 0
+             */
+            unpaid_holds_minor: number;
         };
         /** WhatsAppView */
         WhatsAppView: {
@@ -24427,6 +24671,40 @@ export interface operations {
             };
         };
     };
+    pending_tickets_v1_admin_finance_pending_tickets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingTicketList"];
+                };
+            };
+            /** @description Not allowed for this role. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Database not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     reject_bank_match_v1_admin_finance_reconciliation_lines__line_id__reject_post: {
         parameters: {
             query?: never;
@@ -26610,6 +26888,58 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Database not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sale_detail_v1_admin_finance_ticket_sales_entry__number__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaleDetail"];
+                };
+            };
+            /** @description Not allowed for this role. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
             /** @description Database not available. */
             503: {
