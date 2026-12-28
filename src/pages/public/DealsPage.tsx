@@ -11,6 +11,7 @@ import { PageHeader } from "@/components/public/PageHeader";
 import { useAdmin } from "@/contexts/AdminStore";
 import type { Hotel } from "@/data/models";
 import { useSiteSwitches } from "@/lib/site-switches";
+import { formatDate } from "@/lib/format-date";
 
 const flashDeals: Array<{ title: string; discount: string; desc: string; bg: string; expiry: string; category: string; to: string }> = [];
 
@@ -117,7 +118,7 @@ export default function DealsPage() {
                   </div>
                   <div className="flex items-center justify-between mt-3 text-xs text-muted-foreground">
                     <span>Min. order: PKR {coupon.minOrder}</span>
-                    <span>Valid until {coupon.validUntil}</span>
+                    <span>Valid until {formatDate(coupon.validUntil)}</span>
                   </div>
                 </CardContent>
               </Card>

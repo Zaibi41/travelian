@@ -523,7 +523,7 @@ describe("date price bar above the results (issue 329)", () => {
     renderAt("/admin/bookings/new?tab=flights&from=KHI&to=MUX&date=2026-11-27");
     const bar = await screen.findByRole("region", { name: "Fares by date" });
     const buttons = within(bar).getAllByRole("button");
-    expect(buttons.map(button => button.textContent?.slice(0, 11))).toEqual(["Tue, Nov 24", "Wed, Nov 25", "Thu, Nov 26", "Fri, Nov 27", "Sat, Nov 28", "Sun, Nov 29", "Mon, Nov 30"]);
+    expect(buttons.map(button => button.textContent?.slice(0, 11))).toEqual(["Tue, 24 Nov", "Wed, 25 Nov", "Thu, 26 Nov", "Fri, 27 Nov", "Sat, 28 Nov", "Sun, 29 Nov", "Mon, 30 Nov"]);
     expect(buttons[3]).toHaveAttribute("aria-pressed", "true");
     await waitFor(() => expect(buttons[1]).toHaveTextContent("Rs 350"));
     expect(buttons[2]).toHaveTextContent("Check fares");
@@ -542,14 +542,14 @@ describe("date price bar above the results (issue 329)", () => {
   it("does not offer past dates", async () => {
     renderAt("/admin/bookings/new?tab=flights&from=KHI&to=MUX&date=2026-11-02");
     const bar = await screen.findByRole("region", { name: "Fares by date" });
-    expect(within(bar).getAllByRole("button")[0]).toHaveTextContent("Nov 1");  // today (pinned 2026-11-01) is first
+    expect(within(bar).getAllByRole("button")[0]).toHaveTextContent("1 Nov");  // today (pinned 2026-11-01) is first
     expect(within(bar).getAllByRole("button").some(button => (button as HTMLButtonElement).disabled)).toBe(false);
   });
 
   it("clicking a date searches that date and updates the Departure date field", async () => {
     renderAt("/admin/bookings/new?tab=flights&from=KHI&to=MUX&date=2026-11-27");
     const bar = await screen.findByRole("region", { name: "Fares by date" });
-    fireEvent.click(within(bar).getByRole("button", { name: /Sat, Nov 28/ }));
+    fireEvent.click(within(bar).getByRole("button", { name: /Sat, 28 Nov/ }));
     await waitFor(() => expect(gateway.search).toHaveBeenLastCalledWith(expect.objectContaining({ from: "KHI", to: "MUX", date: "2026-11-28", adults: 1 }), expect.anything()));
     expect(screen.getByLabelText("Departure date")).toHaveValue("28 Nov 2026");
   });

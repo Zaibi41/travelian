@@ -19,7 +19,7 @@ import { pktDay } from "@/lib/finance/date-range";
 import { refreshSouthair } from "@/lib/finance/api";
 import {
   LEDGER_KIND, SUPPLIER_STATUS, addSupplier, addSupplierTopUp, deleteSupplier, fetchSaleOptions, fetchSupplierLedger, fetchSupplierPayables, fetchSuppliers,
-  markSupplierPaid, roleName, setSupplierOpening, setSupplierThreshold, updateSupplier, type SupplierPayables, type SupplierRow,
+  markChargesPaid, markSupplierPaid, roleName, setSupplierOpening, setSupplierThreshold, updateSupplier, type SupplierPayables, type SupplierRow,
 } from "@/lib/finance/ops-api";
 import { GatewayError } from "@/lib/gateway/client";
 import { cn } from "@/lib/utils";
@@ -460,7 +460,7 @@ function UnpaidToSupplier() {
           ? <StatusBadge severity="action">{`${moneyOrDash(payables.data.total)} owed`}</StatusBadge>
           : <StatusBadge severity="fine">Nothing owed</StatusBadge>)}
       </div>
-      <p className="text-label text-muted-foreground">Tickets saved as "Not paid yet" on Ticket Sale Entry, until you mark them paid.</p>
+      <p className="text-label text-muted-foreground">Tickets saved as "Not paid yet" on Ticket Sale Entry, and airline charges still to be transferred, until you mark them paid.</p>
       {payables.error && <Notice tone="critical">{payables.error.message}</Notice>}
       {items.length > 0 && (
         <div className={cn(TABLE.wrap, "relative")}>
@@ -474,15 +474,15 @@ function UnpaidToSupplier() {
             </thead>
             <tbody>
               {items.map(item => (
-                <tr key={item.sale_id} className={TABLE.row}>
+                <tr key={`${item.sale_id}-${item.supplier_id}-${item.charges ? "charges" : "cost"}`} className={TABLE.row}>
                   <td className={TABLE.td}><Link className="font-semibold hover:underline" to={`/admin/finance/ticket-sales?entry=${item.number}`}>#{item.number}</Link></td>
                   <td className={cn(TABLE.td, "max-w-[10rem] truncate")} title={item.supplier_name}>{item.supplier_name}</td>
                   <td className={cn(TABLE.td, "max-w-[12rem] truncate")} title={item.passenger_name}>{item.passenger_name}</td>
                   <td className={cn(TABLE.td, "whitespace-nowrap")}>{[item.route, item.pnr].filter(Boolean).join(" · ") || "—"}</td>
-                  <td className={cn(TABLE.td, "whitespace-nowrap text-right font-semibold tabular-nums")}>{moneyOrDash(item.amount)}</td>
+                  <td className={cn(TABLE.td, "whitespace-nowrap text-right font-semibold tabular-nums")}>{moneyOrDash(item.amount)}{item.charges && <span className="block text-label font-normal text-muted-foreground">Airline charges</span>}</td>
                   <td className={cn(TABLE.td, "whitespace-nowrap text-label text-muted-foreground")}>{formatDateTime(item.since)}</td>
                   <td className={cn(TABLE.td, "text-right")}>
-                    <Button size="control-sm" variant="outline" onClick={() => setPaying(item)} aria-label={`Mark entry #${item.number} paid to ${item.supplier_name}`}>Mark paid</Button>
+                    <Button size="control-sm" variant="outline" onClick={() => setPaying(item)} aria-label={`Mark entry #${item.number} ${item.charges ? "airline charges " : ""}paid to ${item.supplier_name}`}>Mark paid</Button>
                   </td>
                 </tr>
               ))}
@@ -504,7 +504,10 @@ function MarkPaidDialog({ item, onClose }: { item: SupplierPayables["items"][num
   const [touched, setTouched] = useState(false);
   const problem = account === "none" ? "Choose the bank account the supplier was paid from." : !reference.trim() ? "Enter the transaction reference." : null;
   const save = useMutation({
-    mutationFn: () => markSupplierPaid(item.sale_id, { account_id: account, reference: reference.trim() }),
+    mutationFn: async () => {
+      const body = { account_id: account, reference: reference.trim() };
+      await (item.charges ? markChargesPaid(item.sale_id, { ...body, supplier_id: item.supplier_id }) : markSupplierPaid(item.sale_id, body));
+    },
     onSuccess: () => {
       toast.success(`Entry #${item.number} marked paid to ${item.supplier_name}.`);
       void queryClient.invalidateQueries({ queryKey: ["finance"] });

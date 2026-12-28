@@ -46,9 +46,9 @@ for (const width of [1440, 1024, 768, 390]) {
     await open(page, width, "from=LHE&to=KHI&date=2026-11-19");
     const bar = page.getByRole("region", { name: "Fares by date" });
     await expect(bar.getByRole("button")).toHaveCount(7);
-    await expect(bar.getByRole("button", { name: /Thu, Nov 19/ })).toContainText("Rs 13,997");
-    await expect(bar.getByRole("button", { name: /Tue, Nov 17/ })).toContainText("Check fares");
-    await expect(bar.getByRole("button", { name: /Mon, Nov 16/ })).toContainText("Rs 14,200");
+    await expect(bar.getByRole("button", { name: /Thu, 19 Nov/ })).toContainText("Rs 13,997");
+    await expect(bar.getByRole("button", { name: /Tue, 17 Nov/ })).toContainText("Check fares");
+    await expect(bar.getByRole("button", { name: /Mon, 16 Nov/ })).toContainText("Rs 14,200");
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
     await page.screenshot({ path: `/tmp/claude-1000/s/906636660347/scratchpad/329/bar-${width}.png` });
   });
@@ -59,8 +59,8 @@ test("loading state, then a click on a date searches it and updates the field an
   const bar = page.getByRole("region", { name: "Fares by date" });
   await expect(bar.getByText("Loading fare").first()).toBeAttached();
   await page.screenshot({ path: "/tmp/claude-1000/s/906636660347/scratchpad/329/bar-loading.png" });
-  await expect(bar.getByRole("button", { name: /Sun, Nov 22/ })).toContainText("Check fares");
-  await bar.getByRole("button", { name: /Sat, Nov 21/ }).click();
+  await expect(bar.getByRole("button", { name: /Sun, 22 Nov/ })).toContainText("Check fares");
+  await bar.getByRole("button", { name: /Sat, 21 Nov/ }).click();
   await expect(page).toHaveURL(/date=2026-11-21/);
   await expect(page.getByLabel("Departure date")).toHaveValue("21 Nov 2026");
   await expect.poll(() => searches.some(body => body.includes("2026-11-21"))).toBe(true);
@@ -70,5 +70,5 @@ test("loading state, then a click on a date searches it and updates the field an
 test("a search for today starts the bar today (no past dates)", async ({ page }) => {
   await open(page, 1440, "from=LHE&to=KHI&date=2026-11-01");
   const bar = page.getByRole("region", { name: "Fares by date" });
-  await expect(bar.getByRole("button").first()).toContainText("Sun, Nov 1");
+  await expect(bar.getByRole("button").first()).toContainText("Sun, 1 Nov");
 });

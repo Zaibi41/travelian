@@ -13,10 +13,11 @@ import { useRole } from "@/contexts/RoleContext";
 import { useBlogActions, useBlogPosts, type AdminBlogPost } from "@/lib/admin-blog";
 import { canEditModule } from "@/lib/admin-modules";
 import { uploadImage } from "@/lib/admin-uploads";
+import { formatDate } from "@/lib/format-date";
 
 // Website > Blog. Data: travelian-api-gateway only. No Delete: Unpublish turns a post back into a draft.
 
-const date = (value: string) => new Date(value).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Karachi" });
+const date = (value: string) => formatDate(value, "Asia/Karachi");
 
 export default function BlogPage() {
   const { currentRole, modules } = useRole();

@@ -46,6 +46,14 @@ for (const width of [1440, 768, 390]) {
     await expect(list.getByText("Accepted", { exact: true })).toBeVisible();
     await expect(list.getByRole("button", { name: /Accept quotation/ }).first()).toBeVisible();
     expect(await overflow(page)).toBe(0);
+    if (width < 768) {
+      // #467: the filters are short 44px rows on a phone.
+      const filters = page.getByRole("region", { name: "Filters" });
+      expect((await filters.boundingBox())!.height).toBeLessThanOrEqual(130);
+      for (const field of [filters.getByRole("textbox", { name: "Search" }), filters.getByRole("combobox", { name: "Status" })]) {
+        expect((await field.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      }
+    }
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/quotations-${width}.png`, fullPage: true });
   });
 }

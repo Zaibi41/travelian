@@ -2,7 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { gatewayView, isGateway, isLocal } from "./support/gateway";
 
 // #123: every fare's baggage is shown, not only the fare shown first. Public results: on the card's fare tiles (Flight
-// Details shows Flight Info only, no Fare Rules or Baggage tab); a fare without baggage says "Check with airline".
+// Details has no tabs and lists every fare's baggage under the itinerary, issue 441); a fare without baggage says
+// "Check with airline".
 // Intercepted gateway responses only.
 // BAGGAGE_TAB_SHOTS_DIR saves screenshots; BAGGAGE_TAB_SHOTS=before only takes them (page before the change), no checks.
 
@@ -81,6 +82,19 @@ for (const width of [1440, 390]) {
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByText("Flight Details", { exact: true })).toBeVisible();
     for (const tab of ["Flight Info", "Fare Rules", "Baggage"]) await expect(dialog.getByRole("button", { name: tab, exact: true })).toHaveCount(0);
+
+    // issue 441: the popup lists every fare's baggage under the itinerary.
+    const table = dialog.getByRole("table", { name: "Baggage by fare" });
+    await expect(table.getByRole("row", { name: "Value", exact: true })).toContainText(HAND[1]);
+    await expect(table.getByRole("row", { name: "Flexi", exact: true })).toContainText("20 kg");
+    await expect(table.getByRole("row", { name: LONG_FARE })).toContainText("1×23 kg");
+    await table.scrollIntoViewIfNeeded();
+    await shot(page, `baggage-popup-${width}`);
+    expect(await dialog.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    await page.keyboard.press("Escape");
+
+    await card(page, "AirSial").getByRole("button", { name: "Flight Details" }).click();
+    await expect(dialog.getByRole("table", { name: "Baggage by fare" })).toContainText("Check with airline");
   });
 
   test(`missing baggage and round trip on the card at ${width}px`, async ({ page }) => {
@@ -99,5 +113,10 @@ for (const width of [1440, 390]) {
     await card(page, "Airblue").getByRole("tab", { name: "Return: KHI → LHE" }).click();
     await expect(pa).toHaveCount(1);
     await expect(pa.first()).toContainText("7+30 kg");
+
+    await card(page, "Airblue").getByRole("button", { name: "Flight Details" }).click();
+    const table = page.getByRole("dialog").getByRole("table", { name: "Baggage by fare" });
+    await expect(table.getByRole("row", { name: /, Outbound$/ }).first()).toBeVisible();
+    await expect(table.getByRole("row", { name: /, Return$/ }).first()).toContainText("30 kg");
   });
 }

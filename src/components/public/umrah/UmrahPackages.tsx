@@ -14,16 +14,12 @@ import { whatsappUrl } from "@/lib/site-config";
 import { useSiteContact } from "@/lib/site-switches";
 import { priceValue, startingFrom } from "@/lib/service-pricing";
 import { UMRAH_DEPARTURE_CITIES, UMRAH_DURATIONS, UMRAH_TIERS, type UmrahOffer } from "@/data/services/umrah";
+import { formatDate } from "@/lib/format-date";
 
 const ANY = "any";
 const MAX_PRICE = 1000000;
 
-function formatDate(value?: string) {
-  if (!value) return "On request";
-  const date = new Date(`${value}T00:00:00`);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
-}
+const dateOnRequest = (value?: string) => (value ? formatDate(value) : "On request");
 
 function inquiryMessage(offer: UmrahOffer, search?: UmrahSearchValues) {
   return [
@@ -35,8 +31,8 @@ function inquiryMessage(offer: UmrahOffer, search?: UmrahSearchValues) {
     `Duration: ${offer.durationLabel}`,
     `Departure city: ${offer.departureCity}`,
     `Airline: ${offer.airline}`,
-    `Departure: ${formatDate(offer.departureDate)}`,
-    `Return: ${formatDate(offer.returnDate)}`,
+    `Departure: ${dateOnRequest(offer.departureDate)}`,
+    `Return: ${dateOnRequest(offer.returnDate)}`,
     `Makkah hotel: ${offer.makkahHotel} (${offer.makkahDistance})`,
     `Madinah hotel: ${offer.madinahHotel} (${offer.madinahDistance})`,
     `Starting from: ${startingFrom(offer.startingFrom ?? offer.prices.sharing)}`,
@@ -236,8 +232,8 @@ function OfferCard({ offer, search }: { offer: UmrahOffer; search?: UmrahSearchV
         <div className="grid gap-2 sm:grid-cols-2">
           <Fact icon={<Plane className="h-4 w-4" />} label="Departure city" value={offer.departureCity} />
           <Fact icon={<Ticket className="h-4 w-4" />} label="Airline" value={offer.airline} />
-          <Fact icon={<CalendarDays className="h-4 w-4" />} label="Departure date" value={formatDate(offer.departureDate)} />
-          <Fact icon={<CalendarDays className="h-4 w-4" />} label="Return date" value={formatDate(offer.returnDate)} />
+          <Fact icon={<CalendarDays className="h-4 w-4" />} label="Departure date" value={dateOnRequest(offer.departureDate)} />
+          <Fact icon={<CalendarDays className="h-4 w-4" />} label="Return date" value={dateOnRequest(offer.returnDate)} />
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
@@ -274,7 +270,7 @@ function OfferCard({ offer, search }: { offer: UmrahOffer; search?: UmrahSearchV
         {(offer.seatsLeft || offer.bookingDeadline) && (
           <div className="flex flex-wrap gap-4 text-xs font-semibold text-muted-foreground">
             {offer.seatsLeft && <span className="flex items-center gap-1.5 text-gold"><Users className="h-4 w-4" /> {offer.seatsLeft} seats left</span>}
-            {offer.bookingDeadline && <span className="flex items-center gap-1.5"><Clock className="h-4 w-4" /> Book before {formatDate(offer.bookingDeadline)}</span>}
+            {offer.bookingDeadline && <span className="flex items-center gap-1.5"><Clock className="h-4 w-4" /> Book before {dateOnRequest(offer.bookingDeadline)}</span>}
           </div>
         )}
 

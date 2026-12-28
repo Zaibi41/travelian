@@ -87,7 +87,7 @@ describe("Sign In presentation", () => {
 
   it.each([
     ["customer", "Your account is verified. Please sign in to continue."],
-    ["partner", "Your email is verified. Your Travel Partner application has been sent to Travelian. We will review it and email you."],
+    ["partner", "Your email is verified. Your agency partner application has been sent to Travelian. We will review it and email you."],
     ["already-verified", "This account is already verified. Please sign in."],
   ])("shows the %s banner, prefills only the email, focuses the heading and lets it be dismissed", (kind, text) => {
     signInWithNotice({ kind, email: "member@example.test" });
@@ -184,7 +184,7 @@ describe("Sign In presentation", () => {
 describe("an invited person's first sign-in", () => {
   it("asks for their own password, checks it, then finishes signing in", async () => {
     vi.mocked(signInWithPassword).mockRejectedValueOnce(Object.assign(new Error("Choose your own password to finish signing in."), { code: "NEW_PASSWORD_REQUIRED" }));
-    vi.mocked(completeNewPassword).mockRejectedValueOnce(new Error("Choose a stronger password: at least 8 characters, with upper- and lowercase letters, a number and a symbol."));
+    vi.mocked(completeNewPassword).mockRejectedValueOnce(new Error("Choose a stronger password: at least 8 characters, with upper- and lowercase letters and a number."));
     vi.mocked(completeNewPassword).mockResolvedValueOnce({ email: "invited@travelian.pk", name: "Invited", createdAt: "", groups: [] });
     renderPage();
     fireEvent.change(screen.getByLabelText(/email/i), { target: { value: "invited@travelian.pk" } });

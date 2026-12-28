@@ -83,7 +83,7 @@ export default function TravelPartnerApplication() {
         <CardContent className="flex items-start gap-3 p-5">
           <status.icon className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
           <div className="min-w-0">
-            <h2 className="font-bold text-foreground">Travel Partner application</h2>
+            <h2 className="font-bold text-foreground">Agency partner application</h2>
             <p className="mt-1 truncate text-body text-foreground">{application.agency_name}</p>
             <p className="mt-1 text-helper text-muted-foreground">{status.text}</p>
           </div>
@@ -97,7 +97,7 @@ export default function TravelPartnerApplication() {
       <CardContent className="p-5">
         <div className="flex items-center gap-3">
           <Building2 className="h-5 w-5 text-primary" aria-hidden="true" />
-          <h2 className="font-bold text-foreground">Travel Partner application</h2>
+          <h2 className="font-bold text-foreground">Agency partner application</h2>
         </div>
         <p className="mt-1 text-helper text-muted-foreground">Send your agency details. Travelian reviews them before agency access is enabled.</p>
         <form onSubmit={onSubmit} className="mt-4 grid gap-4 sm:grid-cols-2">

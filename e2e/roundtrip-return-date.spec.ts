@@ -133,7 +133,7 @@ for (const width of [1440, 390]) {
     await page.getByRole("button", { name: /Modify Search/ }).first().click();
     const modal = page.getByRole("dialog", { name: "Modify Search" });
     await expect(modal).toBeVisible();
-    await modal.getByRole("button", { name: format(depart, "MMM dd, yyyy") }).click();
+    await modal.getByRole("button", { name: format(depart, "d MMM yyyy") }).click();
     await pickIn(page, /departure date/i, addDays(back, 3));
     const returnDialog = page.getByRole("dialog", { name: "Select return date" });
     await expect(returnDialog).toBeVisible();

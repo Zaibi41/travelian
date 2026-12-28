@@ -4,7 +4,7 @@ import { gatewayView, isGateway, isLocal } from "./support/gateway";
 // #163: Flight Details opens the itinerary the owner drew (no "Fare Options" tab repeating the card, no repeated
 // airline / route header): "Flight Details / Lahore – Doha", then per journey the date, duration and stops, each flight
 // on a vertical line with its airline and "Economy • flight number", and a layover line between flights. The public
-// site shows Flight Info only (no Fare Rules or Baggage tab: the fares and baggage are on the card). 360/390/768/1440, one-way 1 stop and 2 stops with a long airline name, round trip.
+// site shows the itinerary and then the baggage (issue 441), with no tabs (the fares are on the card). 360/390/768/1440, one-way 1 stop and 2 stops with a long airline name, round trip.
 // POPUP_SHOTS_DIR saves screenshots; POPUP_SHOTS=before only takes them.
 
 if (process.env.PLAYWRIGHT_CHANNEL) test.use({ channel: process.env.PLAYWRIGHT_CHANNEL });
@@ -72,7 +72,7 @@ for (const width of [360, 390, 768, 1440]) {
     await expect(dialog.getByRole("button", { name: "Fare Options" })).toHaveCount(0);
     await expect(dialog).not.toContainText("Gulf Air · GF765"); // the old repeated header line
     await expect(dialog).not.toContainText("Total Fare");        // fares and prices stay on the card
-    await expect(dialog.getByText("Mon, Nov 30, 2026", { exact: true })).toBeVisible();
+    await expect(dialog.getByText("Mon, 30 Nov 2026", { exact: true })).toBeVisible();
     await expect(dialog.getByText("8h 30m · 1 stop", { exact: true })).toBeVisible();
     await expect(dialog.getByTestId("itinerary-flight")).toHaveCount(2);
     await expect(dialog.getByText("Economy • GF765", { exact: true })).toBeVisible();
@@ -83,7 +83,7 @@ for (const width of [360, 390, 768, 1440]) {
     await expect(stay.getByText("3h 20m layover", { exact: true })).toBeVisible();
     await expect(stay).toContainText("Bahrain (BAH)");
     await expect(dialog.getByText("Lahore (LHE)", { exact: true })).toBeVisible();
-    // No tabs on the public site: Flight Info only.
+    // No tabs on the public site.
     for (const tab of ["Flight Info", "Fare Rules", "Baggage"]) await expect(dialog.getByRole("button", { name: tab, exact: true })).toHaveCount(0);
     // Inside the viewport, under the header; close with Escape.
     const box = (await dialog.boundingBox())!;
@@ -121,8 +121,8 @@ for (const width of [390, 1440]) {
     if (BEFORE) return;
     const out = dialog.getByRole("region", { name: "Outbound" });
     const back = dialog.getByRole("region", { name: "Return" });
-    await expect(out.getByText("Mon, Nov 30, 2026", { exact: true })).toBeVisible();
-    await expect(back.getByText("Mon, Dec 07, 2026", { exact: true })).toBeVisible();
+    await expect(out.getByText("Mon, 30 Nov 2026", { exact: true })).toBeVisible();
+    await expect(back.getByText("Mon, 7 Dec 2026", { exact: true })).toBeVisible();
     await expect(back.getByText("Non-stop", { exact: false })).toBeVisible();
     await expect(dialog.getByRole("region", { name: /^Stop at Doha/ })).toHaveCount(0); // no stay between outbound and return
   });

@@ -1,15 +1,16 @@
 import { useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Ban, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LoadingCards, Notice, Panel, PanelHeader } from "@/components/ui/feedback";
 import { StatusBadge, Tag } from "@/components/ui/status-badge";
+import { ChargesCard } from "@/components/admin/bookings/ServicingCharges";
 import { Fact, FinanceForbidden, FinancePageHeader, isForbidden } from "@/components/admin/finance/FinanceShared";
 import { useRole } from "@/contexts/RoleContext";
 import { isAgencyRole } from "@/lib/admin-navigation";
 import { formatDateTime, formatMoney } from "@/lib/admin-bookings/format";
-import { CHANNEL_LABEL, SOURCE_TYPE_LABEL, TICKET_STATUS_LABEL, fetchTicketSale, roleName, type TicketSaleDetail } from "@/lib/finance/ops-api";
+import { CHANNEL_LABEL, SOURCE_TYPE_LABEL, TICKET_STATUS_LABEL, addTicketSaleCharge, fetchTicketSale, roleName, type TicketSaleDetail } from "@/lib/finance/ops-api";
 import { VoidDialog } from "@/pages/TicketSaleEntryPage";
 
 // One Ticket Sale Entry, read only (issue 472): what a manual entry in a Bookings list opens. The gateway sends only what
@@ -69,6 +70,18 @@ const money = (value: TicketSaleDetail["sale"]) => formatMoney(value);
 const when = (value?: string | null) => (value ? formatDateTime(value) : "—");
 const GRID = "grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-4";
 
+function Charges({ id, servicing }: { id: string; servicing: NonNullable<TicketSaleDetail["servicing"]> }) {
+  const queryClient = useQueryClient();
+  return (
+    <ChargesCard payer={servicing.charge_payer} canRecord={servicing.can_record} description="Saved as its own entry. The ticket sale entry is not changed." paidByBank={servicing.paid_by_bank} owed={servicing.owed_to_supplier}
+      charges={servicing.charges.map(charge => ({ ...charge, type: charge.charge_type }))}
+      save={async body => {
+        await addTicketSaleCharge(id, body);
+        await queryClient.invalidateQueries({ queryKey: ["finance"] });
+      }} />
+  );
+}
+
 function Entry({ data }: { data: TicketSaleDetail }) {
   const several = data.passengers.length > 1;
   return (
@@ -100,11 +113,13 @@ function Entry({ data }: { data: TicketSaleDetail }) {
           <Fact label="Sale">{money(data.sale)}</Fact>
           <Fact label="Received">{money(data.received)}</Fact>
           {data.due.amount_minor > 0 && <Fact label="Still due">{money(data.due)}</Fact>}
+          {data.servicing_charged && <Fact label="Reissue, void and penalty charges">{money(data.servicing_charged)}</Fact>}
           {data.profit && <Fact label="Profit">{money(data.profit)}</Fact>}
           {data.payment_account && <Fact label="Customer paid into">{data.payment_account}</Fact>}
           {data.notes && <Fact label="Notes" className="sm:col-span-2 lg:col-span-4">{data.notes}</Fact>}
         </dl>
       </Panel>
+      {data.servicing && (data.state !== "deleted" || data.servicing.charges.length > 0) && <Charges id={data.id} servicing={data.servicing} />}
       <Panel className="flex flex-col gap-2">
         <PanelHeader title={several ? `Passengers (${data.passengers.length})` : "Passenger"} />
         <ul className="divide-y divide-border">
