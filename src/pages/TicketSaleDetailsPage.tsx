@@ -1,7 +1,12 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Ban, Pencil } from "lucide-react";
+import { toast } from "sonner";
+import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
+import { FieldShell, Input } from "@/components/ui/field";
+import { LabeledSelect } from "@/components/ui/labeled-select";
 import { Button } from "@/components/ui/button";
 import { LoadingCards, Notice, Panel, PanelHeader } from "@/components/ui/feedback";
 import { StatusBadge, Tag } from "@/components/ui/status-badge";
@@ -10,7 +15,8 @@ import { Fact, FinanceForbidden, FinancePageHeader, isForbidden } from "@/compon
 import { useRole } from "@/contexts/RoleContext";
 import { isAgencyRole } from "@/lib/admin-navigation";
 import { formatDateTime, formatMoney } from "@/lib/admin-bookings/format";
-import { CHANNEL_LABEL, SOURCE_TYPE_LABEL, TICKET_STATUS_LABEL, addTicketSaleCharge, fetchTicketSale, roleName, type TicketSaleDetail } from "@/lib/finance/ops-api";
+import { paisaToInput, rupeesToPaisa } from "@/lib/admin-bookings/payments";
+import { CHANNEL_LABEL, SOURCE_TYPE_LABEL, TICKET_STATUS_LABEL, addTicketSaleCharge, fetchSaleOptions, fetchTicketSale, recordFeePayment, roleName, type TicketSaleDetail } from "@/lib/finance/ops-api";
 import { VoidDialog } from "@/pages/TicketSaleEntryPage";
 
 // One Ticket Sale Entry, read only (issue 472): what a manual entry in a Bookings list opens. The gateway sends only what
@@ -73,12 +79,66 @@ const GRID = "grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-4";
 function Charges({ id, servicing }: { id: string; servicing: NonNullable<TicketSaleDetail["servicing"]> }) {
   const queryClient = useQueryClient();
   return (
-    <ChargesCard payer={servicing.charge_payer} canRecord={servicing.can_record} description="Saved as its own entry. The ticket sale entry is not changed." paidByBank={servicing.paid_by_bank} owed={servicing.owed_to_supplier}
+    <ChargesCard payer={servicing.charge_payer} canRecord={servicing.can_record || !!servicing.can_correct} description="Saved as its own entry. The ticket sale entry is not changed."
+      paidByBank={servicing.paid_by_bank && servicing.can_record} owed={servicing.owed_to_supplier}
       charges={servicing.charges.map(charge => ({ ...charge, type: charge.charge_type }))}
       save={async body => {
         await addTicketSaleCharge(id, body);
         await queryClient.invalidateQueries({ queryKey: ["finance"] });
       }} />
+  );
+}
+
+/** A voided entry can't be edited: the customer's payment of its fee is recorded here (travelian#495). */
+function FeePayment({ id, due }: { id: string; due: TicketSaleDetail["due"] }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button type="button" variant="outline" size="control" className="self-start" onClick={() => setOpen(true)}>Record payment</Button>
+      {open && <FeePaymentDialog id={id} due={due} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+function FeePaymentDialog({ id, due, onClose }: { id: string; due: TicketSaleDetail["due"]; onClose: () => void }) {
+  const form = useId();
+  const queryClient = useQueryClient();
+  const options = useQuery({ queryKey: ["finance", "sale-options"], queryFn: ({ signal }) => fetchSaleOptions({ signal }) });
+  const [amount, setAmount] = useState(paisaToInput(due.amount_minor));
+  const [account, setAccount] = useState("none");
+  const [reference, setReference] = useState("");
+  const [touched, setTouched] = useState(false);
+  const paisa = rupeesToPaisa(amount);
+  const problem = !paisa ? "Enter the amount received." : account === "none" ? "Choose the account the money was received into." : null;
+  const save = useMutation({
+    mutationFn: () => recordFeePayment(id, { amount_minor: paisa!, account_id: account, reference: reference.trim() || null }),
+    onSuccess: () => {
+      toast.success("Payment recorded.");
+      void queryClient.invalidateQueries({ queryKey: ["finance"] });
+      onClose();
+    },
+  });
+  return (
+    <Dialog open onOpenChange={open => !open && !save.isPending && onClose()}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Record payment</DialogTitle>
+          <DialogDescription>The customer's payment of the fee on this voided entry ({money(due)} due). The entry is not changed.</DialogDescription>
+        </DialogHeader>
+        <form id={form} className="flex flex-col gap-3" onSubmit={event => { event.preventDefault(); setTouched(true); if (!problem) save.mutate(); }}>
+          <FieldShell id={`${form}-amount`} label="Amount (Rs)"><Input id={`${form}-amount`} inputMode="decimal" value={amount} onChange={event => setAmount(event.target.value)} /></FieldShell>
+          <LabeledSelect id={`${form}-account`} label="Received into" value={account} onChange={setAccount}
+            options={[{ value: "none", label: options.isPending ? "Loading…" : "Choose the account" }, ...(options.data?.accounts ?? []).map(a => ({ value: a.id, label: a.detail === "personal" ? `${a.name} (personal)` : a.name }))]} />
+          <FieldShell id={`${form}-reference`} label="Transaction reference (optional)"><Input id={`${form}-reference`} value={reference} maxLength={120} onChange={event => setReference(event.target.value)} /></FieldShell>
+          {touched && problem && <Notice tone="critical">{problem}</Notice>}
+          {save.error && <Notice tone="critical">{save.error.message}</Notice>}
+        </form>
+        <DialogFooter className="gap-2">
+          <Button size="control" variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
+          <Button size="control" type="submit" form={form} variant="primary" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save"}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -114,10 +174,12 @@ function Entry({ data }: { data: TicketSaleDetail }) {
           <Fact label="Received">{money(data.received)}</Fact>
           {data.due.amount_minor > 0 && <Fact label="Still due">{money(data.due)}</Fact>}
           {data.servicing_charged && <Fact label="Reissue, void and penalty charges">{money(data.servicing_charged)}</Fact>}
+          {data.fee_received && <Fact label="Fee payments received">{money(data.fee_received)}</Fact>}
           {data.profit && <Fact label="Profit">{money(data.profit)}</Fact>}
           {data.payment_account && <Fact label="Customer paid into">{data.payment_account}</Fact>}
           {data.notes && <Fact label="Notes" className="sm:col-span-2 lg:col-span-4">{data.notes}</Fact>}
         </dl>
+        {data.can_record_fee_payment && <FeePayment id={data.id} due={data.due} />}
       </Panel>
       {data.servicing && (data.state !== "deleted" || data.servicing.charges.length > 0) && <Charges id={data.id} servicing={data.servicing} />}
       <Panel className="flex flex-col gap-2">

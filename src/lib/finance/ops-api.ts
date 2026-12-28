@@ -207,6 +207,10 @@ export const markSupplierPaid = (saleId: string, body: PostBody<"/v1/admin/finan
   gatewayPost("/v1/admin/finance/ticket-sales/{sale_id}/supplier-paid", body,
     { pathParams: { sale_id: saleId }, unavailableMessage: "It couldn't be marked paid right now. Nothing was changed." });
 
+export const recordFeePayment = (saleId: string, body: PostBody<"/v1/admin/finance/ticket-sales/{sale_id}/fee-payments">) =>
+  gatewayPost("/v1/admin/finance/ticket-sales/{sale_id}/fee-payments", body,
+    { pathParams: { sale_id: saleId }, unavailableMessage: "The payment couldn't be saved right now. Nothing was saved." });
+
 export const markChargesPaid = (saleId: string, body: PostBody<"/v1/admin/finance/ticket-sales/{sale_id}/charges/supplier-paid">) =>
   gatewayPost("/v1/admin/finance/ticket-sales/{sale_id}/charges/supplier-paid", body,
     { pathParams: { sale_id: saleId }, unavailableMessage: "It couldn't be marked paid right now. Nothing was changed." });

@@ -3047,6 +3047,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/finance/ticket-sales/{sale_id}/fee-payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Fee Payment
+         * @description travelian#495: the customer's payment of the fees on a voided entry. The entry is not changed. Audited.
+         */
+        post: operations["record_fee_payment_v1_admin_finance_ticket_sales__sale_id__fee_payments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/finance/ticket-sales/{sale_id}/final-pnr": {
         parameters: {
             query?: never;
@@ -11474,6 +11494,18 @@ export interface components {
             /** @description Selling total of this fare for every traveler searched (adults, children, infants), each passenger type at the supplier's own price for it. Omitted when the supplier didn't price every type searched. */
             total_price?: components["schemas"]["FlightMoney"] | null;
         };
+        /** FeePaymentRequest */
+        FeePaymentRequest: {
+            /**
+             * Account Id
+             * @description The account the money was received into.
+             */
+            account_id: string;
+            /** Amount Minor */
+            amount_minor: number;
+            /** Reference */
+            reference?: string | null;
+        };
         /** FilterOption */
         FilterOption: {
             /** Label */
@@ -16111,6 +16143,12 @@ export interface components {
             /** Booked At */
             booked_at?: string | null;
             /**
+             * Can Record Fee Payment
+             * @description Finance, voided entry whose customer still owes a fee.
+             * @default false
+             */
+            can_record_fee_payment: boolean;
+            /**
              * Can Void
              * @default false
              */
@@ -16134,6 +16172,8 @@ export interface components {
             due: components["schemas"]["BookingMoney"];
             /** @description Super Admin, on a confirmed or pending entry: what the edit form starts from. */
             editable?: components["schemas"]["SaleView"] | null;
+            /** @description Voided entry: paid by the customer against its fees. */
+            fee_received?: components["schemas"]["BookingMoney"] | null;
             /** Final Pnr */
             final_pnr?: string | null;
             /** Flight Number */
@@ -16383,6 +16423,12 @@ export interface components {
          * @description travelian#495: the entry's reissue, void and penalty charges and who pays a new one.
          */
         SaleServicing: {
+            /**
+             * Can Correct
+             * @description Voided, with fees: only a minus amount can be recorded.
+             * @default false
+             */
+            can_correct: boolean;
             /**
              * Can Record
              * @description A confirmed, ticketed entry.
@@ -27594,6 +27640,65 @@ export interface operations {
                 };
             };
             /** @description Database not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    record_fee_payment_v1_admin_finance_ticket_sales__sale_id__fee_payments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sale_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeePaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not allowed for this role. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Service Unavailable */
             503: {
                 headers: {
                     [name: string]: unknown;
