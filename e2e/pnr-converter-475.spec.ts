@@ -3,7 +3,7 @@ import { gatewayView, isGateway, isLocal } from "./support/gateway";
 import { overflow } from "./support/finance";
 import { CONVERSION } from "./support/pnr-fixture";
 
-// PNR to itinerary (issue 475): paste, convert, and the one-click actions, at 390, 768 and 1440 with a long passenger
+// PNR to itinerary (issue 475): paste, convert, and the one-click actions, at 390, 768, 1024 and 1440 with a long passenger
 // name. Every gateway call is answered here; the booking text and names are invented.
 if (process.env.PLAYWRIGHT_CHANNEL) test.use({ channel: process.env.PLAYWRIGHT_CHANNEL });
 
@@ -40,7 +40,7 @@ async function convert(page: Page) {
   await expect(page.getByRole("list", { name: "Flights" })).toBeVisible();
 }
 
-for (const width of [1440, 768, 390]) {
+for (const width of [1440, 1024, 768, 390]) {
   test(`PNR to itinerary fits at ${width}px with 44px buttons`, async ({ page }) => {
     await open(page, { width });
     await expect(page.getByRole("button", { name: "Convert" })).toBeDisabled();

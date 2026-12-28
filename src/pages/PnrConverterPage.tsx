@@ -8,6 +8,7 @@ import { FieldShell, Textarea } from "@/components/ui/field";
 import { useRole } from "@/contexts/RoleContext";
 import { canAccessAdminPath, isAgencyRole, isInternalRole } from "@/lib/admin-navigation";
 import { todayIso } from "@/lib/admin-search/date-display";
+import { formatDate } from "@/lib/format-date";
 import {
   convertPnr, downloadPnrItinerary, PASSENGER_LABEL, PNR_TEXT_LIMIT, quoteSearch, sampleText, ticketPrefill, TRIP_LABEL,
   type PnrConversion, type PnrFlight,
@@ -15,8 +16,6 @@ import {
 
 const TICKET_SALES_PATH = "/admin/finance/ticket-sales";
 
-const day = (local: string) => new Date(`${local.slice(0, 10)}T00:00:00Z`)
-  .toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const span = (minutes: number) => `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, "0")}m`;
 
 /** Agent tools > PNR to itinerary (issue 475), for Travelian staff and agency users. */
@@ -139,7 +138,7 @@ function Flight({ flight }: { flight: PnrFlight }) {
       </p>
       <p className="break-words text-body font-semibold text-foreground">{place.code}{place.city ? ` · ${place.city}` : ""}</p>
       {place.airport && <p className="break-words text-label text-muted-foreground">{place.airport}</p>}
-      {local && <p className="text-label text-muted-foreground">{day(local)}</p>}
+      {local && <p className="text-label text-muted-foreground">{formatDate(local)}</p>}
     </div>
   );
   return (
