@@ -73,7 +73,7 @@ const GRID = "grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-4";
 function Charges({ id, servicing }: { id: string; servicing: NonNullable<TicketSaleDetail["servicing"]> }) {
   const queryClient = useQueryClient();
   return (
-    <ChargesCard payer={servicing.charge_payer} canRecord={servicing.can_record} description="Saved as its own entry. The ticket sale entry is not changed."
+    <ChargesCard payer={servicing.charge_payer} canRecord={servicing.can_record} description="Saved as its own entry. The ticket sale entry is not changed." paidByBank={servicing.paid_by_bank} owed={servicing.owed_to_supplier}
       charges={servicing.charges.map(charge => ({ ...charge, type: charge.charge_type }))}
       save={async body => {
         await addTicketSaleCharge(id, body);
@@ -119,7 +119,7 @@ function Entry({ data }: { data: TicketSaleDetail }) {
           {data.notes && <Fact label="Notes" className="sm:col-span-2 lg:col-span-4">{data.notes}</Fact>}
         </dl>
       </Panel>
-      {data.servicing && <Charges id={data.id} servicing={data.servicing} />}
+      {data.servicing && (data.state !== "deleted" || data.servicing.charges.length > 0) && <Charges id={data.id} servicing={data.servicing} />}
       <Panel className="flex flex-col gap-2">
         <PanelHeader title={several ? `Passengers (${data.passengers.length})` : "Passenger"} />
         <ul className="divide-y divide-border">

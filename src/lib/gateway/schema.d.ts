@@ -2647,7 +2647,8 @@ export interface paths {
         };
         /**
          * Supplier Payables
-         * @description Unpaid to supplier: confirmed Ticket Sale Entries saved as "Not paid yet", until Finance marks them paid.
+         * @description Unpaid to supplier: confirmed Ticket Sale Entries saved as "Not paid yet", and airline charges still to be transferred,
+         *     until Finance marks them paid.
          */
         get: operations["supplier_payables_v1_admin_finance_supplier_payables_get"];
         put?: never;
@@ -2941,6 +2942,26 @@ export interface paths {
          *     pays (decided here, not by the caller). Needs the cost and margin permission too. Audited.
          */
         post: operations["add_sale_charge_v1_admin_finance_ticket_sales__sale_id__charges_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/finance/ticket-sales/{sale_id}/charges/supplier-paid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Charges Paid
+         * @description travelian#495: the airline charges owed to this supplier for the entry were transferred. Comes out of the account.
+         */
+        post: operations["mark_charges_paid_v1_admin_finance_ticket_sales__sale_id__charges_supplier_paid_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8047,7 +8068,7 @@ export interface components {
             ownership: "business" | "personal";
             /** @description Booking payments recorded into it + Ticket Sale Entry amounts received into it. */
             sales_received: components["schemas"]["BookingMoney"];
-            /** @description Ticket Sale Entry supplier costs paid from it by bank transfer. */
+            /** @description Ticket Sale Entry supplier costs and airline charges paid from it by bank transfer. */
             supplier_payments?: components["schemas"]["BookingMoney"] | null;
             /** @description Supplier top-ups paid from it. */
             top_ups_paid: components["schemas"]["BookingMoney"];
@@ -8174,6 +8195,16 @@ export interface components {
              * @enum {string}
              */
             charge_type: "reissue" | "void" | "penalty";
+            /**
+             * Paid Account Id
+             * @description paid_by_bank only: the account it was already transferred from. Omit: it is owed until marked paid.
+             */
+            paid_account_id?: string | null;
+            /**
+             * Paid Reference
+             * @description With paid_account_id: the transaction reference.
+             */
+            paid_reference?: string | null;
             /** Reason */
             reason: string;
             /** Supplier Reference */
@@ -8910,7 +8941,7 @@ export interface components {
             last_deposit_at?: string | null;
             /**
              * Low
-             * @description Below its low-balance level; None when no level is set.
+             * @description Available amount below its low-balance level; None when no level is set.
              */
             low?: boolean | null;
             low_threshold?: components["schemas"]["BookingMoney"] | null;
@@ -10520,6 +10551,15 @@ export interface components {
              * @enum {string}
              */
             payer: "travelian" | "agency" | "customer";
+        };
+        /** ChargesPaidRequest */
+        ChargesPaidRequest: {
+            /** Account Id */
+            account_id: string;
+            /** Reference */
+            reference: string;
+            /** Supplier Id */
+            supplier_id: string;
         };
         /** CheckoutView */
         CheckoutView: {
@@ -14357,6 +14397,12 @@ export interface components {
         /** PayableView */
         PayableView: {
             amount: components["schemas"]["BookingMoney"];
+            /**
+             * Charges
+             * @description Airline charges not yet transferred (mark them paid with .../charges/supplier-paid).
+             * @default false
+             */
+            charges: boolean;
             /** Number */
             number: number;
             /** Passenger Name */
@@ -16345,6 +16391,14 @@ export interface components {
             charge_payer: components["schemas"]["ChargePayerView"];
             /** Charges */
             charges: components["schemas"]["SaleChargeView"][];
+            /** @description Charges still to be transferred to the supplier. */
+            owed_to_supplier?: components["schemas"]["BookingMoney"] | null;
+            /**
+             * Paid By Bank
+             * @description A new charge is transferred to the supplier's bank, not taken from a balance.
+             * @default false
+             */
+            paid_by_bank: boolean;
         };
         /** SaleView */
         SaleView: {
@@ -27216,6 +27270,65 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SaleView"];
                 };
+            };
+            /** @description Not allowed for this role. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Database not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    mark_charges_paid_v1_admin_finance_ticket_sales__sale_id__charges_supplier_paid_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sale_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChargesPaidRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Not allowed for this role. */
             403: {

@@ -125,3 +125,50 @@ for (const width of [1440, 768, 390]) {
     await expect.poll(() => sent).toEqual([{ charge_type: "penalty", amount_minor: 200_000, reason: "No-show", supplier_reference: null }]);
   });
 }
+
+test("a charge on an unpaid ticket can be recorded as transferred, and what is owed is shown", async ({ page }) => {
+  const sent: unknown[] = [];
+  const entry = { ...ENTRY, state: "deleted", servicing: { ...ENTRY.servicing, paid_by_bank: true, owed_to_supplier: rs(1_500) } };
+  let shown: unknown = { ...entry, state: "confirmed" };
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.route("**/*", route => {
+    const url = gatewayView(route.request().url());
+    if (isGateway(url)) {
+      if (url.pathname === "/v1/admin/finance/ticket-sales/entry/21") return route.fulfill({ json: shown });
+      if (url.pathname === "/v1/admin/finance/ticket-sales/options") return route.fulfill({ json: { suppliers: [], agencies: [], customers: [], accounts: [{ id: "a1", name: "UBL Current", detail: "business" }] } });
+      if (url.pathname === "/v1/admin/finance/ticket-sales/s21/charges") {
+        sent.push(route.request().postDataJSON());
+        shown = { ...entry, can_void: false, servicing: { ...entry.servicing, can_record: false } };
+        return route.fulfill({ status: 201, json: entry.servicing });
+      }
+      return route.fulfill({ status: 404, json: { detail: "Not found." } });
+    }
+    return isLocal(url) ? route.continue() : route.fulfill({ json: {} });
+  });
+  await page.addInitScript(() => localStorage.setItem("travelian.session.v1", JSON.stringify({
+    email: "layout-test@travelian.com", groups: ["super_admin"], name: "Layout Test", createdAt: new Date().toISOString(),
+    accessToken: "local-test-only", idToken: "local-test-only", expiresAt: Date.now() + 3_600_000,
+  })));
+  await page.goto("/admin/finance/ticket-sales/21");
+  const card = page.getByRole("region", { name: "Airline charges and fees" });
+  await expect(card.getByText(/still to be transferred/)).toBeVisible({ timeout: 30_000 });
+  await card.getByRole("button", { name: "Record charge" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("combobox", { name: "Type" }).click();
+  await page.getByRole("option", { name: "Void" }).click();
+  await dialog.getByLabel("Amount (Rs)").fill("500");
+  await dialog.getByLabel("Reason").fill("Void fee");
+  await dialog.getByRole("combobox", { name: "Supplier payment" }).click();
+  await page.getByRole("option", { name: "Bank transfer" }).click();
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog.getByText("Choose the bank account and enter the transaction reference.")).toBeVisible();
+  await dialog.getByRole("combobox", { name: "Bank account" }).click();
+  await page.getByRole("option", { name: "UBL Current" }).click();
+  await dialog.getByLabel("Transaction reference").fill("FT-12");
+  if (process.env.FINANCE_SHOTS_DIR) await page.screenshot({ path: `${process.env.FINANCE_SHOTS_DIR}/entry-bank-390.png` });
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect.poll(() => sent).toEqual([{ charge_type: "void", amount_minor: 50_000, reason: "Void fee", supplier_reference: null, paid_account_id: "a1", paid_reference: "FT-12" }]);
+  // The voided entry keeps its charges; no new one can be added.
+  await expect(card.getByText(/Charged to the customer/)).toBeVisible();
+  await expect(card.getByRole("button", { name: "Record charge" })).toHaveCount(0);
+});
