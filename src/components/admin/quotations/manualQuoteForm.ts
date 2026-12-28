@@ -22,7 +22,7 @@ export interface ExtraRow {
   count: string; price: string;
 }
 export interface Draft {
-  customer_name: string; customer_phone: string; customer_email: string; show_contact: boolean;
+  customer_name: string; customer_phone: string; customer_email: string; show_contact: boolean; show_per_person: boolean; show_validity: boolean;
   trip_type: TripType; flights: FlightRow[];
   name: string; departure_city: string; departure_date: string; return_date: string; makkah: HotelDraft; madinah: HotelDraft;
   inclusions: Record<(typeof INCLUSIONS)[number][0], boolean>; transport_note: string;
@@ -64,7 +64,7 @@ export function blankDraft(product: Product, now = new Date()): Draft {
   const hotel = { name: "", check_in: "", check_out: "", distance_m: "", meals: "" };
   const price = (count = "0") => ({ count, cost: "" });
   return {
-    customer_name: "", customer_phone: "", customer_email: "", show_contact: false,
+    customer_name: "", customer_phone: "", customer_email: "", show_contact: false, show_per_person: false, show_validity: false,
     trip_type: "oneway", flights: product === "flight" ? [blankFlight()] : [],
     name: "", departure_city: "", departure_date: "", return_date: "", makkah: { ...hotel }, madinah: { ...hotel },
     inclusions: { visa: false, transport: false, ziyarat: false, ticket: false }, transport_note: "",
@@ -80,9 +80,11 @@ export function draftFrom(typed: ManualQuotationCreate): Draft {
   for (const line of typed.prices) draft.prices[line.kind] = { count: String(line.count), cost: minorToRs(line.cost_minor) };
   if (typed.umrah) {
     const { umrah } = typed;
-    const hotel = (from: typeof umrah.makkah): HotelDraft => ({ ...from, distance_m: String(from.distance_m) });
+    const hotel = (from: typeof umrah.makkah): HotelDraft => ({
+      name: from.name, check_in: text(from.check_in), check_out: text(from.check_out), distance_m: from.distance_m?.toString() ?? "", meals: text(from.meals),
+    });
     Object.assign(draft, {
-      name: umrah.name, departure_city: umrah.departure_city, departure_date: umrah.departure_date, return_date: umrah.return_date,
+      name: umrah.name, departure_city: text(umrah.departure_city), departure_date: text(umrah.departure_date), return_date: text(umrah.return_date),
       makkah: hotel(umrah.makkah), madinah: hotel(umrah.madinah), inclusions: { ...draft.inclusions, ...umrah.inclusions },
       transport_note: text(umrah.transport_note),
     });
@@ -90,7 +92,7 @@ export function draftFrom(typed: ManualQuotationCreate): Draft {
   return {
     ...draft,
     customer_name: text(typed.customer_name), customer_phone: text(typed.customer_phone), customer_email: text(typed.customer_email),
-    show_contact: typed.show_contact ?? false, trip_type: typed.trip_type ?? "oneway",
+    show_contact: typed.show_contact ?? false, show_per_person: typed.show_per_person ?? false, show_validity: typed.show_validity ?? false, trip_type: typed.trip_type ?? "oneway",
     flights: (typed.flights ?? []).map(flight => ({
       ...blankFlight(flight.direction), ...flight, stops: String(flight.stops ?? 0), via: (flight.via ?? []).join(", "),
       baggage: text(flight.baggage), meal: text(flight.meal), fare_name: text(flight.fare_name),
@@ -187,21 +189,20 @@ export function toRequest(product: Product, draft: Draft): { body: ManualQuotati
     if (!adults) errors.rooms = "Enter the cost and the number of adults for at least one room type.";
     const hotel = (key: "makkah" | "madinah", city: string) => {
       const typed = draft[key];
-      const distance_m = whole(typed.distance_m, 0, 100_000);
+      const distance_m = typed.distance_m.trim() ? whole(typed.distance_m, 0, 100_000) : undefined;
       if (distance_m === null) errors[`${key}-distance_m`] = "Enter the distance in metres.";
       const nights = (Date.parse(typed.check_out) - Date.parse(typed.check_in)) / 86_400_000;
       if (typed.check_in && typed.check_out && !(nights >= 1 && nights <= 90)) errors[`${key}-check_out`] = "Check-out must be 1 to 90 nights after check-in.";
+      if (typed.check_in && !typed.check_out) errors[`${key}-check_out`] = "Choose the check-out date too, or clear check-in.";
+      if (typed.check_out && !typed.check_in) errors[`${key}-check_in`] = "Choose the check-in date too, or clear check-out.";
       return {
-        name: need(`${key}-name`, typed.name, `Enter the ${city} hotel.`), check_in: need(`${key}-check_in`, typed.check_in, "Choose the check-in date."),
-        check_out: need(`${key}-check_out`, typed.check_out, "Choose the check-out date."), distance_m: distance_m ?? 0,
-        meals: need(`${key}-meals`, typed.meals, "Enter the meals."),
+        name: need(`${key}-name`, typed.name, `Enter the ${city} hotel.`), check_in: optional(typed.check_in),
+        check_out: optional(typed.check_out), distance_m: distance_m ?? undefined, meals: optional(typed.meals),
       };
     };
     umrah = {
       name: need("name", draft.name, "Enter the package name and length."),
-      departure_city: need("departure_city", draft.departure_city, "Enter the departure city."),
-      departure_date: need("departure_date", draft.departure_date, "Choose the departure date."),
-      return_date: need("return_date", draft.return_date, "Choose the return date."),
+      departure_city: optional(draft.departure_city), departure_date: optional(draft.departure_date), return_date: optional(draft.return_date),
       makkah: hotel("makkah", "Makkah"), madinah: hotel("madinah", "Madinah"), inclusions: { ...draft.inclusions },
       transport_note: optional(draft.transport_note),
     };
@@ -248,7 +249,7 @@ export function toRequest(product: Product, draft: Draft): { body: ManualQuotati
     body: {
       product, ...(product === "flight" ? { trip_type: draft.trip_type, refund_note: optional(draft.refund_note) } : { umrah }),
       customer_name: optional(draft.customer_name), customer_phone: optional(draft.customer_phone), customer_email: email || undefined,
-      show_contact: draft.show_contact, flights, prices, extra_lines, discount_minor: discount ?? 0, notes: optional(draft.notes),
+      show_contact: draft.show_contact, show_per_person: draft.show_per_person, show_validity: draft.show_validity, flights, prices, extra_lines, discount_minor: discount ?? 0, notes: optional(draft.notes),
       valid_until: until.toISOString(), ...markup,
     },
   };

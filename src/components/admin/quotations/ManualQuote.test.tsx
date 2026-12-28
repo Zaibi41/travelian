@@ -105,6 +105,18 @@ const quote = (over: Partial<Quotation> = {}) => ({
 }) as unknown as Quotation;
 
 describe("manual quote dialogs", () => {
+  it("sends only what was added: no dates, distance, meals, price per person or valid-until", () => {
+    const bare = umrah({ departure_city: "", departure_date: "", return_date: "",
+      makkah: { name: "Hotel One", check_in: "", check_out: "", distance_m: "", meals: "" },
+      madinah: { name: "Hotel Two", check_in: "", check_out: "", distance_m: "", meals: "" } });
+    const sent = body("umrah", bare);
+    expect(sent).toMatchObject({ show_per_person: false, show_validity: false });
+    expect(JSON.parse(JSON.stringify(sent.umrah))).toMatchObject({ makkah: { name: "Hotel One" } });
+    expect(Object.keys(JSON.parse(JSON.stringify(sent.umrah!.makkah)))).toEqual(["name"]);
+    expect(errors("umrah", umrah({ makkah: { name: "Hotel One", check_in: "2027-02-06", check_out: "", distance_m: "", meals: "" } })))
+      .toHaveProperty("makkah-check_out");
+  });
+
   it("shows the gateway's preview and saves exactly what was previewed", async () => {
     const preview = { image: btoa("png"), total: money(23_000_000), markup: money(1_000_000), valid_until: "2027-01-02T10:00:00Z" };
     gateway.post.mockImplementation(async (path: string) => (path.endsWith("/preview") ? preview : quote({ total: money(23_000_000) })));
@@ -114,17 +126,17 @@ describe("manual quote dialogs", () => {
     expect(gateway.post).not.toHaveBeenCalled();
     const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
     type("Package name and length", "15-day Standard");
-    type("Departure city", "Lahore");
-    type("Departure date", "2027-02-06");
-    type("Return date", "2027-02-20");
+    type("Departure city (optional)", "Lahore");
+    type("Departure date (optional)", "2027-02-06");
+    type("Return date (optional)", "2027-02-20");
     for (const city of ["Makkah", "Madinah"]) {
       type(`${city} hotel name`, "Hotel");
-      type(`${city} check-in`, "2027-02-06");
-      type(`${city} check-out`, "2027-02-10");
-      type(`${city} meals`, "Breakfast");
+      type(`${city} check-in (optional)`, "2027-02-06");
+      type(`${city} check-out (optional)`, "2027-02-10");
+      type(`${city} meals (optional)`, "Breakfast");
     }
-    type("Metres to the Haram", "450");
-    type("Metres to Masjid an-Nabawi", "200");
+    type("Metres to the Haram (optional)", "450");
+    type("Metres to Masjid an-Nabawi (optional)", "200");
     fireEvent.click(screen.getByRole("checkbox", { name: "Visa" }));
     type("Sharing cost per person (Rs)", "220000");
     type("Sharing travelers", "1");

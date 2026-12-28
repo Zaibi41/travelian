@@ -54,17 +54,17 @@ for (const width of [1440, 1024, 768, 390]) {
     await shot(page, `form-${width}`);
     const fill = (label: string, value: string) => dialog.getByLabel(label, { exact: true }).fill(value);
     await fill("Package name and length", "15-day Standard");
-    await fill("Departure city", "Lahore");
-    await fill("Departure date", "2027-02-06");
-    await fill("Return date", "2027-02-20");
+    await fill("Departure city (optional)", "Lahore");
+    await fill("Departure date (optional)", "2027-02-06");
+    await fill("Return date (optional)", "2027-02-20");
     for (const city of ["Makkah", "Madinah"]) {
       await fill(`${city} hotel name`, LONG);
-      await fill(`${city} check-in`, "2027-02-06");
-      await fill(`${city} check-out`, "2027-02-10");
-      await fill(`${city} meals`, "Breakfast");
+      await fill(`${city} check-in (optional)`, "2027-02-06");
+      await fill(`${city} check-out (optional)`, "2027-02-10");
+      await fill(`${city} meals (optional)`, "Breakfast");
     }
-    await fill("Metres to the Haram", "450");
-    await fill("Metres to Masjid an-Nabawi", "200");
+    await fill("Metres to the Haram (optional)", "450");
+    await fill("Metres to Masjid an-Nabawi (optional)", "200");
     await dialog.getByRole("checkbox", { name: "Visa" }).check();
     await fill("Sharing cost per person (Rs)", "200000");
     await fill("Sharing travelers", "1");

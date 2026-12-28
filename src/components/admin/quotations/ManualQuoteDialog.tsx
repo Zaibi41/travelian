@@ -148,6 +148,10 @@ export function ManualQuoteDialog({ editing, pnr, onClose }: { editing?: Quotati
                     <Field id="valid_until" label="Valid until" type="datetime-local" hint="At most 30 days." value={draft.valid_until} error={errors.valid_until}
                       onChange={valid_until => set({ valid_until })} />
                   </div>
+                  <div className="flex flex-wrap gap-x-5">
+                    <Check label="Print price per person" checked={draft.show_per_person} onChange={show_per_person => set({ show_per_person })} />
+                    <Check label="Print valid-until time" checked={draft.show_validity} onChange={show_validity => set({ show_validity })} />
+                  </div>
                   <FieldShell id="mq-notes" label="Notes for the customer (optional)">
                     <Textarea id="mq-notes" value={draft.notes} maxLength={300} rows={3} onChange={event => set({ notes: event.target.value })} />
                   </FieldShell>

@@ -249,7 +249,7 @@ export default function QuotationSharePage() {
           {quotation.package ? quotation.package.name : `${quotation.trip.origin} → ${quotation.trip.destination}`}
         </h2>
         <p className="mt-1 break-words text-sm text-muted-foreground">
-          {quotation.package ? [packageHeading(quotation), people(quotation.travelers)].join(" · ")
+          {quotation.package ? [packageHeading(quotation), people(quotation.travelers)].filter(Boolean).join(" · ")
             : [day(quotation.trip.departure_date), quotation.trip.return_date ? `Return ${day(quotation.trip.return_date)}` : "", quotation.trip.cabin, people(quotation.travelers)].filter(Boolean).join(" · ")}
         </p>
         <ul className="mt-4 divide-y divide-border">
