@@ -15193,44 +15193,35 @@ export interface components {
         };
         /** ManualHotel */
         ManualHotel: {
-            /**
-             * Check In
-             * Format: date
-             */
-            check_in: string;
-            /**
-             * Check Out
-             * Format: date
-             */
-            check_out: string;
+            /** Check In */
+            check_in?: string | null;
+            /** Check Out */
+            check_out?: string | null;
             /** Distance M */
-            distance_m: number;
+            distance_m?: number | null;
             /** Meals */
-            meals: string;
+            meals?: string | null;
             /** Name */
             name: string;
             /** Nights */
-            nights: number;
+            nights?: number | null;
         };
         /** ManualHotelInput */
         ManualHotelInput: {
             /**
              * Check In
-             * Format: date
+             * @description With check_out, or neither: nights are worked out from the two.
              */
-            check_in: string;
-            /**
-             * Check Out
-             * Format: date
-             */
-            check_out: string;
+            check_in?: string | null;
+            /** Check Out */
+            check_out?: string | null;
             /**
              * Distance M
              * @description Metres to the Haram (Makkah) or to Masjid an-Nabawi (Madinah).
              */
-            distance_m: number;
+            distance_m?: number | null;
             /** Meals */
-            meals: string;
+            meals?: string | null;
             /** Name */
             name: string;
         };
@@ -15329,6 +15320,18 @@ export interface components {
              * @default false
              */
             show_contact: boolean;
+            /**
+             * Show Per Person
+             * @description Print the price per person.
+             * @default false
+             */
+            show_per_person: boolean;
+            /**
+             * Show Validity
+             * @description Print until when the price holds.
+             * @default false
+             */
+            show_validity: boolean;
             /**
              * Trip Type
              * @description Flight quotes only.
@@ -16993,6 +16996,16 @@ export interface components {
             received?: components["schemas"]["FlightMoney"] | null;
             /** Refund Note */
             refund_note?: string | null;
+            /**
+             * Show Per Person
+             * @description false: the sender did not add the price per person to this quotation.
+             */
+            show_per_person?: boolean | null;
+            /**
+             * Show Validity
+             * @description false: the sender did not add the valid-until time to this quotation.
+             */
+            show_validity?: boolean | null;
             subtotal?: components["schemas"]["FlightMoney"] | null;
             total: components["schemas"]["FlightMoney"];
             travelers: components["schemas"]["Travelers"];
@@ -20234,11 +20247,8 @@ export interface components {
         Trip: {
             /** Cabin */
             cabin: string;
-            /**
-             * Departure Date
-             * Format: date
-             */
-            departure_date: string;
+            /** Departure Date */
+            departure_date?: string | null;
             /** Destination */
             destination: string;
             /**
@@ -20401,12 +20411,9 @@ export interface components {
         /** UmrahPackage */
         UmrahPackage: {
             /** Departure City */
-            departure_city: string;
-            /**
-             * Departure Date
-             * Format: date
-             */
-            departure_date: string;
+            departure_city?: string | null;
+            /** Departure Date */
+            departure_date?: string | null;
             inclusions: components["schemas"]["UmrahInclusions"];
             madinah: components["schemas"]["ManualHotelInput"];
             makkah: components["schemas"]["ManualHotelInput"];
@@ -20415,33 +20422,24 @@ export interface components {
              * @description Package name and length, e.g. "15-day Standard".
              */
             name: string;
-            /**
-             * Return Date
-             * Format: date
-             */
-            return_date: string;
+            /** Return Date */
+            return_date?: string | null;
             /** Transport Note */
             transport_note?: string | null;
         };
         /** UmrahPackageView */
         UmrahPackageView: {
             /** Departure City */
-            departure_city: string;
-            /**
-             * Departure Date
-             * Format: date
-             */
-            departure_date: string;
+            departure_city?: string | null;
+            /** Departure Date */
+            departure_date?: string | null;
             inclusions: components["schemas"]["UmrahInclusions"];
             madinah: components["schemas"]["ManualHotel"];
             makkah: components["schemas"]["ManualHotel"];
             /** Name */
             name: string;
-            /**
-             * Return Date
-             * Format: date
-             */
-            return_date: string;
+            /** Return Date */
+            return_date?: string | null;
             /** Transport Note */
             transport_note?: string | null;
         };

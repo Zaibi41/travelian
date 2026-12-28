@@ -17,10 +17,10 @@ export function UmrahQuoteForm({ draft, set, errors }: FormProps) {
       <Section title={`${city} hotel`}>
         <div className={grid}>
           {field("name", `${city} hotel name`, { maxLength: 80, className: "sm:col-span-2" })}
-          {field("check_in", `${city} check-in`, { type: "date" })}
-          {field("check_out", `${city} check-out`, { type: "date" })}
-          {field("distance_m", `Metres to ${place}`, { inputMode: "numeric" })}
-          {field("meals", `${city} meals`, { maxLength: 60 })}
+          {field("check_in", `${city} check-in (optional)`, { type: "date" })}
+          {field("check_out", `${city} check-out (optional)`, { type: "date" })}
+          {field("distance_m", `Metres to ${place} (optional)`, { inputMode: "numeric" })}
+          {field("meals", `${city} meals (optional)`, { maxLength: 60 })}
         </div>
       </Section>
     );
@@ -38,9 +38,9 @@ export function UmrahQuoteForm({ draft, set, errors }: FormProps) {
       <Section title="Package">
         <div className={grid}>
           {text("name", "Package name and length", { maxLength: 120, placeholder: "15-day Standard", className: "sm:col-span-2" })}
-          {text("departure_city", "Departure city", { maxLength: 60, className: "sm:col-span-2" })}
-          {text("departure_date", "Departure date", { type: "date" })}
-          {text("return_date", "Return date", { type: "date" })}
+          {text("departure_city", "Departure city (optional)", { maxLength: 60, className: "sm:col-span-2" })}
+          {text("departure_date", "Departure date (optional)", { type: "date" })}
+          {text("return_date", "Return date (optional)", { type: "date" })}
         </div>
       </Section>
       <Section title="Flights (optional)">

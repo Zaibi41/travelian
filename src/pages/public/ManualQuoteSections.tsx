@@ -24,9 +24,12 @@ export function PackageSections({ quotation }: { quotation: PublicQuotation }) {
       {hotels.map(([city, hotel, place]) => (
         <section key={city} aria-label={`${city} hotel`} className={CARD}>
           <h2 className={`${WORDS} font-display text-lg font-bold text-foreground`}>{city}: {hotel.name}</h2>
-          <p className={`${WORDS} mt-1 text-sm text-muted-foreground`}>Check-in {longDay(hotel.check_in)} · Check-out {longDay(hotel.check_out)}</p>
-          <p className={`${WORDS} text-sm text-muted-foreground`}>{hotel.nights} {hotel.nights === 1 ? "night" : "nights"} · {hotel.distance_m.toLocaleString("en-GB")} m to {place}</p>
-          <p className={`${WORDS} text-sm text-muted-foreground`}>Meals: {hotel.meals}</p>
+          {hotel.check_in && hotel.check_out && <p className={`${WORDS} mt-1 text-sm text-muted-foreground`}>Check-in {longDay(hotel.check_in)} · Check-out {longDay(hotel.check_out)}</p>}
+          {(hotel.nights != null || hotel.distance_m != null) && <p className={`${WORDS} text-sm text-muted-foreground`}>
+            {[hotel.nights != null ? `${hotel.nights} ${hotel.nights === 1 ? "night" : "nights"}` : "",
+              hotel.distance_m != null ? `${hotel.distance_m.toLocaleString("en-GB")} m to ${place}` : ""].filter(Boolean).join(" · ")}
+          </p>}
+          {hotel.meals && <p className={`${WORDS} text-sm text-muted-foreground`}>Meals: {hotel.meals}</p>}
         </section>
       ))}
       <section aria-label="Inclusions" className={CARD}>
@@ -40,9 +43,13 @@ export function PackageSections({ quotation }: { quotation: PublicQuotation }) {
   );
 }
 
-export const packageHeading = (quotation: PublicQuotation) => quotation.package
-  ? [`Departure from ${quotation.package.departure_city}`, `${longDay(quotation.package.departure_date)} to ${longDay(quotation.package.return_date)}`].join(" · ")
-  : "";
+export function packageHeading(quotation: PublicQuotation) {
+  const trip = quotation.package;
+  if (!trip) return "";
+  const { departure_date: leaves, return_date: back, departure_city: city } = trip;
+  const dates = leaves && back ? `${longDay(leaves)} to ${longDay(back)}` : leaves ? `Departs ${longDay(leaves)}` : back ? `Returns ${longDay(back)}` : "";
+  return [city ? `Departure from ${city}` : "", dates].filter(Boolean).join(" · ");
+}
 
 function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
@@ -68,14 +75,14 @@ export function PriceSections({ quotation }: { quotation: PublicQuotation }) {
           </p>
         </section>
       ))}
-      <section aria-labelledby="per-person" className={CARD}>
-        <h2 id="per-person" className="font-display text-lg font-bold text-foreground">Price per person</h2>
+      {(quotation.show_per_person !== false || discount || quotation.received) && <section aria-label={quotation.show_per_person !== false ? "Price per person" : "Payment"} className={CARD}>
+        <h2 className="font-display text-lg font-bold text-foreground">{quotation.show_per_person !== false ? "Price per person" : "Payment"}</h2>
         <dl className="mt-2 flex flex-col gap-1">
-          {quotation.price_lines.map(line => <Row key={line.kind} label={line.count ? `${line.label} × ${line.count}` : line.label} value={formatMoney(line.price)} />)}
+          {quotation.show_per_person !== false && quotation.price_lines.map(line => <Row key={line.kind} label={line.count ? `${line.label} × ${line.count}` : line.label} value={formatMoney(line.price)} />)}
           {discount && quotation.subtotal && <><Row label="Subtotal" value={formatMoney(quotation.subtotal)} /><Row label="Discount" value={`-${formatMoney(discount)}`} /></>}
           {quotation.received && quotation.balance && <><Row label="Amount received" value={formatMoney(quotation.received)} /><Row label="Balance due" value={formatMoney(quotation.balance)} strong /></>}
         </dl>
-      </section>
+      </section>}
     </>
   );
 }
@@ -89,7 +96,7 @@ export function ManualNotes({ quotation }: { quotation: PublicQuotation }) {
       {contact && <p className={WORDS}>{contact}</p>}
       {quotation.refund_note && <p className={WORDS}>{quotation.refund_note}</p>}
       {quotation.notes && <p className={`${WORDS} whitespace-pre-line`}>{quotation.notes}</p>}
-      <p>Valid until {pakistanTime(quotation.valid_until)}</p>
+      {quotation.show_validity !== false && <p>Valid until {pakistanTime(quotation.valid_until)}</p>}
     </div>
   );
 }
