@@ -67,6 +67,7 @@ const SupplierRefundsPage = lazy(() => import("./pages/SupplierRefundsPage"));
 const CustomerDuesPage = lazy(() => import("./pages/CustomerDuesPage"));
 const ReconciliationPage = lazy(() => import("./pages/ReconciliationPage"));
 const PendingTicketsPage = lazy(() => import("./pages/PendingTicketsPage"));
+const QuotationsPage = lazy(() => import("./components/admin/quotations/QuotationsList").then(m => ({ default: m.QuotationsList })));
 const AdminSearchPage = lazy(() => import("./pages/AdminSearchPage"));
 const PnrConverterPage = lazy(() => import("./pages/PnrConverterPage"));
 const HoldFlightPage = lazy(() => import("./pages/HoldFlightPage"));
@@ -104,6 +105,9 @@ const LegacyRequestsRoute = lazy(() => import("./pages/AdminBookingsRoutes").the
 const GroupBookingRoute = lazy(() => import("./pages/AdminBookingsRoutes").then(m => ({ default: m.GroupBookingRoute })));
 const StaffReportsPage = lazy(() => import("./pages/ReportsPage"));
 const AgencyReportsPage = lazy(() => import("./pages/AgencyReportsPage"));
+function OldQuotationsPath() {
+  return <Navigate to={{ pathname: "/admin/quotations", search: useLocation().search }} replace />;
+}
 // Reports: Travelian's reports; an agency's version of the same address is its own sales report.
 const ReportsPage = () => (isAgencyRole(useRole().currentRole) ? <AgencyReportsPage /> : <StaffReportsPage />);
 const RoadmapPlaceholderPage = lazy(() => import("./pages/RoadmapPlaceholderPage"));
@@ -195,9 +199,12 @@ const App = () => (
             <Route path="/admin/bookings/new" element={<AdminLayout><AdminSearchPage /></AdminLayout>} />
             <Route path="/admin/bookings/pnr-converter" element={<AdminLayout><PnrConverterPage /></AdminLayout>} />
             <Route path="/admin/bookings/umrah" element={<Navigate to="/admin/bookings" replace />} />
-            {["flights", "group-ticketing", "hotels", "inquiries-requests", "quotations"].map(tab => (
+            {["flights", "group-ticketing", "hotels", "inquiries-requests"].map(tab => (
               <Route key={tab} path={`/admin/bookings/${tab}`} element={<AdminLayout><BookingsRoute tab={tab} /></AdminLayout>} />
             ))}
+            <Route path="/admin/quotations" element={<AdminLayout><QuotationsPage /></AdminLayout>} />
+            {/* Quotations moved out of Bookings into its own menu; old links keep their filters. */}
+            <Route path="/admin/bookings/quotations" element={<OldQuotationsPath />} />
             <Route path="/admin/bookings/group-ticketing/:bookingId/:tab" element={<AdminLayout><GroupBookingRoute /></AdminLayout>} />
             <Route path="/admin/bookings/:bookingId" element={<AdminLayout><BookingDetailRoute /></AdminLayout>} />
             <Route path="/admin/bookings/:bookingId/:tab" element={<AdminLayout><BookingDetailRoute /></AdminLayout>} />

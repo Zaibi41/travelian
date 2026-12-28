@@ -24,6 +24,7 @@ export type ModuleLevels = Partial<Record<string, ModuleLevel>> | null;
 /** Admin page path prefix -> module. Longest match wins; pages not listed (Notifications, the customer portal, …) aren't module pages. */
 const PATH_MODULES: [string, AdminModule][] = [
   ["/admin/bookings", "bookings"],
+  ["/admin/quotations", "bookings"],
   ["/admin/flight-bookings", "bookings"],
   ["/admin/search", "bookings"],
   ["/admin/flights-search", "bookings"],

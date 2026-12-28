@@ -24,11 +24,11 @@ describe("module access (Users > Roles)", () => {
 
   it("hides menus and pages a role's modules don't include, but never for Super Admin", () => {
     const staff = { dashboard: "view", bookings: "edit" } as const;
-    expect(getInternalSidebarForRole("staff", staff).map(menu => menu.title)).toEqual(["Dashboard", "Bookings"]);
+    expect(getInternalSidebarForRole("staff", staff).map(menu => menu.title)).toEqual(["Dashboard", "Bookings", "Quotations"]);
     expect(canAccessAdminPath("staff", "/admin/customers", staff)).toBe(false);
     expect(canAccessAdminPath("staff", "/admin/customers")).toBe(true);
     expect(canAccessAdminPath("staff", "/admin/bookings/new", staff)).toBe(true);
-    expect(getInternalSidebarForRole("super_admin", {}).length).toBe(11);
+    expect(getInternalSidebarForRole("super_admin", {}).length).toBe(12);
     expect(canAccessAdminPath("super_admin", "/admin/users", {})).toBe(true);
   });
 

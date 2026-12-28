@@ -12,7 +12,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { DashboardErrorNotice } from "@/components/admin/dashboard/DashboardStates";
 import { LabeledSelect } from "@/components/ui/labeled-select";
 import { HoldExpiry } from "@/components/admin/bookings/HoldExpiry";
-import { QuotationsList } from "@/components/admin/quotations/QuotationsList";
 import { StatusBadge, Tag } from "@/components/ui/status-badge";
 import { PaidChip, SampleDataBadge, StatusChips } from "@/components/admin/bookings/BookingChips";
 import { GatewayError } from "@/lib/gateway/client";
@@ -57,17 +56,13 @@ export default function AdminBookingsPage({ tab = "", showTitle = true }: { tab?
       {showTitle && <h1 className="font-display text-page-title font-bold text-foreground">Bookings</h1>}
       <ProductTabLinks label="Bookings"
         tabs={BOOKINGS_TABS.filter(entry => !entry.hidden).map(entry => ({ to: bookingsTabPath(entry), label: entry.label, icon: TAB_ICONS[entry.slug] }))} />
-      {current.slug === "quotations" ? (
-        <QuotationsList />
-      ) : (
-        <BookingsRegister tab={current} />
-      )}
+      <BookingsRegister tab={current} />
     </div>
   );
 }
 
 const TAB_ICONS: Record<string, LucideIcon> = {
-  "": LayoutList, flights: Plane, "group-ticketing": Users, quotations: FileText,
+  "": LayoutList, flights: Plane, "group-ticketing": Users,
 };
 
 function BookingsRegister({ tab }: { tab: BookingsTab }) {

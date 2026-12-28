@@ -28,7 +28,7 @@ const quotation = (over: Partial<Quotation> = {}): Quotation => ({
   valid_until: "2026-12-19T10:00:00Z", revision: 1, created_at: "2026-12-18T10:00:00Z", share_token: "t".repeat(24), can_change: true, ...over,
 });
 
-const wrap = (ui: React.ReactNode, path = "/admin/bookings/quotations") => render(
+const wrap = (ui: React.ReactNode, path = "/admin/quotations") => render(
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter></QueryClientProvider>);
 
 beforeEach(() => { gateway.get.mockReset(); gateway.post.mockReset(); });
@@ -70,7 +70,7 @@ describe("Quotations list", () => {
 
   it("asks the gateway for the status and search kept in the URL", async () => {
     gateway.get.mockResolvedValue({ total: 0, items: [] });
-    wrap(<QuotationsList />, "/admin/bookings/quotations?status=expiring&q=ayesha");
+    wrap(<QuotationsList />, "/admin/quotations?status=expiring&q=ayesha");
     await waitFor(() => expect(gateway.get).toHaveBeenCalledWith("/v1/quotations", expect.objectContaining({ status: "expiring", q: "ayesha", limit: 50, offset: 0 }), expect.anything()));
     expect(await screen.findByText("No quotations match these filters.")).toBeInTheDocument();
   });
@@ -140,7 +140,7 @@ function HoldProbe() {
   const draft = here.state as { quotationId?: string; searchId?: string; picks?: { fare: { id: string } }[] } | null;
   return <p>Hold page {draft?.quotationId} {draft?.searchId} {draft?.picks?.map(pick => pick.fare.id).join(",")}</p>;
 }
-const withHold = (ui: React.ReactNode) => wrap(<Routes><Route path="/admin/bookings/quotations" element={ui} /><Route path="/admin/search/flights/hold" element={<HoldProbe />} /></Routes>);
+const withHold = (ui: React.ReactNode) => wrap(<Routes><Route path="/admin/quotations" element={ui} /><Route path="/admin/search/flights/hold" element={<HoldProbe />} /></Routes>);
 
 describe("Accept", () => {
   it("revalidates, then opens the booking page for the fare; nothing is Accepted yet", async () => {
@@ -193,7 +193,7 @@ describe("Booking link and Quotes pending card", () => {
     gateway.get.mockResolvedValue({ pending: 3 });
     wrap(<QuotesPendingCard />);
     const card = await screen.findByRole("link", { name: /Quotes pending: 3/ });
-    expect(card.getAttribute("href")).toBe("/admin/bookings/quotations?status=draft");
+    expect(card.getAttribute("href")).toBe("/admin/quotations?status=draft");
   });
 
   it("shows a real zero as fine, and hides the card when the count can't be read", async () => {
