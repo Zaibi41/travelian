@@ -809,3 +809,41 @@ describe("Payment and issue tickets (step 4)", () => {
     }
   });
 });
+
+// A fare whose hold is a real booking at the supplier that can't be cancelled from Travelian (create booking is the hold).
+describe("A hold that is a real booking", () => {
+  const WORDING = "Holding these seats creates a real booking at the supplier. It cannot be cancelled from Travelian.";
+  const NOT_RELEASED = "These seats have not been released: Travelian cannot cancel this booking. Contact Travelian to release them.";
+
+  it("asks before holding; Cancel sends nothing, and confirming sends once", async () => {
+    gateway.fetchGroupTicket.mockResolvedValue({ ...TICKET, hold_confirmation: WORDING });
+    let answer!: (view: GroupHoldView) => void;
+    gateway.holdGroupSeats.mockReturnValue(new Promise<GroupHoldView>(resolve => { answer = resolve; }));
+    renderAt(HOLD_URL);
+    await screen.findByText("ISB - JED, 22 Nov 2026, 06:40", { exact: false }).catch(() => undefined);
+    await waitFor(() => expect(termsBox()).toBeInTheDocument());
+    await fillTravelers();
+    fireEvent.click(screen.getByRole("button", { name: "Hold seats" }));
+    let dialog = await screen.findByRole("dialog", { name: "Hold these seats?" });
+    expect(dialog).toHaveTextContent(WORDING);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(gateway.holdGroupSeats).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Hold seats" }));
+    dialog = await screen.findByRole("dialog", { name: "Hold these seats?" });
+    const confirm = within(dialog).getByRole("button", { name: "Hold seats" });
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+    await waitFor(() => expect(within(dialog).getByRole("button", { name: "Holding seats…" })).toBeDisabled());
+    expect(gateway.holdGroupSeats).toHaveBeenCalledTimes(1);
+    answer(HELD);
+    await waitFor(() => expect(location.current).toBe("/admin/search/group-ticketing/held/TRV-GRP-000123"));
+  });
+
+  it.each([["held", `/admin/search/group-ticketing/held/TRV-GRP-000123`], ["payments", "/admin/bookings/group-ticketing/TRV-GRP-000123/payments"]])(
+    "an expired booking says the seats are not released (%s page)", async (_, url) => {
+      gateway.fetchGroupHold.mockResolvedValue({ ...HELD, status: "expired", can_release: false, manual_release_notice: NOT_RELEASED });
+      renderAt(url);
+      expect(await screen.findByText(NOT_RELEASED)).toBeInTheDocument();
+      expect(screen.queryByText(/seats were not kept|went back|hold new seats/i)).not.toBeInTheDocument();
+    });
+});

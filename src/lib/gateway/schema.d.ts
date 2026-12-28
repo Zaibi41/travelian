@@ -8952,6 +8952,11 @@ export interface components {
              */
             itinerary_available: boolean;
             /**
+             * Manual Release Notice
+             * @description Group bookings Travelian cannot cancel at the supplier: what to do. Never names the supplier.
+             */
+            manual_release_notice?: string | null;
+            /**
              * Passengers
              * @description The Passengers tab. Omitted when no travelers were saved.
              */
@@ -9973,6 +9978,11 @@ export interface components {
              * @default true
              */
             itinerary_available: boolean;
+            /**
+             * Manual Release Notice
+             * @description Group bookings Travelian cannot cancel at the supplier: what to do. Never names the supplier.
+             */
+            manual_release_notice?: string | null;
             /**
              * Passengers
              * @description The Passengers tab. Omitted when no travelers were saved.
@@ -13156,6 +13166,11 @@ export interface components {
              */
             itinerary_available: boolean;
             /**
+             * Manual Release Notice
+             * @description Set when this booking ended but the seats could not be cancelled at the supplier: what to do. Never names the supplier.
+             */
+            manual_release_notice?: string | null;
+            /**
              * Payment Status
              * @enum {string}
              */
@@ -13484,6 +13499,11 @@ export interface components {
              * @description Hand carry of the outbound leg in kg.
              */
             hand_carry?: string | number | null;
+            /**
+             * Hold Confirmation
+             * @description Set when Hold seats makes a real booking that can't be cancelled from Travelian: show this and ask to confirm before holding.
+             */
+            hold_confirmation?: string | null;
             /**
              * Hold Unavailable Reason
              * @description Why Hold seats is off for this fare, when it is.
