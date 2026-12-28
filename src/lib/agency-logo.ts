@@ -17,7 +17,7 @@ async function fetchLogo(): Promise<Blob | null> {
   }
 }
 
-export const useAgencyLogo = () => useQuery({ queryKey: KEY, queryFn: fetchLogo, staleTime: 60_000 });
+export const useAgencyLogo = (enabled = true) => useQuery({ queryKey: KEY, queryFn: fetchLogo, staleTime: 60_000, enabled });
 
 /** What is wrong with the chosen file, before anything is sent; null when it can be uploaded. */
 export function logoFileProblem(file: File): string | null {

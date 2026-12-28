@@ -105,7 +105,7 @@ describe("internal sidebar: the 11 menus (menu cleanup 2026-11-27)", () => {
   });
 
   it("tabbed pages show each role only its tabs, and open when one tab is allowed", () => {
-    expect(hubTabsForRole("/admin/pricing", "super_admin").map((tab) => tab.id)).toEqual(["rules", "promotions"]);
+    expect(hubTabsForRole("/admin/pricing", "super_admin").map((tab) => tab.id)).toEqual(["rules", "promotions", "simulator"]);
     expect(hubTabsForRole("/admin/pricing", "admin").map((tab) => tab.id)).toEqual(["promotions"]);
     expect(hubTabsForRole("/admin/users", "admin").map((tab) => tab.id)).toEqual(["users"]);
     expect(hubTabsForRole("/admin/website", "admin").map((tab) => tab.id)).toEqual(["blog"]);

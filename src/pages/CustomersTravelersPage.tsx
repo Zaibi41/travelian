@@ -16,6 +16,7 @@ import { DashboardErrorNotice } from "@/components/admin/dashboard/DashboardStat
 import { DocumentDialog, MergeDialog, PersonFormDialog } from "@/components/admin/people/PersonDialogs";
 import { ValidityBadge } from "@/components/admin/people/SavedDocuments";
 import { formatDateTime } from "@/lib/admin-bookings/format";
+import { BOARD_PATH } from "@/lib/customer-board";
 import { GatewayError } from "@/lib/gateway/client";
 import { MIN_SEARCH_LENGTH, RECENT_LIMIT, listRecentPeople, searchPeople, type PersonSearch, type PersonSummary } from "@/lib/saved-people/api";
 import { ID_TYPE_LABEL, fullName, peopleErrorMessage } from "@/lib/saved-people/states";
@@ -70,7 +71,12 @@ function PeopleRegister({ tab, q }: { tab: CustomersTab; q: string }) {
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-page-title font-bold text-foreground">Customers</h1>
-        {customers && canManage && !forbidden && <Button size="control" variant="primary" onClick={() => setAdding(true)}>Add Customer</Button>}
+        {customers && !forbidden && (
+          <div className="flex flex-wrap gap-2">
+            <Button asChild size="control" variant="outline" className="max-md:min-h-11"><Link to={BOARD_PATH}>Customer board</Link></Button>
+            {canManage && <Button size="control" variant="primary" onClick={() => setAdding(true)}>Add Customer</Button>}
+          </div>
+        )}
       </div>
       <ProductTabLinks label="Customers" tabs={CUSTOMERS_TABS.filter(entry => !entry.hidden).map(entry => ({ to: customersTabPath(entry, q), label: entry.label, icon: TAB_ICONS[entry.slug] }))} />
       {forbidden ? (
