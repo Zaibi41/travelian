@@ -69,7 +69,7 @@ function Preview({ draft, brand, sheet }: { draft: VoucherDraft; brand: VoucherB
   );
 }
 
-/** Bookings > Hotel voucher (travelian#474): a voucher typed by hand, previewed as it is typed and downloaded as a PDF.
+/** Quotations > Hotel voucher (travelian#474): a voucher typed by hand, previewed as it is typed and downloaded as a PDF.
  *  Nothing is stored or sent, and it carries no price. */
 export default function HotelVoucherPage() {
   const { brand, failed } = useBrand();

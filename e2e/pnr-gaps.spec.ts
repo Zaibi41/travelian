@@ -48,7 +48,7 @@ const tall = (page: Page, name: string) => expect.poll(async () => (await page.g
 
 for (const width of [390, 768, 1024, 1440]) {
   test(`time limit, reminder and invoice at ${width}px`, async ({ page }) => {
-    const sent = await open(page, width, "/admin/bookings/pnr-converter");
+    const sent = await open(page, width, "/admin/quotations/pnr-converter");
     await page.getByRole("button", { name: "Sample" }).click();
     await page.getByRole("button", { name: "Convert" }).click();
     const limit = page.getByRole("region", { name: "Ticketing time limit" });
