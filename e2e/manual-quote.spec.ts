@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { gatewayView, isGateway, isLocal } from "./support/gateway";
 import { overflow } from "./support/finance";
@@ -8,7 +9,7 @@ if (process.env.PLAYWRIGHT_CHANNEL) test.use({ channel: process.env.PLAYWRIGHT_C
 
 const money = (amount_minor: number) => ({ amount_minor, currency: "PKR" });
 const LONG = "Muhammad Abdul Rahman Al-Farooqi International Travel and Tours Private Limited";
-const PIXEL = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+P+/HgAFhAJ/wlseKgAAAABJRU5ErkJggg==";
+const PAGE = process.env.DOC_HTML ? readFileSync(process.env.DOC_HTML, "utf8") : `<div class="page" style="height:1123px"><h2>QUOTATION</h2></div>`;
 const saved = {
   id: "11111111-1111-1111-1111-111111111111", source: "manual", product: "umrah", status: "draft", expiring: false, customer_name: LONG, quoted_by: LONG,
   trip: { origin: "Lahore", destination: "Umrah", departure_date: "2027-02-06", return_date: "2027-02-20", multi_city: false, cabin: "" },
@@ -25,7 +26,7 @@ async function open(page: Page, width: number, role: string) {
     if (url.pathname === "/v1/agencies/me") return route.fulfill({ json: { agency_id: "ag-1", agency_name: LONG, agency_status: "approved", application_status: "approved", revision: 1 } });
     if (url.pathname === "/v1/quotations") return route.fulfill({ json: { total: 1, items: [saved] } });
     if (url.pathname === "/v1/quotations/manual/preview") {
-      return route.fulfill({ json: { image: PIXEL, price_lines: [], fare: money(20_000_000), markup: money(0), subtotal: money(20_000_000), discount: money(0), total: money(20_000_000), valid_until: "2027-01-02T10:00:00Z" } });
+      return route.fulfill({ json: { html: PAGE, price_lines: [], fare: money(20_000_000), markup: money(0), subtotal: money(20_000_000), discount: money(0), total: money(20_000_000), valid_until: "2027-01-02T10:00:00Z" } });
     }
     if (url.pathname === "/v1/quotations/manual") return route.fulfill({ status: 201, json: saved });
     return route.fulfill({ status: 404, json: { detail: "Not found." } });
@@ -71,7 +72,14 @@ for (const width of [1440, 1024, 768, 390]) {
     await dialog.getByRole("button", { name: "Add visa" }).click();
     await expect(dialog.getByRole("group", { name: "Visa line 1" })).toBeVisible();
     await dialog.getByRole("button", { name: "Remove Visa line 1" }).click();
-    const image = dialog.getByRole("img", { name: "The image the customer will get" });
+    await dialog.getByRole("button", { name: "Add hotel" }).click();
+    const stay = dialog.getByRole("group", { name: "Hotel line 1" });
+    await expect(stay.getByLabel("Rate per night (Rs)")).toBeVisible();
+    await stay.scrollIntoViewIfNeeded();
+    await shot(page, `hotel-line-${width}`);
+    expect(await dialog.evaluate(node => node.scrollWidth - node.clientWidth)).toBe(0);
+    await dialog.getByRole("button", { name: "Remove Hotel line 1" }).click();
+    const image = dialog.getByTitle("The quotation the customer will get");
     await expect(image).toBeVisible();
     await image.scrollIntoViewIfNeeded();
     await shot(page, `preview-${width}`);
@@ -111,16 +119,16 @@ const shared = {
 };
 
 for (const width of [1440, 768, 390, 360]) {
-  test(`the public page shows an Umrah quotation at ${width}px`, async ({ page }) => {
+  test(`the public page shows the gateway document at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.route("**/*", route => {
       const url = gatewayView(route.request().url());
       if (!isGateway(url)) return isLocal(url) ? route.continue() : route.fulfill({ json: {} });
+      if (url.pathname.endsWith("/document")) return route.fulfill({ contentType: "text/html", body: PAGE });
       return url.pathname.startsWith("/v1/public/quotations/") ? route.fulfill({ json: shared }) : route.fulfill({ json: {} });
     });
     await page.goto(`/quotation/${"t".repeat(24)}`);
-    await expect(page.getByRole("heading", { level: 2, name: /15-day Standard/ })).toBeVisible();
-    await expect(page.getByText("Balance due")).toBeVisible();
+    await expect(page.getByTitle("Quotation from Travelian")).toBeVisible();
     await expect(page.getByRole("button", { name: "Download PDF" })).toBeVisible();
     expect(await overflow(page)).toBe(0);
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/public-${width}.png`, fullPage: true });

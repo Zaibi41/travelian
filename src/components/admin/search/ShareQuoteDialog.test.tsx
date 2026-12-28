@@ -16,7 +16,7 @@ import { shareImageOnWhatsApp } from "@/lib/quotations";
 import { ShareQuoteDialog } from "./ShareQuoteDialog";
 
 const rs = (rupees: number) => ({ amount_minor: rupees * 100, currency: "PKR" });
-const PREVIEW = { image: btoa("png"), fare: rs(90_000), markup: rs(4_500), markup_percent: 5, total: rs(94_500), valid_until: "2026-12-21T10:00:00Z" };
+const PREVIEW = { html: "<div class=\"page\">quotation</div>", fare: rs(90_000), markup: rs(4_500), markup_percent: 5, total: rs(94_500), valid_until: "2026-12-21T10:00:00Z" };
 const SHARE = { image_text: "Fare quotation", image_whatsapp_url: "https://wa.me/?text=Fare%20quotation" };
 
 const open = () => render(
@@ -30,14 +30,15 @@ const image = () => screen.getByRole("button", { name: "Download image" });
 beforeEach(() => {
   gateway.post.mockReset().mockImplementation(async (path: string) => (path === "/v1/quotations/preview" ? PREVIEW : { id: "q1" }));
   gateway.get.mockReset().mockResolvedValue(SHARE);
+  gateway.file.mockReset().mockResolvedValue(new Blob(["png"], { type: "image/png" }));
   saveFile.mockReset();
 });
 afterEach(() => vi.unstubAllGlobals());
 
 describe("Share quote (issue 376)", () => {
-  it("starts at the usual margin, shows the gateway's price and image, and saves nothing yet", async () => {
+  it("starts at the usual margin, shows the gateway's price and document, and saves nothing yet", async () => {
     open();
-    expect(await screen.findByRole("img", { name: "The image the customer will get" })).toHaveAttribute("src", `data:image/png;base64,${PREVIEW.image}`);
+    expect(await screen.findByTitle("The quotation the customer will get")).toHaveAttribute("srcdoc", PREVIEW.html);
     expect(screen.getByLabelText("Margin")).toHaveValue("5");
     expect(screen.getByRole("button", { name: "Margin in percent" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText("Rs 94,500")).toBeInTheDocument();
@@ -48,7 +49,7 @@ describe("Share quote (issue 376)", () => {
 
   it("asks the gateway again for a typed Rs margin, and can't share until that price is shown", async () => {
     open();
-    await screen.findByRole("img");
+    await screen.findByTitle("The quotation the customer will get");
     fireEvent.click(screen.getByRole("button", { name: "Margin in Rs" }));
     fireEvent.change(screen.getByLabelText("Margin"), { target: { value: "1,500" } });
     expect(share()).toBeDisabled();
@@ -59,17 +60,17 @@ describe("Share quote (issue 376)", () => {
 
   it("refuses a margin that isn't one", async () => {
     open();
-    await screen.findByRole("img");
+    await screen.findByTitle("The quotation the customer will get");
     fireEvent.change(screen.getByLabelText("Margin"), { target: { value: "150" } });
     expect(screen.getByText("Enter a percentage from 0 to 100.")).toBeInTheDocument();
     expect(share()).toBeDisabled();
   });
 
-  it("on a computer: saves the quotation once, downloads the previewed image and opens WhatsApp", async () => {
+  it("on a computer: saves the quotation once, downloads the saved image and opens WhatsApp", async () => {
     const tab = { location: { href: "" }, close: vi.fn(), opener: {} };
     vi.stubGlobal("open", vi.fn(() => tab));
     open();
-    await screen.findByRole("img");
+    await screen.findByTitle("The quotation the customer will get");
     fireEvent.click(share());
     await waitFor(() => expect(tab.location.href).toBe(SHARE.image_whatsapp_url));
     expect(creates()[0][1]).toEqual({ search_id: "search-123", fare_ids: ["f1"], valid_until: PREVIEW.valid_until, expected_total_minor: 9_450_000, markup_percent: 5 });
@@ -86,7 +87,7 @@ describe("Share quote (issue 376)", () => {
       throw new GatewayError("unavailable", "The fare changed since the preview. Check the new price, then share it again.", 409, "price_changed");
     });
     open();
-    await screen.findByRole("img");
+    await screen.findByTitle("The quotation the customer will get");
     fireEvent.click(image());
     expect(await screen.findByRole("alert")).toHaveTextContent("The fare changed since the preview.");
     expect(saveFile).not.toHaveBeenCalled();
@@ -96,7 +97,7 @@ describe("Share quote (issue 376)", () => {
 
 describe("sharing the image on a phone", () => {
   const file = new File(["png"], "fare-quotation.png", { type: "image/png" });
-  const prepare = async () => ({ file, text: "Fare quotation", whatsappUrl: SHARE.image_whatsapp_url });
+  const prepare = async () => ({ files: [file], text: "Fare quotation", whatsappUrl: SHARE.image_whatsapp_url });
   const phone = (shareSheet: () => Promise<void>) => {
     vi.stubGlobal("matchMedia", () => ({ matches: true }));
     vi.stubGlobal("navigator", { share: vi.fn(shareSheet), canShare: () => true });
@@ -126,7 +127,7 @@ describe("Copy image and Copy message", () => {
   const clipboard = (value: object | undefined) => vi.stubGlobal("navigator", { clipboard: value });
   const press = async (name: string) => {
     open();
-    await screen.findByRole("img");
+    await screen.findByTitle("The quotation the customer will get");
     fireEvent.click(screen.getByRole("button", { name }));
   };
 
@@ -137,7 +138,7 @@ describe("Copy image and Copy message", () => {
     clipboard({ write, writeText });
   });
 
-  it("copies the previewed PNG, saves the quotation and confirms", async () => {
+  it("copies the saved PNG, saves the quotation and confirms", async () => {
     await press("Copy image");
     expect(await screen.findByRole("status")).toHaveTextContent("Image copied");
     const image = await write.mock.calls[0][0][0].items["image/png"];

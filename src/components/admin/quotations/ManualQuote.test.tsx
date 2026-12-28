@@ -118,7 +118,7 @@ describe("manual quote dialogs", () => {
   });
 
   it("shows the gateway's preview and saves exactly what was previewed", async () => {
-    const preview = { image: btoa("png"), total: money(23_000_000), markup: money(1_000_000), valid_until: "2027-01-02T10:00:00Z" };
+    const preview = { html: "<p>quotation</p>", total: money(23_000_000), markup: money(1_000_000), valid_until: "2027-01-02T10:00:00Z" };
     gateway.post.mockImplementation(async (path: string) => (path.endsWith("/preview") ? preview : quote({ total: money(23_000_000) })));
     wrap(<ManualQuoteDialog onClose={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Save quote" }));
@@ -140,7 +140,7 @@ describe("manual quote dialogs", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "Visa" }));
     type("Sharing cost per person (Rs)", "220000");
     type("Sharing travelers", "1");
-    expect(await screen.findByRole("img", { name: "The image the customer will get" }, { timeout: 3000 })).toBeInTheDocument();
+    expect(await screen.findByTitle("The quotation the customer will get", {}, { timeout: 3000 })).toBeInTheDocument();
     expect(screen.getByLabelText("Markup")).toHaveValue("10000");
     fireEvent.click(screen.getByRole("button", { name: "Save quote" }));
     expect(await screen.findByText("Quotation saved")).toBeInTheDocument();
@@ -153,11 +153,11 @@ describe("manual quote dialogs", () => {
 
   it("revises a manual quote with everything typed and the new valid-until time", async () => {
     const typed = body("umrah", umrah({ markup: { mode: "amount", value: "10000" } }));
-    const preview = { image: btoa("png"), total: money(23_000_000), markup: money(1_000_000), valid_until: "2027-01-02T10:00:00Z" };
+    const preview = { html: "<p>quotation</p>", total: money(23_000_000), markup: money(1_000_000), valid_until: "2027-01-02T10:00:00Z" };
     gateway.post.mockImplementation(async (path: string) => (path.endsWith("/preview") ? preview : quote()));
     wrap(<ManualQuoteDialog editing={quote({ status: "expired", manual: typed } as Partial<Quotation>)} onClose={vi.fn()} />);
     expect(screen.queryByRole("tab")).toBeNull();  // the product can't change
-    expect(await screen.findByRole("img", { name: "The image the customer will get" }, { timeout: 3000 })).toBeInTheDocument();
+    expect(await screen.findByTitle("The quotation the customer will get", {}, { timeout: 3000 })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await screen.findByText("Quotation saved");
     expect(gateway.post).toHaveBeenLastCalledWith("/v1/quotations/{quotation_id}/revise",

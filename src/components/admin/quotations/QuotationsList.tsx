@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import { formatDateTime, formatMoney } from "@/lib/admin-bookings/format";
 import { bookingDetailPath } from "@/lib/admin-bookings/tabs";
 import {
-  COPY_NOTE, copyQuotationImage, copyQuotationMessage, downloadQuotationImage, downloadQuotationPdf, listQuotations, MESSAGE_COPIED, MESSAGE_COPY_FAILED, prepareImageShare, quotationImage, QUOTATION_FILTER_LABEL, QUOTATION_FILTERS, QUOTATIONS_PAGE_SIZE,
+  COPY_NOTE, copyQuotationImage, copyQuotationMessage, downloadQuotationImage, downloadQuotationPdf, listQuotations, MESSAGE_COPIED, MESSAGE_COPY_FAILED, prepareImageShare, quotationImages, QUOTATION_FILTER_LABEL, QUOTATION_FILTERS, QUOTATIONS_PAGE_SIZE,
   quotationError, sendQuotation, SHARE_NOTE, shareImageOnWhatsApp, type PreparedShare, type Quotation, type QuotationFilter,
 } from "@/lib/quotations";
 import { QuotationStatus } from "./QuotationStatus";
@@ -214,7 +214,7 @@ function Actions({ quotation, onRevise, onAccept, onReceived, align = "start" }:
   };
   const copyImage = async () => {
     const outcome = await copyQuotationImage(async () =>
-      prepared.current?.revision === quotation.revision ? prepared.current.share.file : quotationImage(quotation.id));
+      prepared.current?.revision === quotation.revision ? prepared.current.share.files : quotationImages(quotation.id));
     (outcome === "copied" ? toast.success : toast.info)(COPY_NOTE[outcome]);
   };
   const copyMessage = async () => {

@@ -231,18 +231,17 @@ for (const width of [1440, 1024, 768, 390]) {
   });
 }
 
-// Issue 376: the Share quote window. SHARE_IMAGE=<png> shows a real gateway image in the screenshots.
+// Issue 376: the Share quote window. SHARE_HTML=<file> shows a real gateway document in the screenshots.
 for (const width of [1440, 768, 390]) {
   test(`Share quote window: margin, preview and both buttons at ${width}px (#376)`, async ({ page }) => {
-    const image = process.env.SHARE_IMAGE ? readFileSync(process.env.SHARE_IMAGE).toString("base64")
-      : "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+P+/HgAFhAJ/wlseKgAAAABJRU5ErkJggg==";
+    const html = process.env.SHARE_HTML ? readFileSync(process.env.SHARE_HTML, "utf8") : `<div class="page" style="height:1123px"><h2>QUOTATION</h2></div>`;
     await openFlights(page, width);
     await page.route(url => gatewayView(url.href).pathname === "/v1/quotations/preview", route => route.fulfill({
-      json: { image, fare: rs(85_000), markup: rs(1_500), total: rs(86_500), valid_until: "2027-12-01T10:00:00Z" },
+      json: { html, fare: rs(85_000), markup: rs(1_500), total: rs(86_500), valid_until: "2027-12-01T10:00:00Z" },
     }));
     await card(page, "PA410").getByRole("button", { name: "Share quote for PA410 Value" }).click();
     const dialog = page.getByRole("dialog", { name: "Share quote" });
-    await expect(dialog.getByRole("img", { name: "The image the customer will get" })).toBeVisible();
+    await expect(dialog.getByTitle("The quotation the customer will get")).toBeVisible();
     await expect(dialog).toContainText("Rs 86,500");
     await expect(dialog).not.toContainText("Valid until");
     await expect(dialog.getByLabel("Margin", { exact: true })).toHaveValue("1500");

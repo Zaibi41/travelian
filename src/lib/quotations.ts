@@ -58,23 +58,28 @@ export const previewQuotation = (body: QuotationPreview, signal?: AbortSignal) =
 
 const IMAGE_NAME = "fare-quotation.png";
 
-/** The preview's base64 PNG as a file. */
-export const previewFile = (base64: string) =>
-  new File([Uint8Array.from(atob(base64), char => char.charCodeAt(0))], IMAGE_NAME, { type: "image/png" });
+const pageName = (name: string, page: number, pages: number) => (pages === 1 ? name : name.replace(/\.png$/, `-page-${page}.png`));
 
-export const quotationImage = async (id: string) =>
-  new File([await gatewayGetFile("/v1/quotations/{quotation_id}/image", "image/png", idOptions(id))], IMAGE_NAME, { type: "image/png" });
-
-export async function downloadQuotationImage(id: string) {
-  saveFile(await quotationImage(id), IMAGE_NAME);
+/** A saved quotation as PNGs, one for each page of the document. */
+export async function quotationImages(id: string): Promise<File[]> {
+  const blobs: Blob[] = [];
+  for (let page = 1, pages = 1; page <= pages; page += 1) {
+    blobs.push(await gatewayGetFile("/v1/quotations/{quotation_id}/image", "image/png",
+      { ...idOptions(id), onResponse: response => { pages = Number(response.headers.get("X-Page-Count")) || 1; } }, { page }));
+  }
+  return blobs.map((blob, index) => new File([blob], pageName(IMAGE_NAME, index + 1, blobs.length), { type: "image/png" }));
 }
 
-export type PreparedShare = { file: File; text: string; whatsappUrl: string };
+export async function downloadQuotationImage(id: string) {
+  for (const file of await quotationImages(id)) saveFile(file, file.name);
+}
 
-/** A saved quotation's image with the gateway's short message for it. `file`: when the image is already at hand. */
-export async function prepareImageShare(id: string, file?: File): Promise<PreparedShare> {
-  const [image, share] = await Promise.all([file ?? quotationImage(id), shareQuotation(id)]);
-  return { file: image, text: share.image_text, whatsappUrl: share.image_whatsapp_url };
+export type PreparedShare = { files: File[]; text: string; whatsappUrl: string };
+
+/** A saved quotation's images with the gateway's short message for it. */
+export async function prepareImageShare(id: string): Promise<PreparedShare> {
+  const [files, share] = await Promise.all([quotationImages(id), shareQuotation(id)]);
+  return { files, text: share.image_text, whatsappUrl: share.image_whatsapp_url };
 }
 
 export type ImageShare = "shared" | "cancelled" | "tap_again" | "downloaded";
@@ -87,10 +92,10 @@ export async function shareImageOnWhatsApp(prepare: () => Promise<PreparedShare>
   const phone = typeof navigator.share === "function" && Boolean(window.matchMedia?.("(pointer: coarse)").matches);
   const tab = phone ? null : window.open("", "_blank");
   try {
-    const { file, text, whatsappUrl } = await prepare();
-    if (phone && navigator.canShare?.({ files: [file] })) {
+    const { files, text, whatsappUrl } = await prepare();
+    if (phone && navigator.canShare?.({ files })) {
       try {
-        await navigator.share({ files: [file], text });
+        await navigator.share({ files, text });
         return "shared";
       } catch (error) {
         const name = (error as { name?: string }).name;
@@ -99,7 +104,7 @@ export async function shareImageOnWhatsApp(prepare: () => Promise<PreparedShare>
         throw error;
       }
     }
-    saveFile(file, file.name);
+    for (const file of files) saveFile(file, file.name);
     if (tab) {
       tab.opener = null;
       tab.location.href = whatsappUrl;
@@ -118,10 +123,11 @@ export const SHARE_NOTE: Partial<Record<ImageShare, string>> = {
   downloaded: "Image downloaded. Attach it to the message in WhatsApp.",
 };
 
-export type ImageCopy = "copied" | "downloaded";
+export type ImageCopy = "copied" | "first_page" | "downloaded";
 
 export const COPY_NOTE: Record<ImageCopy, string> = {
   copied: "Image copied",
+  first_page: "Page 1 copied. A clipboard holds one image: use Download image for every page.",
   downloaded: "Copying images isn't supported here, so the image was downloaded.",
 };
 export const MESSAGE_COPIED = "Message copied";
@@ -129,21 +135,21 @@ export const MESSAGE_COPY_FAILED = "The message couldn't be copied. Allow clipbo
 
 const canWrite = () => typeof navigator.clipboard?.write === "function" && typeof ClipboardItem === "function";
 
-/** Puts the quotation PNG on the clipboard, to paste into a WhatsApp chat. Where the browser can't copy images, or permission
- *  is refused, the PNG is downloaded instead. Call it inside the click: the clipboard takes the image while it is still being
- *  made (Safari refuses a write that starts later). A failure to make the image is thrown, not downloaded around. */
-export async function copyQuotationImage(prepare: () => Promise<File>): Promise<ImageCopy> {
-  const image = prepare();
+/** Puts the quotation PNG (its first page) on the clipboard, to paste into a WhatsApp chat. Where the browser can't copy
+ *  images, or permission is refused, the PNGs are downloaded instead. Call it inside the click: the clipboard takes the image
+ *  while it is still being made (Safari refuses a write that starts later). A failure to make the image is thrown, not
+ *  downloaded around. */
+export async function copyQuotationImage(prepare: () => Promise<File[]>): Promise<ImageCopy> {
+  const images = prepare();
   if (canWrite()) {
     try {
-      await navigator.clipboard.write([new ClipboardItem({ "image/png": image })]);
-      return "copied";
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": images.then(files => files[0]) })]);
+      return (await images).length > 1 ? "first_page" : "copied";
     } catch {
-      // unsupported or not allowed: download it below (a failure to make the image is thrown by the await there)
+      // unsupported or not allowed: download below (a failure to make the image is thrown by the await there)
     }
   }
-  const file = await image;
-  saveFile(file, file.name);
+  for (const file of await images) saveFile(file, file.name);
   return "downloaded";
 }
 

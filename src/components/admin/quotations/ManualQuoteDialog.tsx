@@ -12,6 +12,7 @@ import { formatMoney } from "@/lib/admin-bookings/format";
 import {
   createManualQuotation, previewManualQuotation, quotationError, reviseQuotation, type ManualQuotationCreate, type Quotation,
 } from "@/lib/quotations";
+import { DocumentFrame } from "@/components/DocumentFrame";
 import { cn } from "@/lib/utils";
 import { FlightQuoteForm } from "./FlightQuoteForm";
 import { Check, ExtraLines, Field, Section } from "./ManualFields";
@@ -87,7 +88,7 @@ export function ManualQuoteDialog({ editing, pnr, onClose }: { editing?: Quotati
     }
   };
 
-  const text = (name: "customer_name" | "customer_phone" | "customer_email" | "discount", label: string, props: Partial<React.ComponentProps<typeof Field>> = {}) => (
+  const text = (name: "customer_name" | "customer_phone" | "customer_email" | "discount" | "tax", label: string, props: Partial<React.ComponentProps<typeof Field>> = {}) => (
     <Field id={name} label={label} value={draft[name]} error={errors[name]} onChange={value => set({ [name]: value })} {...props} />
   );
 
@@ -98,7 +99,7 @@ export function ManualQuoteDialog({ editing, pnr, onClose }: { editing?: Quotati
           <DialogTitle>{saved ? "Quotation saved" : editing ? "Revise quotation" : "New quote"}</DialogTitle>
           <DialogDescription className="break-words">
             {saved ? `${saved.customer_name ? `${saved.customer_name} · ` : ""}Total ${formatMoney(saved.total)}`
-              : editing ? "It goes back to Draft; share it again after saving." : "Fill in the quote. The image shows the customer's price, never your cost or markup."}
+              : editing ? "It goes back to Draft; share it again after saving." : "Fill in the quote. The quotation shows the customer's price, never your cost or markup."}
           </DialogDescription>
         </DialogHeader>
         <div className="-mx-1 flex min-h-0 flex-col gap-3 overflow-y-auto px-1 pb-1">
@@ -145,6 +146,7 @@ export function ManualQuoteDialog({ editing, pnr, onClose }: { editing?: Quotati
                   </FieldShell>
                   <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
                     {text("discount", "Discount (Rs, optional)", { inputMode: "decimal" })}
+                    {text("tax", "Tax (Rs, optional)", { inputMode: "decimal" })}
                     <Field id="valid_until" label="Valid until" type="datetime-local" hint="At most 30 days." value={draft.valid_until} error={errors.valid_until}
                       onChange={valid_until => set({ valid_until })} />
                   </div>
@@ -182,7 +184,7 @@ export function ManualQuoteDialog({ editing, pnr, onClose }: { editing?: Quotati
                   <Skeleton className="h-64 rounded-md" aria-label="Making the preview" aria-busy="true" />
                 ) : (
                   <div tabIndex={0} className="max-h-[60vh] overflow-y-auto rounded-md border border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                    <img src={`data:image/png;base64,${data.image}`} alt="The image the customer will get" className={cn("block w-full", !current && "opacity-50")} />
+                    <DocumentFrame html={data.html} title="The quotation the customer will get" className={cn(!current && "opacity-50")} />
                   </div>
                 )}
               </section>
