@@ -35,6 +35,7 @@ import {
   UserCog,
   Users,
   Wallet,
+  Hotel,
 } from "lucide-react";
 import type { UserRole } from "@/data/models";
 import { RENAMED_ADMIN_PATHS } from "@/lib/admin-redirects";
@@ -401,7 +402,12 @@ const internalSidebarMenus: SidebarMenuEntry[] = [
   // Bookings has the Bookings and Operations tabs and a New Booking button (/admin/bookings/new, the old Search).
   // Clicking Bookings opens New Booking (its first tab); the list stays at /admin/bookings for filters and old links.
   { number: "02", title: "Bookings", icon: ClipboardCheck, items: [{ ...item("Bookings", "/admin/bookings", ClipboardCheck, [...INTERNAL_ROLES, ...agencyRoles]), opens: "/admin/bookings/new" }] },
-  { number: "03", title: "Quotations", icon: FileText, items: [item("Quotations", "/admin/quotations", FileText, [...INTERNAL_ROLES, ...agencyRoles])] },
+  { number: "03", title: "Quotations", icon: FileText,
+    // As Finance: "Quotations" opens the list itself; its submenu has the two document tools.
+    overview: item("Quotations", "/admin/quotations", FileText, [...INTERNAL_ROLES, ...agencyRoles]), items: [
+      item("Hotel voucher", "/admin/quotations/hotel-voucher", Hotel, [...INTERNAL_ROLES, ...agencyRoles]),
+      item("PNR to itinerary", "/admin/quotations/pnr-converter", Plane, [...INTERNAL_ROLES, ...agencyRoles]),
+    ] },
   { number: "04", title: "Customers", icon: Users, items: [item("Customers", "/admin/customers", Users, [...internalAdminRoles, "staff", ...agencyRoles])] },
   {
     // D50: "Finance" opens the overview; the submenu has no Dashboard entry.
@@ -520,7 +526,8 @@ const ADMIN_PAGES_OUTSIDE_SIDEBAR: Record<string, string> = {
   "/admin/notifications": "Notifications",
   "/admin/booking": "Booking",
   "/admin/bookings/new": "New Booking",
-  "/admin/bookings/pnr-converter": "PNR to itinerary",
+  "/admin/quotations/pnr-converter": "PNR to itinerary",
+  "/admin/quotations/hotel-voucher": "Hotel voucher",
   "/admin/flights-search": "New Booking",
   "/admin/search/flights/hold": "Hold flight",
   "/admin/search/flights/hold/result": "Hold result",
