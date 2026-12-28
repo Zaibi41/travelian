@@ -45,8 +45,8 @@ export function GroupPaymentsTab({ view, onChange }: { view: GroupHoldView; onCh
     <div className="flex min-w-0 flex-col gap-section-gap">
       {expired && (
         <Notice tone="critical" title="This hold has expired">
-          Payments can't be recorded and tickets can't be issued. This booking can't be held again:{" "}
-          <Link to={SEARCH} className="font-medium text-teal hover:underline">search again</Link> and hold new seats.
+          Payments can't be recorded and tickets can't be issued. This booking can't be held again{view.manual_release_notice ? "." : <>:{" "}
+          <Link to={SEARCH} className="font-medium text-teal hover:underline">search again</Link> and hold new seats.</>}
         </Notice>
       )}
       <section aria-labelledby="payment-summary-title" className={CARD}>

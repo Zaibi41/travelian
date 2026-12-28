@@ -20,7 +20,7 @@ import { NotAvailableTable } from "@/components/admin/bookings/NotAvailable";
 import { PaymentsAndIssuing, TicketsTab } from "@/components/admin/bookings/PaymentsAndIssuing";
 import { ItineraryTab } from "@/components/admin/bookings/ItineraryTab";
 import { DownloadItineraryButton } from "@/components/admin/bookings/DownloadItineraryButton";
-import { GroupNoCancelNotice } from "@/components/admin/bookings/GroupNoCancelNotice";
+import { GroupNoCancelNotice, ManualReleaseNotice } from "@/components/admin/bookings/GroupNoCancelNotice";
 import { GroupTicketsTab } from "@/components/admin/bookings/GroupTicketsTab";
 import { EmailNotSentNotice } from "@/components/admin/bookings/EmailNotSentNotice";
 import { SupplierBookingCard } from "@/components/admin/bookings/SupplierBookingCard";
@@ -120,7 +120,9 @@ export default function AdminBookingDetailPage() {
           )}
         </div>
       </div>
-      {booking.product === "group" && <GroupNoCancelNotice />}
+      {booking.product === "group" && (booking.manual_release_notice
+        ? <ManualReleaseNotice text={booking.manual_release_notice} held={booking.statuses.booking === "held"} />
+        : <GroupNoCancelNotice />)}
       <TabLinks label="Booking" tabs={visibleTabs.map(entry => ({ to: bookingDetailPath(booking.booking_id, entry.slug), label: entry.label }))} />
       {detail.error && <DashboardErrorNotice message={errorMessage(detail.error)} />}
       {/* An agency pays what is due on its own held booking from its wallet; the gateway decides and refuses when it can't. */}

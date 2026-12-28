@@ -5,6 +5,7 @@ import { Check, ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Notice } from "@/components/ui/feedback";
+import { ManualReleaseNotice } from "@/components/admin/bookings/GroupNoCancelNotice";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { NotAvailableNotice } from "@/components/admin/bookings/NotAvailable";
 import { GroupBookingSteps, HoldCountdown, useHoldOver } from "@/components/admin/search/GroupBookingSteps";
@@ -186,6 +187,7 @@ function Held({ view }: { view: GroupHoldView }) {
     <>
       {view.supplier_release_failed && <ReleaseFailedNotice />}
       {!view.supplier_release_failed && <SupplierNotice view={view} />}
+      <ManualReleaseNotice text={view.manual_release_notice} held={view.status === "held" && !over} />
       {held && <HeldPriceDialog view={view} />}
       {held ? (
         <section aria-label="Seats held" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-status-fine/40 bg-status-fine-soft px-card py-3">
@@ -201,6 +203,7 @@ function Held({ view }: { view: GroupHoldView }) {
             : view.status === "paid_not_ticketed" ? BOOKING_STATUS_LABEL.paid_not_ticketed : view.status === "released" ? "This hold was released" : view.status === "issued" ? "Tickets issued"
             : view.status === "not_recorded" ? "This hold was not recorded" : "Issuing in progress"}>
           {view.status === "not_recorded" ? <>The supplier held the seats but the booking couldn't be saved. <Link to={SEARCH} className="font-medium text-teal hover:underline">Search again</Link> to hold new seats.</>
+            : expired && view.manual_release_notice ? "This booking can't be held again."
             : expired ? <>The seats were not kept and this booking can't be held again. <Link to={SEARCH} className="font-medium text-teal hover:underline">Search again</Link> and hold new seats.</>
             : view.status === "released" ? "The seats went back to the supplier. Search again to hold new seats."
             : "Open the booking for the details."}
