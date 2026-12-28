@@ -1,7 +1,7 @@
 // Ticket quotations (gateway /v1/quotations). The gateway prices, validates, decides who may change what and what each
 // role sees; the site only shows what it returns. Markup is typed in Rs and sent as integer paisa.
 
-import { gatewayGet, gatewayGetFile, gatewayPost, GatewayError } from "@/lib/gateway/client";
+import { gatewayGet, gatewayGetFile, gatewayPost, gatewayPut, GatewayError } from "@/lib/gateway/client";
 import { saveFile } from "@/lib/admin-bookings/api";
 import type { components } from "@/lib/gateway/schema";
 import { FLIGHT_CABINS, repriceFlights, type FareView, type FlightSearch, type FlightView, type JourneyView, type RepriceView, type SearchLeg } from "@/lib/admin-search/flights";
@@ -118,6 +118,56 @@ export const SHARE_NOTE: Partial<Record<ImageShare, string>> = {
   downloaded: "Image downloaded. Attach it to the message in WhatsApp.",
 };
 
+export type ImageCopy = "copied" | "downloaded";
+
+export const COPY_NOTE: Record<ImageCopy, string> = {
+  copied: "Image copied",
+  downloaded: "Copying images isn't supported here, so the image was downloaded.",
+};
+export const MESSAGE_COPIED = "Message copied";
+export const MESSAGE_COPY_FAILED = "The message couldn't be copied. Allow clipboard access and try again.";
+
+const canWrite = () => typeof navigator.clipboard?.write === "function" && typeof ClipboardItem === "function";
+
+/** Puts the quotation PNG on the clipboard, to paste into a WhatsApp chat. Where the browser can't copy images, or permission
+ *  is refused, the PNG is downloaded instead. Call it inside the click: the clipboard takes the image while it is still being
+ *  made (Safari refuses a write that starts later). A failure to make the image is thrown, not downloaded around. */
+export async function copyQuotationImage(prepare: () => Promise<File>): Promise<ImageCopy> {
+  const image = prepare();
+  if (canWrite()) {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": image })]);
+      return "copied";
+    } catch {
+      // unsupported or not allowed: download it below (a failure to make the image is thrown by the await there)
+    }
+  }
+  const file = await image;
+  saveFile(file, file.name);
+  return "downloaded";
+}
+
+/** Copies the short WhatsApp text of a quotation as plain text; false when the browser doesn't allow it. A failure to get the
+ *  text is thrown. */
+export async function copyQuotationMessage(prepare: () => Promise<string>): Promise<boolean> {
+  const message = prepare();
+  if (canWrite()) {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ "text/plain": message.then(text => new Blob([text], { type: "text/plain" })) })]);
+      return true;
+    } catch {
+      // some browsers take text only through writeText
+    }
+  }
+  const text = await message;
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Rs typed by the person -> integer paisa; null when it isn't an amount of 0 or more. */
 export function markupToMinor(text: string): number | null {
   const value = text.trim() === "" ? 0 : Number(text.trim().replace(/,/g, ""));
@@ -145,6 +195,22 @@ export function priceChange(error: unknown): { quoted: Money; current: Money; to
  *  card). A real zero is 0; an error means no data: the card is then hidden, never shown as 0. */
 export const quotationsPending = (signal?: AbortSignal) =>
   gatewayGet("/v1/quotations/summary", undefined, { signal, unavailableMessage: "Quotations can't be counted right now." }).then(summary => summary.pending);
+
+export type ManualQuotationCreate = components["schemas"]["ManualQuotationCreate"];
+export type ManualQuotationPreviewView = components["schemas"]["ManualQuotationPreviewView"];
+
+/** The image and prices of a quote typed by hand; nothing is saved. */
+export const previewManualQuotation = (body: ManualQuotationCreate, signal?: AbortSignal) =>
+  gatewayPost("/v1/quotations/manual/preview", body, { signal, unavailableMessage: "The preview can't be made right now. Try again." });
+
+export const createManualQuotation = (body: ManualQuotationCreate) =>
+  gatewayPost("/v1/quotations/manual", body, { unavailableMessage: "The quotation couldn't be saved right now. Nothing was saved." }) as unknown as Promise<Quotation>;
+
+export const recordQuotationReceived = (id: string, received_minor: number, show_balance: boolean) =>
+  gatewayPost("/v1/quotations/{quotation_id}/received", { received_minor, show_balance }, idOptions(id)) as unknown as Promise<Quotation>;
+
+export const getQuoteTerms = (signal?: AbortSignal) => gatewayGet("/v1/quotations/terms", undefined, { signal });
+export const saveQuoteTerms = (quote_terms: string | null) => gatewayPut("/v1/quotations/terms", { quote_terms });
 
 /** Records the booking made from a quotation. Only now is the quotation accepted (the gateway checks the booking is this fare). */
 export const recordQuotationBooking = (id: string, bookingId: string) =>
@@ -188,6 +254,7 @@ export function holdDraftFromQuotation(quotation: Quotation, revalidation: Quota
  *  opens the booking page with the returned draft. A price change comes back as the gateway's 409 (see priceChange). */
 export async function continueQuotationToBooking(quotation: Quotation, acceptPriceChange: boolean): Promise<HoldDraft> {
   const { revalidation } = await acceptQuotation(quotation.id, acceptPriceChange);
+  if (!revalidation) throw new Error("This quotation has no fare to hold.");
   const quote = await repriceFlights(revalidation.search_id, revalidation.fare_ids);
   return holdDraftFromQuotation(quotation, revalidation, quote, acceptPriceChange);
 }

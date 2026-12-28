@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, Share2 } from "lucide-react";
+import { Copy, Download, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
@@ -12,7 +12,7 @@ import { saveFile } from "@/lib/admin-bookings/api";
 import { GatewayError } from "@/lib/gateway/client";
 import { cn } from "@/lib/utils";
 import {
-  createQuotation, markupToMinor, prepareImageShare, previewFile, previewQuotation, QUOTATIONS_PATH, quotationError, SHARE_NOTE, shareImageOnWhatsApp,
+  COPY_NOTE, copyQuotationImage, copyQuotationMessage, createQuotation, markupToMinor, MESSAGE_COPIED, MESSAGE_COPY_FAILED, prepareImageShare, previewFile, previewQuotation, QUOTATIONS_PATH, quotationError, SHARE_NOTE, shareImageOnWhatsApp,
   type PreparedShare, type Quotation, type QuotationCreate, type QuotationPreview, type QuotationPreviewView,
 } from "@/lib/quotations";
 
@@ -32,7 +32,7 @@ function marginBody(mode: Mode, text: string): { markup_minor: number } | { mark
   return Number.isFinite(percent) && percent >= 0 && percent <= 100 ? { markup_percent: percent } : null;
 }
 
-function useSettled<T>(value: T, delay = 500): T {
+export function useSettled<T>(value: T, delay = 500): T {
   const [settled, setSettled] = useState(value);
   useEffect(() => {
     const timer = window.setTimeout(() => setSettled(value), delay);
@@ -41,8 +41,8 @@ function useSettled<T>(value: T, delay = 500): T {
   return settled;
 }
 
-/** Share quote (issue 376): the margin, the image the customer will get, and Share on WhatsApp or Download image. The gateway
- *  works out the price and draws the image; sharing or downloading saves it as a quotation (Bookings > Quotations). Until the
+/** Share quote (issue 376): the margin, the image the customer will get, and Share on WhatsApp Copy image, Copy message or
+ *  Download image. The gateway works out the price and draws the image; sharing, copying or downloading saves it as a quotation (Bookings > Quotations). Until the
  *  margin is typed, the gateway starts at the one last used. */
 export function ShareQuoteDialog({ searchId, fareIds, label, onClose }: { searchId: string; fareIds: string[]; label: string; onClose: () => void }) {
   const queryClient = useQueryClient();
@@ -50,7 +50,7 @@ export function ShareQuoteDialog({ searchId, fareIds, label, onClose }: { search
   const [customer, setCustomer] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
-  const [busy, setBusy] = useState<"share" | "image" | null>(null);
+  const [busy, setBusy] = useState<"share" | "copy" | "message" | "image" | null>(null);
   // What was saved (and prepared) for the preview on screen, so a second press doesn't save it again.
   const saved = useRef<{ preview: QuotationPreviewView; quotation: Quotation; share?: PreparedShare } | null>(null);
 
@@ -87,18 +87,25 @@ export function ShareQuoteDialog({ searchId, fareIds, label, onClose }: { search
     return saved.current;
   };
 
-  const run = async (kind: "share" | "image") => {
+  const preparedShare = async (shown: QuotationPreviewView) => {
+    const entry = await save(shown);
+    return entry.share ??= await prepareImageShare(entry.quotation.id, previewFile(shown.image));
+  };
+
+  const run = async (kind: "share" | "copy" | "message" | "image") => {
     if (!data) return;
     setBusy(kind);
     setError(null);
     setNote(null);
     try {
       if (kind === "share") {
-        const outcome = await shareImageOnWhatsApp(async () => {
-          const entry = await save(data);
-          return entry.share ??= await prepareImageShare(entry.quotation.id, previewFile(data.image));
-        });
+        const outcome = await shareImageOnWhatsApp(() => preparedShare(data));
         setNote(SHARE_NOTE[outcome] ?? null);
+      } else if (kind === "copy") {
+        setNote(COPY_NOTE[await copyQuotationImage(async () => { await save(data); return previewFile(data.image); })]);
+      } else if (kind === "message") {
+        if (await copyQuotationMessage(async () => (await preparedShare(data)).text)) setNote(MESSAGE_COPIED);
+        else setError(MESSAGE_COPY_FAILED);
       } else {
         await save(data);
         const file = previewFile(data.image);
@@ -163,6 +170,12 @@ export function ShareQuoteDialog({ searchId, fareIds, label, onClose }: { search
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" size="control" variant="primary" disabled={!current || busy !== null} onClick={() => void run("share")}>
             <Share2 className="h-4 w-4" aria-hidden="true" />{busy === "share" ? "Opening…" : "Share on WhatsApp"}
+          </Button>
+          <Button type="button" size="control" variant="outline" disabled={!current || busy !== null} onClick={() => void run("copy")}>
+            <Copy className="h-4 w-4" aria-hidden="true" />{busy === "copy" ? "Copying…" : "Copy image"}
+          </Button>
+          <Button type="button" size="control" variant="outline" disabled={!current || busy !== null} onClick={() => void run("message")}>
+            <Copy className="h-4 w-4" aria-hidden="true" />{busy === "message" ? "Copying…" : "Copy message"}
           </Button>
           <Button type="button" size="control" variant="outline" disabled={!current || busy !== null} onClick={() => void run("image")}>
             <Download className="h-4 w-4" aria-hidden="true" />{busy === "image" ? "Saving…" : "Download image"}

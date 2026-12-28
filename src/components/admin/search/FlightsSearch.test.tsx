@@ -28,7 +28,7 @@ const fare = (id: string, price: number, refund = "Refundable") => ({ id, name: 
 
 // What the gateway sends staff (D23): opaque IDs and selling prices only.
 const STAFF: FlightSearchView = {
-  search_id: "s1", expires_at: new Date(Date.now() + 10 * 60_000).toISOString(), status: "complete",
+  search_id: "s1", expires_at: new Date(Date.now() + 10 * 60_000).toISOString(), expires_in_seconds: 600, status: "complete",
   journeys: [{
     direction: "outbound", origin: "KHI", destination: "MUX",
     flights: [
@@ -109,7 +109,7 @@ describe("admin Flights search", () => {
 // Sanitized gateway response for a real Southair UAT search, LHE-KHI 19 Nov 2026, as staff
 // with a 5% markup: opaque IDs only, no supplier fields.
 const LIVE_UAT: FlightSearchView = {
-  search_id: "s-live", expires_at: new Date(Date.now() + 10 * 60_000).toISOString(), status: "complete",
+  search_id: "s-live", expires_at: new Date(Date.now() + 10 * 60_000).toISOString(), expires_in_seconds: 600, status: "complete",
   journeys: [{
     direction: "outbound", origin: "LHE", destination: "KHI",
     flights: [{
@@ -440,7 +440,7 @@ describe("admin Flights search, multi-city", () => {
     legs: [{ name, baggage: "20 kg" }, { name, baggage: "30 kg" }],
   });
   const MULTI: FlightSearchView = {
-    search_id: "m1", expires_at: new Date(Date.now() + 10 * 60_000).toISOString(), status: "complete", journeys: [],
+    search_id: "m1", expires_at: new Date(Date.now() + 10 * 60_000).toISOString(), expires_in_seconds: 600, status: "complete", journeys: [],
     itineraries: [{ id: "i1", flights: [flight("a", "PA410", "2026-11-20"), flight("b", "PA211", "2026-11-27")],
       fares: [tripFare("v", "Value", 104702),
         { ...tripFare("vf", "Value + Flexi", 112000), fare_ids: ["v-1", "f-2"], legs: [{ name: "Value", baggage: "20 kg" }, { name: "Flexi", baggage: "30 kg" }] },

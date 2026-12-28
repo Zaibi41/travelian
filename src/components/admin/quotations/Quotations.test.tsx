@@ -8,6 +8,7 @@ import { openMore } from "@/test/more-menu";
 const gateway = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock("@/lib/deposits", () => ({ usePendingDepositCount: () => undefined }));
 vi.mock("@/lib/gateway/client", async importOriginal => ({ ...(await importOriginal<typeof import("@/lib/gateway/client")>()), gatewayGet: gateway.get, gatewayPost: gateway.post }));
+vi.mock("@/contexts/RoleContext", () => ({ useRole: () => ({ currentRole: "super_admin", modules: undefined }) }));
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => false }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -21,7 +22,7 @@ import type { Quotation } from "@/lib/quotations";
 
 const money = (amount_minor: number) => ({ amount_minor, currency: "PKR" });
 const quotation = (over: Partial<Quotation> = {}): Quotation => ({
-  id: "11111111-1111-1111-1111-111111111111", product: "flight", status: "draft", expiring: false, customer_name: "Ayesha Khan", quoted_by: "Travelian",
+  id: "11111111-1111-1111-1111-111111111111", product: "flight", source: "search", status: "draft", expiring: false, customer_name: "Ayesha Khan", quoted_by: "Travelian",
   trip: { origin: "KHI", destination: "DXB", departure_date: "2026-12-20", return_date: null, multi_city: false, cabin: "economy" },
   travelers: { adults: 1, children: 0, infants: 0 }, flights: [], fare: money(4_500_000), markup: money(50_000), total: money(4_550_000),
   valid_until: "2026-12-19T10:00:00Z", revision: 1, created_at: "2026-12-18T10:00:00Z", share_token: "t".repeat(24), can_change: true, ...over,
@@ -52,16 +53,17 @@ describe("Quotations list", () => {
     expect(within(sentExpiring).queryByRole("button", { name: /Revise|Accept|as sent/ })).toBeNull();   // not this role's quotation
     expect(within(accepted).getByText("Accepted")).toBeInTheDocument();
     expect(within(accepted).queryByRole("button", { name: /Revise|Accept quotation|as sent/ })).toBeNull();
-    expect(openMore(/More actions for quotation/, within(draft))).toEqual(["Share on WhatsApp", "Download image", "Download PDF", "Mark as sent", "Revise"]);
+    expect(openMore(/More actions for quotation/, within(draft))).toEqual(["Share on WhatsApp", "Copy image", "Copy message", "Download image", "Download PDF", "Mark as sent", "Revise"]);
     fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
-    expect(openMore(/More actions for quotation/, within(accepted))).toEqual(["Download image", "Download PDF"]);
+    expect(openMore(/More actions for quotation/, within(accepted))).toEqual(["Copy image", "Copy message", "Download image", "Download PDF"]);
   });
 
   it("a group quotation is labelled Group and has no Accept (it is booked from Group Ticketing)", async () => {
-    gateway.get.mockResolvedValue({ total: 1, items: [quotation({ product: "group" })] });
+    gateway.get.mockResolvedValue({ total: 1, items: [quotation({ product: "group", source: "group" })] });
     wrap(<QuotationsList />);
     const row = (await screen.findAllByRole("row"))[1];
-    expect(within(row).getByText(/Group · 20 Dec 2026/)).toBeInTheDocument();
+    expect(within(row).getByText("20 Dec 2026")).toBeInTheDocument();
+    expect(within(row).getByText("Group")).toBeInTheDocument();
     expect(within(row).queryByRole("button", { name: /Accept quotation/ })).toBeNull();
     expect(openMore(/More actions for quotation/, within(row))).toContain("Revise");
   });
@@ -99,6 +101,8 @@ describe("Create quote", () => {
     expect(await screen.findByText("Quotation created")).toBeInTheDocument();
     expect(screen.getByText("Rs 45,500")).toBeInTheDocument();           // the gateway's total, not computed here
     expect(screen.getByRole("button", { name: "Share on WhatsApp" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Copy image" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Copy message" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Download image" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Download PDF" })).toBeInTheDocument();
   });

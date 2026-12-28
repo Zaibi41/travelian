@@ -24,7 +24,7 @@ const rate = (id: string, total: number, cancellation: "free_until" | "non_refun
 
 // What the gateway sends staff without supplier names (D23): no source, no providers, no supplier cost.
 const STAFF_VIEW: HotelSearchView = {
-  search_id: "s1", expires_at: "2099-01-01T10:15:00Z", status: "complete", destination: "Dubai",
+  search_id: "s1", expires_at: "2099-01-01T10:15:00Z", expires_in_seconds: 900, status: "complete", destination: "Dubai",
   hotels: [
     { id: "h1", name: "Samaya Hotel", star_rating: 1, city: "Dubai", rates: [rate("r1", 3200, "non_refundable")] },
     { id: "h2", name: "LUX - Opulent Island Suite Burj Khalifa View With A Very Long Name That Must Not Break The Table", city: "Dubai",

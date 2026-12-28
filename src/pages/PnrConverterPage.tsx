@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
-import { AlertTriangle, Bell, Download, FileText, Share2, Ticket } from "lucide-react";
+import { AlertTriangle, Bell, Download, FilePlus, FileText, Share2, Ticket } from "lucide-react";
 import { toast } from "sonner";
 import { PnrInvoiceDialog } from "@/components/admin/agent-tools/PnrInvoiceDialog";
 import { TimeLimitDialog } from "@/components/admin/agent-tools/TimeLimitDialog";
+import { ManualQuoteDialog } from "@/components/admin/quotations/ManualQuoteDialog";
 import { Button } from "@/components/ui/button";
 import { EmptyState, LoadingCards, Notice, Panel, PanelHeader } from "@/components/ui/feedback";
 import { FieldShell, Textarea } from "@/components/ui/field";
@@ -58,16 +59,18 @@ export default function PnrConverterPage() {
         <Result key={conversion.submittedAt} pasted={conversion.data.pasted} result={conversion.data.result}
           canRemind={canAccessAdminPath(currentRole, BOARD_PATH, modules)}
           canQuote={canAccessAdminPath(currentRole, "/admin/bookings/new", modules)}
-          canEnterSale={canAccessAdminPath(currentRole, TICKET_SALES_PATH, modules)} />
+          canEnterSale={canAccessAdminPath(currentRole, TICKET_SALES_PATH, modules)}
+          canMakeQuote={canAccessAdminPath(currentRole, "/admin/bookings/quotations", modules)} />
       )}
     </div>
   );
 }
 
-function Result({ pasted, result, canQuote, canEnterSale, canRemind }: {
-  pasted: string; result: PnrConversion; canQuote: boolean; canEnterSale: boolean; canRemind: boolean;
+function Result({ pasted, result, canQuote, canEnterSale, canRemind, canMakeQuote }: {
+  pasted: string; result: PnrConversion; canQuote: boolean; canEnterSale: boolean; canRemind: boolean; canMakeQuote: boolean;
 }) {
   const [invoicing, setInvoicing] = useState(false);
+  const [quoting, setQuoting] = useState(false);
   const navigate = useNavigate();
   const file = useMutation({ mutationFn: (format: "pdf" | "png") => downloadPnrItinerary(pasted, format, result.pnr) });
   const warnings = result.warnings ?? [];
@@ -93,6 +96,11 @@ function Result({ pasted, result, canQuote, canEnterSale, canRemind }: {
                 <Button type="button" size="control" variant="outline" disabled={"reason" in quote}
                   onClick={() => "search" in quote && navigate(`/admin/bookings/new${quote.search}`)}>
                   <Share2 aria-hidden="true" /> Share quote
+                </Button>
+              )}
+              {canMakeQuote && (
+                <Button type="button" size="control" variant="outline" onClick={() => setQuoting(true)}>
+                  <FilePlus aria-hidden="true" /> Make quote
                 </Button>
               )}
               <Button type="button" size="control" variant="outline" disabled={file.isPending} onClick={() => file.mutate("pdf")}>
@@ -138,6 +146,7 @@ function Result({ pasted, result, canQuote, canEnterSale, canRemind }: {
       {result.flights.length > 0 && (
         <PnrInvoiceDialog open={invoicing} onOpenChange={setInvoicing} text={pasted} billTo={result.passengers[0]?.name ?? ""} />
       )}
+      {quoting && <ManualQuoteDialog pnr={result} onClose={() => setQuoting(false)} />}
     </section>
   );
 }
