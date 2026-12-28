@@ -335,7 +335,7 @@ export default function SignInPage() {
                     <label htmlFor="new-password" className="text-sm font-medium text-foreground">New password</label>
                     <PasswordInput id="new-password" autoComplete="new-password" value={newPassword.first} onChange={event => setNewPassword(current => ({ ...current, first: event.target.value }))}
                       aria-describedby="new-password-hint" className="mt-1.5 h-12 rounded-lg bg-white pr-12" />
-                    <p id="new-password-hint" className="pt-1 text-xs leading-5 text-muted-foreground">At least 8 characters, with upper- and lowercase letters, a number and a symbol.</p>
+                    <p id="new-password-hint" className="pt-1 text-xs leading-5 text-muted-foreground">At least 8 characters, with upper- and lowercase letters and a number.</p>
                   </div>
                   <div>
                     <label htmlFor="new-password-again" className="text-sm font-medium text-foreground">New password again</label>

@@ -292,7 +292,7 @@ export async function completeNewPassword(newPassword: string): Promise<AuthSess
       },
       onFailure: (error) => {
         const policy = error?.code === "InvalidPasswordException";
-        reject(new Error(policy ? "Choose a stronger password: at least 8 characters, with upper- and lowercase letters, a number and a symbol."
+        reject(new Error(policy ? "Choose a stronger password: at least 8 characters, with upper- and lowercase letters and a number."
           : error?.message || "The password couldn't be set. Try again."));
       },
     });

@@ -69,9 +69,21 @@ test("Terms opens in a new tab and keeps what was typed; no blank error space", 
   expect(button.y - (links.y + links.height)).toBeLessThanOrEqual(16);
 });
 
-test("/sign-in goes to /signin and keeps its query", async ({ page }) => {
-  await open(page, "/sign-in?email=a%40b.pk", 390);
-  await expect(page).toHaveURL(/\/signin\?email=a%40b\.pk$/);
+for (const old of ["/sign-in", "/login"]) {
+  test(`${old} goes to /signin and keeps its query`, async ({ page }) => {
+    await open(page, `${old}?email=a%40b.pk`, 390);
+    await expect(page).toHaveURL(/\/signin\?email=a%40b\.pk$/);
+  });
+}
+
+test("account types are Traveler and Agency partner, fitting at 360px", async ({ page }) => {
+  await open(page, "/register", 360);
+  for (const name of ["Traveler", "Agency partner"]) {
+    const label = page.locator("label").filter({ has: page.getByRole("radio", { name }) });
+    await expect(label).toBeVisible();
+    expect(await label.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+    expect((await label.boundingBox())!.height).toBeLessThanOrEqual(48);
+  }
 });
 
 test("the 404 buttons stack on a phone", async ({ page }) => {
