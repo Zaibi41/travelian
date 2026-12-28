@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Download, Search, Share2 } from "lucide-react";
+import { Check, Download, Plus, Search, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { MoreActions } from "@/components/admin/MoreActions";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,10 @@ import {
 } from "@/lib/quotations";
 import { QuotationStatus } from "./QuotationStatus";
 import { AcceptDialog, ReviseDialog } from "./QuotationDialogs";
+import { AcceptManualDialog, QuoteTermsDialog, ReceivedDialog } from "./ManualDialogs";
+import { ManualQuoteDialog } from "./ManualQuoteDialog";
+import { useRole } from "@/contexts/RoleContext";
+import { Tag } from "@/components/ui/status-badge";
 import { formatDate } from "@/lib/format-date";
 
 const ANY = "all";
@@ -33,8 +37,21 @@ function BookingLink({ quotation }: { quotation: Quotation }) {
   return <Link to={bookingDetailPath(quotation.booking_id)} className="block truncate text-label font-medium text-teal hover:underline" title={`Booking ${quotation.booking_id}`}>Booking {quotation.booking_id}</Link>;
 }
 
-const routeOf = (quotation: Quotation) => `${quotation.trip.origin} → ${quotation.trip.destination}`;
-const tripLine = (quotation: Quotation) => [quotation.product === "group" ? "Group" : "", [quotation.trip.departure_date, quotation.trip.return_date].filter(Boolean).map(date => formatDate(date)).join(" – ")].filter(Boolean).join(" · ");
+const routeOf = (quotation: Quotation) => quotation.package?.name ?? `${quotation.trip.origin} → ${quotation.trip.destination}`;
+const tripLine = (quotation: Quotation) => [quotation.trip.departure_date, quotation.trip.return_date].filter(Boolean).map(date => formatDate(date)).join(" – ");
+
+const SOURCE_LABEL = { search: "Search", group: "Group", manual: "Manual" } as const;
+
+/** Where the quote came from, and what it is for. */
+function Badges({ quotation }: { quotation: Quotation }) {
+  const source = quotation.source ?? (quotation.product === "group" ? "group" : "search");
+  return (
+    <span className="mt-0.5 flex flex-wrap gap-1">
+      <Tag tone="neutral">{SOURCE_LABEL[source]}</Tag>
+      <Tag tone="neutral">{quotation.product === "umrah" ? "Umrah" : "Flight"}</Tag>
+    </span>
+  );
+}
 
 /** Bookings > Quotations: the quotations this role may see (an agency its own; back office all), newest first. */
 export function QuotationsList() {
@@ -64,9 +81,19 @@ export function QuotationsList() {
   const isMobile = useIsMobile();
   const [revising, setRevising] = useState<Quotation | null>(null);
   const [accepting, setAccepting] = useState<Quotation | null>(null);
+  const [receiving, setReceiving] = useState<Quotation | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [terms, setTerms] = useState(false);
+  const { currentRole } = useRole();
+  // The gateway decides; this only hides a button that would be refused.
+  const setsTerms = ["agency_owner", "super_admin", "admin"].includes(currentRole);
 
   return (
     <div className="flex min-w-0 flex-col gap-section-gap">
+      <div className="flex flex-wrap justify-end gap-2">
+        {setsTerms && <Button type="button" size="control" variant="outline" onClick={() => setTerms(true)}>Quote terms</Button>}
+        <Button type="button" size="control" variant="primary" onClick={() => setCreating(true)}><Plus className="h-4 w-4" aria-hidden="true" />New quote</Button>
+      </div>
       {/* Issue 467: on phones each label sits beside its 44px field, so the list starts on the first screen. */}
       <section aria-label="Filters" className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-card px-card py-3.5 shadow-card md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] max-md:gap-2 max-md:[&>*]:flex-row max-md:[&>*]:items-center max-md:[&>*]:gap-2 max-md:[&_label]:w-12 max-md:[&_label]:shrink-0">
         <form role="search" className="flex min-w-0 flex-col gap-1" onSubmit={event => { event.preventDefault(); change({ q: search.trim() || null, page: 1 }); }}>
@@ -93,7 +120,7 @@ export function QuotationsList() {
           {query.error && <DashboardErrorNotice message={quotationError(query.error)} />}
           {data.items.length === 0 ? (
             <p className="py-2 text-body text-muted-foreground">
-              {q || status ? "No quotations match these filters." : "No quotations yet. Open New Booking, search flights and choose Share quote on a fare."}
+              {q || status ? "No quotations match these filters." : "No quotations yet. Choose New quote, or open New Booking, search flights and choose Share quote on a fare."}
             </p>
           ) : isMobile ? (
             <ul className="flex flex-col gap-2.5">
@@ -101,8 +128,9 @@ export function QuotationsList() {
                 <li key={quotation.id} className="flex min-w-0 flex-col gap-2 rounded-lg border border-border p-3 text-table">
                   <div className="flex min-w-0 items-start justify-between gap-2">
                     <span className="min-w-0"><span className="block truncate font-semibold text-foreground" title={routeOf(quotation)}>{routeOf(quotation)}</span>
-                      <span className="block truncate text-label text-muted-foreground">{tripLine(quotation)}</span></span>
-                    <QuotationStatus quotation={quotation} />
+                      <span className="block truncate text-label text-muted-foreground">{tripLine(quotation)}</span>
+                      <Badges quotation={quotation} /></span>
+                    <span className="shrink-0"><QuotationStatus quotation={quotation} /></span>
                   </div>
                   <BookingLink quotation={quotation} />
                   <span className="block truncate text-foreground" title={quotation.customer_name ?? undefined}>{quotation.customer_name ?? "—"}</span>
@@ -111,7 +139,7 @@ export function QuotationsList() {
                     <div className="flex min-w-0 flex-col"><dt className="text-label text-muted-foreground">Valid until</dt><dd className="tabular-nums text-foreground">{formatDateTime(quotation.valid_until)}</dd></div>
                     <div className="col-span-2 flex min-w-0 flex-col"><dt className="text-label text-muted-foreground">Quoted by</dt><dd className="truncate text-foreground" title={quotation.quoted_by}>{quotation.quoted_by}</dd></div>
                   </dl>
-                  <Actions quotation={quotation} onRevise={setRevising} onAccept={setAccepting} />
+                  <Actions quotation={quotation} onRevise={setRevising} onAccept={setAccepting} onReceived={setReceiving} />
                 </li>
               ))}
             </ul>
@@ -133,13 +161,14 @@ export function QuotationsList() {
                   {data.items.map(quotation => (
                     <tr key={quotation.id} className="border-t border-border">
                       <td className={cn(TD, "max-w-[14rem]")}><span className="block truncate font-semibold text-foreground" title={routeOf(quotation)}>{routeOf(quotation)}</span>
-                        <span className="block truncate text-label text-muted-foreground">{tripLine(quotation)}</span></td>
+                        <span className="block truncate text-label text-muted-foreground">{tripLine(quotation)}</span>
+                        <Badges quotation={quotation} /></td>
                       <td className={cn(TD, "max-w-[12rem]")}><span className="block truncate" title={quotation.customer_name ?? undefined}>{quotation.customer_name ?? "—"}</span></td>
                       <td className={cn(TD, "max-w-[10rem]")}><span className="block truncate" title={quotation.quoted_by}>{quotation.quoted_by}</span></td>
                       <td className={cn(TD, "font-semibold tabular-nums")}>{formatMoney(quotation.total)}</td>
                       <td className={cn(TD, "tabular-nums")}>{formatDateTime(quotation.valid_until)}</td>
                       <td className={TD}><QuotationStatus quotation={quotation} /><BookingLink quotation={quotation} /></td>
-                      <td className={cn(TD, "min-w-[22rem]")}><Actions quotation={quotation} onRevise={setRevising} onAccept={setAccepting} align="end" /></td>
+                      <td className={cn(TD, "min-w-[22rem]")}><Actions quotation={quotation} onRevise={setRevising} onAccept={setAccepting} onReceived={setReceiving} align="end" /></td>
                     </tr>
                   ))}
                 </tbody>
@@ -149,14 +178,19 @@ export function QuotationsList() {
           <Pagination page={page} pages={Math.max(1, Math.ceil(data.total / QUOTATIONS_PAGE_SIZE))} onPage={next => change({ page: next })} label="Quotation pages" />
         </section>
       )}
-      {revising && <ReviseDialog quotation={revising} onClose={() => setRevising(null)} />}
-      {accepting && <AcceptDialog quotation={accepting} onClose={() => setAccepting(null)} />}
+      {revising && (revising.manual ? <ManualQuoteDialog editing={revising} onClose={() => setRevising(null)} />
+        : <ReviseDialog quotation={revising} onClose={() => setRevising(null)} />)}
+      {accepting && (accepting.source === "manual" ? <AcceptManualDialog quotation={accepting} onClose={() => setAccepting(null)} />
+        : <AcceptDialog quotation={accepting} onClose={() => setAccepting(null)} />)}
+      {receiving && <ReceivedDialog quotation={receiving} onClose={() => setReceiving(null)} />}
+      {creating && <ManualQuoteDialog onClose={() => setCreating(false)} />}
+      {terms && <QuoteTermsDialog onClose={() => setTerms(false)} />}
     </div>
   );
 }
 
 /** Share, Copy, Image and PDF for anyone who can see the quotation; Mark as sent, Revise and Accept only where the gateway says it can be changed. */
-function Actions({ quotation, onRevise, onAccept, align = "start" }: { quotation: Quotation; onRevise: (quotation: Quotation) => void; onAccept: (quotation: Quotation) => void; align?: "start" | "end" }) {
+function Actions({ quotation, onRevise, onAccept, onReceived, align = "start" }: { quotation: Quotation; onRevise: (quotation: Quotation) => void; onAccept: (quotation: Quotation) => void; onReceived: (quotation: Quotation) => void; align?: "start" | "end" }) {
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState<string | null>(null);
   const run = async (name: string, job: () => Promise<unknown>, done?: string) => {
@@ -211,6 +245,7 @@ function Actions({ quotation, onRevise, onAccept, align = "start" }: { quotation
         { label: "Download PDF", disabled: busy !== null, onSelect: () => void run("pdf", () => downloadQuotationPdf(quotation.id)) },
         quotation.can_change && quotation.status === "draft" && { label: "Mark as sent", disabled: busy !== null, onSelect: () => void run("send", () => sendQuotation(quotation.id), "Marked as sent.") },
         quotation.can_change && quotation.status !== "accepted" && { label: "Revise", disabled: busy !== null, onSelect: () => onRevise(quotation) },
+        quotation.can_change && quotation.source === "manual" && { label: "Amount received", disabled: busy !== null, onSelect: () => onReceived(quotation) },
       ]} />
     </div>
   );

@@ -1,7 +1,7 @@
 // Ticket quotations (gateway /v1/quotations). The gateway prices, validates, decides who may change what and what each
 // role sees; the site only shows what it returns. Markup is typed in Rs and sent as integer paisa.
 
-import { gatewayGet, gatewayGetFile, gatewayPost, GatewayError } from "@/lib/gateway/client";
+import { gatewayGet, gatewayGetFile, gatewayPost, gatewayPut, GatewayError } from "@/lib/gateway/client";
 import { saveFile } from "@/lib/admin-bookings/api";
 import type { components } from "@/lib/gateway/schema";
 import { FLIGHT_CABINS, repriceFlights, type FareView, type FlightSearch, type FlightView, type JourneyView, type RepriceView, type SearchLeg } from "@/lib/admin-search/flights";
@@ -196,6 +196,22 @@ export function priceChange(error: unknown): { quoted: Money; current: Money; to
 export const quotationsPending = (signal?: AbortSignal) =>
   gatewayGet("/v1/quotations/summary", undefined, { signal, unavailableMessage: "Quotations can't be counted right now." }).then(summary => summary.pending);
 
+export type ManualQuotationCreate = components["schemas"]["ManualQuotationCreate"];
+export type ManualQuotationPreviewView = components["schemas"]["ManualQuotationPreviewView"];
+
+/** The image and prices of a quote typed by hand; nothing is saved. */
+export const previewManualQuotation = (body: ManualQuotationCreate, signal?: AbortSignal) =>
+  gatewayPost("/v1/quotations/manual/preview", body, { signal, unavailableMessage: "The preview can't be made right now. Try again." });
+
+export const createManualQuotation = (body: ManualQuotationCreate) =>
+  gatewayPost("/v1/quotations/manual", body, { unavailableMessage: "The quotation couldn't be saved right now. Nothing was saved." }) as unknown as Promise<Quotation>;
+
+export const recordQuotationReceived = (id: string, received_minor: number, show_balance: boolean) =>
+  gatewayPost("/v1/quotations/{quotation_id}/received", { received_minor, show_balance }, idOptions(id)) as unknown as Promise<Quotation>;
+
+export const getQuoteTerms = (signal?: AbortSignal) => gatewayGet("/v1/quotations/terms", undefined, { signal });
+export const saveQuoteTerms = (quote_terms: string | null) => gatewayPut("/v1/quotations/terms", { quote_terms });
+
 /** Records the booking made from a quotation. Only now is the quotation accepted (the gateway checks the booking is this fare). */
 export const recordQuotationBooking = (id: string, bookingId: string) =>
   gatewayPost("/v1/quotations/{quotation_id}/booking", { booking_id: bookingId }, idOptions(id)) as unknown as Promise<Quotation>;
@@ -238,6 +254,7 @@ export function holdDraftFromQuotation(quotation: Quotation, revalidation: Quota
  *  opens the booking page with the returned draft. A price change comes back as the gateway's 409 (see priceChange). */
 export async function continueQuotationToBooking(quotation: Quotation, acceptPriceChange: boolean): Promise<HoldDraft> {
   const { revalidation } = await acceptQuotation(quotation.id, acceptPriceChange);
+  if (!revalidation) throw new Error("This quotation has no fare to hold.");
   const quote = await repriceFlights(revalidation.search_id, revalidation.fare_ids);
   return holdDraftFromQuotation(quotation, revalidation, quote, acceptPriceChange);
 }

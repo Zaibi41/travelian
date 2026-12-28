@@ -198,3 +198,38 @@ describe("quotation link requests", () => {
     expect(screen.getByText(/Group fares are non-refundable/)).toBeInTheDocument();
   });
 });
+
+describe("an Umrah quotation", () => {
+  const rs = (rupees: number) => ({ amount_minor: rupees * 100, currency: "PKR" });
+  const hotel = { name: "Hotel Al Safwah", check_in: "2027-02-06", check_out: "2027-02-14", nights: 8, distance_m: 450, meals: "Breakfast" };
+  const umrah = (extra = {}) => quotation({
+    product: "umrah", flights: [], trip: { origin: "Lahore", destination: "Umrah", departure_date: "2027-02-06", return_date: "2027-02-20", multi_city: false, cabin: "" },
+    package: { name: "15-day Standard", departure_city: "Lahore", departure_date: "2027-02-06", return_date: "2027-02-20", makkah: hotel,
+      madinah: { ...hotel, name: "Hotel Taiba", nights: 6, distance_m: 200 }, inclusions: { visa: true, transport: false, ziyarat: false, ticket: false } },
+    price_lines: [{ kind: "sharing", label: "Sharing", count: 2, price: rs(202_611) }, { kind: "quad", label: "Quad", count: 0, price: rs(222_500) }],
+    extra_lines: [{ kind: "service", name: "Private car", quantity: 1, rate_minor: 1_000_000, amount: rs(10_000) }],
+    subtotal: rs(415_222), discount: rs(5_000), total: rs(410_222), notes: "Passport valid for 6 months.", ...extra });
+
+  it("shows the package, hotels, price per person, discount and total, with no cost or markup", async () => {
+    api.get.mockResolvedValue(umrah());
+    const view = show();
+    expect(await screen.findByRole("heading", { level: 2, name: "15-day Standard" })).toBeInTheDocument();
+    expect(screen.getByText("Makkah: Hotel Al Safwah")).toBeInTheDocument();
+    expect(screen.getByText("8 nights · 450 m to the Haram")).toBeInTheDocument();
+    expect(screen.getByText("Ticket not included")).toBeInTheDocument();
+    expect(screen.getByText("Sharing × 2")).toBeInTheDocument();
+    expect(screen.getByText("Quad")).toBeInTheDocument();
+    expect(screen.getByText("Private car")).toBeInTheDocument();
+    expect(screen.getByText(/-Rs\s*5,000/)).toBeInTheDocument();
+    expect(screen.getByText(/Rs\s*410,222/)).toBeInTheDocument();
+    expect(screen.getByText(/Valid until .* PKT/)).toBeInTheDocument();
+    expect(view.container.textContent).not.toMatch(/cost|markup|supplier|Balance due/i);
+  });
+
+  it("shows the balance and the customer's contact only when the gateway sends them", async () => {
+    api.get.mockResolvedValue(umrah({ received: rs(100_000), balance: rs(310_222), customer_phone: "+923001234567" }));
+    show();
+    expect(await screen.findByText("Balance due")).toBeInTheDocument();
+    expect(screen.getByText("+923001234567")).toBeInTheDocument();
+  });
+});

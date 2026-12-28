@@ -4,66 +4,6 @@
  */
 
 export interface paths {
-    "/v1/admin/flight-pricing/simulate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Simulate Fare
-         * @description Fare Simulator (travelian#474): the selling price, cost and margin of one supplier fare. Nothing is saved and no
-         *     supplier is called.
-         */
-        post: operations["simulate_fare_v1_admin_flight_pricing_simulate_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/customer-board/{card_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete Card */
-        delete: operations["delete_card_v1_customer_board__card_id__delete"];
-        options?: never;
-        head?: never;
-        /** Update Card */
-        patch: operations["update_card_v1_customer_board__card_id__patch"];
-        trace?: never;
-    };
-    "/v1/customer-board": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Board
-         * @description Every card in the caller's scope, the earliest follow-up first.
-         */
-        get: operations["get_board_v1_customer_board_get"];
-        put?: never;
-        /** Create Card */
-        post: operations["create_card_v1_customer_board_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/health": {
         parameters: {
             query?: never;
@@ -349,6 +289,101 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/agencies/{agency_id}/owner-logins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Agency Owner Logins */
+        get: operations["agency_owner_logins_v1_admin_agencies__agency_id__owner_logins_get"];
+        put?: never;
+        /**
+         * Create Agency Owner Login
+         * @description Super Admin and Admin: create the Agency Owner sign-in from the agency's contact person and email, send the welcome
+         *     email, and return the temporary password this once.
+         */
+        post: operations["create_agency_owner_login_v1_admin_agencies__agency_id__owner_logins_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/agencies/{agency_id}/owner-logins/{user_id}/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Agency Owner Password
+         * @description A new temporary password, returned this once. Emailed only when include_password_in_email is set.
+         */
+        post: operations["reset_agency_owner_password_v1_admin_agencies__agency_id__owner_logins__user_id__reset_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/agencies/{agency_id}/owner-logins/{user_id}/send-details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send Agency Sign In Details */
+        post: operations["send_agency_sign_in_details_v1_admin_agencies__agency_id__owner_logins__user_id__send_details_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/agencies/{agency_id}/pricing-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Pricing Rules */
+        get: operations["list_pricing_rules_v1_admin_agencies__agency_id__pricing_rules_get"];
+        put?: never;
+        /** Create Pricing Rule */
+        post: operations["create_pricing_rule_v1_admin_agencies__agency_id__pricing_rules_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/agencies/{agency_id}/pricing-rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Pricing Rule */
+        put: operations["update_pricing_rule_v1_admin_agencies__agency_id__pricing_rules__rule_id__put"];
+        post?: never;
+        /** Delete Pricing Rule */
+        delete: operations["delete_pricing_rule_v1_admin_agencies__agency_id__pricing_rules__rule_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1011,9 +1046,9 @@ export interface paths {
          * Itinerary Pdf
          * @description The booking's itinerary / e-ticket as a PDF (Flights and Group Ticketing; app/services/itinerary_pdf.py): status
          *     banner, Booked by / Contact (Travelian), travelers with fare, Total, Paid and Due (selling price), every flight
-         *     outbound then return. Never a supplier name, group id, cost or profit; full passport numbers. A group booking prints
+         *     outbound then return. Never a supplier name, group id, cost or profit; passport numbers masked (travelian#422). A group booking prints
          *     only once Ticketed, with the airline's final PNR (409 before).
-         *     format=png: the finished PDF rendered at about 150 DPI, pages stacked into one image (same rules).
+         *     format=png: the same design as one image, laid out narrower so it reads on a phone (same rules).
          */
         get: operations["itinerary_pdf_v1_admin_bookings__booking_id__itinerary_pdf_get"];
         put?: never;
@@ -3368,6 +3403,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/flight-pricing/simulate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Simulate Fare
+         * @description Fare Simulator (travelian#474): the selling price, cost and margin of one supplier fare. Nothing is saved and no
+         *     supplier is called.
+         */
+        post: operations["simulate_fare_v1_admin_flight_pricing_simulate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/flight-pricing/suppliers": {
         parameters: {
             query?: never;
@@ -5564,8 +5620,8 @@ export interface paths {
         };
         /**
          * Agency Itinerary
-         * @description The booking's itinerary / e-ticket, printed with the agency's own logo (Travelian's when none is set). Same document and
-         *     rules as the admin one: never a supplier name, cost or profit.
+         * @description The booking's itinerary / e-ticket with the agency's own logo, name and filled-in contact details, never Travelian's
+         *     (travelian#422). Same content rules as the admin one: never a supplier name, cost or profit.
          */
         get: operations["agency_itinerary_v1_agency_bookings__booking_id__itinerary_pdf_get"];
         put?: never;
@@ -6252,6 +6308,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/agent-tools/pnr/convert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Convert Pnr
+         * @description The flights (with duration and layovers), passengers, booking reference and trip type read from the text.
+         */
+        post: operations["convert_pnr_v1_agent_tools_pnr_convert_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agent-tools/pnr/invoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pnr Invoice File
+         * @description An invoice PDF for the converted text. An agency's carries its own name, logo and contact details; Travelian's also
+         *     prints the bank accounts customers pay into. Nothing is recorded in books, wallets or bookings.
+         */
+        post: operations["pnr_invoice_file_v1_agent_tools_pnr_invoice_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agent-tools/pnr/invoice-number": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Next Invoice Number
+         * @description The caller's next invoice number (an agency has its own series, Travelian another).
+         */
+        post: operations["next_invoice_number_v1_agent_tools_pnr_invoice_number_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agent-tools/pnr/itinerary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pnr Itinerary File
+         * @description The converted text as an itinerary PDF or PNG: an agency's carries its own name, logo and contact details.
+         */
+        post: operations["pnr_itinerary_file_v1_agent_tools_pnr_itinerary_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/forgot-password": {
         parameters: {
             query?: never;
@@ -6337,6 +6474,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/me/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Temporary Password Status */
+        get: operations["temporary_password_status_v1_auth_me_password_get"];
+        put?: never;
+        /**
+         * Update Temporary Password
+         * @description Replace the temporary password. The access token in Authorization is the one Cognito changes the password for.
+         */
+        post: operations["update_temporary_password_v1_auth_me_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/me/profile": {
         parameters: {
             query?: never;
@@ -6387,6 +6545,67 @@ export interface paths {
         /** Reset Password */
         post: operations["reset_password_v1_auth_reset_password_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/customer-board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Board
+         * @description Every card in the caller's scope, the earliest follow-up first.
+         */
+        get: operations["get_board_v1_customer_board_get"];
+        put?: never;
+        /** Create Card */
+        post: operations["create_card_v1_customer_board_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/customer-board/{card_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Card */
+        delete: operations["delete_card_v1_customer_board__card_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Card */
+        patch: operations["update_card_v1_customer_board__card_id__patch"];
+        trace?: never;
+    };
+    "/v1/customer-links/{booking_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Customer Link */
+        get: operations["customer_link_v1_customer_links__booking_id__get"];
+        put?: never;
+        /**
+         * Create Customer Link
+         * @description A new link to the booking's customer page. A link made before for this booking stops working.
+         */
+        post: operations["create_customer_link_v1_customer_links__booking_id__post"];
+        /** Turn Off Customer Link */
+        delete: operations["turn_off_customer_link_v1_customer_links__booking_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -6605,6 +6824,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/group-ticketing/holds/{booking_id}/supplier-booking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Supplier Booking
+         * @description FSD Ameer-e-Millat only: after payment is confirmed, send the supplier's create-booking once (never retried). Behind
+         *     FSD_AMEER_E_MILLAT_BOOKING_ENABLED (off by default). Its answer is stored as it came and its status is read as unknown.
+         */
+        post: operations["send_supplier_booking_v1_group_ticketing_holds__booking_id__supplier_booking_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/group-ticketing/holds/{booking_id}/tickets": {
         parameters: {
             query?: never;
@@ -6775,9 +7015,26 @@ export interface paths {
         put?: never;
         /**
          * Search Hotels
-         * @description Hotels with their rates, cheapest first. Rate IDs stay valid for 15 minutes, for the user who searched.
+         * @description Hotels with their rates, cheapest first. Rate IDs stay valid until expires_at, for the user who searched.
          */
         post: operations["search_hotels_v1_hotels_search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/integrations/flights/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Search Flights */
+        post: operations["search_flights_v1_integrations_flights_search_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6812,6 +7069,60 @@ export interface paths {
         put?: never;
         /** Search */
         post: operations["search_v1_integrations_group_ticketing_search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/integrations/hotels/destinations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hotel Destinations */
+        post: operations["hotel_destinations_v1_integrations_hotels_destinations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/integrations/hotels/rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hotel Rates
+         * @description One hotel's rates from this client's own search; no supplier call and no new price.
+         */
+        post: operations["hotel_rates_v1_integrations_hotels_rates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/integrations/hotels/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Search Hotels */
+        post: operations["search_hotels_v1_integrations_hotels_search_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7011,6 +7322,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/booking-links/{token}/itinerary.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Itinerary By Link
+         * @description The "Download itinerary" link of a customer email: the same signed link as "View booking", and it expires with it.
+         */
+        get: operations["itinerary_by_link_v1_public_booking_links__token__itinerary_pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/public/bookings/lookup": {
         parameters: {
             query?: never;
@@ -7119,9 +7450,7 @@ export interface paths {
         };
         /**
          * Itinerary
-         * @description The guest's flight or group booking as the admin's itinerary PDF (app/services/itinerary_pdf.py), with the selling
-         *     price only. The airline PNR and ticket numbers only once issued (group: the final PNR once ticketed), as on the
-         *     booking page; never a supplier name, cost or supplier PNR.
+         * @description The guest's flight or group booking as the itinerary PDF (their private token).
          */
         get: operations["itinerary_v1_public_bookings__reference__itinerary_pdf_get"];
         put?: never;
@@ -7510,8 +7839,8 @@ export interface paths {
         put?: never;
         /**
          * Search Hotels
-         * @description Hotels with their rooms in Rs, cheapest first. Never the supplier's name, cost or IDs. Room IDs stay valid for
-         *     15 minutes (search again after).
+         * @description Hotels with their rooms in Rs, cheapest first. Never the supplier's name, cost or IDs. Room IDs stay valid until
+         *     expires_at (search again after).
          */
         post: operations["search_hotels_v1_public_hotels_search_post"];
         delete?: never;
@@ -7713,6 +8042,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/trip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Public Trip */
+        post: operations["public_trip_v1_public_trip_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/trip/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Public Trip Document */
+        post: operations["public_trip_document_v1_public_trip_document_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/quotations": {
         parameters: {
             query?: never;
@@ -7732,6 +8095,46 @@ export interface paths {
          *     caller's markup. Do it while the search is still valid (its expires_at).
          */
         post: operations["create_quotation_v1_quotations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/quotations/manual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Manual Quotation
+         * @description Save a quotation typed by hand (Umrah package or flight). The gateway works out the prices and total.
+         */
+        post: operations["create_manual_quotation_v1_quotations_manual_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/quotations/manual/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Manual Quotation
+         * @description The image and prices of a quotation typed by hand. Nothing is saved.
+         */
+        post: operations["preview_manual_quotation_v1_quotations_manual_preview_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7772,6 +8175,27 @@ export interface paths {
          */
         get: operations["quotations_summary_v1_quotations_summary_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/quotations/terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Quote Terms
+         * @description The terms printed on the caller's manual quotations: an agency's own, or Travelian's for back office.
+         */
+        get: operations["get_quote_terms_v1_quotations_terms_get"];
+        /** Save Quote Terms */
+        put: operations["save_quote_terms_v1_quotations_terms_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -7849,7 +8273,7 @@ export interface paths {
         };
         /**
          * Quotation Image File
-         * @description The quotation as one portrait PNG, made to be read on a phone (the same content as the PDF).
+         * @description The quotation as one portrait PNG, made to be read on a phone: the ticket details of the WhatsApp text.
          */
         get: operations["quotation_image_file_v1_quotations__quotation_id__image_get"];
         put?: never;
@@ -7871,6 +8295,26 @@ export interface paths {
         get: operations["quotation_pdf_file_v1_quotations__quotation_id__pdf_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/quotations/{quotation_id}/received": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Quotation Received
+         * @description Note what the customer has paid on a saved manual quotation. Only shown: nothing is posted to a ledger or wallet.
+         */
+        post: operations["record_quotation_received_v1_quotations__quotation_id__received_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7971,337 +8415,10 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/admin/agencies/{agency_id}/pricing-rules": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Pricing Rules */
-        get: operations["list_pricing_rules_v1_admin_agencies__agency_id__pricing_rules_get"];
-        put?: never;
-        /** Create Pricing Rule */
-        post: operations["create_pricing_rule_v1_admin_agencies__agency_id__pricing_rules_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/agencies/{agency_id}/pricing-rules/{rule_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Update Pricing Rule */
-        put: operations["update_pricing_rule_v1_admin_agencies__agency_id__pricing_rules__rule_id__put"];
-        post?: never;
-        /** Delete Pricing Rule */
-        delete: operations["delete_pricing_rule_v1_admin_agencies__agency_id__pricing_rules__rule_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/agencies/{agency_id}/owner-logins": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Agency Owner Logins */
-        get: operations["agency_owner_logins_v1_admin_agencies__agency_id__owner_logins_get"];
-        put?: never;
-        /**
-         * Create Agency Owner Login
-         * @description Super Admin and Admin: create the Agency Owner sign-in from the agency's contact person and email, send the welcome
-         *     email, and return the temporary password this once.
-         */
-        post: operations["create_agency_owner_login_v1_admin_agencies__agency_id__owner_logins_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/agencies/{agency_id}/owner-logins/{user_id}/reset-password": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Reset Agency Owner Password
-         * @description A new temporary password, returned this once. Emailed only when include_password_in_email is set.
-         */
-        post: operations["reset_agency_owner_password_v1_admin_agencies__agency_id__owner_logins__user_id__reset_password_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/agencies/{agency_id}/owner-logins/{user_id}/send-details": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Send Agency Sign In Details */
-        post: operations["send_agency_sign_in_details_v1_admin_agencies__agency_id__owner_logins__user_id__send_details_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/auth/me/password": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Temporary Password Status */
-        get: operations["temporary_password_status_v1_auth_me_password_get"];
-        put?: never;
-        /**
-         * Update Temporary Password
-         * @description Replace the temporary password. The access token in Authorization is the one Cognito changes the password for.
-         */
-        post: operations["update_temporary_password_v1_auth_me_password_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/agent-tools/pnr/convert": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Convert Pnr
-         * @description The flights (with duration and layovers), passengers, booking reference and trip type read from the text.
-         */
-        post: operations["convert_pnr_v1_agent_tools_pnr_convert_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/agent-tools/pnr/itinerary": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Pnr Itinerary File
-         * @description The converted text as an itinerary PDF or PNG: an agency's carries its own name, logo and contact details.
-         */
-        post: operations["pnr_itinerary_file_v1_agent_tools_pnr_itinerary_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** FareSimulationResult */
-        FareSimulationResult: {
-            /** Adults */
-            adults: number;
-            /** Agency Adjustment Minor */
-            agency_adjustment_minor: number;
-            /** Agency Rule Id */
-            agency_rule_id?: string | null;
-            /**
-             * Currency
-             * @default PKR
-             * @constant
-             */
-            currency: "PKR";
-            /** Margin Minor */
-            margin_minor: number;
-            /** Markup Minor */
-            markup_minor: number;
-            /** Platform Fee Minor */
-            platform_fee_minor: number;
-            /** Rule Id */
-            rule_id?: string | null;
-            /** Selling Minor */
-            selling_minor: number;
-            /** Supplier Fare Minor */
-            supplier_fare_minor: number;
-            /** Taxes Minor */
-            taxes_minor?: number | null;
-            /** Total Cost Minor */
-            total_cost_minor: number;
-            /** Total Minor */
-            total_minor: number;
-        };
-        /** FareSimulation */
-        FareSimulation: {
-            /**
-             * Adults
-             * @default 1
-             */
-            adults: number;
-            /**
-             * Agency Id
-             * @description Adds this agency's own pricing rule (and prices as B2B).
-             */
-            agency_id?: string | null;
-            /** Airline Code */
-            airline_code?: string | null;
-            /** Base Fare Minor */
-            base_fare_minor?: number | null;
-            /**
-             * Channel
-             * @default b2c
-             * @enum {string}
-             */
-            channel: "b2c" | "b2b";
-            /**
-             * Fare Minor
-             * @description The supplier's total fare per adult, in paisa.
-             */
-            fare_minor: number;
-            /**
-             * Rule Id
-             * @description Try this saved flight rule, on or off, instead of the active one.
-             */
-            rule_id?: string | null;
-            /**
-             * Source
-             * @description SooperFare's source; any when left out.
-             */
-            source?: string | null;
-            /**
-             * Supplier
-             * @enum {string}
-             */
-            supplier: "southair" | "sooperfare" | "kyte" | "hitit";
-        };
-        /** BoardQuotation */
-        BoardQuotation: {
-            /** Destination */
-            destination: string;
-            /** Id */
-            id: string;
-            /** Origin */
-            origin: string;
-            /** Status */
-            status: string;
-            total: components["schemas"]["FlightMoney"];
-        };
-        /**
-         * BoardCardUpdate
-         * @description Only the fields sent are changed; an empty value clears an optional one.
-         */
-        BoardCardUpdate: {
-            /** Customer Name */
-            customer_name?: string | null;
-            /** Email */
-            email?: string | null;
-            /** Follow Up On */
-            follow_up_on?: string | null;
-            /** Note */
-            note?: string | null;
-            /** Person Id */
-            person_id?: string | null;
-            /** Phone */
-            phone?: string | null;
-            /** Quotation Id */
-            quotation_id?: string | null;
-            /** Stage */
-            stage?: ("enquiry" | "quoted" | "accepted" | "won" | "lost") | null;
-        };
-        /** BoardCardCreate */
-        BoardCardCreate: {
-            /** Customer Name */
-            customer_name: string;
-            /** Email */
-            email?: string | null;
-            /** Follow Up On */
-            follow_up_on?: string | null;
-            /** Note */
-            note?: string | null;
-            /** Person Id */
-            person_id?: string | null;
-            /** Phone */
-            phone?: string | null;
-            /** Quotation Id */
-            quotation_id?: string | null;
-            /**
-             * Stage
-             * @default enquiry
-             * @enum {string}
-             */
-            stage: "enquiry" | "quoted" | "accepted" | "won" | "lost";
-        };
-        /** BoardCard */
-        BoardCard: {
-            /** Customer Name */
-            customer_name: string;
-            /** Email */
-            email?: string | null;
-            /** Follow Up On */
-            follow_up_on?: string | null;
-            /** Id */
-            id: string;
-            /** Note */
-            note?: string | null;
-            /** Person Id */
-            person_id?: string | null;
-            /** Phone */
-            phone?: string | null;
-            quotation?: components["schemas"]["BoardQuotation"] | null;
-            /**
-             * Stage
-             * @enum {string}
-             */
-            stage: "enquiry" | "quoted" | "accepted" | "won" | "lost";
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-        };
-        /** Board */
-        Board: {
-            /** Cards */
-            cards: components["schemas"]["BoardCard"][];
-            /**
-             * Today
-             * Format: date
-             */
-            today: string;
-        };
         /** AccountEntry */
         AccountEntry: {
             /**
@@ -8378,9 +8495,9 @@ export interface components {
             account_title?: string | null;
             /** Active */
             active: boolean;
-            /** Bank Name */
             /** @description Approved agency deposits paid into it. */
             agency_deposits?: components["schemas"]["BookingMoney"] | null;
+            /** Bank Name */
             bank_name?: string | null;
             current_balance: components["schemas"]["BookingMoney"];
             /** @description Finance > Expenses paid from it (not voided). */
@@ -8852,6 +8969,11 @@ export interface components {
              */
             source: "gateway_bookings";
             statuses: components["schemas"]["BookingStatuses"];
+            /**
+             * Test
+             * @description A booking of the Travelian Test provider (travelian#380): show it as TEST. It is in no total, ledger or report.
+             */
+            test?: boolean | null;
             /** Updated At */
             updated_at?: string | null;
         };
@@ -9045,6 +9167,200 @@ export interface components {
             entries: components["schemas"]["AgencyLedgerEntryView"][];
             paid: components["schemas"]["BookingMoney"];
             wallet_balance: components["schemas"]["BookingMoney"];
+        };
+        /**
+         * AgencyOwnerLogin
+         * @description travelian#426: one Agency Owner's sign-in.
+         */
+        AgencyOwnerLogin: {
+            /** Active */
+            active: boolean;
+            /** Display Name */
+            display_name: string | null;
+            /** Email */
+            email: string | null;
+            /** Signed In */
+            signed_in: boolean | null;
+            /**
+             * Temporary Password
+             * @description A staff-issued temporary password not replaced yet.
+             */
+            temporary_password: ("open" | "expired") | null;
+            /** Temporary Password Expires At */
+            temporary_password_expires_at: string | null;
+            /** User Id */
+            user_id: string;
+        };
+        /** AgencyPricingProvider */
+        AgencyPricingProvider: {
+            /**
+             * Base Fare
+             * @description Whether its fares come with a base fare.
+             * @default false
+             */
+            base_fare: boolean;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Product
+             * @enum {string}
+             */
+            product: "flights" | "groups" | "hotels";
+        };
+        /** AgencyPricingRule */
+        AgencyPricingRule: {
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+            /**
+             * Airline Code
+             * @description IATA code; empty = any airline. Not for hotels.
+             */
+            airline_code?: string | null;
+            /**
+             * Amount Minor
+             * @description kind fixed: paisa (whole rupees), per passenger (hotels: per stay).
+             * @default 0
+             */
+            amount_minor: number;
+            /**
+             * Basis
+             * @description What a percentage is taken from: the supplier's base fare (flights; the total fare when the supplier sends no base fare) or its total fare.
+             * @default total
+             * @enum {string}
+             */
+            basis: "base" | "total";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by?: string | null;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "discount" | "markup";
+            /**
+             * Ends On
+             * @description Last day; empty = no end.
+             */
+            ends_on?: string | null;
+            /**
+             * Floor Hit At
+             * @description The last time a real price was limited to Travelian's cost.
+             */
+            floor_hit_at?: string | null;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "percent" | "fixed";
+            /**
+             * Percent Bp
+             * @description kind percent: hundredths of a percent (100 = 1%), at most 5000.
+             */
+            percent_bp?: number | null;
+            /**
+             * Product
+             * @enum {string}
+             */
+            product: "flights" | "groups" | "hotels";
+            /**
+             * Starts On
+             * @description First day (Pakistan time) prices get the rule; empty = from now.
+             */
+            starts_on?: string | null;
+            /**
+             * Supplier
+             * @description Provider code; empty = any provider.
+             */
+            supplier?: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Warning
+             * @description The discount is (or would be) limited to Travelian's cost.
+             */
+            warning?: string | null;
+        };
+        /** AgencyPricingRuleInput */
+        AgencyPricingRuleInput: {
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+            /**
+             * Airline Code
+             * @description IATA code; empty = any airline. Not for hotels.
+             */
+            airline_code?: string | null;
+            /**
+             * Amount Minor
+             * @description kind fixed: paisa (whole rupees), per passenger (hotels: per stay).
+             * @default 0
+             */
+            amount_minor: number;
+            /**
+             * Basis
+             * @description What a percentage is taken from: the supplier's base fare (flights; the total fare when the supplier sends no base fare) or its total fare.
+             * @default total
+             * @enum {string}
+             */
+            basis: "base" | "total";
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "discount" | "markup";
+            /**
+             * Ends On
+             * @description Last day; empty = no end.
+             */
+            ends_on?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "percent" | "fixed";
+            /**
+             * Percent Bp
+             * @description kind percent: hundredths of a percent (100 = 1%), at most 5000.
+             */
+            percent_bp?: number | null;
+            /**
+             * Product
+             * @enum {string}
+             */
+            product: "flights" | "groups" | "hotels";
+            /**
+             * Starts On
+             * @description First day (Pakistan time) prices get the rule; empty = from now.
+             */
+            starts_on?: string | null;
+            /**
+             * Supplier
+             * @description Provider code; empty = any provider.
+             */
+            supplier?: string | null;
+        };
+        /** AgencyPricingRules */
+        AgencyPricingRules: {
+            /** Providers */
+            providers: components["schemas"]["AgencyPricingProvider"][];
+            /** Rules */
+            rules: components["schemas"]["AgencyPricingRule"][];
         };
         /**
          * AgencyProfileChange
@@ -9701,20 +10017,145 @@ export interface components {
              */
             updated_at: string;
         };
+        /** Board */
+        Board: {
+            /** Cards */
+            cards: components["schemas"]["BoardCard"][];
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+        };
+        /** BoardCard */
+        BoardCard: {
+            /** Customer Name */
+            customer_name: string;
+            /** Email */
+            email?: string | null;
+            /** Follow Up On */
+            follow_up_on?: string | null;
+            /** Id */
+            id: string;
+            /** Note */
+            note?: string | null;
+            /** Person Id */
+            person_id?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Pnr */
+            pnr?: string | null;
+            quotation?: components["schemas"]["BoardQuotation"] | null;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "enquiry" | "quoted" | "accepted" | "won" | "lost";
+            /**
+             * Ticket By
+             * @description The ticketing time limit.
+             */
+            ticket_by?: string | null;
+            /**
+             * Ticket Remind Hours
+             * @description Hours before the limit the email is sent.
+             */
+            ticket_remind_hours?: number | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** BoardCardCreate */
+        BoardCardCreate: {
+            /** Customer Name */
+            customer_name: string;
+            /** Email */
+            email?: string | null;
+            /** Follow Up On */
+            follow_up_on?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Person Id */
+            person_id?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Pnr */
+            pnr?: string | null;
+            /** Quotation Id */
+            quotation_id?: string | null;
+            /**
+             * Stage
+             * @default enquiry
+             * @enum {string}
+             */
+            stage: "enquiry" | "quoted" | "accepted" | "won" | "lost";
+            /**
+             * Ticket By
+             * @description The ticketing time limit, with its UTC offset.
+             */
+            ticket_by?: string | null;
+            /**
+             * Ticket Remind Hours
+             * @description Hours before the limit; 24 when not sent.
+             */
+            ticket_remind_hours?: (1 | 3 | 6 | 24 | 48) | null;
+        };
+        /**
+         * BoardCardUpdate
+         * @description Only the fields sent are changed; an empty value clears an optional one.
+         */
+        BoardCardUpdate: {
+            /** Customer Name */
+            customer_name?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Follow Up On */
+            follow_up_on?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Person Id */
+            person_id?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Pnr */
+            pnr?: string | null;
+            /** Quotation Id */
+            quotation_id?: string | null;
+            /** Stage */
+            stage?: ("enquiry" | "quoted" | "accepted" | "won" | "lost") | null;
+            /** Ticket By */
+            ticket_by?: string | null;
+            /** Ticket Remind Hours */
+            ticket_remind_hours?: (1 | 3 | 6 | 24 | 48) | null;
+        };
+        /** BoardQuotation */
+        BoardQuotation: {
+            /** Destination */
+            destination: string;
+            /** Id */
+            id: string;
+            /** Origin */
+            origin: string;
+            /** Status */
+            status: string;
+            total: components["schemas"]["FlightMoney"];
+        };
         /** BookingAuditEntry */
         BookingAuditEntry: {
             /** Action */
             action: string;
             /**
-             * Actor Role
-             * @description The actor's role.
-             */
-            actor_role?: string | null;
-            /**
              * Actor Name
              * @description The actor's name, or email when they have no name. Back office only.
              */
             actor_name?: string | null;
+            /**
+             * Actor Role
+             * @description The actor's role.
+             */
+            actor_role?: string | null;
             /** Actor User Id */
             actor_user_id?: string | null;
             /**
@@ -11443,6 +11884,31 @@ export interface components {
              */
             to?: string | null;
         };
+        /** CustomerLinkCreated */
+        CustomerLinkCreated: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Url
+             * @description The page's address. Shown only now: only a hash of its token is kept.
+             */
+            url: string;
+        };
+        /** CustomerLinkState */
+        CustomerLinkState: {
+            /**
+             * Active
+             * @description A link to this booking's customer page is on.
+             */
+            active: boolean;
+            /** Created At */
+            created_at?: string | null;
+            /** Expires At */
+            expires_at?: string | null;
+        };
         /**
          * CustomerNameCorrection
          * @description Super Admin: correct the customer's name on a booking (travelian#225). Contact details: customer-contact.
@@ -11496,6 +11962,16 @@ export interface components {
         DeleteRequest: {
             /** Reason */
             reason: string;
+        };
+        /** DeletedAgencyPricingRule */
+        DeletedAgencyPricingRule: {
+            /**
+             * Deleted
+             * @default true
+             */
+            deleted: boolean;
+            /** Id */
+            id: string;
         };
         /** DeletedAnnouncement */
         DeletedAnnouncement: {
@@ -11806,6 +12282,52 @@ export interface components {
             /** Voided At */
             voided_at?: string | null;
         };
+        /** ExtraServiceInput */
+        ExtraServiceInput: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "service";
+            /**
+             * Name
+             * @description Transport or another service.
+             */
+            name: string;
+            /** Quantity */
+            quantity: number;
+            /**
+             * Rate Minor
+             * @description The price of one, as the customer pays it: no markup is added.
+             */
+            rate_minor: number;
+        };
+        /** ExtraVisaInput */
+        ExtraVisaInput: {
+            /** Country */
+            country: string;
+            /**
+             * Entries
+             * @description e.g. "Single entry".
+             */
+            entries: string;
+            /**
+             * Fee Minor
+             * @description The price per passenger, as the customer pays it: no markup is added.
+             */
+            fee_minor: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "visa";
+            /** Passengers */
+            passengers: number;
+            /** Processing Time */
+            processing_time: string;
+            /** Visa Type */
+            visa_type: string;
+        };
         /** FarePerPassenger */
         FarePerPassenger: {
             /** Count */
@@ -11819,6 +12341,82 @@ export interface components {
             selling_each: components["schemas"]["BookingMoney"];
             /** @description Only with the cost and margin permission. */
             supplier_cost_each?: components["schemas"]["BookingMoney"] | null;
+        };
+        /** FareSimulation */
+        FareSimulation: {
+            /**
+             * Adults
+             * @default 1
+             */
+            adults: number;
+            /**
+             * Agency Id
+             * @description Adds this agency's own pricing rule (and prices as B2B).
+             */
+            agency_id?: string | null;
+            /** Airline Code */
+            airline_code?: string | null;
+            /** Base Fare Minor */
+            base_fare_minor?: number | null;
+            /**
+             * Channel
+             * @default b2c
+             * @enum {string}
+             */
+            channel: "b2c" | "b2b";
+            /**
+             * Fare Minor
+             * @description The supplier's total fare per adult, in paisa.
+             */
+            fare_minor: number;
+            /**
+             * Rule Id
+             * @description Try this saved flight rule, on or off, instead of the active one.
+             */
+            rule_id?: string | null;
+            /**
+             * Source
+             * @description SooperFare's source; any when left out.
+             */
+            source?: string | null;
+            /**
+             * Supplier
+             * @enum {string}
+             */
+            supplier: "southair" | "sooperfare" | "kyte" | "hitit";
+        };
+        /** FareSimulationResult */
+        FareSimulationResult: {
+            /** Adults */
+            adults: number;
+            /** Agency Adjustment Minor */
+            agency_adjustment_minor: number;
+            /** Agency Rule Id */
+            agency_rule_id?: string | null;
+            /**
+             * Currency
+             * @default PKR
+             * @constant
+             */
+            currency: "PKR";
+            /** Margin Minor */
+            margin_minor: number;
+            /** Markup Minor */
+            markup_minor: number;
+            /** Platform Fee Minor */
+            platform_fee_minor: number;
+            /** Rule Id */
+            rule_id?: string | null;
+            /** Selling Minor */
+            selling_minor: number;
+            /** Supplier Fare Minor */
+            supplier_fare_minor: number;
+            /** Taxes Minor */
+            taxes_minor?: number | null;
+            /** Total Cost Minor */
+            total_cost_minor: number;
+            /** Total Minor */
+            total_minor: number;
         };
         /**
          * FareTermsView
@@ -12383,6 +12981,11 @@ export interface components {
              * Format: date-time
              */
             expires_at: string;
+            /**
+             * Expires In Seconds
+             * @description Seconds left until expires_at when this answer was sent. Count down from this: it does not depend on the device's clock.
+             */
+            readonly expires_in_seconds: number;
             /**
              * Itineraries
              * @description Multi-city only: every bookable combination, cheapest first.
@@ -13244,6 +13847,24 @@ export interface components {
             origin?: string | null;
         };
         /**
+         * GroupSearchView
+         * @description The website's and staff/agency search answer. Partner and inventory answers stay GroupInventoryView.
+         */
+        GroupSearchView: {
+            /** Data */
+            data: components["schemas"]["GroupView"][];
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Expires In Seconds
+             * @description Seconds left until expires_at when this answer was sent. Count down from this: it does not depend on the device's clock.
+             */
+            readonly expires_in_seconds: number;
+        };
+        /**
          * GroupSource
          * @description Which supplier fare this is. Only for viewers with the supplier names permission.
          */
@@ -13264,6 +13885,21 @@ export interface components {
             supplier_pnr?: string | null;
             /** Supplier Ticket Id */
             supplier_ticket_id?: string | null;
+        };
+        /**
+         * GroupSupplierBookingResult
+         * @description FSD Ameer-e-Millat create-booking (staff, after payment). `sent` means the supplier answered; what its booking status
+         *     means is not known, so it is never read as confirmed. `unknown`: sent but no usable answer: check the supplier, don't send again.
+         */
+        GroupSupplierBookingResult: {
+            hold: components["schemas"]["GroupHoldView"];
+            /** Message */
+            message: string;
+            /**
+             * Result
+             * @enum {string}
+             */
+            result: "sent" | "unknown" | "not_sent";
         };
         /** GroupTicketNumber */
         GroupTicketNumber: {
@@ -13859,6 +14495,11 @@ export interface components {
              * @description Rates and rate IDs from this search are valid until then.
              */
             expires_at: string;
+            /**
+             * Expires In Seconds
+             * @description Seconds left until expires_at when this answer was sent. Count down from this: it does not depend on the device's clock.
+             */
+            readonly expires_in_seconds: number;
             /** Hotels */
             hotels: components["schemas"]["HotelView"][];
             /**
@@ -14144,6 +14785,29 @@ export interface components {
         IssueTicketRequest: {
             /** @description After 409 supplier_cost_changed: the airline's new cost, confirmed. */
             accepted_supplier_cost?: components["schemas"]["BookingMoney"] | null;
+        };
+        /** IssuedLogin */
+        IssuedLogin: {
+            /** Email Error */
+            email_error: string | null;
+            /** Email Sent */
+            email_sent: boolean;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Sign In Url */
+            sign_in_url: string;
+            /**
+             * Temporary Password
+             * @description Shown once: it is not stored and can't be read again.
+             */
+            temporary_password: string;
+            /** User Id */
+            user_id: string;
+            /** Username */
+            username: string;
         };
         /**
          * ItineraryFareView
@@ -14461,6 +15125,226 @@ export interface components {
         ManagedAnnouncementList: {
             /** Items */
             items: components["schemas"]["ManagedAnnouncement"][];
+        };
+        /** ManualFlightInput */
+        ManualFlightInput: {
+            /** Airline */
+            airline: string;
+            /**
+             * Arrival Time
+             * @description Earlier than the departure time means it lands the next day.
+             */
+            arrival_time: string;
+            /** Baggage */
+            baggage?: string | null;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Departure Time */
+            departure_time: string;
+            /** Destination */
+            destination: string;
+            /**
+             * Direction
+             * @default outbound
+             * @enum {string}
+             */
+            direction: "outbound" | "return";
+            /** Fare Name */
+            fare_name?: string | null;
+            /** Flight Number */
+            flight_number: string;
+            /** Meal */
+            meal?: string | null;
+            /** Origin */
+            origin: string;
+            /**
+             * Stops
+             * @default 0
+             */
+            stops: number;
+            /**
+             * Via
+             * @description The cities of the stops.
+             */
+            via?: string[];
+        };
+        /** ManualHotel */
+        ManualHotel: {
+            /**
+             * Check In
+             * Format: date
+             */
+            check_in: string;
+            /**
+             * Check Out
+             * Format: date
+             */
+            check_out: string;
+            /** Distance M */
+            distance_m: number;
+            /** Meals */
+            meals: string;
+            /** Name */
+            name: string;
+            /** Nights */
+            nights: number;
+        };
+        /** ManualHotelInput */
+        ManualHotelInput: {
+            /**
+             * Check In
+             * Format: date
+             */
+            check_in: string;
+            /**
+             * Check Out
+             * Format: date
+             */
+            check_out: string;
+            /**
+             * Distance M
+             * @description Metres to the Haram (Makkah) or to Masjid an-Nabawi (Madinah).
+             */
+            distance_m: number;
+            /** Meals */
+            meals: string;
+            /** Name */
+            name: string;
+        };
+        /** ManualPriceInput */
+        ManualPriceInput: {
+            /**
+             * Cost Minor
+             * @description The sender's cost per person in paisa. Never shown to the customer.
+             */
+            cost_minor: number;
+            /**
+             * Count
+             * @description Travelers at this rate. Umrah: 0 prints the rate without adding it to the total.
+             */
+            count: number;
+            /**
+             * Kind
+             * @description Flight: adult, child, infant. Umrah: sharing, quad, triple, double (per adult), child, infant.
+             * @enum {string}
+             */
+            kind: "adult" | "child" | "infant" | "sharing" | "quad" | "triple" | "double";
+        };
+        /** ManualPriceLine */
+        ManualPriceLine: {
+            /** Count */
+            count: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "adult" | "child" | "infant" | "sharing" | "quad" | "triple" | "double";
+            /** Label */
+            label: string;
+            /** @description Per person. */
+            price: components["schemas"]["FlightMoney"];
+        };
+        /**
+         * ManualQuotationCreate
+         * @description What is typed. Selling prices, the markup amount and the total are worked out by the gateway.
+         */
+        ManualQuotationCreate: {
+            /** Customer Email */
+            customer_email?: string | null;
+            /** Customer Name */
+            customer_name?: string | null;
+            /** Customer Phone */
+            customer_phone?: string | null;
+            /**
+             * Discount Minor
+             * @description Taken off the subtotal; never more than it.
+             * @default 0
+             */
+            discount_minor: number;
+            /**
+             * Expected Total Minor
+             * @description The total seen in the preview: 409 price_changed when it differs.
+             */
+            expected_total_minor?: number | null;
+            /**
+             * Extra Lines
+             * @description Visa, transport and other priced lines.
+             */
+            extra_lines?: (components["schemas"]["ExtraVisaInput"] | components["schemas"]["ExtraServiceInput"])[];
+            /**
+             * Flights
+             * @description Umrah: none means no flight is listed.
+             */
+            flights?: components["schemas"]["ManualFlightInput"][];
+            /**
+             * Markup Minor
+             * @description For the whole quotation, spread over adults and children.
+             */
+            markup_minor?: number | null;
+            /**
+             * Markup Percent
+             * @description Instead of markup_minor: added to each cost.
+             */
+            markup_percent?: number | null;
+            /** Notes */
+            notes?: string | null;
+            /** Prices */
+            prices: components["schemas"]["ManualPriceInput"][];
+            /**
+             * Product
+             * @enum {string}
+             */
+            product: "flight" | "umrah";
+            /**
+             * Refund Note
+             * @description Flight quotes only.
+             */
+            refund_note?: string | null;
+            /**
+             * Show Contact
+             * @description Print the customer's phone and email on the quotation.
+             * @default false
+             */
+            show_contact: boolean;
+            /**
+             * Trip Type
+             * @description Flight quotes only.
+             */
+            trip_type?: ("oneway" | "roundtrip" | "multicity") | null;
+            umrah?: components["schemas"]["UmrahPackage"] | null;
+            /**
+             * Valid Until
+             * @description Default: 24 hours from now. At most 30 days ahead.
+             */
+            valid_until?: string | null;
+        };
+        /** ManualQuotationPreviewView */
+        ManualQuotationPreviewView: {
+            discount: components["schemas"]["FlightMoney"];
+            /** @description The cost typed, for every traveler. */
+            fare: components["schemas"]["FlightMoney"];
+            /**
+             * Image
+             * @description The image the customer would get, as a base64 PNG. Nothing is saved.
+             */
+            image: string;
+            markup: components["schemas"]["FlightMoney"];
+            /** Markup Percent */
+            markup_percent?: number | null;
+            /** Price Lines */
+            price_lines: components["schemas"]["ManualPriceLine"][];
+            /** @description Every price and extra line. */
+            subtotal: components["schemas"]["FlightMoney"];
+            total: components["schemas"]["FlightMoney"];
+            /**
+             * Valid Until
+             * Format: date-time
+             * @description Send it back to save the quotation exactly as previewed.
+             */
+            valid_until: string;
         };
         /** MarkRefundPaidRequest */
         MarkRefundPaidRequest: {
@@ -14783,6 +15667,328 @@ export interface components {
             /** @description Suppliers whose balance is known. Cost and margin only. */
             total_supplier_balance?: components["schemas"]["BookingMoney"] | null;
         };
+        /** OwnerLoginRequest */
+        OwnerLoginRequest: {
+            /**
+             * Include Password In Email
+             * @default false
+             */
+            include_password_in_email: boolean;
+        };
+        /** PartnerDestination */
+        PartnerDestination: {
+            /** Country Code */
+            country_code?: string | null;
+            /** Id */
+            id?: number | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "region" | "hotel";
+            /** Name */
+            name: string;
+            /** Region Type */
+            region_type?: string | null;
+        };
+        /** PartnerDestinationRequest */
+        PartnerDestinationRequest: {
+            /** Query */
+            query: string;
+        };
+        /** PartnerDestinationView */
+        PartnerDestinationView: {
+            /** Destinations */
+            destinations: components["schemas"]["PartnerDestination"][];
+        };
+        /** PartnerFare */
+        PartnerFare: {
+            /** Baggage */
+            baggage?: string | null;
+            /** Baggage Detail */
+            baggage_detail?: string | null;
+            base_total?: components["schemas"]["FlightMoney"] | null;
+            /** Meal */
+            meal?: string | null;
+            /** Name */
+            name: string;
+            /** @description Only on a discounted fare: the total before the discount. */
+            original_total?: components["schemas"]["FlightMoney"] | null;
+            /** Passenger Prices */
+            passenger_prices?: components["schemas"]["PassengerPrice"][] | null;
+            /** Refund */
+            refund?: string | null;
+            /** Refundable */
+            refundable?: boolean | null;
+            saving?: components["schemas"]["FlightMoney"] | null;
+            /** @description Per adult. */
+            selling_price?: components["schemas"]["FlightMoney"] | null;
+            taxes_total?: components["schemas"]["FlightMoney"] | null;
+            /** @description Every traveler searched. */
+            total_price?: components["schemas"]["FlightMoney"] | null;
+        };
+        /** PartnerFlight */
+        PartnerFlight: {
+            /** Airline Code */
+            airline_code?: string | null;
+            /** Airline Name */
+            airline_name?: string | null;
+            /** Arrival Local */
+            arrival_local?: string | null;
+            /** Departure Local */
+            departure_local?: string | null;
+            /** Duration Minutes */
+            duration_minutes?: number | null;
+            /**
+             * Fares
+             * @description Empty inside an itinerary: its prices are the itinerary's fares.
+             */
+            fares: components["schemas"]["PartnerFare"][];
+            /** Flight Number */
+            flight_number?: string | null;
+            /**
+             * Segments
+             * @default []
+             */
+            segments: components["schemas"]["SegmentView"][];
+            /**
+             * Stop Cities
+             * @default []
+             */
+            stop_cities: string[];
+            /** Stops */
+            stops?: number | null;
+        };
+        /** PartnerFlightSearchRequest */
+        PartnerFlightSearchRequest: {
+            /**
+             * Adults
+             * @default 1
+             */
+            adults: number;
+            /**
+             * Cabin
+             * @default economy
+             * @enum {string}
+             */
+            cabin: "economy" | "premium_economy" | "business" | "first";
+            /**
+             * Children
+             * @default 0
+             */
+            children: number;
+            /**
+             * Currency
+             * @default PKR
+             * @constant
+             */
+            currency: "PKR";
+            /**
+             * Departure Date
+             * Format: date
+             */
+            departure_date: string;
+            /** Destination */
+            destination: string;
+            /**
+             * Infants
+             * @default 0
+             */
+            infants: number;
+            /**
+             * Legs
+             * @description Multi-city: every flight in order (2 to 4), each on or after the one before. origin, destination and departure_date may then be left out (they are the first flight's); return_date must be left out.
+             */
+            legs?: components["schemas"]["SearchLeg"][] | null;
+            /** Origin */
+            origin: string;
+            /** Return Date */
+            return_date?: string | null;
+        };
+        /** PartnerFlightSearchView */
+        PartnerFlightSearchView: {
+            /**
+             * Expires At
+             * Format: date-time
+             * @description Prices are good until then at the latest; they are not held.
+             */
+            expires_at: string;
+            /**
+             * Itineraries
+             * @description Flights priced together (multi-city, and some returns).
+             */
+            itineraries?: components["schemas"]["PartnerItinerary"][] | null;
+            /** Journeys */
+            journeys: components["schemas"]["PartnerJourney"][];
+            /** Notice */
+            notice?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "complete" | "unavailable";
+        };
+        /** PartnerHotel */
+        PartnerHotel: {
+            /** Address */
+            address?: string | null;
+            /** City */
+            city?: string | null;
+            /** Country Code */
+            country_code?: string | null;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Rates */
+            rates: components["schemas"]["PartnerRate"][];
+            /** Star Rating */
+            star_rating?: number | null;
+        };
+        /** PartnerHotelRatesRequest */
+        PartnerHotelRatesRequest: {
+            /** Hotel Id */
+            hotel_id: string;
+            /** Search Id */
+            search_id: string;
+        };
+        /** PartnerHotelRatesView */
+        PartnerHotelRatesView: {
+            /**
+             * Check In
+             * Format: date
+             */
+            check_in: string;
+            /**
+             * Check Out
+             * Format: date
+             */
+            check_out: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            hotel: components["schemas"]["PartnerHotel"];
+        };
+        /** PartnerHotelSearchRequest */
+        PartnerHotelSearchRequest: {
+            /**
+             * Check In
+             * Format: date
+             */
+            check_in: string;
+            /**
+             * Check Out
+             * Format: date
+             */
+            check_out: string;
+            /**
+             * Destination
+             * @description Destination text. Without destination_id the gateway takes its first matching city.
+             */
+            destination: string;
+            /** Destination Id */
+            destination_id?: number | null;
+            /** Destination Kind */
+            destination_kind?: ("region" | "hotel") | null;
+            /** Rooms */
+            rooms: components["schemas"]["RoomRequest"][];
+        };
+        /** PartnerHotelSearchView */
+        PartnerHotelSearchView: {
+            /** Destination */
+            destination: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Hotels */
+            hotels: components["schemas"]["PartnerHotel"][];
+            /** Notice */
+            notice?: string | null;
+            /** Search Id */
+            search_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "complete" | "unavailable";
+        };
+        /** PartnerItinerary */
+        PartnerItinerary: {
+            /** Fares */
+            fares: components["schemas"]["PartnerItineraryFare"][];
+            /** Flights */
+            flights: components["schemas"]["PartnerFlight"][];
+        };
+        /** PartnerItineraryFare */
+        PartnerItineraryFare: {
+            base_total?: components["schemas"]["FlightMoney"] | null;
+            /** Legs */
+            legs: components["schemas"]["PartnerLegFare"][];
+            /** Name */
+            name: string;
+            original_total?: components["schemas"]["FlightMoney"] | null;
+            /** Passenger Prices */
+            passenger_prices?: components["schemas"]["PassengerPrice"][] | null;
+            /** Refundable */
+            refundable?: boolean | null;
+            saving?: components["schemas"]["FlightMoney"] | null;
+            selling_price?: components["schemas"]["FlightMoney"] | null;
+            taxes_total?: components["schemas"]["FlightMoney"] | null;
+            total_price?: components["schemas"]["FlightMoney"] | null;
+        };
+        /** PartnerJourney */
+        PartnerJourney: {
+            /** Destination */
+            destination: string;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "outbound" | "return";
+            /** Flights */
+            flights: components["schemas"]["PartnerFlight"][];
+            /** Origin */
+            origin: string;
+        };
+        /** PartnerLegFare */
+        PartnerLegFare: {
+            /** Baggage */
+            baggage?: string | null;
+            /** Baggage Detail */
+            baggage_detail?: string | null;
+            /** Name */
+            name: string;
+            /** Refund */
+            refund?: string | null;
+            /** Refundable */
+            refundable?: boolean | null;
+            selling_price?: components["schemas"]["FlightMoney"] | null;
+            total_price?: components["schemas"]["FlightMoney"] | null;
+        };
+        /** PartnerRate */
+        PartnerRate: {
+            /** Board */
+            board: string;
+            /**
+             * Cancellation
+             * @enum {string}
+             */
+            cancellation: "free_until" | "non_refundable" | "charges_apply";
+            /** Free Cancellation Until */
+            free_cancellation_until?: string | null;
+            /** Id */
+            id: string;
+            /** Nights */
+            nights: number;
+            per_night: components["schemas"]["HotelMoney"];
+            /** Room Type */
+            room_type: string;
+            total: components["schemas"]["HotelMoney"];
+        };
         /** PassengerPrice */
         PassengerPrice: {
             /** Count */
@@ -14849,6 +16055,19 @@ export interface components {
         PasswordResetMessage: {
             /** Message */
             message: string;
+        };
+        /** PasswordUpdate */
+        PasswordUpdate: {
+            /**
+             * Current Password
+             * Format: password
+             */
+            current_password: string;
+            /**
+             * New Password
+             * Format: password
+             */
+            new_password: string;
         };
         /** PayableList */
         PayableList: {
@@ -15084,6 +16303,196 @@ export interface components {
              * @enum {string}
              */
             content_type: "image/png" | "image/jpeg" | "image/webp";
+        };
+        /** PnrAirport */
+        PnrAirport: {
+            /** Airport */
+            airport?: string | null;
+            /**
+             * City
+             * @description Absent when the airport code is unknown.
+             */
+            city?: string | null;
+            /** Code */
+            code: string;
+        };
+        /** PnrConversion */
+        PnrConversion: {
+            /** Flights */
+            flights: components["schemas"]["PnrFlight"][];
+            /** Passengers */
+            passengers: components["schemas"]["PnrPassenger"][];
+            /** Pnr */
+            pnr?: string | null;
+            /**
+             * Route
+             * @description For example LHE-DXB-LHR; ' / ' where the trip is not continuous.
+             * @default
+             */
+            route: string;
+            ticketing_limit?: components["schemas"]["PnrTimeLimit"] | null;
+            /**
+             * Travel Date
+             * @description The first departure date, YYYY-MM-DD.
+             */
+            travel_date?: string | null;
+            /**
+             * Trip Type
+             * @description Absent when no flight was found.
+             */
+            trip_type?: ("one_way" | "round_trip" | "multi_city") | null;
+            /**
+             * Warnings
+             * @description Warnings that belong to no single flight.
+             */
+            warnings?: string[];
+        };
+        /** PnrFlight */
+        PnrFlight: {
+            /** Airline Code */
+            airline_code: string;
+            /**
+             * Airline Name
+             * @description Absent when the airline code is unknown.
+             */
+            airline_name?: string | null;
+            /**
+             * Arrival Local
+             * @description YYYY-MM-DDTHH:MM, local time at the destination.
+             */
+            arrival_local?: string | null;
+            /**
+             * Day Offset
+             * @description Arrival date minus departure date, in days.
+             * @default 0
+             */
+            day_offset: number;
+            /**
+             * Departure Local
+             * @description YYYY-MM-DDTHH:MM, local time at the origin.
+             */
+            departure_local: string;
+            destination: components["schemas"]["PnrAirport"];
+            /** Duration Minutes */
+            duration_minutes?: number | null;
+            /**
+             * Flight Number
+             * @description Without the airline code.
+             */
+            flight_number: string;
+            /**
+             * Journey
+             * @description 1 for the first journey of the trip, then 2, 3, ...
+             */
+            journey: number;
+            layover?: components["schemas"]["PnrLayover"] | null;
+            origin: components["schemas"]["PnrAirport"];
+            /** Warnings */
+            warnings?: string[];
+        };
+        /**
+         * PnrInvoice
+         * @description An invoice made from the pasted text. A document only: nothing is recorded in books, wallets or bookings.
+         */
+        PnrInvoice: {
+            /**
+             * Amount Due Minor
+             * @description Absent: the items' total less the discount.
+             */
+            amount_due_minor?: number | null;
+            /**
+             * Bill To Details
+             * @description Phone, email or address, as typed.
+             */
+            bill_to_details?: string | null;
+            /** Bill To Name */
+            bill_to_name: string;
+            /**
+             * Discount Minor
+             * @default 0
+             */
+            discount_minor: number;
+            /** Invoice Number */
+            invoice_number: string;
+            /** Lines */
+            lines: components["schemas"]["PnrInvoiceLine"][];
+            /**
+             * Text
+             * @description The pasted booking text. Never stored or logged.
+             */
+            text: string;
+        };
+        /** PnrInvoiceLine */
+        PnrInvoiceLine: {
+            /**
+             * Amount Minor
+             * @description Paisa, as typed by the agent.
+             */
+            amount_minor: number;
+            /** Description */
+            description: string;
+        };
+        /** PnrInvoiceNumber */
+        PnrInvoiceNumber: {
+            /** Invoice Number */
+            invoice_number: string;
+        };
+        /** PnrLayover */
+        PnrLayover: {
+            /**
+             * Airport
+             * @description Where the passenger arrives before this flight.
+             */
+            airport: string;
+            /**
+             * Changes Airport
+             * @description This flight leaves from another airport of the same city.
+             * @default false
+             */
+            changes_airport: boolean;
+            /** Minutes */
+            minutes: number;
+        };
+        /** PnrPassenger */
+        PnrPassenger: {
+            /** Name */
+            name: string;
+            /** Title */
+            title?: string | null;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "adult" | "child" | "infant";
+        };
+        /** PnrText */
+        PnrText: {
+            /**
+             * Text
+             * @description The pasted booking text. Never stored or logged.
+             */
+            text: string;
+        };
+        /**
+         * PnrTimeLimit
+         * @description The ticketing time limit read from the text (the earliest one).
+         */
+        PnrTimeLimit: {
+            /**
+             * Date
+             * @description YYYY-MM-DD, in Pakistan time.
+             */
+            date: string;
+            /**
+             * Stated Zone
+             * @description The time zone the text says (another zone is converted to Pakistan time; 'local time' is not). Absent: none is written, Pakistan time is assumed.
+             */
+            stated_zone?: string | null;
+            /**
+             * Time
+             * @description HH:MM in Pakistan time. Absent when the text gives no time.
+             */
+            time?: string | null;
         };
         /** PreviewPassenger */
         PreviewPassenger: {
@@ -15525,10 +16934,21 @@ export interface components {
             accepted: boolean;
             /** @description Present (possibly empty) only on an agency's quotation: the page shows these and none of Travelian's details. Absent on Travelian's own. */
             agency_contact?: components["schemas"]["QuotationAgencyContact"] | null;
+            balance?: components["schemas"]["FlightMoney"] | null;
+            /** Customer Email */
+            customer_email?: string | null;
             /** Customer Name */
             customer_name?: string | null;
+            /**
+             * Customer Phone
+             * @description Only when the sender chose to print it.
+             */
+            customer_phone?: string | null;
+            discount?: components["schemas"]["FlightMoney"] | null;
             /** Expired */
             expired: boolean;
+            /** Extra Lines */
+            extra_lines?: (components["schemas"]["VisaExtraLine"] | components["schemas"]["ServiceExtraLine"])[] | null;
             /** Flights */
             flights: components["schemas"]["QuoteFlight"][];
             /**
@@ -15536,14 +16956,24 @@ export interface components {
              * @description The sending agency's logo (public link), only when the agency has set one. Quotes made by Travelian carry none: the page and PDF use the Travelian logo.
              */
             logo_url?: string | null;
+            /** Notes */
+            notes?: string | null;
+            package?: components["schemas"]["UmrahPackageView"] | null;
+            /** Price Lines */
+            price_lines?: components["schemas"]["ManualPriceLine"][] | null;
             /**
              * Product
              * @default flight
              * @enum {string}
              */
-            product: "flight" | "group";
+            product: "flight" | "group" | "umrah";
             /** Quoted By */
             quoted_by: string;
+            /** @description Only when the sender chose to print the balance. */
+            received?: components["schemas"]["FlightMoney"] | null;
+            /** Refund Note */
+            refund_note?: string | null;
+            subtotal?: components["schemas"]["FlightMoney"] | null;
             total: components["schemas"]["FlightMoney"];
             travelers: components["schemas"]["Travelers"];
             trip: components["schemas"]["Trip"];
@@ -15552,6 +16982,32 @@ export interface components {
              * Format: date-time
              */
             valid_until: string;
+        };
+        /** PublicTrip */
+        PublicTrip: {
+            brand: components["schemas"]["TripBrand"];
+            /**
+             * Document
+             * @description What can be downloaded, if anything.
+             */
+            document?: ("itinerary" | "eticket") | null;
+            /**
+             * Flights
+             * @default []
+             */
+            flights: components["schemas"]["TripFlight"][];
+            hotel?: components["schemas"]["TripHotel"] | null;
+            /**
+             * Passengers
+             * @default []
+             */
+            passengers: components["schemas"]["TripPassenger"][];
+            /** Pnr */
+            pnr?: string | null;
+            /** Reference */
+            reference: string;
+            /** Status */
+            status: string;
         };
         /** QuotationAccept */
         QuotationAccept: {
@@ -15564,12 +17020,13 @@ export interface components {
         };
         /**
          * QuotationAccepted
-         * @description The fare was revalidated; nothing is accepted yet. The quotation becomes Accepted when the booking made from it is recorded
-         *     (POST /quotations/{id}/booking).
+         * @description A search quotation: the fare was revalidated; nothing is accepted yet. The quotation becomes Accepted when the booking made
+         *     from it is recorded (POST /quotations/{id}/booking). A manual quotation: it is Accepted now; nothing is held, booked or
+         *     charged, and there is no revalidation.
          */
         QuotationAccepted: {
             quotation: components["schemas"]["QuotationView"];
-            revalidation: components["schemas"]["Revalidation"];
+            revalidation?: components["schemas"]["Revalidation"] | null;
         };
         /**
          * QuotationAgencyContact
@@ -15738,6 +17195,20 @@ export interface components {
              */
             valid_until: string;
         };
+        /**
+         * QuotationReceived
+         * @description Money the customer has paid so far, as noted by the sender. It is only shown: nothing is posted to a ledger or wallet.
+         */
+        QuotationReceived: {
+            /** Received Minor */
+            received_minor: number;
+            /**
+             * Show Balance
+             * @description Print the amount received and the balance due on the quotation.
+             * @default false
+             */
+            show_balance: boolean;
+        };
         /** QuotationRevise */
         QuotationRevise: {
             /**
@@ -15745,6 +17216,8 @@ export interface components {
              * @description Send null to clear it.
              */
             customer_name?: string | null;
+            /** @description Manual quotations only: everything typed, replacing what was there. */
+            manual?: components["schemas"]["ManualQuotationCreate"] | null;
             /** Markup Minor */
             markup_minor?: number | null;
             /**
@@ -15783,7 +17256,7 @@ export interface components {
             pdf_url: string;
             /**
              * Whatsapp Text
-             * @description Plain text for a WhatsApp message, with the page link and the PDF link.
+             * @description Plain text for a WhatsApp message: the quotation lines, no link, ending with the sender's name.
              */
             whatsapp_text: string;
             /**
@@ -15804,6 +17277,8 @@ export interface components {
         QuotationView: {
             /** Accepted At */
             accepted_at?: string | null;
+            /** @description total - received. */
+            balance?: components["schemas"]["FlightMoney"] | null;
             /**
              * Booking Id
              * @description The booking reference (TRV-...) this quotation became. Set only once a booking made from it is recorded; that is what makes it Accepted.
@@ -15819,32 +17294,53 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Customer Email */
+            customer_email?: string | null;
             /** Customer Name */
             customer_name?: string | null;
+            /** Customer Phone */
+            customer_phone?: string | null;
+            discount?: components["schemas"]["FlightMoney"] | null;
             /**
              * Expiring
              * @description Not expired, and valid for less than 2 more hours.
              */
             expiring: boolean;
+            /** Extra Lines */
+            extra_lines?: (components["schemas"]["VisaExtraLine"] | components["schemas"]["ServiceExtraLine"])[] | null;
             /** @description The fare as the sender's role is priced for it, when it was quoted. */
             fare: components["schemas"]["FlightMoney"];
             /** Flights */
             flights: components["schemas"]["QuoteFlight"][];
             /** Id */
             id: string;
+            /** @description What was typed (with costs), to edit it. Only for a manual quotation the caller can change. */
+            manual?: components["schemas"]["ManualQuotationCreate"] | null;
             markup: components["schemas"]["FlightMoney"];
+            /** Notes */
+            notes?: string | null;
+            /** @description Umrah quotations. */
+            package?: components["schemas"]["UmrahPackageView"] | null;
+            /**
+             * Price Lines
+             * @description Manual quotations: the selling price per person.
+             */
+            price_lines?: components["schemas"]["ManualPriceLine"][] | null;
             /**
              * Product
-             * @description group: made from a Group Ticketing fare.
+             * @description group: made from a Group Ticketing fare. umrah: a manual package quote.
              * @default flight
              * @enum {string}
              */
-            product: "flight" | "group";
+            product: "flight" | "group" | "umrah";
             /**
              * Quoted By
              * @description The agency's name, or Travelian.
              */
             quoted_by: string;
+            received?: components["schemas"]["FlightMoney"] | null;
+            /** Refund Note */
+            refund_note?: string | null;
             /** Revision */
             revision: number;
             /** Sent At */
@@ -15854,12 +17350,25 @@ export interface components {
              * @description The key of the public view and PDF; share only with the customer.
              */
             share_token: string;
+            /** Show Balance */
+            show_balance?: boolean | null;
+            /** Show Contact */
+            show_contact?: boolean | null;
+            /**
+             * Source
+             * @description search: a flight search; group: a group fare; manual: typed by hand.
+             * @default search
+             * @enum {string}
+             */
+            source: "search" | "group" | "manual";
             /**
              * Status
              * @description expired: valid_until has passed and it was not accepted.
              * @enum {string}
              */
             status: "draft" | "sent" | "accepted" | "expired";
+            /** @description Manual quotations: before the discount. */
+            subtotal?: components["schemas"]["FlightMoney"] | null;
             /** @description fare + markup: what the customer sees. */
             total: components["schemas"]["FlightMoney"];
             travelers: components["schemas"]["Travelers"];
@@ -15925,6 +17434,17 @@ export interface components {
              * @default []
              */
             children_ages: number[];
+        };
+        /**
+         * QuoteTerms
+         * @description The terms printed at the foot of the caller's manual quotations (an agency's own; back office: Travelian's).
+         */
+        QuoteTerms: {
+            /**
+             * Quote Terms
+             * @description Empty or null: nothing is printed.
+             */
+            quote_terms?: string | null;
         };
         /** ReceiptUpload */
         ReceiptUpload: {
@@ -17503,6 +19023,27 @@ export interface components {
             /** @description The new selling total: what payments are capped at. */
             total: components["schemas"]["BookingMoney"];
         };
+        /** ServiceExtraLine */
+        ServiceExtraLine: {
+            amount: components["schemas"]["FlightMoney"];
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "service";
+            /**
+             * Name
+             * @description Transport or another service.
+             */
+            name: string;
+            /** Quantity */
+            quantity: number;
+            /**
+             * Rate Minor
+             * @description The price of one, as the customer pays it: no markup is added.
+             */
+            rate_minor: number;
+        };
         /**
          * SetSellingPriceRequest
          * @description The selling price (Group Ticketing and Flights): before any payment, while the booking is on hold and not issued.
@@ -17548,6 +19089,13 @@ export interface components {
              * Format: date-time
              */
             recorded_at: string;
+        };
+        /** SignInDetailsSent */
+        SignInDetailsSent: {
+            /** Error */
+            error: string | null;
+            /** Sent */
+            sent: boolean;
         };
         /** SignUploadRequest */
         SignUploadRequest: {
@@ -18442,6 +19990,18 @@ export interface components {
             /** Tracking Since */
             tracking_since?: string | null;
         };
+        /**
+         * TemporaryPasswordStatus
+         * @description travelian#426: whether a temporary password issued by staff is still to be replaced.
+         */
+        TemporaryPasswordStatus: {
+            /** Expired */
+            expired: boolean;
+            /** Expires At */
+            expires_at: string | null;
+            /** Must Change */
+            must_change: boolean;
+        };
         /** TestEmailResult */
         TestEmailResult: {
             /** Message */
@@ -18671,6 +20231,200 @@ export interface components {
             /** Return Date */
             return_date?: string | null;
         };
+        /** TripBrand */
+        TripBrand: {
+            /**
+             * Agency
+             * @description false: Travelian's own booking.
+             */
+            agency: boolean;
+            /** Email */
+            email?: string | null;
+            /**
+             * Logo
+             * @description The agency's logo as a data: URL.
+             */
+            logo?: string | null;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone?: string | null;
+            /** Website */
+            website?: string | null;
+        };
+        /** TripDocumentRequest */
+        TripDocumentRequest: {
+            /**
+             * Format
+             * @default pdf
+             * @enum {string}
+             */
+            format: "pdf" | "png";
+            /**
+             * Token
+             * @description From the part of the page address after '#'.
+             */
+            token: string;
+        };
+        /** TripFlight */
+        TripFlight: {
+            /** Airline Code */
+            airline_code?: string | null;
+            /** Airline Name */
+            airline_name?: string | null;
+            /** Arrival Local */
+            arrival_local?: string | null;
+            /** Arrival Terminal */
+            arrival_terminal?: string | null;
+            /** Baggage */
+            baggage: string;
+            /** Cabin */
+            cabin?: string | null;
+            /** Departure Local */
+            departure_local?: string | null;
+            /** Departure Terminal */
+            departure_terminal?: string | null;
+            /** Destination */
+            destination: string;
+            /** Destination City */
+            destination_city?: string | null;
+            /** Direction */
+            direction?: ("outbound" | "return") | null;
+            /** Duration */
+            duration?: string | null;
+            /** Flight Number */
+            flight_number?: string | null;
+            /**
+             * Leg
+             * @description Multi-city: the flight's number in the trip.
+             */
+            leg?: number | null;
+            /** Meal */
+            meal: string;
+            /** Origin */
+            origin: string;
+            /** Origin City */
+            origin_city?: string | null;
+            /** Stops */
+            stops?: string | null;
+        };
+        /** TripHotel */
+        TripHotel: {
+            /** Address */
+            address?: string | null;
+            /** Board */
+            board?: string | null;
+            /**
+             * Check In
+             * Format: date
+             */
+            check_in: string;
+            /**
+             * Check Out
+             * Format: date
+             */
+            check_out: string;
+            /** City */
+            city?: string | null;
+            /** Name */
+            name: string;
+            /** Nights */
+            nights: number;
+            /** Room */
+            room?: string | null;
+            /** Rooms */
+            rooms: number;
+        };
+        /** TripPassenger */
+        TripPassenger: {
+            /** Name */
+            name: string;
+            /** Ticket Number */
+            ticket_number?: string | null;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "Adult" | "Child" | "Infant";
+        };
+        /** TripRequest */
+        TripRequest: {
+            /**
+             * Token
+             * @description From the part of the page address after '#'.
+             */
+            token: string;
+        };
+        /** UmrahInclusions */
+        UmrahInclusions: {
+            /**
+             * Ticket
+             * @default false
+             */
+            ticket: boolean;
+            /**
+             * Transport
+             * @default false
+             */
+            transport: boolean;
+            /**
+             * Visa
+             * @default false
+             */
+            visa: boolean;
+            /**
+             * Ziyarat
+             * @default false
+             */
+            ziyarat: boolean;
+        };
+        /** UmrahPackage */
+        UmrahPackage: {
+            /** Departure City */
+            departure_city: string;
+            /**
+             * Departure Date
+             * Format: date
+             */
+            departure_date: string;
+            inclusions: components["schemas"]["UmrahInclusions"];
+            madinah: components["schemas"]["ManualHotelInput"];
+            makkah: components["schemas"]["ManualHotelInput"];
+            /**
+             * Name
+             * @description Package name and length, e.g. "15-day Standard".
+             */
+            name: string;
+            /**
+             * Return Date
+             * Format: date
+             */
+            return_date: string;
+            /** Transport Note */
+            transport_note?: string | null;
+        };
+        /** UmrahPackageView */
+        UmrahPackageView: {
+            /** Departure City */
+            departure_city: string;
+            /**
+             * Departure Date
+             * Format: date
+             */
+            departure_date: string;
+            inclusions: components["schemas"]["UmrahInclusions"];
+            madinah: components["schemas"]["ManualHotel"];
+            makkah: components["schemas"]["ManualHotel"];
+            /** Name */
+            name: string;
+            /**
+             * Return Date
+             * Format: date
+             */
+            return_date: string;
+            /** Transport Note */
+            transport_note?: string | null;
+        };
         /** UpdatePaymentSettings */
         UpdatePaymentSettings: {
             /** Card Fee Bps */
@@ -18881,6 +20635,33 @@ export interface components {
             /** Vendor */
             vendor: string;
         };
+        /** VisaExtraLine */
+        VisaExtraLine: {
+            amount: components["schemas"]["FlightMoney"];
+            /** Country */
+            country: string;
+            /**
+             * Entries
+             * @description e.g. "Single entry".
+             */
+            entries: string;
+            /**
+             * Fee Minor
+             * @description The price per passenger, as the customer pays it: no markup is added.
+             */
+            fee_minor: number;
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "visa";
+            /** Passengers */
+            passengers: number;
+            /** Processing Time */
+            processing_time: string;
+            /** Visa Type */
+            visa_type: string;
+        };
         /** WalletEntryRequest */
         WalletEntryRequest: {
             /**
@@ -19078,394 +20859,6 @@ export interface components {
             /** Suppliers */
             suppliers: components["schemas"]["SupplierRow"][];
         };
-        /** AgencyPricingProvider */
-        AgencyPricingProvider: {
-            /**
-             * Base Fare
-             * @description Whether its fares come with a base fare.
-             * @default false
-             */
-            base_fare: boolean;
-            /** Code */
-            code: string;
-            /** Name */
-            name: string;
-            /**
-             * Product
-             * @enum {string}
-             */
-            product: "flights" | "groups" | "hotels";
-        };
-        /** AgencyPricingRule */
-        AgencyPricingRule: {
-            /**
-             * Active
-             * @default true
-             */
-            active: boolean;
-            /**
-             * Airline Code
-             * @description IATA code; empty = any airline. Not for hotels.
-             */
-            airline_code?: string | null;
-            /**
-             * Amount Minor
-             * @description kind fixed: paisa (whole rupees), per passenger (hotels: per stay).
-             * @default 0
-             */
-            amount_minor: number;
-            /**
-             * Basis
-             * @description What a percentage is taken from: the supplier's base fare (flights; the total fare when the supplier sends no base fare) or its total fare.
-             * @default total
-             * @enum {string}
-             */
-            basis: "base" | "total";
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Created By */
-            created_by?: string | null;
-            /**
-             * Direction
-             * @enum {string}
-             */
-            direction: "discount" | "markup";
-            /**
-             * Ends On
-             * @description Last day; empty = no end.
-             */
-            ends_on?: string | null;
-            /**
-             * Floor Hit At
-             * @description The last time a real price was limited to Travelian's cost.
-             */
-            floor_hit_at?: string | null;
-            /** Id */
-            id: string;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "percent" | "fixed";
-            /**
-             * Percent Bp
-             * @description kind percent: hundredths of a percent (100 = 1%), at most 5000.
-             */
-            percent_bp?: number | null;
-            /**
-             * Product
-             * @enum {string}
-             */
-            product: "flights" | "groups" | "hotels";
-            /**
-             * Starts On
-             * @description First day (Pakistan time) prices get the rule; empty = from now.
-             */
-            starts_on?: string | null;
-            /**
-             * Supplier
-             * @description Provider code; empty = any provider.
-             */
-            supplier?: string | null;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-            /**
-             * Warning
-             * @description The discount is (or would be) limited to Travelian's cost.
-             */
-            warning?: string | null;
-        };
-        /** AgencyPricingRuleInput */
-        AgencyPricingRuleInput: {
-            /**
-             * Active
-             * @default true
-             */
-            active: boolean;
-            /**
-             * Airline Code
-             * @description IATA code; empty = any airline. Not for hotels.
-             */
-            airline_code?: string | null;
-            /**
-             * Amount Minor
-             * @description kind fixed: paisa (whole rupees), per passenger (hotels: per stay).
-             * @default 0
-             */
-            amount_minor: number;
-            /**
-             * Basis
-             * @description What a percentage is taken from: the supplier's base fare (flights; the total fare when the supplier sends no base fare) or its total fare.
-             * @default total
-             * @enum {string}
-             */
-            basis: "base" | "total";
-            /**
-             * Direction
-             * @enum {string}
-             */
-            direction: "discount" | "markup";
-            /**
-             * Ends On
-             * @description Last day; empty = no end.
-             */
-            ends_on?: string | null;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "percent" | "fixed";
-            /**
-             * Percent Bp
-             * @description kind percent: hundredths of a percent (100 = 1%), at most 5000.
-             */
-            percent_bp?: number | null;
-            /**
-             * Product
-             * @enum {string}
-             */
-            product: "flights" | "groups" | "hotels";
-            /**
-             * Starts On
-             * @description First day (Pakistan time) prices get the rule; empty = from now.
-             */
-            starts_on?: string | null;
-            /**
-             * Supplier
-             * @description Provider code; empty = any provider.
-             */
-            supplier?: string | null;
-        };
-        /** AgencyPricingRules */
-        AgencyPricingRules: {
-            /** Providers */
-            providers: components["schemas"]["AgencyPricingProvider"][];
-            /** Rules */
-            rules: components["schemas"]["AgencyPricingRule"][];
-        };
-        /** DeletedAgencyPricingRule */
-        DeletedAgencyPricingRule: {
-            /**
-             * Deleted
-             * @default true
-             */
-            deleted: boolean;
-            /** Id */
-            id: string;
-        };
-        /**
-         * AgencyOwnerLogin
-         * @description travelian#426: one Agency Owner's sign-in.
-         */
-        AgencyOwnerLogin: {
-            /** Active */
-            active: boolean;
-            /** Display Name */
-            display_name: string | null;
-            /** Email */
-            email: string | null;
-            /** Signed In */
-            signed_in: boolean | null;
-            /**
-             * Temporary Password
-             * @description A staff-issued temporary password not replaced yet.
-             */
-            temporary_password: ("open" | "expired") | null;
-            /** Temporary Password Expires At */
-            temporary_password_expires_at: string | null;
-            /** User Id */
-            user_id: string;
-        };
-        /** IssuedLogin */
-        IssuedLogin: {
-            /** Email Error */
-            email_error: string | null;
-            /** Email Sent */
-            email_sent: boolean;
-            /**
-             * Expires At
-             * Format: date-time
-             */
-            expires_at: string;
-            /** Sign In Url */
-            sign_in_url: string;
-            /**
-             * Temporary Password
-             * @description Shown once: it is not stored and can't be read again.
-             */
-            temporary_password: string;
-            /** User Id */
-            user_id: string;
-            /** Username */
-            username: string;
-        };
-        /** OwnerLoginRequest */
-        OwnerLoginRequest: {
-            /**
-             * Include Password In Email
-             * @default false
-             */
-            include_password_in_email: boolean;
-        };
-        /** PasswordUpdate */
-        PasswordUpdate: {
-            /**
-             * Current Password
-             * Format: password
-             */
-            current_password: string;
-            /**
-             * New Password
-             * Format: password
-             */
-            new_password: string;
-        };
-        /** SignInDetailsSent */
-        SignInDetailsSent: {
-            /** Error */
-            error: string | null;
-            /** Sent */
-            sent: boolean;
-        };
-        /**
-         * TemporaryPasswordStatus
-         * @description travelian#426: whether a temporary password issued by staff is still to be replaced.
-         */
-        TemporaryPasswordStatus: {
-            /** Expired */
-            expired: boolean;
-            /** Expires At */
-            expires_at: string | null;
-            /** Must Change */
-            must_change: boolean;
-        };
-        /** PnrAirport */
-        PnrAirport: {
-            /** Airport */
-            airport?: string | null;
-            /**
-             * City
-             * @description Absent when the airport code is unknown.
-             */
-            city?: string | null;
-            /** Code */
-            code: string;
-        };
-        /** PnrConversion */
-        PnrConversion: {
-            /** Flights */
-            flights: components["schemas"]["PnrFlight"][];
-            /** Passengers */
-            passengers: components["schemas"]["PnrPassenger"][];
-            /** Pnr */
-            pnr?: string | null;
-            /**
-             * Route
-             * @description For example LHE-DXB-LHR; ' / ' where the trip is not continuous.
-             * @default
-             */
-            route: string;
-            /**
-             * Travel Date
-             * @description The first departure date, YYYY-MM-DD.
-             */
-            travel_date?: string | null;
-            /**
-             * Trip Type
-             * @description Absent when no flight was found.
-             */
-            trip_type?: ("one_way" | "round_trip" | "multi_city") | null;
-            /**
-             * Warnings
-             * @description Warnings that belong to no single flight.
-             */
-            warnings?: string[];
-        };
-        /** PnrFlight */
-        PnrFlight: {
-            /** Airline Code */
-            airline_code: string;
-            /**
-             * Airline Name
-             * @description Absent when the airline code is unknown.
-             */
-            airline_name?: string | null;
-            /**
-             * Arrival Local
-             * @description YYYY-MM-DDTHH:MM, local time at the destination.
-             */
-            arrival_local?: string | null;
-            /**
-             * Day Offset
-             * @description Arrival date minus departure date, in days.
-             * @default 0
-             */
-            day_offset: number;
-            /**
-             * Departure Local
-             * @description YYYY-MM-DDTHH:MM, local time at the origin.
-             */
-            departure_local: string;
-            destination: components["schemas"]["PnrAirport"];
-            /** Duration Minutes */
-            duration_minutes?: number | null;
-            /**
-             * Flight Number
-             * @description Without the airline code.
-             */
-            flight_number: string;
-            /**
-             * Journey
-             * @description 1 for the first journey of the trip, then 2, 3, ...
-             */
-            journey: number;
-            layover?: components["schemas"]["PnrLayover"] | null;
-            origin: components["schemas"]["PnrAirport"];
-            /** Warnings */
-            warnings?: string[];
-        };
-        /** PnrLayover */
-        PnrLayover: {
-            /**
-             * Airport
-             * @description Where the passenger arrives before this flight.
-             */
-            airport: string;
-            /**
-             * Changes Airport
-             * @description This flight leaves from another airport of the same city.
-             * @default false
-             */
-            changes_airport: boolean;
-            /** Minutes */
-            minutes: number;
-        };
-        /** PnrPassenger */
-        PnrPassenger: {
-            /** Name */
-            name: string;
-            /** Title */
-            title?: string | null;
-            /**
-             * Type
-             * @enum {string}
-             */
-            type: "adult" | "child" | "infant";
-        };
-        /** PnrText */
-        PnrText: {
-            /**
-             * Text
-             * @description The pasted booking text. Never stored or logged.
-             */
-            text: string;
-        };
     };
     responses: never;
     parameters: never;
@@ -19475,269 +20868,6 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    simulate_fare_v1_admin_flight_pricing_simulate_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FareSimulation"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FareSimulationResult"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Super Admin only. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description A base fare above the total, or a rule of another supplier. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Pricing rules unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    update_card_v1_customer_board__card_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                card_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BoardCardUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BoardCard"];
-                };
-            };
-            /** @description Not signed in. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Role may not use the customer board. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description No such card. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description A bad value or link. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description The customer board is not available right now. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    delete_card_v1_customer_board__card_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                card_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not signed in. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Role may not use the customer board. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description No such card. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description The customer board is not available right now. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    create_card_v1_customer_board_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BoardCardCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BoardCard"];
-                };
-            };
-            /** @description Not signed in. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Role may not use the customer board. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description A missing name, a bad value, or a customer or quotation that isn't the caller's. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description The customer board is not available right now. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    get_board_v1_customer_board_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Board"];
-                };
-            };
-            /** @description Not signed in. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Role may not use the customer board. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description The customer board is not available right now. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     health_health_get: {
         parameters: {
             query?: never;
@@ -20441,6 +21571,470 @@ export interface operations {
             };
         };
     };
+    agency_owner_logins_v1_admin_agencies__agency_id__owner_logins_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agency_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyOwnerLogin"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_agency_owner_login_v1_admin_agencies__agency_id__owner_logins_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agency_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnerLoginRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssuedLogin"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Already has an owner, or the email has an account. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reset_agency_owner_password_v1_admin_agencies__agency_id__owner_logins__user_id__reset_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agency_id: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnerLoginRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssuedLogin"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    send_agency_sign_in_details_v1_admin_agencies__agency_id__owner_logins__user_id__send_details_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agency_id: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInDetailsSent"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_pricing_rules_v1_admin_agencies__agency_id__pricing_rules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agency_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyPricingRules"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Needs the cost and margin and supplier names permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Pricing rules unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_pricing_rule_v1_admin_agencies__agency_id__pricing_rules_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agency_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgencyPricingRuleInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyPricingRule"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Needs the cost and margin and supplier names permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Overlaps another rule. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Pricing rules unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_pricing_rule_v1_admin_agencies__agency_id__pricing_rules__rule_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agency_id: string;
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgencyPricingRuleInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyPricingRule"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Needs the cost and margin and supplier names permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Overlaps another rule. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Pricing rules unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_pricing_rule_v1_admin_agencies__agency_id__pricing_rules__rule_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agency_id: string;
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletedAgencyPricingRule"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Needs the cost and margin and supplier names permissions. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Pricing rules unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     agency_profile_v1_admin_agencies__agency_id__profile_get: {
         parameters: {
             query?: never;
@@ -20713,6 +22307,82 @@ export interface operations {
             };
         };
     };
+    agency_welcome_email_v1_admin_agencies__agency_id__welcome_email_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agency_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyWelcomeEmail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resend_agency_welcome_email_v1_admin_agencies__agency_id__welcome_email_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agency_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyWelcomeEmail"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not an approved, active agency with a sign-in. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     listing_v1_admin_agency_integrations_get: {
         parameters: {
             query: {
@@ -20923,82 +22593,6 @@ export interface operations {
             };
             /** @description No rule for this airline. */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    agency_welcome_email_v1_admin_agencies__agency_id__welcome_email_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                agency_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AgencyWelcomeEmail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    resend_agency_welcome_email_v1_admin_agencies__agency_id__welcome_email_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                agency_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AgencyWelcomeEmail"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not an approved, active agency with a sign-in. */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -25517,6 +27111,40 @@ export interface operations {
             };
         };
     };
+    pending_tickets_v1_admin_finance_pending_tickets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingTicketList"];
+                };
+            };
+            /** @description Not allowed for this role. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Database not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     match_alfalah_v1_admin_finance_reconciliation_alfalah_match_post: {
         parameters: {
             query?: never;
@@ -25798,40 +27426,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
-            };
-            /** @description Database not available. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    pending_tickets_v1_admin_finance_pending_tickets_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PendingTicketList"];
-                };
-            };
-            /** @description Not allowed for this role. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             /** @description Database not available. */
             503: {
@@ -27800,6 +29394,58 @@ export interface operations {
             };
         };
     };
+    sale_detail_v1_admin_finance_ticket_sales_entry__number__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaleDetail"];
+                };
+            };
+            /** @description Not allowed for this role. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Database not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     sale_options_v1_admin_finance_ticket_sales_options_get: {
         parameters: {
             query?: never;
@@ -27907,6 +29553,126 @@ export interface operations {
                 content?: never;
             };
             /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    add_sale_charge_v1_admin_finance_ticket_sales__sale_id__charges_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sale_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddSaleChargeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaleServicing"];
+                };
+            };
+            /** @description Not allowed for this role. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description insufficient_wallet, below_zero, negative_balance or not_chargeable. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Database not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    mark_charges_paid_v1_admin_finance_ticket_sales__sale_id__charges_supplier_paid_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sale_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChargesPaidRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not allowed for this role. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Database not available. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -28035,58 +29801,6 @@ export interface operations {
             };
         };
     };
-    sale_detail_v1_admin_finance_ticket_sales_entry__number__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                number: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SaleDetail"];
-                };
-            };
-            /** @description Not allowed for this role. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Database not available. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     preview_correction_v1_admin_finance_ticket_sales__sale_id__correct_preview_post: {
         parameters: {
             query?: never;
@@ -28140,67 +29854,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
-            };
-            /** @description Database not available. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    add_sale_charge_v1_admin_finance_ticket_sales__sale_id__charges_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                sale_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AddSaleChargeRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SaleServicing"];
-                };
-            };
-            /** @description Not allowed for this role. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description insufficient_wallet, below_zero, negative_balance or not_chargeable. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             /** @description Database not available. */
             503: {
@@ -28272,7 +29925,7 @@ export interface operations {
             };
         };
     };
-    mark_charges_paid_v1_admin_finance_ticket_sales__sale_id__charges_supplier_paid_post: {
+    record_fee_payment_v1_admin_finance_ticket_sales__sale_id__fee_payments_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -28283,7 +29936,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ChargesPaidRequest"];
+                "application/json": components["schemas"]["FeePaymentRequest"];
             };
         };
         responses: {
@@ -28322,7 +29975,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Database not available. */
+            /** @description Service Unavailable */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -28558,65 +30211,6 @@ export interface operations {
                 };
             };
             /** @description Database not available. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    record_fee_payment_v1_admin_finance_ticket_sales__sale_id__fee_payments_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                sale_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FeePaymentRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not allowed for this role. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Service Unavailable */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -29030,6 +30624,58 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+            /** @description Pricing rules unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    simulate_fare_v1_admin_flight_pricing_simulate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FareSimulation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FareSimulationResult"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Super Admin only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A base fare above the total, or a rule of another supplier. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Pricing rules unavailable. */
             503: {
@@ -34590,6 +36236,101 @@ export interface operations {
             };
         };
     };
+    get_test_flight_switches_v1_admin_suppliers_test_flight_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestFlightSwitches"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Super Admin only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    change_test_flight_switches_v1_admin_suppliers_test_flight_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestFlightSwitchesChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestFlightSwitches"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Super Admin only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     change_supplier_v1_admin_suppliers__code__patch: {
         parameters: {
             query?: never;
@@ -34790,101 +36531,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Not available. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    get_test_flight_switches_v1_admin_suppliers_test_flight_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TestFlightSwitches"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Super Admin only. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not available. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    change_test_flight_switches_v1_admin_suppliers_test_flight_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TestFlightSwitchesChange"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TestFlightSwitches"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Super Admin only. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
             };
             /** @description Not available. */
             503: {
@@ -35415,6 +37061,41 @@ export interface operations {
             };
         };
     };
+    reset_authenticator_v1_admin_users__user_id__reset_authenticator_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordReset"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     reset_password_v1_admin_users__user_id__reset_password_post: {
         parameters: {
             query?: never;
@@ -35462,41 +37143,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["UserRoleChange"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UserRecord"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    change_status_v1_admin_users__user_id__status_patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                user_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UserStatusChange"];
             };
         };
         responses: {
@@ -35623,6 +37269,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_status_v1_admin_users__user_id__status_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserStatusChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserRecord"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -35826,41 +37507,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgencyApplicationResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    reset_authenticator_v1_admin_users__user_id__reset_authenticator_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                user_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PasswordReset"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UserRecord"];
                 };
             };
             /** @description Validation Error */
@@ -38179,6 +39825,187 @@ export interface operations {
             };
         };
     };
+    convert_pnr_v1_agent_tools_pnr_convert_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PnrText"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PnrConversion"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use agent tools. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pnr_invoice_file_v1_agent_tools_pnr_invoice_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PnrInvoice"];
+            };
+        };
+        responses: {
+            /** @description The invoice. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use agent tools. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No flight was found in the text, or the amounts don't fit. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    next_invoice_number_v1_agent_tools_pnr_invoice_number_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PnrInvoiceNumber"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use agent tools. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    pnr_itinerary_file_v1_agent_tools_pnr_itinerary_post: {
+        parameters: {
+            query?: {
+                format?: "pdf" | "png";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PnrText"];
+            };
+        };
+        responses: {
+            /** @description The itinerary. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                    "image/png": unknown;
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use agent tools. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No flight was found in the text. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     forgot_password_v1_auth_forgot_password_post: {
         parameters: {
             query?: never;
@@ -38316,6 +40143,71 @@ export interface operations {
             };
         };
     };
+    temporary_password_status_v1_auth_me_password_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemporaryPasswordStatus"];
+                };
+            };
+        };
+    };
+    update_temporary_password_v1_auth_me_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The temporary password has expired. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Nothing to update. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     sync_profile_v1_auth_me_profile_post: {
         parameters: {
             query?: never;
@@ -38410,6 +40302,401 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    get_board_v1_customer_board_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Board"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use the customer board. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The customer board is not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_card_v1_customer_board_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BoardCardCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardCard"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use the customer board. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A missing name, a bad value, a passed time limit, or a customer or quotation that isn't the caller's. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The customer board is not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_card_v1_customer_board__card_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use the customer board. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such card. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description The customer board is not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_card_v1_customer_board__card_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BoardCardUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardCard"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use the customer board. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such card. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A bad value or link. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The customer board is not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    customer_link_v1_customer_links__booking_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerLinkState"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not share bookings. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such booking. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Customer links are not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_customer_link_v1_customer_links__booking_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerLinkCreated"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not share bookings. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such booking. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Nothing to share: no travel dates, or the trip ended over 30 days ago. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Customer links are not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    turn_off_customer_link_v1_customer_links__booking_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerLinkState"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not share bookings. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such booking. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Customer links are not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -39041,6 +41328,65 @@ export interface operations {
             };
         };
     };
+    send_supplier_booking_v1_group_ticketing_holds__booking_id__supplier_booking_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupSupplierBookingResult"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Needs the issue tickets permission and access to supplier names. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such group booking. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not switched on, wrong supplier, payment due, or already sent. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     record_group_tickets_v1_group_ticketing_holds__booking_id__tickets_post: {
         parameters: {
             query?: never;
@@ -39155,7 +41501,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GroupInventoryView"];
+                    "application/json": components["schemas"]["GroupSearchView"];
                 };
             };
             /** @description Not signed in. */
@@ -39483,6 +41829,67 @@ export interface operations {
             };
         };
     };
+    search_flights_v1_integrations_flights_search_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnerFlightSearchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerFlightSearchView"];
+                };
+            };
+            /** @description Missing, invalid or expired token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Integration access denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     inventory_v1_integrations_group_ticketing_inventory_get: {
         parameters: {
             query?: never;
@@ -39533,6 +41940,196 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    hotel_destinations_v1_integrations_hotels_destinations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnerDestinationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerDestinationView"];
+                };
+            };
+            /** @description Missing, invalid or expired token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Integration access denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    hotel_rates_v1_integrations_hotels_rates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnerHotelRatesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerHotelRatesView"];
+                };
+            };
+            /** @description Missing, invalid or expired token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Integration access denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Search expired or hotel not in it. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    search_hotels_v1_integrations_hotels_search_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnerHotelSearchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerHotelSearchView"];
+                };
+            };
+            /** @description Missing, invalid or expired token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Integration access denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -40002,6 +42599,58 @@ export interface operations {
             };
         };
     };
+    itinerary_by_link_v1_public_booking_links__token__itinerary_pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Not a flight or group booking, or the link has expired. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Booking details are not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     lookup_booking_v1_public_bookings_lookup_post: {
         parameters: {
             query?: never;
@@ -40247,7 +42896,7 @@ export interface operations {
                     "application/pdf": unknown;
                 };
             };
-            /** @description Not a flight or group booking. */
+            /** @description Not a flight or group booking, or the link has expired. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -40262,6 +42911,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Booking details are not available. */
             503: {
@@ -41451,6 +44107,101 @@ export interface operations {
             };
         };
     };
+    public_trip_v1_public_trip_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TripRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicTrip"];
+                };
+            };
+            /** @description This page is not available. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    public_trip_document_v1_public_trip_document_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TripDocumentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                    "image/png": unknown;
+                };
+            };
+            /** @description This page is not available. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_quotations_v1_quotations_get: {
         parameters: {
             query?: {
@@ -41580,6 +44331,117 @@ export interface operations {
             };
         };
     };
+    create_manual_quotation_v1_quotations_manual_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManualQuotationCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationView"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use quotations. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The total differs from the previewed one (price_changed). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A field is missing or wrong, or a bad valid-until time. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Quotations are not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    preview_manual_quotation_v1_quotations_manual_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManualQuotationCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManualQuotationPreviewView"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use quotations. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A field is missing or wrong, or a bad valid-until time. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Quotations are not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     preview_quotation_v1_quotations_preview_post: {
         parameters: {
             query?: never;
@@ -41684,6 +44546,101 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Quotations are not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_quote_terms_v1_quotations_terms_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteTerms"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use quotations. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Quotations are not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    save_quote_terms_v1_quotations_terms_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteTerms"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteTerms"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use quotations. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
             /** @description Quotations are not available right now. */
             503: {
@@ -41988,6 +44945,60 @@ export interface operations {
             };
         };
     };
+    record_quotation_received_v1_quotations__quotation_id__received_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quotation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuotationReceived"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationView"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use quotations. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a manual quotation, or more than the total. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Quotations are not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     revise_quotation_v1_quotations__quotation_id__revise_post: {
         parameters: {
             query?: never;
@@ -42214,630 +45225,6 @@ export interface operations {
             };
             /** @description Not signed by SNS for our topic. */
             403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    list_pricing_rules_v1_admin_agencies__agency_id__pricing_rules_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                agency_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AgencyPricingRules"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Needs the cost and margin and supplier names permissions. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Pricing rules unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    create_pricing_rule_v1_admin_agencies__agency_id__pricing_rules_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                agency_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AgencyPricingRuleInput"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AgencyPricingRule"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Needs the cost and margin and supplier names permissions. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Overlaps another rule. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Pricing rules unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    update_pricing_rule_v1_admin_agencies__agency_id__pricing_rules__rule_id__put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                agency_id: string;
-                rule_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AgencyPricingRuleInput"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AgencyPricingRule"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Needs the cost and margin and supplier names permissions. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Overlaps another rule. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Pricing rules unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    delete_pricing_rule_v1_admin_agencies__agency_id__pricing_rules__rule_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                agency_id: string;
-                rule_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DeletedAgencyPricingRule"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Needs the cost and margin and supplier names permissions. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Pricing rules unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    agency_owner_logins_v1_admin_agencies__agency_id__owner_logins_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                agency_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AgencyOwnerLogin"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_agency_owner_login_v1_admin_agencies__agency_id__owner_logins_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                agency_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OwnerLoginRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IssuedLogin"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Already has an owner, or the email has an account. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    reset_agency_owner_password_v1_admin_agencies__agency_id__owner_logins__user_id__reset_password_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                agency_id: string;
-                user_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OwnerLoginRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IssuedLogin"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    send_agency_sign_in_details_v1_admin_agencies__agency_id__owner_logins__user_id__send_details_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                agency_id: string;
-                user_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SignInDetailsSent"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    temporary_password_status_v1_auth_me_password_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TemporaryPasswordStatus"];
-                };
-            };
-        };
-    };
-    update_temporary_password_v1_auth_me_password_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PasswordUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description The temporary password has expired. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Nothing to update. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    convert_pnr_v1_agent_tools_pnr_convert_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PnrText"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PnrConversion"];
-                };
-            };
-            /** @description Not signed in. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Role may not use agent tools. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    pnr_itinerary_file_v1_agent_tools_pnr_itinerary_post: {
-        parameters: {
-            query?: {
-                format?: "pdf" | "png";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PnrText"];
-            };
-        };
-        responses: {
-            /** @description The itinerary. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/pdf": unknown;
-                    "image/png": unknown;
-                };
-            };
-            /** @description Not signed in. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Role may not use agent tools. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description No flight was found in the text. */
-            422: {
                 headers: {
                     [name: string]: unknown;
                 };

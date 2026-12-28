@@ -13,6 +13,8 @@ import { saveFile } from "@/lib/admin-bookings/api";
 import { GROUP_FARE_NOTICE } from "@/lib/group-fare-terms";
 import { fetchPublicQuotation, fetchPublicQuotationImage, fetchPublicQuotationPdf, quotationProblemMessage, type PublicQuotation, type QuoteFlight } from "@/lib/public-quotation";
 
+import { ManualNotes, packageHeading, PackageSections, PriceSections } from "./ManualQuoteSections";
+
 // The page a quotation's share link opens: one quotation, read-only, no sign-in. The gateway decides what a customer sees;
 // nothing here computes a price or adds supplier details.
 // An agency's quotation (the gateway sends agency_contact) carries the agency's name, logo and filled-in contact details and
@@ -244,16 +246,19 @@ export default function QuotationSharePage() {
       )}
       <section aria-labelledby="trip" className="rounded-xl border border-border bg-card p-4 shadow-card sm:p-5">
         <h2 id="trip" className="min-w-0 break-words font-display text-lg font-bold text-foreground">
-          {quotation.trip.origin} → {quotation.trip.destination}
+          {quotation.package ? quotation.package.name : `${quotation.trip.origin} → ${quotation.trip.destination}`}
         </h2>
         <p className="mt-1 break-words text-sm text-muted-foreground">
-          {[day(quotation.trip.departure_date), quotation.trip.return_date ? `Return ${day(quotation.trip.return_date)}` : "", quotation.trip.cabin, people(quotation.travelers)].filter(Boolean).join(" · ")}
+          {quotation.package ? [packageHeading(quotation), people(quotation.travelers)].join(" · ")
+            : [day(quotation.trip.departure_date), quotation.trip.return_date ? `Return ${day(quotation.trip.return_date)}` : "", quotation.trip.cabin, people(quotation.travelers)].filter(Boolean).join(" · ")}
         </p>
         <ul className="mt-4 divide-y divide-border">
           {quotation.flights.map((flight, index) => <FlightRow key={`${flight.direction}-${flight.leg ?? 0}-${index}`} flight={flight} group={quotation.product === "group"} />)}
         </ul>
       </section>
       {quotation.product === "group" && <p className="min-w-0 break-words text-sm text-muted-foreground">{GROUP_FARE_NOTICE}</p>}
+      <PackageSections quotation={quotation} />
+      <PriceSections quotation={quotation} />
       <section aria-label="Total" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 shadow-card sm:p-5">
         <div>
           <p className="text-sm text-muted-foreground">Total</p>
@@ -271,6 +276,7 @@ export default function QuotationSharePage() {
         </div>
         {fileProblem && <p role="alert" className="basis-full text-sm text-destructive">{fileProblem}</p>}
       </section>
+      <ManualNotes quotation={quotation} />
       {agencyContact && <AgencyContact name={quotation.quoted_by} contact={agencyContact} />}
     </Shell>
   );

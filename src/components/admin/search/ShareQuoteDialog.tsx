@@ -32,7 +32,7 @@ function marginBody(mode: Mode, text: string): { markup_minor: number } | { mark
   return Number.isFinite(percent) && percent >= 0 && percent <= 100 ? { markup_percent: percent } : null;
 }
 
-function useSettled<T>(value: T, delay = 500): T {
+export function useSettled<T>(value: T, delay = 500): T {
   const [settled, setSettled] = useState(value);
   useEffect(() => {
     const timer = window.setTimeout(() => setSettled(value), delay);
