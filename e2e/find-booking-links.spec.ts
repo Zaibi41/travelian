@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { isLocal } from "./support/gateway";
 
-// #159: "Find my booking" (guests) / "My Bookings" (signed in) in the desktop header, the mobile menu's Quick Links, the
+// #159 / #462: "My Bookings" (guests go to /find-booking) in the desktop header, the mobile menu's Quick Links, the
 // footer's Support column and Contact → Existing Bookings; each opens the page. Nothing reaches a real gateway.
 const SHOTS = process.env.SHOTS_DIR;
 const TAG = process.env.SHOT_TAG || "after";
@@ -13,7 +13,7 @@ async function offline(page: Page) {
 const noSideScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
 
 for (const [width, height] of [[1440, 900], [1024, 800], [768, 1024], [390, 844]]) {
-  test(`Find my booking is linked from the header or menu, footer and Contact at ${width}px`, async ({ page }) => {
+  test(`My Bookings is linked from the header or menu, footer and Contact at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await offline(page);
     await page.goto("/");
@@ -21,7 +21,7 @@ for (const [width, height] of [[1440, 900], [1024, 800], [768, 1024], [390, 844]
     if (width >= 1024) {
       if (SHOTS) await header.screenshot({ path: `${SHOTS}/header-${width}-${TAG}.png` });
       if (!ONLY_SHOTS) {
-        const link = header.getByRole("link", { name: "Find my booking" });
+        const link = header.getByRole("link", { name: "My Bookings" });
         await expect(link).toBeVisible();
         const sign = (await header.getByRole("link", { name: "Sign In" }).boundingBox())!;
         const own = (await link.boundingBox())!;
@@ -33,7 +33,7 @@ for (const [width, height] of [[1440, 900], [1024, 800], [768, 1024], [390, 844]
       await expect(menu).toBeVisible();
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/menu-${width}-${TAG}.png` });
       if (!ONLY_SHOTS) {
-        const link = menu.getByRole("region", { name: "Quick Links" }).getByRole("link", { name: "Find my booking" });
+        const link = menu.getByRole("region", { name: "Quick Links" }).getByRole("link", { name: "My Bookings" });
         await expect(link).toBeVisible();
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         await link.click();
@@ -45,7 +45,7 @@ for (const [width, height] of [[1440, 900], [1024, 800], [768, 1024], [390, 844]
     await footer.scrollIntoViewIfNeeded();
     if (SHOTS) await footer.screenshot({ path: `${SHOTS}/footer-${width}-${TAG}.png` });
     if (!ONLY_SHOTS) {
-      await footer.getByRole("link", { name: "Find my booking" }).click();
+      await footer.getByRole("link", { name: "My Bookings" }).click();
       await expect(page).toHaveURL(/\/find-booking$/);
     }
     await page.goto("/contact");
@@ -71,12 +71,12 @@ test("signed in: the header says My Bookings and opens /my-bookings", async ({ p
   await expect(page).toHaveURL(/\/my-bookings$/);
 });
 
-test("sticky header on the results page at 1024px: Find my booking doesn't overlap the service links", async ({ page }) => {
+test("sticky header on the results page at 1024px: My Bookings doesn't overlap the service links", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 800 });
   await offline(page);
   await page.goto("/flights-search?from=LHE&to=DXB&depart=2026-12-15&adults=1&children=0&infants=0&cabin=Economy&trip=oneway");
   const header = page.getByRole("banner", { name: "Travelian header" });
-  const link = header.getByRole("link", { name: "Find my booking" });
+  const link = header.getByRole("link", { name: "My Bookings" });
   await expect(link).toBeVisible();
   if (SHOTS) await header.screenshot({ path: `${SHOTS}/header-sticky-1024-${TAG}.png` });
   const own = (await link.boundingBox())!;
