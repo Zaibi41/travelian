@@ -63,5 +63,5 @@ test("an old Bookings > Quotations link opens the Quotations page with its filte
   await open(page, 1440);
   await page.goto("/admin/bookings/quotations?status=draft");
   await expect(page).toHaveURL(/\/admin\/quotations\?status=draft$/);
-  await expect(page.getByRole("link", { name: "Quotations" }).first()).toBeVisible();
+  for (const name of ["Hotel voucher", "PNR to itinerary"]) await expect(page.locator(".travelian-sidebar-nav").getByRole("link", { name })).toBeVisible();
 });
