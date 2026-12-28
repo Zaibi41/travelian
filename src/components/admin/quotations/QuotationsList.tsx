@@ -53,7 +53,7 @@ function Badges({ quotation }: { quotation: Quotation }) {
   );
 }
 
-/** Bookings > Quotations: the quotations this role may see (an agency its own; back office all), newest first. */
+/** The Quotations menu page: the quotations this role may see (an agency its own; back office all), newest first. */
 export function QuotationsList() {
   const [params, setParams] = useSearchParams();
   const status = QUOTATION_FILTERS.find(value => value === params.get("status"));
@@ -90,7 +90,8 @@ export function QuotationsList() {
 
   return (
     <div className="flex min-w-0 flex-col gap-section-gap">
-      <div className="flex flex-wrap justify-end gap-2">
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <h1 className="mr-auto font-display text-page-title font-bold text-foreground">Quotations</h1>
         {setsTerms && <Button type="button" size="control" variant="outline" onClick={() => setTerms(true)}>Quote terms</Button>}
         <Button type="button" size="control" variant="primary" onClick={() => setCreating(true)}><Plus className="h-4 w-4" aria-hidden="true" />New quote</Button>
       </div>
@@ -165,10 +166,10 @@ export function QuotationsList() {
                         <Badges quotation={quotation} /></td>
                       <td className={cn(TD, "max-w-[12rem]")}><span className="block truncate" title={quotation.customer_name ?? undefined}>{quotation.customer_name ?? "—"}</span></td>
                       <td className={cn(TD, "max-w-[10rem]")}><span className="block truncate" title={quotation.quoted_by}>{quotation.quoted_by}</span></td>
-                      <td className={cn(TD, "font-semibold tabular-nums")}>{formatMoney(quotation.total)}</td>
-                      <td className={cn(TD, "tabular-nums")}>{formatDateTime(quotation.valid_until)}</td>
+                      <td className={cn(TD, "whitespace-nowrap font-semibold tabular-nums")}>{formatMoney(quotation.total)}</td>
+                      <td className={cn(TD, "whitespace-nowrap tabular-nums")}>{formatDateTime(quotation.valid_until)}</td>
                       <td className={TD}><QuotationStatus quotation={quotation} /><BookingLink quotation={quotation} /></td>
-                      <td className={cn(TD, "min-w-[22rem]")}><Actions quotation={quotation} onRevise={setRevising} onAccept={setAccepting} onReceived={setReceiving} align="end" /></td>
+                      <td className={cn(TD, "w-px whitespace-nowrap")}><Actions quotation={quotation} onRevise={setRevising} onAccept={setAccepting} onReceived={setReceiving} align="end" /></td>
                     </tr>
                   ))}
                 </tbody>

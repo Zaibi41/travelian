@@ -1,11 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import { gatewayView, isGateway, isLocal } from "./support/gateway";
 
-// Admin menu cleanup (2026-11-27): the 11 sidebar menus, tabbed pages driven by ?tab= (refresh and Back keep the
+// Admin menu cleanup (2026-11-27): the 12 sidebar menus, tabbed pages driven by ?tab= (refresh and Back keep the
 // tab), and every old URL opening its new page. Local-only session; every gateway call answers 404.
 if (process.env.PLAYWRIGHT_CHANNEL) test.use({ channel: process.env.PLAYWRIGHT_CHANNEL });
 
-const MENUS = ["Dashboard", "Bookings", "Customers", "Finance", "Agencies", "Pricing", "Integrations", "Users",
+const MENUS = ["Dashboard", "Bookings", "Quotations", "Customers", "Finance", "Agencies", "Pricing", "Integrations", "Users",
   "Reports", "Website", "System"];
 
 const REDIRECTS: [string, string][] = [
@@ -39,7 +39,7 @@ async function signIn(page: Page, width = 1440) {
   })));
 }
 
-test("the sidebar shows exactly the 11 menus, System with Settings, Announcements and Logs", async ({ page }) => {
+test("the sidebar shows exactly the 12 menus, System with Settings, Announcements and Logs", async ({ page }) => {
   await signIn(page);
   await page.goto("/admin/system/settings");
   const nav = page.locator(".travelian-sidebar-nav");

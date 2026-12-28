@@ -3,14 +3,14 @@ import type { UserRole } from "@/data/models";
 import { INTERNAL_ROLES, RENAMED_ADMIN_PATHS, adminPageTitle, sidebarPathFor, canAccessAdminPath, getInternalSidebarForRole, getNavigationForRole, hubTabsForRole, isInternalRole } from "./admin-navigation";
 
 const SPEC_MENUS = [
-  "Dashboard", "Bookings", "Customers", "Finance", "Agencies", "Pricing", "Integrations", "Users", "Reports",
+  "Dashboard", "Bookings", "Quotations", "Customers", "Finance", "Agencies", "Pricing", "Integrations", "Users", "Reports",
   "Website", "System",
 ];
 const ALL_ROLES: UserRole[] = ["super_admin", "admin", "staff", "agency_owner", "agency_staff", "customer", "qa", "internal_support"];
 const path = (url: string) => url.split("?")[0];
 
-describe("internal sidebar: the 11 menus (menu cleanup 2026-11-27)", () => {
-  it("shows Super Admin exactly the 11 menus, numbered, in order", () => {
+describe("internal sidebar: the 12 menus (menu cleanup 2026-11-27, Quotations added 2026-12-28)", () => {
+  it("shows Super Admin exactly the 12 menus, numbered, in order", () => {
     const menus = getInternalSidebarForRole("super_admin");
     expect(menus.map((menu) => menu.title)).toEqual(SPEC_MENUS);
     expect(menus.map((menu) => menu.number)).toEqual(SPEC_MENUS.map((_, index) => String(index + 1).padStart(2, "0")));
@@ -146,7 +146,7 @@ describe("Bookings register (spec 7)", () => {
   });
   it("lets internal and agency roles open sub-menus and booking pages, and nobody else", () => {
     for (const role of ALL_ROLES) {
-      for (const url of ["/admin/bookings/flights", "/admin/bookings/quotations", "/admin/bookings/TRV-1", "/admin/bookings/TRV-1/audit"]) {
+      for (const url of ["/admin/bookings/flights", "/admin/bookings/TRV-1", "/admin/bookings/TRV-1/audit"]) {
         expect(canAccessAdminPath(role, url), `${role} ${url}`).toBe(isInternalRole(role) || role === "agency_owner" || role === "agency_staff");
       }
     }
@@ -178,7 +178,7 @@ describe("agency sidebar is a subset of the super admin sidebar", () => {
     const all = getInternalSidebarForRole("super_admin");
     for (const role of ["agency_owner", "agency_staff"] as const) {
       const own = getInternalSidebarForRole(role);
-      expect(own.map((menu) => menu.title)).toEqual(role === "agency_owner" ? ["Dashboard", "Bookings", "Customers", "Finance", "Users", "Reports", "System"] : ["Dashboard", "Bookings", "Customers", "Finance", "Reports", "System"]);
+      expect(own.map((menu) => menu.title)).toEqual(role === "agency_owner" ? ["Dashboard", "Bookings", "Quotations", "Customers", "Finance", "Users", "Reports", "System"] : ["Dashboard", "Bookings", "Quotations", "Customers", "Finance", "Reports", "System"]);
       for (const menu of own) {
         const parent = all.find((entry) => entry.title === menu.title);
         expect(parent, `${role} ${menu.title}`).toBeDefined();

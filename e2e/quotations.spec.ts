@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { gatewayView, isGateway, isLocal } from "./support/gateway";
 import { overflow } from "./support/finance";
 
-// Bookings > Quotations: the list at 390, 768 and 1440 with a long customer name and agency name, a status as text, and the
+// The Quotations page: the list at 390, 768 and 1440 with a long customer name and agency name, a status as text, and the
 // actions the gateway allows. Intercepted gateway answers only.
 if (process.env.PLAYWRIGHT_CHANNEL) test.use({ channel: process.env.PLAYWRIGHT_CHANNEL });
 
@@ -33,7 +33,7 @@ async function open(page: Page, width: number) {
     email: "layout-test@travelian.com", groups: ["super_admin"], name: "Layout Test", createdAt: new Date().toISOString(),
     accessToken: "local-test-only", idToken: "local-test-only", expiresAt: Date.now() + 3_600_000,
   })));
-  await page.goto("/admin/bookings/quotations");
+  await page.goto("/admin/quotations");
 }
 
 for (const width of [1440, 768, 390]) {
@@ -41,6 +41,7 @@ for (const width of [1440, 768, 390]) {
     await open(page, width);
     const list = page.getByRole("region", { name: "Quotations" });
     await expect(list).toContainText("KHI → DXB");
+    await expect(page.getByRole("heading", { level: 1, name: "Quotations" })).toBeVisible();
     await expect(list.getByText("Draft", { exact: true }).first()).toBeVisible();
     await expect(list.getByText("Expiring", { exact: true })).toBeVisible();
     await expect(list.getByText("Accepted", { exact: true })).toBeVisible();
@@ -57,3 +58,10 @@ for (const width of [1440, 768, 390]) {
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/quotations-${width}.png`, fullPage: true });
   });
 }
+
+test("an old Bookings > Quotations link opens the Quotations page with its filter", async ({ page }) => {
+  await open(page, 1440);
+  await page.goto("/admin/bookings/quotations?status=draft");
+  await expect(page).toHaveURL(/\/admin\/quotations\?status=draft$/);
+  await expect(page.getByRole("link", { name: "Quotations" }).first()).toBeVisible();
+});

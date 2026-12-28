@@ -88,7 +88,7 @@ export default function CustomerBoardPage() {
                         </p>
                       )}
                       {card.quotation && (
-                        <Link to="/admin/bookings/quotations" className="truncate text-table font-medium text-teal hover:underline"
+                        <Link to="/admin/quotations" className="truncate text-table font-medium text-teal hover:underline"
                           title={`Quotation ${card.quotation.origin} → ${card.quotation.destination}`}>
                           {card.quotation.origin} → {card.quotation.destination} · {formatMoney(card.quotation.total)} · <span className="capitalize">{card.quotation.status}</span>
                         </Link>

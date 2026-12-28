@@ -5,7 +5,6 @@ import type { BookingList, BookingListItem } from "@/lib/admin-bookings/types";
 import { GatewayError } from "@/lib/gateway/client";
 
 const role = { current: "super_admin" };
-vi.mock("@/components/admin/quotations/QuotationsList", () => ({ QuotationsList: () => <p>Quotations list</p> }));
 vi.mock("@/contexts/RoleContext", () => ({ useRole: () => ({ currentRole: role.current }) }));
 
 const list = { current: {} as Record<string, unknown>, product: undefined as string | undefined, q: undefined as string | undefined };
@@ -61,7 +60,6 @@ describe("Bookings register", () => {
     const tabs = screen.getByRole("navigation", { name: "Bookings" });
     expect(within(tabs).getAllByRole("link").map(link => [link.textContent, link.getAttribute("href")])).toEqual([
       ["All Bookings", "/admin/bookings"], ["Flights", "/admin/bookings/flights"], ["Group Tickets", "/admin/bookings/group-ticketing"],
-      ["Quotations", "/admin/bookings/quotations"],
     ]);
     expect(within(tabs).getByRole("link", { name: "All Bookings" })).toHaveAttribute("aria-current", "page");
   });
@@ -200,12 +198,6 @@ describe("Bookings register", () => {
       expect(screen.getByText("at /admin/bookings")).toBeInTheDocument();
       unmount();
     }
-  });
-
-  it("the Quotations tab shows the quotations list, not the placeholder", () => {
-    renderPage("quotations", "/admin/bookings/quotations");
-    expect(screen.getByText("Quotations list")).toBeInTheDocument();
-    expect(screen.queryByText(/aren't available yet/)).not.toBeInTheDocument();
   });
 
   it("shows gateway errors and an empty result clearly", () => {

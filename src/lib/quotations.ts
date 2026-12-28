@@ -22,7 +22,7 @@ export const QUOTATION_FILTER_LABEL: Record<QuotationFilter, string> = {
   draft: "Draft", sent: "Sent", expiring: "Expiring", expired: "Expired", accepted: "Accepted",
 };
 export const QUOTATIONS_PAGE_SIZE = 50;
-export const QUOTATIONS_PATH = "/admin/bookings/quotations";
+export const QUOTATIONS_PATH = "/admin/quotations";
 
 const idOptions = (id: string, extra: { signal?: AbortSignal } = {}) => ({ ...extra, pathParams: { quotation_id: id } });
 
