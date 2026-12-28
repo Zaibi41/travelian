@@ -1,16 +1,20 @@
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
-import { AlertTriangle, Download, Share2, Ticket } from "lucide-react";
+import { AlertTriangle, Bell, Download, FileText, Share2, Ticket } from "lucide-react";
+import { toast } from "sonner";
+import { PnrInvoiceDialog } from "@/components/admin/agent-tools/PnrInvoiceDialog";
+import { TimeLimitDialog } from "@/components/admin/agent-tools/TimeLimitDialog";
 import { Button } from "@/components/ui/button";
 import { EmptyState, LoadingCards, Notice, Panel, PanelHeader } from "@/components/ui/feedback";
 import { FieldShell, Textarea } from "@/components/ui/field";
 import { useRole } from "@/contexts/RoleContext";
 import { canAccessAdminPath, isAgencyRole, isInternalRole } from "@/lib/admin-navigation";
 import { todayIso } from "@/lib/admin-search/date-display";
-import { formatDate } from "@/lib/format-date";
+import { BOARD_PATH } from "@/lib/customer-board";
+import { formatDate, formatDateAndTime } from "@/lib/format-date";
 import {
-  convertPnr, downloadPnrItinerary, PASSENGER_LABEL, PNR_TEXT_LIMIT, quoteSearch, sampleText, ticketPrefill, TRIP_LABEL,
+  convertPnr, downloadPnrItinerary, PASSENGER_LABEL, PNR_TEXT_LIMIT, quoteSearch, sampleText, ticketPrefill, timeLimitZoneNote, TRIP_LABEL,
   type PnrConversion, type PnrFlight,
 } from "@/lib/pnr-converter";
 
@@ -51,7 +55,8 @@ export default function PnrConverterPage() {
       {conversion.isPending && <LoadingCards count={2} label="Converting" itemClassName="h-32" />}
       {conversion.error && <Notice tone="critical" title="The text couldn't be converted">{conversion.error.message}</Notice>}
       {conversion.data && !conversion.isPending && (
-        <Result pasted={conversion.data.pasted} result={conversion.data.result}
+        <Result key={conversion.submittedAt} pasted={conversion.data.pasted} result={conversion.data.result}
+          canRemind={canAccessAdminPath(currentRole, BOARD_PATH, modules)}
           canQuote={canAccessAdminPath(currentRole, "/admin/bookings/new", modules)}
           canEnterSale={canAccessAdminPath(currentRole, TICKET_SALES_PATH, modules)} />
       )}
@@ -59,7 +64,10 @@ export default function PnrConverterPage() {
   );
 }
 
-function Result({ pasted, result, canQuote, canEnterSale }: { pasted: string; result: PnrConversion; canQuote: boolean; canEnterSale: boolean }) {
+function Result({ pasted, result, canQuote, canEnterSale, canRemind }: {
+  pasted: string; result: PnrConversion; canQuote: boolean; canEnterSale: boolean; canRemind: boolean;
+}) {
+  const [invoicing, setInvoicing] = useState(false);
   const navigate = useNavigate();
   const file = useMutation({ mutationFn: (format: "pdf" | "png") => downloadPnrItinerary(pasted, format, result.pnr) });
   const warnings = result.warnings ?? [];
@@ -71,6 +79,7 @@ function Result({ pasted, result, canQuote, canEnterSale }: { pasted: string; re
           <ul className="list-disc pl-4">{warnings.map(warning => <li key={warning} className="break-words">{warning}</li>)}</ul>
         </Notice>
       )}
+      {result.ticketing_limit && <TimeLimit result={result} canRemind={canRemind} />}
       {result.flights.length === 0 ? <EmptyState title="No flights to show." /> : (
         <>
           <Panel className="flex flex-col gap-3">
@@ -91,6 +100,9 @@ function Result({ pasted, result, canQuote, canEnterSale }: { pasted: string; re
               </Button>
               <Button type="button" size="control" variant="outline" disabled={file.isPending} onClick={() => file.mutate("png")}>
                 <Download aria-hidden="true" /> {file.isPending && file.variables === "png" ? "Making PNG…" : "Itinerary PNG"}
+              </Button>
+              <Button type="button" size="control" variant="outline" onClick={() => setInvoicing(true)}>
+                <FileText aria-hidden="true" /> Invoice
               </Button>
               {canEnterSale && (
                 <Button asChild size="control" variant="outline">
@@ -123,7 +135,40 @@ function Result({ pasted, result, canQuote, canEnterSale }: { pasted: string; re
           </ul>
         )}
       </Panel>
+      {result.flights.length > 0 && (
+        <PnrInvoiceDialog open={invoicing} onOpenChange={setInvoicing} text={pasted} billTo={result.passengers[0]?.name ?? ""} />
+      )}
     </section>
+  );
+}
+
+function TimeLimit({ result, canRemind }: { result: PnrConversion; canRemind: boolean }) {
+  const limit = result.ticketing_limit!;
+  const [setting, setSetting] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const note = timeLimitZoneNote(limit);
+  return (
+    <Panel as="section" aria-labelledby="pnr-limit" className="flex flex-col gap-2">
+      <PanelHeader id="pnr-limit" title="Ticketing time limit" />
+      <p className="flex flex-wrap items-center gap-2 text-body font-semibold text-status-action-text">
+        <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+        {formatDateAndTime(limit.time ? `${limit.date}T${limit.time}` : limit.date)}
+        {limit.time ? " Pakistan time" : " (no time in the text)"}
+      </p>
+      <p className="text-helper text-muted-foreground">{note}</p>
+      {canRemind && (saved ? (
+        <p className="text-body text-foreground">Reminder set. <Link to={BOARD_PATH} className="inline-flex min-h-11 items-center font-medium text-teal hover:underline">Open the customer board</Link></p>
+      ) : (
+        <Button type="button" size="control" variant="outline" className="self-start" onClick={() => setSetting(true)}>
+          <Bell aria-hidden="true" /> Set reminder
+        </Button>
+      ))}
+      {setting && (
+        <TimeLimitDialog zoneNote={note} onClose={() => setSetting(false)}
+          initial={{ name: result.passengers[0]?.name ?? "", pnr: result.pnr ?? "", date: limit.date, time: limit.time ?? "" }}
+          onSaved={() => { setSetting(false); setSaved(true); toast.success("Reminder set."); }} />
+      )}
+    </Panel>
   );
 }
 

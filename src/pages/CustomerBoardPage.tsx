@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ArrowLeft, Mail, MessageCircle, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { BoardCardDialog } from "@/components/admin/agent-tools/BoardCardDialog";
+import { TimeLimitList } from "@/components/admin/agent-tools/TimeLimitList";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { LoadingCards, Notice } from "@/components/ui/feedback";
@@ -60,6 +61,7 @@ export default function CustomerBoardPage() {
       {board.data && cards.length === 0 && (
         <p className="text-body text-muted-foreground">No enquiries yet. Add one to follow it up on a date.</p>
       )}
+      {board.data && <TimeLimitList cards={cards} onChanged={() => void refresh()} />}
       {board.data && cards.length > 0 && (
         <div className="grid min-w-0 items-start gap-3 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
           {BOARD_STAGES.map(stage => {
