@@ -61,7 +61,7 @@ describe("Quotations list", () => {
     gateway.get.mockResolvedValue({ total: 1, items: [quotation({ product: "group" })] });
     wrap(<QuotationsList />);
     const row = (await screen.findAllByRole("row"))[1];
-    expect(within(row).getByText(/Group · 2026-12-20/)).toBeInTheDocument();
+    expect(within(row).getByText(/Group · 20 Dec 2026/)).toBeInTheDocument();
     expect(within(row).queryByRole("button", { name: /Accept quotation/ })).toBeNull();
     expect(openMore(/More actions for quotation/, within(row))).toContain("Revise");
   });

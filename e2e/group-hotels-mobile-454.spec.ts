@@ -61,7 +61,7 @@ for (const width of WIDTHS) {
       await expect(page.getByText("Duration TBA")).toHaveCount(0);
       const strip = page.locator("button[data-selected]");
       await expect(strip).toHaveCount(3);
-      await expect(strip).toHaveText([/Jan 5.*175,000/, /Jan 6.*150,000/, /Jan 9.*110,000/]);
+      await expect(strip).toHaveText([/5 Jan.*175,000/, /6 Jan.*150,000/, /9 Jan.*110,000/]);
       expect(await sideScroll(page)).toBe(0);
       if (width < 1024) {
         const legs = page.getByTestId("group-leg").filter({ visible: true });
@@ -133,7 +133,7 @@ for (const width of [360, 390, 768]) {
     await mock(page, [fare("one", "LHE - JED", 120_000, [["LHE", "KUL", "2027-01-05", "01:00", "08:15"], ["KUL", "JED", "2027-01-05", "12:00", "18:00"],
       ["JED", "AUH", "2027-01-15", "05:00", "09:00", "return"], ["AUH", "LHE", "2027-01-15", "12:00", "16:00", "return"]])]);
     await page.goto("/group-ticketing/results?from=LHE&to=JED");
-    await expect(page.locator("button[data-selected]")).toHaveText([/Jan 5.*120,000/]);
+    await expect(page.locator("button[data-selected]")).toHaveText([/5 Jan.*120,000/]);
     for (const leg of await page.getByTestId("group-leg").filter({ visible: true }).all()) {
       expect(await leg.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
     }

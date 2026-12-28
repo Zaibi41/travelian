@@ -1,6 +1,7 @@
 import { GROUP_FARE_CUSTOMER_LINE } from "./group-fare-terms";
 import { baggageText, groupBaggageText, returnBaggage, underBaggageLabel, type DirectionBaggage } from "@/lib/baggage";
 import { normalizeAirlineName } from "@/lib/airline-normalization";
+import { formatDate } from "@/lib/format-date";
 
 export interface GroupTicketLeg {
   id?: string;
@@ -661,7 +662,7 @@ export function groupReturnBaggage(group: Pick<GroupTicket, "itinerary">): Direc
 export function groupTicketWhatsAppMessage(category: string, group: GroupTicket) {
   const display = maskGroupTicketForDisplay(group);
   const itinerary = display.itinerary?.length
-    ? ["", "Itinerary:", ...display.itinerary.map((leg) => `- ${leg.flightDate || "Date TBA"}: ${leg.origin || "Origin TBA"} to ${leg.destination || "Destination TBA"}${leg.departureTime || leg.arrivalTime ? ` (${leg.departureTime || "TBA"} - ${leg.arrivalTime || "TBA"})` : ""}`)]
+    ? ["", "Itinerary:", ...display.itinerary.map((leg) => `- ${formatDate(leg.flightDate) || "Date TBA"}: ${leg.origin || "Origin TBA"} to ${leg.destination || "Destination TBA"}${leg.departureTime || leg.arrivalTime ? ` (${leg.departureTime || "TBA"} - ${leg.arrivalTime || "TBA"})` : ""}`)]
     : [];
   return [
     "Hello Travelian,",
@@ -670,8 +671,8 @@ export function groupTicketWhatsAppMessage(category: string, group: GroupTicket)
     "",
     `Route: ${display.sector || "Please confirm"}`,
     `Trip Type: ${display.tripType === "round-trip" ? "Return" : "One-Way"}`,
-    `Departure Date: ${display.departureDate || "Please confirm"}`,
-    ...(display.returnDate ? [`Return Date: ${display.returnDate}`] : []),
+    `Departure Date: ${formatDate(display.departureDate) || "Please confirm"}`,
+    ...(display.returnDate ? [`Return Date: ${formatDate(display.returnDate)}`] : []),
     ...(groupReturnBaggage(display)?.map(way => `${way.label} baggage: ${underBaggageLabel(way.baggage.short)}`)
       ?? [`Baggage: ${underBaggageLabel(baggageText(display.baggage, display.baggageDetail).short)}`]),
     `Seats Available: ${display.seatsAvailable || "Please confirm"}`,

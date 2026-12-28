@@ -13,7 +13,7 @@ async function post(path: string, body: Record<string, string>): Promise<string>
   const data = await response.json().catch(() => ({})) as { message?: string; detail?: unknown };
   if (response.ok) return data.message ?? "";
   const detail = typeof data.detail === "string" ? data.detail : "";
-  if (response.status === 400 && /policy/i.test(detail)) throw new Error("Choose a stronger password: at least 8 characters, with upper- and lowercase letters, a number and a symbol.");
+  if (response.status === 400 && /policy/i.test(detail)) throw new Error("Choose a stronger password: at least 8 characters, with upper- and lowercase letters and a number.");
   if (response.status === 400) throw new Error("That code is wrong or has expired. Check the latest email, or send a new code.");
   if (response.status === 429) throw new Error("Too many tries. Wait a few minutes, then try again.");
   throw new Error("Password reset isn't available right now. Try again in a few minutes.");

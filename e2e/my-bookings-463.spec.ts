@@ -8,13 +8,13 @@ const PASSENGER = "Kamran Ghulam Mustafa Chaudhry Ahmed";
 const rs = (amount: number) => ({ amount_minor: amount * 100, currency: "PKR" });
 const flight = (date: string) => ({ airline: AIRLINE, flightNumber: "9P-500 / G9-321", from: "KHI", to: "GWD", fromCode: "KHI", toCode: "GWD", date });
 const record = (id: string, over: Record<string, unknown>) => ({
-  id, pnr: "", type: "flight", status: "held", createdAt: "2026-12-21T12:00:00Z", flight: flight("2026-12-29"),
+  id, pnr: "", type: "flight", status: "held", createdAt: "2026-12-21T12:00:00Z", flight: flight("2027-12-29"),
   travelers: [{ title: "Mr", firstName: PASSENGER, lastName: "Khan", docType: "cnic", docNumber: "" }], contact: { phone: "+923001234567" },
   addons: [], paymentMethod: "card", pricing: { base: 25303, addons: 0, taxes: 0, total: 25303, currency: "PKR" }, ...over,
 });
 const BOOKINGS = [
   record("TRV-F-HELD", { gateway: { reference: "TRV-F-HELD", token: "t".repeat(20), live: true } }),
-  record("TRV-REQ-GONE", { status: "cancelled", flight: flight("Dec 29, 2026"), createdAt: "2026-12-20T12:00:00Z" }),
+  record("TRV-REQ-GONE", { status: "cancelled", flight: flight("Dec 29, 2027"), createdAt: "2026-12-20T12:00:00Z" }),
 ];
 
 async function open(page: Page, width: number, bookings: unknown[] = BOOKINGS) {
@@ -33,21 +33,34 @@ async function open(page: Page, width: number, bookings: unknown[] = BOOKINGS) {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("My Bookings");
 }
 
+const tab = (page: Page, name: string) => page.getByRole("group", { name: "Filter bookings" }).getByRole("button", { name: new RegExp(`^${name}`) });
+
 for (const width of [390, 768, 1440]) {
   test(`booking cards are consistent and readable at ${width}px`, async ({ page }) => {
     await open(page, width);
+    // Upcoming has none of the two, so the page opens on Held.
+    await expect(tab(page, "Held")).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByText("On hold", { exact: true })).toBeVisible();
-    await expect(page.getByText("PKR 25,303", { exact: true })).toHaveCount(2);
     await expect(page.getByText("21 Dec 2026")).toBeVisible();
-    await expect(page.getByText("29 Dec 2026")).toHaveCount(2);
+    await expect(page.getByText("29 Dec 2027")).toBeVisible();
     await expect(page.getByText(/left to pay \(hold ends /)).toBeVisible();
     // Price stays top right of the route on every card.
-    for (const [index, price] of (await page.getByText("PKR 25,303").all()).entries()) {
-      const title = (await page.getByRole("heading", { level: 3 }).nth(index).boundingBox())!;
-      const box = (await price.boundingBox())!;
+    const topRight = async () => {
+      await expect(page.getByText("PKR 25,303", { exact: true })).toHaveCount(1);
+      const title = (await page.getByRole("heading", { level: 3 }).boundingBox())!;
+      const box = (await page.getByText("PKR 25,303").boundingBox())!;
       expect(box.x).toBeGreaterThan(title.x + title.width - 1);
       expect(Math.abs(box.y - title.y)).toBeLessThan(16);
-    }
+    };
+    await topRight();
+    for (const name of ["Upcoming", "Held", "Past"]) expect((await tab(page, name).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await tab(page, "Upcoming").click();
+    await expect(page).toHaveURL(/\?show=upcoming$/);
+    await expect(page.getByText("No upcoming bookings.")).toBeVisible();
+    await tab(page, "Past").click();
+    await topRight();
+    await page.reload();
+    await expect(tab(page, "Past")).toHaveAttribute("aria-pressed", "true");
     for (const control of await page.locator("main").getByRole("link", { name: /Find a booking|New Search/ }).or(page.locator("main").getByRole("button", { name: /Remove|Summary|Upload|E-Ticket/ })).all()) {
       expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }
@@ -58,15 +71,17 @@ for (const width of [390, 768, 1440]) {
 
 test("Remove asks first, and keeps the booking unless confirmed", async ({ page }) => {
   await open(page, 390);
+  await tab(page, "Past").click();
   await page.getByRole("button", { name: "Remove" }).click();
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toContainText("KHI → GWD (TRV-REQ-GONE) will be removed");
   await expect(dialog).toContainText("This cannot be undone.");
   await dialog.getByRole("button", { name: "Keep booking" }).click();
-  await expect(page.getByRole("heading", { level: 3 })).toHaveCount(2);
+  await expect(page.getByRole("heading", { level: 3 })).toHaveCount(1);
   await page.getByRole("button", { name: "Remove" }).click();
   await dialog.getByRole("button", { name: "Remove" }).click();
-  await expect(page.getByRole("heading", { level: 3 })).toHaveCount(1);
+  await expect(page.getByRole("heading", { level: 3 })).toHaveCount(0);
+  await expect(tab(page, "Past")).toContainText("(0)");
 });
 
 test("no bookings: the empty state has a way on", async ({ page }) => {

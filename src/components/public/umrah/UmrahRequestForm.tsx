@@ -12,6 +12,7 @@ import { whatsappUrl } from "@/lib/site-config";
 import { UMRAH_DEPARTURE_CITIES, UMRAH_DURATIONS } from "@/data/services/umrah";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { todayIso } from "@/lib/date-iso";
+import { formatDate } from "@/lib/format-date";
 
 const initial = {
   name: "",
@@ -58,7 +59,7 @@ export function UmrahRequestForm() {
       `Name: ${form.name.trim()}`,
       `WhatsApp: ${form.whatsapp.trim()}`,
       `City: ${form.city.trim()}`,
-      `Expected travel date: ${form.travelDate}`,
+      `Expected travel date: ${formatDate(form.travelDate)}`,
       `Departure city: ${form.departureCity}`,
       `Passengers: ${form.adults} adults, ${form.children} children, ${form.infants} infants`,
       `Package duration: ${form.duration} days`,

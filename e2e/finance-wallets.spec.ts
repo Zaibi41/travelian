@@ -14,8 +14,10 @@ const wallet = (id: string, name: string, balance: number, low: boolean) => ({
 });
 const WALLETS = { wallets: [
   wallet("ag-1", "Karachi Travels", 90_000, true),
-  { ...wallet("ag-2", "Al Noor International Travel and Tours Private Limited (Gulberg Branch)", 453_000, false), unpaid_holds_count: 2, unpaid_holds: rs(125_000) },
-], total_balance: rs(543_000), low_count: 1 };
+  { ...wallet("ag-2", "Al Noor International Travel and Tours Private Limited (Gulberg Branch)", 453_000, false), unpaid_holds_count: 2, unpaid_holds: rs(125_000), held: rs(125_000), available: rs(328_000) },
+  // travelian#497: a short wallet holds only what is there. Low is the gateway's answer on the available amount.
+  { ...wallet("ag-3", "Sialkot Air Services", 40_000, true), unpaid_holds_count: 1, unpaid_holds: rs(75_000), held: rs(40_000), available: rs(0) },
+], total_balance: rs(583_000), low_count: 2 };
 const STATEMENT = { wallet: WALLETS.wallets[1], entries: [
   { at: "2026-11-21T05:00:00Z", kind: "deposit", amount: rs(500_000), balance_after: rs(500_000), reference: "IBFT-998877", account: "Meezan Bank" },
   { at: "2026-11-22T05:00:00Z", kind: "adjustment", amount: rs(-47_000), balance_after: rs(453_000), reason: "Ticket TRV-SF1234 charged to the agency" },
@@ -34,6 +36,8 @@ for (const width of [1440, 768, 390]) {
     await openAdmin(page, "/admin/wallet", width, answer);
     if (!BEFORE) await expect(page.getByText("Rs 90,000").locator("visible=true").first()).toBeVisible();
     if (!BEFORE) await expect(page.getByText("Rs 125,000").locator("visible=true").first()).toBeAttached();
+    if (!BEFORE) await expect(page.getByText("Rs 328,000").locator("visible=true").first()).toBeAttached();
+    if (!BEFORE) await expect(page.getByText("of Rs 75,000 due").locator("visible=true").first()).toBeAttached();
     await shot(page, `wallets-${width}`);
     if (BEFORE) return;
     expect(await overflow(page)).toBe(0);

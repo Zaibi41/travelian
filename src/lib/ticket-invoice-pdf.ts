@@ -3,6 +3,7 @@ import { checkedText, formatBaggage, handCarryText } from "@/lib/baggage";
 import html2canvas from "html2canvas";
 import type { TravelTicket } from "@/data/models";
 import { SITE_DISPLAY, SUPPORT_EMAIL, SUPPORT_PHONE_DISPLAY } from "@/lib/site-config";
+import { formatDate } from "@/lib/format-date";
 
 type InvoiceIcon =
   | "plane"
@@ -26,15 +27,6 @@ function fullPassengerName(ticket: TravelTicket) {
 
 function invoiceNumber(ticket: TravelTicket) {
   return ticket.invoiceNumber || `INV-${ticket.ticketId.replace(/[^a-z0-9]/gi, "").slice(-8).toUpperCase()}`;
-}
-
-function formatDate(value?: string) {
-  if (!value) return "";
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    const [year, month, day] = value.split("-");
-    return `${day}/${month}/${year}`;
-  }
-  return value;
 }
 
 function weekday(value?: string) {

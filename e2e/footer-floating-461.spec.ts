@@ -83,7 +83,7 @@ for (const width of [360, 390]) {
     const support = footer.getByRole("button", { name: "Support & Policies" });
     await expect(support).toHaveAttribute("aria-expanded", "false");
     await expect(footer.getByRole("link", { name: "FAQ" })).toBeHidden();
-    await expect(footer.getByRole("link", { name: "Find my booking" })).toBeVisible();
+    await expect(footer.getByRole("link", { name: "My Bookings" })).toBeVisible();
     expect((await footer.boundingBox())!.height).toBeLessThan(650);
     await shot(page, `footer-${width}`);
     for (const key of ["Enter", "Space"]) {

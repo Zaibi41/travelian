@@ -1126,16 +1126,16 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
   const formatFlightDate = (value?: string | null) => {
     const text = String(value || "");
     const date = new Date(text);
-    if (!Number.isNaN(date.getTime())) return format(date, "dd MMM yyyy");
+    if (!Number.isNaN(date.getTime())) return format(date, "d MMM yyyy");
     const [datePart] = text.split(" ");
     const parsed = parseDateOnly(datePart);
-    return parsed ? format(parsed, "dd MMM yyyy") : format(departDate, "dd MMM yyyy");
+    return parsed ? format(parsed, "d MMM yyyy") : format(departDate, "d MMM yyyy");
   };
 
   const formatFlightDateTimeLabel = (value?: string | null) => {
     const text = String(value || "");
     const date = new Date(text);
-    if (!Number.isNaN(date.getTime())) return format(date, "dd MMM, yyyy hh:mm a");
+    if (!Number.isNaN(date.getTime())) return format(date, "d MMM yyyy, hh:mm a");
     return text || "TBA";
   };
 
@@ -1148,7 +1148,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
   const formatProviderGroup = (_provider?: string) => "Live API";
 
   const searchExpired = useDeadlinePassed(deadline) && apiStatus === "success" && flights.length > 0;
-  /** Flight Details on the public site shows Flight Info only. */
+  /** Flight Details on the public site has no tabs: the itinerary, then every fare's baggage. */
   const shownDetailsTab = adminMode ? fareDetailsTab : "flight";
   /** "Search again" on the expiry popup: the same search with the same filters; every window over the old results closes. */
   const searchAgain = () => {
@@ -1175,7 +1175,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
       flightNumbers: [...new Set(group.map((segment) => String(segment.flightNumber || "").trim()).filter(Boolean))],
       origin: airportCode(group[0]?.origin) || flight.origin,
       destination: airportCode(group[group.length - 1]?.destination) || flight.destination,
-      date: formatFlightDate(group[0]?.departureTime || flight.departureTime).replace(/^(\d{2}) (\w{3}) (\d{4})$/, "$2 $1, $3"),
+      date: formatFlightDate(group[0]?.departureTime || flight.departureTime),
     }));
     const price = lowestFare ? formatFare(lowestFare.price.total, lowestFare.price.currency || flight.currency) : formatFare(flight.price, flight.currency);
     return whatsappUrl(flightHelpMessage({ airline: flight.airline, journeys, cabin: travelers.cabin || flight.class, lowestPrice: price }));
@@ -1669,13 +1669,13 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
   // stay shows how long, the city and its country; never a flight name or number.
   const longDate = (value?: string | null) => {
     const date = new Date(String(value || ""));
-    if (!Number.isNaN(date.getTime())) return format(date, "EEE, MMM dd, yyyy");
+    if (!Number.isNaN(date.getTime())) return format(date, "EEE, d MMM yyyy");
     const parsed = parseDateOnly(String(value || "").split(" ")[0]);
-    return parsed ? format(parsed, "EEE, MMM dd, yyyy") : "";
+    return parsed ? format(parsed, "EEE, d MMM yyyy") : "";
   };
   const shortDate = (value?: string | null) => {
     const date = new Date(String(value || ""));
-    return Number.isNaN(date.getTime()) ? "" : format(date, "dd MMM");
+    return Number.isNaN(date.getTime()) ? "" : format(date, "d MMM");
   };
   const placeLine = (code?: string | null) => {
     const clean = airportCode(code);
@@ -1795,6 +1795,38 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
     const fare = anyDate ? anyDateFares.get(dateKey) : dateFareMap[dateKey];
     return fare ? formatFare(fare.price, fare.currency) : "-";
   };
+  /** #123: every fare's baggage (hand carry and checked), not only the fare shown first; a round trip shows each
+   *  flight's own allowance. */
+  const baggageTable = (flight: TravelianFlight) => (
+        <div className="overflow-hidden rounded-2xl border border-line-soft bg-white shadow-sm" role="table" aria-label="Baggage by fare">
+          <div role="row" className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] gap-3 border-b bg-surface-subtle px-4 py-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+            <span role="columnheader">Fare</span>
+            <span role="columnheader">Hand carry</span>
+            <span role="columnheader">Checked baggage</span>
+          </div>
+          {fareRows(flight).flatMap((fare, fareIndex) => {
+            const legs = fare.legBags?.length
+              ? fare.legBags.map((leg) => ({ label: leg.label, baggage: baggageText(leg.bags, leg.bagsDetail) }))
+              : [{ label: "", baggage: fareBaggage(fare, flight) }];
+            return legs.map((leg, legIndex) => (
+              <div
+                key={`${fare.tier}-${fareIndex}-${legIndex}`}
+                role="row"
+                aria-label={leg.label ? `${fare.tier}, ${leg.label}` : fare.tier}
+                className={cn("grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] items-start gap-3 px-4 py-3 text-sm", legIndex === 0 && fareIndex > 0 && "border-t")}
+              >
+                <div role="cell" className="min-w-0">
+                  {legIndex === 0 && <p className="truncate font-bold text-ink" title={fare.tier}>{fare.tier}</p>}
+                  {leg.label && <p className="text-xs font-bold uppercase tracking-wide text-primary">{leg.label}</p>}
+                  <p className="mt-0.5 text-xs text-muted-foreground">{leg.baggage.detail}</p>
+                </div>
+                <p role="cell" className="min-w-0 break-words font-semibold text-ink-deep">{handCarryText(leg.baggage)}</p>
+                <p role="cell" className="min-w-0 break-words font-semibold text-ink-deep">{checkedText(leg.baggage)}</p>
+              </div>
+            ));
+          })}
+        </div>
+  );
   const openFlightDetails = async (flight: TravelianFlight, primaryFare: DisplayFare) => {
     setFareDetailsTab("flight");
     setExpandedFareRule(primaryFare.tier);
@@ -1942,7 +1974,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
     <div className={adminMode ? "-m-4 md:-m-6 bg-muted/30 min-h-[calc(100vh-3.5rem)]" : ""}>
       <SEO
         title={groupsOnly ? `Group fares ${from} to ${to} - Travelian` : `Flights ${from} to ${to} - Travelian`}
-        description={groupsOnly ? `Book available ${from} to ${to} group ticket fares with Travelian.` : `Compare available ${from} to ${to} flight fares for ${format(departDate, "PPP")}.`}
+        description={groupsOnly ? `Book available ${from} to ${to} group ticket fares with Travelian.` : `Compare available ${from} to ${to} flight fares for ${format(departDate, "d MMM yyyy")}.`}
         {...(groupsOnly ? { breadcrumbs: [{ name: "Group Tickets", path: "/group-ticketing" }] } : {})}
         noIndex={flights.some(flight => flight.testFlight)} /* a page that shows a Travelian test flight is never indexed (travelian#432) */
       />
@@ -1968,8 +2000,8 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                   </button>
                   <span className="min-w-0 max-w-[14rem] truncate font-semibold">{routeLabel(to)}</span>
                   <span className={cn("text-primary-foreground text-xs")}>-</span>
-                  <span className={cn("text-primary-foreground text-xs whitespace-nowrap")}>{format(departDate, "EEE, MMM d")}</span>
-                  {tripType === "roundtrip" && returnDate && <span className={cn("text-primary-foreground text-xs whitespace-nowrap")}>to {format(returnDate, "EEE, MMM d")}</span>}
+                  <span className={cn("text-primary-foreground text-xs whitespace-nowrap")}>{format(departDate, "EEE, d MMM")}</span>
+                  {tripType === "roundtrip" && returnDate && <span className={cn("text-primary-foreground text-xs whitespace-nowrap")}>to {format(returnDate, "EEE, d MMM")}</span>}
                   {tripType === "multicity" && <span className={cn("text-primary-foreground text-xs whitespace-nowrap")}>{segments.length} flights</span>}
                   <span className={cn("text-primary-foreground text-xs")}>-</span>
                   <span className={cn("text-primary-foreground text-xs whitespace-nowrap")}>{formatTravelers(travelers)}</span>
@@ -2129,7 +2161,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                 ? "Searching live fares"
                 : `${filtered.length} live ${filtered.length === 1 ? "fare" : "fares"}`}
             </p>
-            <p className="text-xs text-muted-foreground">{from} to {to} · {format(departDate, "dd MMM yyyy")}</p>
+            <p className="text-xs text-muted-foreground">{from} to {to} · {format(departDate, "d MMM yyyy")}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" size="sm" className="gap-2 rounded-xl" onClick={() => setFareCalculatorOpen(true)}>
@@ -2603,7 +2635,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                 <div className="mb-5 flex flex-wrap justify-center gap-2">
                   {[1, 2, 3].map((offset) => (
                     <Button key={offset} variant="outline" size="sm" className="rounded-lg" onClick={() => tryDate(addDays(departDate, offset))}>
-                      Try {format(addDays(departDate, offset), "MMM d")}
+                      Try {format(addDays(departDate, offset), "d MMM")}
                     </Button>
                   ))}
                 </div>
@@ -2611,7 +2643,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                   <Button variant="outline" className="rounded-lg" onClick={clearAllFilters}>
                     Clear All Filters
                   </Button>
-                  <a href={whatsappUrl(`Hello Travelian,\n\nPlease check live fares for ${from} to ${to} on ${format(departDate, "MMM dd, yyyy")}.\n\nTravelers: ${formatTravelers(travelers)}\nCurrency: ${currency}`)} target="_blank" rel="noreferrer">
+                  <a href={whatsappUrl(`Hello Travelian,\n\nPlease check live fares for ${from} to ${to} on ${format(departDate, "d MMM yyyy")}.\n\nTravelers: ${formatTravelers(travelers)}\nCurrency: ${currency}`)} target="_blank" rel="noreferrer">
                     <Button className="rounded-lg gap-2"><WhatsAppIcon className="h-4 w-4" /> Ask Travelian</Button>
                   </a>
                 </div>
@@ -2688,7 +2720,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                             <button id={`${legId}-date`} type="button" aria-invalid={legError.date ? true : undefined} aria-describedby={legError.date ? `${legId}-date-error` : undefined}
                               className={cn("flex h-11 w-full items-center gap-2 rounded-xl border border-input bg-background px-3 text-left text-sm", legError.date && "border-destructive")}>
                               <CalendarIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
-                              <span className="truncate">{segment.date ? format(segment.date, "MMM dd, yyyy") : "Select date"}</span>
+                              <span className="truncate">{segment.date ? format(segment.date, "d MMM yyyy") : "Select date"}</span>
                             </button>
                           </CalendarPopupTrigger>
                           <CalendarPopupContent title="Select flight date">
@@ -2739,7 +2771,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                 <CalendarPopupTrigger asChild>
                   <button type="button" className="flex items-center gap-2 h-11 w-full bg-background border border-input rounded-xl px-3 text-sm text-left">
                     <CalendarIcon className="h-4 w-4 text-muted-foreground shrink-0" />
-                    {editDate ? format(editDate, "MMM dd, yyyy") : "Select date"}
+                    {editDate ? format(editDate, "d MMM yyyy") : "Select date"}
                   </button>
                 </CalendarPopupTrigger>
                 <CalendarPopupContent title="Select departure date">
@@ -2770,7 +2802,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                     <button ref={editReturnRef} type="button" aria-invalid={editReturnError ? true : undefined} aria-describedby={editReturnError ? "modify-return-error" : undefined}
                       className={cn("flex items-center gap-2 h-11 w-full bg-background border border-input rounded-xl px-3 text-sm text-left", editReturnError && "border-destructive")}>
                       <CalendarIcon className="h-4 w-4 text-muted-foreground shrink-0" />
-                      {editReturnDate ? format(editReturnDate, "MMM dd, yyyy") : "Select return date"}
+                      {editReturnDate ? format(editReturnDate, "d MMM yyyy") : "Select return date"}
                     </button>
                   </CalendarPopupTrigger>
                   <CalendarPopupContent title="Select return date">
@@ -2869,7 +2901,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                 </DialogTitle>
               </DialogHeader>
 
-              {/* Public: Flight Info only (fare and baggage are on the card already); the admin keeps all three tabs. */}
+              {/* Public: no tabs (fares are on the card); the admin keeps all three tabs. */}
               {adminMode && (
               <div className="shrink-0 bg-white/60 px-4 pt-3 sm:px-5">
                 <div className="grid grid-cols-3 gap-1 overflow-hidden rounded-xl border border-primary/15 bg-white p-1 text-xs font-bold text-ink-soft shadow-sm">
@@ -2953,37 +2985,14 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                   </div>
                 )}
 
-                {shownDetailsTab === "baggage" && (
-                  // #123: every fare's baggage (hand carry and checked), not only the fare shown first; a round trip
-                  // shows each flight's own allowance.
-                  <div className="overflow-hidden rounded-2xl border border-line-soft bg-white shadow-sm" role="table" aria-label="Baggage by fare">
-                    <div role="row" className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] gap-3 border-b bg-surface-subtle px-4 py-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                      <span role="columnheader">Fare</span>
-                      <span role="columnheader">Hand carry</span>
-                      <span role="columnheader">Checked baggage</span>
-                    </div>
-                    {fareRows(fareDetails.flight).flatMap((fare, fareIndex) => {
-                      const legs = fare.legBags?.length
-                        ? fare.legBags.map((leg) => ({ label: leg.label, baggage: baggageText(leg.bags, leg.bagsDetail) }))
-                        : [{ label: "", baggage: fareBaggage(fare, fareDetails.flight) }];
-                      return legs.map((leg, legIndex) => (
-                        <div
-                          key={`${fare.tier}-${fareIndex}-${legIndex}`}
-                          role="row"
-                          aria-label={leg.label ? `${fare.tier}, ${leg.label}` : fare.tier}
-                          className={cn("grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] items-start gap-3 px-4 py-3 text-sm", legIndex === 0 && fareIndex > 0 && "border-t")}
-                        >
-                          <div role="cell" className="min-w-0">
-                            {legIndex === 0 && <p className="truncate font-bold text-ink" title={fare.tier}>{fare.tier}</p>}
-                            {leg.label && <p className="text-xs font-bold uppercase tracking-wide text-primary">{leg.label}</p>}
-                            <p className="mt-0.5 text-xs text-muted-foreground">{leg.baggage.detail}</p>
-                          </div>
-                          <p role="cell" className="min-w-0 break-words font-semibold text-ink-deep">{handCarryText(leg.baggage)}</p>
-                          <p role="cell" className="min-w-0 break-words font-semibold text-ink-deep">{checkedText(leg.baggage)}</p>
-                        </div>
-                      ));
-                    })}
-                  </div>
+                {shownDetailsTab === "baggage" && baggageTable(fareDetails.flight)}
+
+                {/* issue 441: the public popup has no tabs, so baggage follows the itinerary. */}
+                {!adminMode && (
+                  <section aria-labelledby="popup-baggage" className="mt-4 space-y-2">
+                    <h3 id="popup-baggage" className="font-display text-base font-bold text-foreground">Baggage</h3>
+                    {baggageTable(fareDetails.flight)}
+                  </section>
                 )}
               </div>
             </>

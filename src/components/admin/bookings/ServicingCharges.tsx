@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -11,9 +12,12 @@ import { LabeledSelect } from "@/components/ui/labeled-select";
 import { formatDateTime, formatMoney } from "@/lib/admin-bookings/format";
 import { rupeesToPaisa } from "@/lib/admin-bookings/payments";
 import { addSupplierCharge, fetchBookingFinance } from "@/lib/finance/api";
+import { fetchSaleOptions } from "@/lib/finance/ops-api";
+import type { components } from "@/lib/gateway/schema";
 
-// Booking > Fare tab (travelian issue 495): the airline's reissue, void and penalty charges, each its own entry. The sale is not
-// changed; the gateway checks the Finance and cost permissions and takes the charges off the profit.
+// Booking > Fare tab and Ticket Sale Entry details (travelian issue 495): the airline's reissue, void and penalty charges, each
+// its own entry. The sale is not changed. The gateway decides who pays (agency wallet, Customer Dues or Travelian), words it,
+// checks the Finance and cost permissions and works out the profit.
 const TYPES = { reissue: "Reissue", void: "Void", penalty: "Penalty" } as const;
 type ChargeType = keyof typeof TYPES;
 const NONE = "none";
@@ -25,26 +29,56 @@ function signedPaisa(input: string): number | null {
   return paisa === null ? null : text.startsWith("-") ? -paisa : paisa;
 }
 
+export type ChargePayer = components["schemas"]["ChargePayerView"];
+export type ChargeRow = {
+  id: string; type: ChargeType; amount: components["schemas"]["BookingMoney"]; reason?: string | null; supplier_reference?: string | null;
+  recorded_at: string; charged_to?: "agency" | "customer" | null; charged_to_name?: string | null;
+};
+export type ChargeInput = {
+  charge_type: ChargeType; amount_minor: number; reason: string; supplier_reference: string | null;
+  paid_account_id?: string; paid_reference?: string;
+};
+
 export function ServicingCharges({ reference }: { reference: string }) {
-  const [adding, setAdding] = useState(false);
   const finance = useQuery({ queryKey: ["finance", "booking", reference], queryFn: ({ signal }) => fetchBookingFinance(reference, { signal }), retry: false });
   // Without the Finance or cost permission the gateway refuses or leaves the charges out: nothing is shown.
   if (!finance.data?.supplier_charges) return null;
-  const charges = finance.data.supplier_charges.filter(charge => charge.source in TYPES);
+  const payer = finance.data.charge_payer ?? undefined;
+  return (
+    <ChargesCard payer={payer} canRecord
+      charges={finance.data.supplier_charges.filter(charge => charge.source in TYPES).map(charge => ({ ...charge, type: charge.source as ChargeType }))}
+      description={payer ? "Saved as its own entry and taken from the supplier balance. The sale is not changed."
+        : "Saved as its own entry and taken from the supplier balance. The sale is not changed and the customer or agency is not charged."}
+      save={body => addSupplierCharge(reference, body)} />
+  );
+}
+
+/** "Charged to Karachi Travels", or nothing when the gateway doesn't say who pays. */
+function chargedTo(charge: ChargeRow, payer: ChargePayer | undefined): string | null {
+  if (charge.charged_to) return `${charge.amount.amount_minor < 0 ? "Returned to" : "Charged to"} ${charge.charged_to_name ?? `the ${charge.charged_to}`}`;
+  return payer ? "Travelian's cost" : null;
+}
+
+export function ChargesCard({ charges, payer, description, canRecord, paidByBank, owed, save }: {
+  charges: ChargeRow[]; payer?: ChargePayer; description: string; canRecord: boolean; save: (body: ChargeInput) => Promise<unknown>;
+  /** A new charge is transferred to the supplier's bank (not taken from a balance). */
+  paidByBank?: boolean; owed?: components["schemas"]["BookingMoney"] | null;
+}) {
+  const [adding, setAdding] = useState(false);
   return (
     <section aria-labelledby="servicing-charges-title" className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-card px-card py-3.5 shadow-card">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="servicing-charges-title" className="text-section font-semibold">Airline charges and fees</h2>
-        <Button size="control" type="button" variant="outline" onClick={() => setAdding(true)}><Plus aria-hidden="true" /> Record charge</Button>
+        {canRecord && <Button size="control" type="button" variant="outline" onClick={() => setAdding(true)}><Plus aria-hidden="true" /> Record charge</Button>}
       </div>
       {charges.length === 0 ? <p className="text-body text-muted-foreground">No reissue, void or penalty charges.</p> : (
         <ul className="flex flex-col divide-y divide-border">
           {charges.map(charge => (
             <li key={charge.id} className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 py-2">
               <div className="min-w-0 flex-1 basis-48">
-                <p className="text-body font-semibold">{TYPES[charge.source as ChargeType]}</p>
+                <p className="text-body font-semibold">{TYPES[charge.type]}</p>
                 <p className="break-words text-label text-muted-foreground">
-                  {[charge.reason, charge.supplier_reference, formatDateTime(charge.recorded_at)].filter(Boolean).join(" · ")}
+                  {[chargedTo(charge, payer), charge.reason, charge.supplier_reference, formatDateTime(charge.recorded_at)].filter(Boolean).join(" · ")}
                 </p>
               </div>
               <p className="text-body font-semibold tabular-nums">{formatMoney(charge.amount)}</p>
@@ -52,12 +86,20 @@ export function ServicingCharges({ reference }: { reference: string }) {
           ))}
         </ul>
       )}
-      {adding && <ChargeDialog reference={reference} onClose={() => setAdding(false)} />}
+      {owed && (
+        <Notice tone="action">
+          {formatMoney(owed)} still to be transferred to the supplier. Mark it paid under{" "}
+          <Link className="font-medium underline" to="/admin/finance/supplier-balances">Supplier balances</Link>.
+        </Notice>
+      )}
+      {adding && <ChargeDialog payer={payer} description={description} paidByBank={paidByBank} save={save} onClose={() => setAdding(false)} />}
     </section>
   );
 }
 
-function ChargeDialog({ reference, onClose }: { reference: string; onClose: () => void }) {
+function ChargeDialog({ payer, description, paidByBank, save: send, onClose }: {
+  payer?: ChargePayer; description: string; paidByBank?: boolean; save: (body: ChargeInput) => Promise<unknown>; onClose: () => void;
+}) {
   const id = useId();
   const queryClient = useQueryClient();
   const [type, setType] = useState<string>(NONE);
@@ -65,11 +107,19 @@ function ChargeDialog({ reference, onClose }: { reference: string; onClose: () =
   const [airlineReference, setAirlineReference] = useState("");
   const [reason, setReason] = useState("");
   const [touched, setTouched] = useState(false);
+  const [paid, setPaid] = useState("unpaid");
+  const [account, setAccount] = useState(NONE);
+  const [transaction, setTransaction] = useState("");
   const paisa = signedPaisa(amount);
-  const ready = type !== NONE && paisa !== null && !!reason.trim();
+  const byBank = !!paidByBank && !amount.trim().startsWith("-"); // a minus moves no bank money
+  const transferred = byBank && paid === "bank_transfer";
+  const options = useQuery({ queryKey: ["finance", "sale-options"], queryFn: ({ signal }) => fetchSaleOptions({ signal }), enabled: transferred });
+  const transferMissing = transferred && (account === NONE || !transaction.trim());
+  const ready = type !== NONE && paisa !== null && !!reason.trim() && !transferMissing;
   const save = useMutation({
-    mutationFn: () => addSupplierCharge(reference, {
+    mutationFn: () => send({
       charge_type: type as ChargeType, amount_minor: paisa!, reason: reason.trim(), supplier_reference: airlineReference.trim() || null,
+      ...(transferred ? { paid_account_id: account, paid_reference: transaction.trim() } : {}),
     }),
     onSuccess: () => {
       toast.success("Charge recorded.");
@@ -83,9 +133,10 @@ function ChargeDialog({ reference, onClose }: { reference: string; onClose: () =
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Record charge</DialogTitle>
-          <DialogDescription>Saved as its own entry and taken from the supplier balance. The sale is not changed and the customer or agency is not charged.</DialogDescription>
+          <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         <form id={id} className="flex flex-col gap-3" onSubmit={event => { event.preventDefault(); setTouched(true); if (ready) save.mutate(); }}>
+          {payer && <Notice tone="info" title="Who pays">{amount.trim().startsWith("-") ? payer.correction_note : payer.note}</Notice>}
           <div>
             <LabeledSelect id={`${id}-type`} label="Type" value={type} onChange={setType}
               options={[{ value: NONE, label: "Choose" }, ...Object.entries(TYPES).map(([value, label]) => ({ value, label }))]} />
@@ -100,6 +151,20 @@ function ChargeDialog({ reference, onClose }: { reference: string; onClose: () =
           <FieldShell id={`${id}-reason`} label="Reason" error={touched && !reason.trim() ? "Say why this charge is recorded." : undefined}>
             <Textarea id={`${id}-reason`} value={reason} maxLength={500} onChange={event => setReason(event.target.value)} />
           </FieldShell>
+          {byBank && (
+            <LabeledSelect id={`${id}-paid`} label="Supplier payment" value={paid} onChange={setPaid}
+              options={[{ value: "unpaid", label: "Not paid yet" }, { value: "bank_transfer", label: "Bank transfer" }]} />
+          )}
+          {transferred && (
+            <>
+              <LabeledSelect id={`${id}-account`} label="Bank account" value={account} onChange={setAccount}
+                options={[{ value: NONE, label: options.isPending ? "Loading…" : "Choose the account" }, ...(options.data?.accounts ?? []).map(a => ({ value: a.id, label: a.detail === "personal" ? `${a.name} (personal)` : a.name }))]} />
+              <FieldShell id={`${id}-transaction`} label="Transaction reference">
+                <Input id={`${id}-transaction`} value={transaction} maxLength={120} onChange={event => setTransaction(event.target.value)} />
+              </FieldShell>
+              {touched && transferMissing && <Notice tone="critical">Choose the bank account and enter the transaction reference.</Notice>}
+            </>
+          )}
           {save.error && <Notice tone="critical">{save.error.message}</Notice>}
         </form>
         <DialogFooter className="gap-2">

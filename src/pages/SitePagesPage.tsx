@@ -10,6 +10,7 @@ import { PolicyText } from "@/components/public/PolicyPage";
 import { useSitePageActions, useSitePageAdmin, type SitePage } from "@/lib/admin-site";
 import { ABOUT_FIELDS, GROUP_NOTICE_TOKEN, SITE_PAGES, defaultTexts, type SitePageSlug, type SiteTexts } from "@/lib/site-text";
 import { useSiteSwitches } from "@/lib/site-switches";
+import { formatDateAndTime } from "@/lib/format-date";
 
 // Website > Pages (Super Admin): the text of About, Terms, Privacy Policy and Refund Policy. Plain text only.
 
@@ -89,7 +90,7 @@ function Editor({ slug, loaded, draft, onDraft, onReload }: {
       <Panel as="section" aria-labelledby="page-text" className="flex min-w-0 flex-col gap-3">
         <PanelHeader id="page-text" title={page.label} action={<a href={page.path} target="_blank" rel="noreferrer" className="text-body font-medium text-primary hover:underline">Open page</a>} />
         <p className="text-helper text-muted-foreground">
-          {loaded.updated_at ? `Last saved ${new Date(loaded.updated_at).toLocaleString("en-GB", { timeZone: "Asia/Karachi" })}` : "Showing the default text."}
+          {loaded.updated_at ? `Last saved ${formatDateAndTime(loaded.updated_at, "Asia/Karachi")}` : "Showing the default text."}
         </p>
         {slug === "about" ? ABOUT_FIELDS.map(field => (
           <FieldShell key={field.key} id={`about-${field.key}`} label={field.label}>

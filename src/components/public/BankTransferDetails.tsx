@@ -8,6 +8,7 @@ import { Check, Clock, Copy, Download, Maximize2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { publicGatewayUrl, type BankAccountDisplay } from "@/lib/public-booking";
 import { cn } from "@/lib/utils";
+import { formatDateAndTime } from "@/lib/format-date";
 
 export function CopyButton({ value, label }: { value: string; label: string }) {
   const [copied, setCopied] = useState(false);
@@ -249,7 +250,7 @@ export function HoldCountdown({ until }: { until: string }) {
     <p className="flex flex-wrap items-center gap-2 rounded-xl bg-warning/10 px-3 py-2 text-sm text-warning">
       <Clock className="h-4 w-4" />
       <span className="font-semibold tabular-nums">{h}h {String(m).padStart(2, "0")}m {String(s).padStart(2, "0")}s left to pay</span>
-      <span className="text-muted-foreground">(hold ends {new Date(until).toLocaleString()})</span>
+      <span className="text-muted-foreground">(hold ends {formatDateAndTime(until)})</span>
     </p>
   );
 }

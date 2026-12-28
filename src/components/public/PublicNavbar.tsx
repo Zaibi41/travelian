@@ -70,7 +70,7 @@ function LocaleControls({ compact = false }: { compact?: boolean }) {
 
 export function PublicNavbar() {
   const serviceLinks = useProductTabs(); // Umrah only when switched on (D39)
-  // #159: "Find my booking" (guests) / "My Bookings" (signed in), in the header and the mobile menu's Quick Links.
+  // #159: "My Bookings" (guests: the lookup by reference), in the header and the mobile menu's Quick Links.
   const bookingLink = useBookingLink();
   // Website & CMS > Site logo (S3, D38); the built-in logo until one is uploaded or if it can't be loaded.
   const contact = useSiteContact();

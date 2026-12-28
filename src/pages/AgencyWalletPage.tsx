@@ -34,12 +34,20 @@ export default function AgencyWalletPage() {
           <div className="rounded-xl border border-border bg-card p-4">
             <p className="text-label text-muted-foreground">Balance</p>
             <p className="font-display text-page-title font-bold tabular-nums">{rs(wallet.data.balance_minor)}</p>
-            {/* travelian#497: shown only; the gateway reserves nothing. */}
+            {/* travelian#497: the gateway sets this money aside and says what is left. */}
             {!!wallet.data.unpaid_holds_count && (
-              <p className="mt-1 text-body">
-                Due on unpaid holds: <span className="font-semibold tabular-nums">{rs(wallet.data.unpaid_holds_minor ?? 0)}</span>{" "}
-                <span className="text-muted-foreground">({wallet.data.unpaid_holds_count} {wallet.data.unpaid_holds_count === 1 ? "booking" : "bookings"}, not reserved from your balance)</span>
-              </p>
+              <>
+                {wallet.data.available_minor !== undefined && (
+                  <dl className="mt-1 flex flex-wrap gap-x-6 gap-y-1 text-body">
+                    <div className="flex gap-1"><dt>Held for bookings:</dt><dd className="font-semibold tabular-nums">{rs(wallet.data.held_minor ?? 0)}</dd></div>
+                    <div className="flex gap-1"><dt>Available:</dt><dd className="font-semibold tabular-nums">{rs(wallet.data.available_minor)}</dd></div>
+                  </dl>
+                )}
+                <p className="mt-1 text-body">
+                  Due on unpaid holds: <span className="font-semibold tabular-nums">{rs(wallet.data.unpaid_holds_minor ?? 0)}</span>{" "}
+                  <span className="text-muted-foreground">({wallet.data.unpaid_holds_count} {wallet.data.unpaid_holds_count === 1 ? "booking" : "bookings"})</span>
+                </p>
+              </>
             )}
           </div>
           {wallet.data.entries.length === 0 ? (

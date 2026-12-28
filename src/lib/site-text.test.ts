@@ -3,7 +3,7 @@ import { ABOUT_FIELDS, GROUP_NOTICE_TOKEN, defaultTexts, parseParts, parsePolicy
 
 describe("policy text", () => {
   it("splits headings and paragraphs, with the section ids the pages had", () => {
-    expect(parsePolicy(defaultTexts("terms").body).map(section => section.id)).toEqual(["booking-terms", "cancellation-policy", "refund-policy", "group-ticketing-terms", "liability"]);
+    expect(parsePolicy(defaultTexts("terms").body).map(section => section.id)).toEqual(["booking-terms", "cancellation-policy", "refund-policy", "group-tickets-terms", "liability"]);
     expect(parsePolicy("Intro\r\n\r\nMore\n## A\n\n\nOne\ntwo\n\n## B")).toEqual([
       { heading: null, paragraphs: ["Intro", "More"] }, { heading: "A", id: "a", paragraphs: ["One\ntwo"] }, { heading: "B", id: "b", paragraphs: [] }]);
     expect(parsePolicy("")).toEqual([]);
