@@ -67,6 +67,7 @@ const CustomerDuesPage = lazy(() => import("./pages/CustomerDuesPage"));
 const ReconciliationPage = lazy(() => import("./pages/ReconciliationPage"));
 const PendingTicketsPage = lazy(() => import("./pages/PendingTicketsPage"));
 const AdminSearchPage = lazy(() => import("./pages/AdminSearchPage"));
+const PnrConverterPage = lazy(() => import("./pages/PnrConverterPage"));
 const HoldFlightPage = lazy(() => import("./pages/HoldFlightPage"));
 const HoldResultPage = lazy(() => import("./pages/HoldResultPage"));
 const GroupHoldPage = lazy(() => import("./pages/GroupHoldPage"));
@@ -186,6 +187,7 @@ const App = () => (
             <Route path="/admin/bookings" element={<AdminLayout><BookingsRoute /></AdminLayout>} />
             {/* New Booking: the old Search page (agency and customer roles keep their own search on it). */}
             <Route path="/admin/bookings/new" element={<AdminLayout><AdminSearchPage /></AdminLayout>} />
+            <Route path="/admin/bookings/pnr-converter" element={<AdminLayout><PnrConverterPage /></AdminLayout>} />
             <Route path="/admin/bookings/umrah" element={<Navigate to="/admin/bookings" replace />} />
             {["flights", "group-ticketing", "hotels", "inquiries-requests", "quotations"].map(tab => (
               <Route key={tab} path={`/admin/bookings/${tab}`} element={<AdminLayout><BookingsRoute tab={tab} /></AdminLayout>} />

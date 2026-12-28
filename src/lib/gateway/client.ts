@@ -191,6 +191,11 @@ export function gatewayPost<P extends PostPath>(path: P, body: PostBody<P>, opti
   return send(path, { method: "POST", body }, options) as Promise<PostResponse<P>>;
 }
 
+/** A file the gateway builds from a POSTed body (an itinerary from pasted text, for example); returned as a Blob. */
+export function gatewayPostFile<P extends PostPath>(path: P, body: PostBody<P>, accept: string, options: GatewayOptions = {}, query?: Record<string, unknown>): Promise<Blob> {
+  return send(path, { method: "POST", body, accept, query }, options) as Promise<Blob>;
+}
+
 type PatchPath = { [P in keyof paths]: paths[P] extends { patch: unknown } ? (paths[P]["patch"] extends undefined ? never : P) : never }[keyof paths];
 type PatchOp<P extends PatchPath> = NonNullable<paths[P]["patch"]>;
 export type PatchBody<P extends PatchPath> = PatchOp<P> extends { requestBody: { content: { "application/json": infer B } } } ? B : never;

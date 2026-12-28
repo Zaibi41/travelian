@@ -517,6 +517,7 @@ const ADMIN_PAGES_OUTSIDE_SIDEBAR: Record<string, string> = {
   "/admin/notifications": "Notifications",
   "/admin/booking": "Booking",
   "/admin/bookings/new": "New Booking",
+  "/admin/bookings/pnr-converter": "PNR to itinerary",
   "/admin/flights-search": "New Booking",
   "/admin/search/flights/hold": "Hold flight",
   "/admin/search/flights/hold/result": "Hold result",
