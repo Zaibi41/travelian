@@ -52,9 +52,9 @@ describe("Quotations list", () => {
     expect(within(sentExpiring).queryByRole("button", { name: /Revise|Accept|as sent/ })).toBeNull();   // not this role's quotation
     expect(within(accepted).getByText("Accepted")).toBeInTheDocument();
     expect(within(accepted).queryByRole("button", { name: /Revise|Accept quotation|as sent/ })).toBeNull();
-    expect(openMore(/More actions for quotation/, within(draft))).toEqual(["Share on WhatsApp", "Download image", "Download PDF", "Mark as sent", "Revise"]);
+    expect(openMore(/More actions for quotation/, within(draft))).toEqual(["Share on WhatsApp", "Copy image", "Copy message", "Download image", "Download PDF", "Mark as sent", "Revise"]);
     fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
-    expect(openMore(/More actions for quotation/, within(accepted))).toEqual(["Download image", "Download PDF"]);
+    expect(openMore(/More actions for quotation/, within(accepted))).toEqual(["Copy image", "Copy message", "Download image", "Download PDF"]);
   });
 
   it("a group quotation is labelled Group and has no Accept (it is booked from Group Ticketing)", async () => {
@@ -99,6 +99,8 @@ describe("Create quote", () => {
     expect(await screen.findByText("Quotation created")).toBeInTheDocument();
     expect(screen.getByText("Rs 45,500")).toBeInTheDocument();           // the gateway's total, not computed here
     expect(screen.getByRole("button", { name: "Share on WhatsApp" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Copy image" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Copy message" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Download image" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Download PDF" })).toBeInTheDocument();
   });

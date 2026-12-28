@@ -1,14 +1,14 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { Download, Share2 } from "lucide-react";
+import { Copy, Download, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
 import { FieldShell, Input } from "@/components/ui/field";
 import { formatDateTime, formatMoney } from "@/lib/admin-bookings/format";
 import {
-  createQuotation, downloadQuotationImage, downloadQuotationPdf, markupToMinor, prepareImageShare, QUOTATIONS_PATH, quotationError, SHARE_NOTE, shareImageOnWhatsApp,
+  COPY_NOTE, copyQuotationImage, copyQuotationMessage, createQuotation, downloadQuotationImage, downloadQuotationPdf, markupToMinor, MESSAGE_COPIED, MESSAGE_COPY_FAILED, prepareImageShare, quotationImage, QUOTATIONS_PATH, quotationError, SHARE_NOTE, shareImageOnWhatsApp,
   type PreparedShare, type Quotation, type QuotationCreate,
 } from "@/lib/quotations";
 
@@ -28,7 +28,7 @@ export function QuoteDialog({ searchId, fareIds, groupTicketId, party, label, on
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [created, setCreated] = useState<Quotation | null>(null);
-  const [action, setAction] = useState<"share" | "image" | "pdf" | null>(null);
+  const [action, setAction] = useState<"share" | "copy" | "message" | "image" | "pdf" | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const prepared = useRef<PreparedShare | null>(null);
 
@@ -58,15 +58,22 @@ export function QuoteDialog({ searchId, fareIds, groupTicketId, party, label, on
     }
   };
 
-  const run = async (kind: "share" | "image" | "pdf") => {
+  const preparedShare = async () => prepared.current ??= await prepareImageShare(created!.id);
+
+  const run = async (kind: "share" | "copy" | "message" | "image" | "pdf") => {
     if (!created) return;
     setAction(kind);
     setError(null);
     setNote(null);
     try {
       if (kind === "share") {
-        const outcome = await shareImageOnWhatsApp(async () => prepared.current ??= await prepareImageShare(created.id));
+        const outcome = await shareImageOnWhatsApp(preparedShare);
         setNote(SHARE_NOTE[outcome] ?? null);
+      } else if (kind === "copy") {
+        setNote(COPY_NOTE[await copyQuotationImage(async () => prepared.current?.file ?? await quotationImage(created.id))]);
+      } else if (kind === "message") {
+        if (await copyQuotationMessage(async () => (await preparedShare()).text)) setNote(MESSAGE_COPIED);
+        else setError(MESSAGE_COPY_FAILED);
       } else {
         await (kind === "image" ? downloadQuotationImage : downloadQuotationPdf)(created.id);
       }
@@ -96,6 +103,12 @@ export function QuoteDialog({ searchId, fareIds, groupTicketId, party, label, on
             <div className="flex flex-wrap gap-2">
               <Button type="button" size="control" variant="primary" disabled={action !== null} onClick={() => void run("share")}>
                 <Share2 className="h-4 w-4" aria-hidden="true" />{action === "share" ? "Opening…" : "Share on WhatsApp"}
+              </Button>
+              <Button type="button" size="control" variant="outline" disabled={action !== null} onClick={() => void run("copy")}>
+                <Copy className="h-4 w-4" aria-hidden="true" />{action === "copy" ? "Copying…" : "Copy image"}
+              </Button>
+              <Button type="button" size="control" variant="outline" disabled={action !== null} onClick={() => void run("message")}>
+                <Copy className="h-4 w-4" aria-hidden="true" />{action === "message" ? "Copying…" : "Copy message"}
               </Button>
               <Button type="button" size="control" variant="outline" disabled={action !== null} onClick={() => void run("image")}>
                 <Download className="h-4 w-4" aria-hidden="true" />{action === "image" ? "Preparing…" : "Download image"}

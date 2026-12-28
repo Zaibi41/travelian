@@ -246,7 +246,7 @@ for (const width of [1440, 768, 390]) {
     await expect(dialog).toContainText("Rs 86,500");
     await expect(dialog).not.toContainText("Valid until");
     await expect(dialog.getByLabel("Margin", { exact: true })).toHaveValue("1500");
-    for (const name of ["Share on WhatsApp", "Download image"]) {
+    for (const name of ["Share on WhatsApp", "Copy image", "Copy message", "Download image"]) {
       const button = dialog.getByRole("button", { name });
       await button.scrollIntoViewIfNeeded();
       await expect(button).toBeInViewport();

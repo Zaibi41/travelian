@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import { formatDateTime, formatMoney } from "@/lib/admin-bookings/format";
 import { bookingDetailPath } from "@/lib/admin-bookings/tabs";
 import {
-  downloadQuotationImage, downloadQuotationPdf, listQuotations, prepareImageShare, QUOTATION_FILTER_LABEL, QUOTATION_FILTERS, QUOTATIONS_PAGE_SIZE,
+  COPY_NOTE, copyQuotationImage, copyQuotationMessage, downloadQuotationImage, downloadQuotationPdf, listQuotations, MESSAGE_COPIED, MESSAGE_COPY_FAILED, prepareImageShare, quotationImage, QUOTATION_FILTER_LABEL, QUOTATION_FILTERS, QUOTATIONS_PAGE_SIZE,
   quotationError, sendQuotation, SHARE_NOTE, shareImageOnWhatsApp, type PreparedShare, type Quotation, type QuotationFilter,
 } from "@/lib/quotations";
 import { QuotationStatus } from "./QuotationStatus";
@@ -155,7 +155,7 @@ export function QuotationsList() {
   );
 }
 
-/** Share, Image and PDF for anyone who can see the quotation; Mark as sent, Revise and Accept only where the gateway says it can be changed. */
+/** Share, Copy, Image and PDF for anyone who can see the quotation; Mark as sent, Revise and Accept only where the gateway says it can be changed. */
 function Actions({ quotation, onRevise, onAccept, align = "start" }: { quotation: Quotation; onRevise: (quotation: Quotation) => void; onAccept: (quotation: Quotation) => void; align?: "start" | "end" }) {
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState<string | null>(null);
@@ -173,11 +173,21 @@ function Actions({ quotation, onRevise, onAccept, align = "start" }: { quotation
   };
   // The image made for Share, kept for a second tap; a revised quotation makes a new one.
   const prepared = useRef<{ revision: number; share: PreparedShare } | null>(null);
+  const preparedShare = async () => {
+    if (prepared.current?.revision !== quotation.revision) prepared.current = { revision: quotation.revision, share: await prepareImageShare(quotation.id) };
+    return prepared.current.share;
+  };
+  const copyImage = async () => {
+    const outcome = await copyQuotationImage(async () =>
+      prepared.current?.revision === quotation.revision ? prepared.current.share.file : quotationImage(quotation.id));
+    (outcome === "copied" ? toast.success : toast.info)(COPY_NOTE[outcome]);
+  };
+  const copyMessage = async () => {
+    if (await copyQuotationMessage(async () => (await preparedShare()).text)) toast.success(MESSAGE_COPIED);
+    else toast.error(MESSAGE_COPY_FAILED);
+  };
   const share = async () => {
-    const outcome = await shareImageOnWhatsApp(async () => {
-      if (prepared.current?.revision !== quotation.revision) prepared.current = { revision: quotation.revision, share: await prepareImageShare(quotation.id) };
-      return prepared.current.share;
-    });
+    const outcome = await shareImageOnWhatsApp(preparedShare);
     const note = SHARE_NOTE[outcome];
     if (note) toast.info(note);
   };
@@ -195,6 +205,8 @@ function Actions({ quotation, onRevise, onAccept, align = "start" }: { quotation
       )}
       <MoreActions name={`quotation ${routeOf(quotation)}`} actions={[
         canAccept && { label: "Share on WhatsApp", disabled: busy !== null, onSelect: () => void run("share", share) },
+        { label: "Copy image", disabled: busy !== null, onSelect: () => void run("copy", copyImage) },
+        { label: "Copy message", disabled: busy !== null, onSelect: () => void run("message", copyMessage) },
         { label: "Download image", disabled: busy !== null, onSelect: () => void run("image", () => downloadQuotationImage(quotation.id)) },
         { label: "Download PDF", disabled: busy !== null, onSelect: () => void run("pdf", () => downloadQuotationPdf(quotation.id)) },
         quotation.can_change && quotation.status === "draft" && { label: "Mark as sent", disabled: busy !== null, onSelect: () => void run("send", () => sendQuotation(quotation.id), "Marked as sent.") },

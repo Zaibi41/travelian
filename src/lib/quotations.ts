@@ -118,6 +118,56 @@ export const SHARE_NOTE: Partial<Record<ImageShare, string>> = {
   downloaded: "Image downloaded. Attach it to the message in WhatsApp.",
 };
 
+export type ImageCopy = "copied" | "downloaded";
+
+export const COPY_NOTE: Record<ImageCopy, string> = {
+  copied: "Image copied",
+  downloaded: "Copying images isn't supported here, so the image was downloaded.",
+};
+export const MESSAGE_COPIED = "Message copied";
+export const MESSAGE_COPY_FAILED = "The message couldn't be copied. Allow clipboard access and try again.";
+
+const canWrite = () => typeof navigator.clipboard?.write === "function" && typeof ClipboardItem === "function";
+
+/** Puts the quotation PNG on the clipboard, to paste into a WhatsApp chat. Where the browser can't copy images, or permission
+ *  is refused, the PNG is downloaded instead. Call it inside the click: the clipboard takes the image while it is still being
+ *  made (Safari refuses a write that starts later). A failure to make the image is thrown, not downloaded around. */
+export async function copyQuotationImage(prepare: () => Promise<File>): Promise<ImageCopy> {
+  const image = prepare();
+  if (canWrite()) {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": image })]);
+      return "copied";
+    } catch {
+      // unsupported or not allowed: download it below (a failure to make the image is thrown by the await there)
+    }
+  }
+  const file = await image;
+  saveFile(file, file.name);
+  return "downloaded";
+}
+
+/** Copies the short WhatsApp text of a quotation as plain text; false when the browser doesn't allow it. A failure to get the
+ *  text is thrown. */
+export async function copyQuotationMessage(prepare: () => Promise<string>): Promise<boolean> {
+  const message = prepare();
+  if (canWrite()) {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ "text/plain": message.then(text => new Blob([text], { type: "text/plain" })) })]);
+      return true;
+    } catch {
+      // some browsers take text only through writeText
+    }
+  }
+  const text = await message;
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Rs typed by the person -> integer paisa; null when it isn't an amount of 0 or more. */
 export function markupToMinor(text: string): number | null {
   const value = text.trim() === "" ? 0 : Number(text.trim().replace(/,/g, ""));

@@ -118,3 +118,71 @@ describe("sharing the image on a phone", () => {
     expect(await shareImageOnWhatsApp(prepare)).toBe("cancelled");
   });
 });
+
+describe("Copy image and Copy message", () => {
+  const write = vi.fn();
+  const writeText = vi.fn();
+  class Item { constructor(readonly items: Record<string, Promise<Blob>>) {} }
+  const clipboard = (value: object | undefined) => vi.stubGlobal("navigator", { clipboard: value });
+  const press = async (name: string) => {
+    open();
+    await screen.findByRole("img");
+    fireEvent.click(screen.getByRole("button", { name }));
+  };
+
+  beforeEach(() => {
+    write.mockReset().mockImplementation(async ([item]: Item[]) => { await Object.values(item.items)[0]; });
+    writeText.mockReset().mockResolvedValue(undefined);
+    vi.stubGlobal("ClipboardItem", Item);
+    clipboard({ write, writeText });
+  });
+
+  it("copies the previewed PNG, saves the quotation and confirms", async () => {
+    await press("Copy image");
+    expect(await screen.findByRole("status")).toHaveTextContent("Image copied");
+    const image = await write.mock.calls[0][0][0].items["image/png"];
+    expect(image.type).toBe("image/png");
+    expect(creates()).toHaveLength(1);
+    expect(saveFile).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["has no clipboard", () => clipboard(undefined)],
+    ["has no ClipboardItem", () => vi.stubGlobal("ClipboardItem", undefined)],
+    ["refuses permission", () => write.mockRejectedValue(new DOMException("denied", "NotAllowedError"))],
+  ])("downloads the PNG and says why when the browser %s", async (_, arrange) => {
+    arrange();
+    await press("Copy image");
+    expect(await screen.findByRole("status")).toHaveTextContent("Copying images isn't supported here, so the image was downloaded.");
+    expect(saveFile).toHaveBeenCalledWith(expect.any(File), "fare-quotation.png");
+  });
+
+  it("downloads nothing when the quotation can't be saved", async () => {
+    gateway.post.mockImplementation(async (path: string) => {
+      if (path === "/v1/quotations/preview") return PREVIEW;
+      throw new GatewayError("unavailable", "Quotations are not available right now.", 503);
+    });
+    await press("Copy image");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Quotations are not available right now.");
+    expect(saveFile).not.toHaveBeenCalled();
+  });
+
+  it("copies the same short text Share on WhatsApp sends, as plain text", async () => {
+    await press("Copy message");
+    expect(await screen.findByRole("status")).toHaveTextContent("Message copied");
+    const blob: Blob = await write.mock.calls[0][0][0].items["text/plain"];
+    expect(blob.type).toBe("text/plain");
+    const text = await new Promise(resolve => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.readAsText(blob); });
+    expect(text).toBe(SHARE.image_text);
+  });
+
+  it("falls back to writeText, and says so when that is refused too", async () => {
+    vi.stubGlobal("ClipboardItem", undefined);
+    await press("Copy message");
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(SHARE.image_text));
+    expect(await screen.findByRole("status")).toHaveTextContent("Message copied");
+    writeText.mockRejectedValue(new DOMException("denied", "NotAllowedError"));
+    fireEvent.click(screen.getByRole("button", { name: "Copy message" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("The message couldn't be copied.");
+  });
+});
