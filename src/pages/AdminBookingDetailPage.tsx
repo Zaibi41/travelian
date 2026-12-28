@@ -228,6 +228,7 @@ function Fare({ booking }: { booking: BookingDetail }) {
     if (profit.supplier_charge && profit.supplier_charge_basis === "billable") rows.push(["Supplier billable amount", formatMoney(profit.supplier_charge)]);
     // travelian issue 495: reissue, void and penalty charges; a recorded or billable supplier figure above already includes them.
     if (profit.servicing) rows.push([["recorded", "billable"].includes(profit.supplier_charge_basis) ? "Of which reissue, void and penalty" : "Reissue, void and penalty charges", formatMoney(profit.servicing)]);
+    if (profit.recharged?.amount_minor) rows.push(["Charged to the agency or customer", formatMoney(profit.recharged)]);
     if (profit.shortfall?.amount_minor) rows.push(["Accepted payment difference", `−${formatMoney(profit.shortfall)}`]);
     rows.push(["Payment fees", profit.missing.includes("payment_fees") && !profit.payment_fees.amount_minor ? "Not recorded" : formatMoney(profit.payment_fees)]);
     if (profit.refunds.amount_minor) rows.push(["Refunds paid", formatMoney(profit.refunds)]);
