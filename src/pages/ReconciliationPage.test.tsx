@@ -3,10 +3,11 @@ import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GatewayError } from "@/lib/gateway/client";
-import { IMPORTS, LINES, MISMATCHES } from "../../e2e/support/recon-fixture";
+import { ALFALAH_PREVIEW, ALFALAH_RESULT, IMPORTS, LINES, MISMATCHES } from "../../e2e/support/recon-fixture";
 
 const api = vi.hoisted(() => ({ fetchMismatches: vi.fn(), resolveMismatch: vi.fn(), fetchStatementImports: vi.fn(), fetchStatementLines: vi.fn(),
-  decideBankMatch: vi.fn(), runSupplierCheck: vi.fn(), previewStatement: vi.fn(), importStatement: vi.fn() }));
+  decideBankMatch: vi.fn(), runSupplierCheck: vi.fn(), previewStatement: vi.fn(), importStatement: vi.fn(),
+  previewAlfalahFile: vi.fn(), matchAlfalahFile: vi.fn() }));
 vi.mock("@/lib/finance/api", async (original) => ({ ...(await original<object>()), ...api }));
 const bookings = vi.hoisted(() => ({ fetchPaymentAccounts: vi.fn() }));
 vi.mock("@/lib/admin-bookings/api", async (original) => ({ ...(await original<object>()), ...bookings }));
@@ -61,6 +62,24 @@ describe("ReconciliationPage", () => {
     expect(await screen.findByText("1 row. Say which column holds what:")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Import" })).toBeDisabled();
     expect(screen.getByText(/Still to choose: Transaction id, Amount \(gross\)/)).toBeInTheDocument();
+  });
+
+  it("Bank Alfalah: choose the columns, check, and remember the choice (travelian#498)", async () => {
+    api.previewAlfalahFile.mockResolvedValue(ALFALAH_PREVIEW);
+    api.matchAlfalahFile.mockResolvedValue(ALFALAH_RESULT);
+    const columns = { reference: "Txn ID", amount: "Gross Amount", date: "Settlement Date" };
+    localStorage.setItem("travelian.recon.alfalah.columns", JSON.stringify({ header_row: 3, date_format: "YYYY-MM-DD", columns: { ...columns, fee: "Not in this file" } }));
+    renderPage("/admin/finance/reconciliation?tab=alfalah");
+    fireEvent.click(screen.getByRole("button", { name: "Check a file" }));
+    fireEvent.change(screen.getByLabelText("Settlement file"), { target: { files: [new File(["a,b"], "s.csv", { type: "text/csv" })] } });
+    await screen.findByText("3 rows. Say which column holds what:");
+    expect(api.previewAlfalahFile).toHaveBeenCalledWith({ content_base64: "YSxi", header_row: 3 });
+    fireEvent.click(screen.getByRole("button", { name: "Check" }));
+    expect(await screen.findByRole("heading", { name: /Recorded but not in file/ })).toBeInTheDocument();
+    expect(api.matchAlfalahFile).toHaveBeenCalledWith({ content_base64: "YSxi", header_row: 3, date_format: "YYYY-MM-DD", columns });
+    expect(screen.getByRole("link", { name: "TRV-JK56LM" })).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem("travelian.recon.alfalah.columns")!).columns).toEqual(columns);
+    localStorage.clear();
   });
 
   it("no Finance permission", async () => {

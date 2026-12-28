@@ -17,3 +17,13 @@ export const LINES = { lines: [
     booking_reference: "TRV-AB12CD", payment_reference: "IBFT-0098812" },
   { id: "l2", line_no: 3, reference: null, description: "CASH DEPOSIT", occurred_on: "2026-11-20", amount: rs(99_900), status: "unmatched" },
 ] };
+
+// travelian#498: Bank Alfalah check.
+export const ALFALAH_PREVIEW = { columns: ["Transaction Reference Number of the merchant order", "Txn ID", "Gross Amount", "Charges", "Settlement Date"],
+  sample: [["TRVAB12CD9F8E7D6C", "1263781929", "48,101", "1,250", "02/12/2026"]], rows: 3, date_formats: ["DD/MM/YYYY", "MM/DD/YYYY", "YYYY-MM-DD", "DD-MMM-YYYY"] };
+export const ALFALAH_RESULT = { rows: 3, date_from: "2026-12-01", date_to: "2026-12-03",
+  matched: [{ line_no: 2, reference: "1263781929", occurred_on: "2026-12-02", amount: rs(48_101), fee: rs(1_250), recorded: rs(48_101), booking_reference: "TRV-AB12CD" }],
+  amount_differs: [{ line_no: 3, reference: "1263781930", occurred_on: "2026-12-02", amount: rs(19_000), recorded: rs(20_000), booking_reference: "TRV-EF34GH" }],
+  file_only: [{ line_no: 4, reference: "TRVZZ99999999999999999999999999999AB12CD34", occurred_on: "2026-12-03", amount: rs(1_234_567) }],
+  not_in_file: [{ booking_reference: "TRV-JK56LM", reference: "1263781999", order_id: "TRVJK56LM1A2B3C4D", received_on: "2026-12-02", amount: rs(46_700) }],
+};
