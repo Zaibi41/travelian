@@ -1613,7 +1613,8 @@ export interface paths {
         put?: never;
         /**
          * Add Agency Wallet Entry
-         * @description A deposit (adds) or an adjustment (+/- with a reason). A wallet never goes below zero.
+         * @description A deposit (adds) or an adjustment (+/- with a reason). A wallet never goes below zero, and an adjustment can't take
+         *     money set aside for held bookings.
          */
         post: operations["add_agency_wallet_entry_v1_admin_finance_agency_wallets__agency_id__entries_post"];
         delete?: never;
@@ -2707,7 +2708,8 @@ export interface paths {
         };
         /**
          * Supplier Payables
-         * @description Unpaid to supplier: confirmed Ticket Sale Entries saved as "Not paid yet", until Finance marks them paid.
+         * @description Unpaid to supplier: confirmed Ticket Sale Entries saved as "Not paid yet", and airline charges still to be transferred,
+         *     until Finance marks them paid.
          */
         get: operations["supplier_payables_v1_admin_finance_supplier_payables_get"];
         put?: never;
@@ -2980,6 +2982,47 @@ export interface paths {
          *     user can then attach it, to one entry, within a day.
          */
         post: operations["ticket_pdf_upload_v1_admin_finance_ticket_sales_ticket_pdf_upload_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/finance/ticket-sales/{sale_id}/charges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Sale Charge
+         * @description travelian#495: an airline's reissue, void or penalty charge on a Ticket Sale Entry. Whoever the ticket was issued for
+         *     pays (decided here, not by the caller). Needs the cost and margin permission too. Audited.
+         */
+        post: operations["add_sale_charge_v1_admin_finance_ticket_sales__sale_id__charges_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/finance/ticket-sales/{sale_id}/charges/supplier-paid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Charges Paid
+         * @description travelian#495: the airline charges owed to this supplier for the entry were transferred. Comes out of the account.
+         */
+        post: operations["mark_charges_paid_v1_admin_finance_ticket_sales__sale_id__charges_supplier_paid_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8257,7 +8300,7 @@ export interface components {
             ownership: "business" | "personal";
             /** @description Booking payments recorded into it + Ticket Sale Entry amounts received into it. */
             sales_received: components["schemas"]["BookingMoney"];
-            /** @description Ticket Sale Entry supplier costs paid from it by bank transfer. */
+            /** @description Ticket Sale Entry supplier costs and airline charges paid from it by bank transfer. */
             supplier_payments?: components["schemas"]["BookingMoney"] | null;
             /** @description Supplier top-ups paid from it. */
             top_ups_paid: components["schemas"]["BookingMoney"];
@@ -8371,6 +8414,33 @@ export interface components {
              * @description From POST /v1/admin/uploads (purpose payment_qr).
              */
             qr_asset_key?: string | null;
+        };
+        /** AddSaleChargeRequest */
+        AddSaleChargeRequest: {
+            /**
+             * Amount Minor
+             * @description Negative to correct an earlier charge.
+             */
+            amount_minor: number;
+            /**
+             * Charge Type
+             * @enum {string}
+             */
+            charge_type: "reissue" | "void" | "penalty";
+            /**
+             * Paid Account Id
+             * @description paid_by_bank only: the account it was already transferred from. Omit: it is owed until marked paid.
+             */
+            paid_account_id?: string | null;
+            /**
+             * Paid Reference
+             * @description With paid_account_id: the transaction reference.
+             */
+            paid_reference?: string | null;
+            /** Reason */
+            reason: string;
+            /** Supplier Reference */
+            supplier_reference?: string | null;
         };
         /** AddSupplierChargeRequest */
         AddSupplierChargeRequest: {
@@ -9097,17 +9167,21 @@ export interface components {
             agency_name: string;
             /** Agency Status */
             agency_status: string;
+            /** @description Balance less what is set aside. */
+            available: components["schemas"]["BookingMoney"];
             balance: components["schemas"]["BookingMoney"];
             deposits: components["schemas"]["BookingMoney"];
+            /** @description Set aside from the balance for running holds; None when there are none. */
+            held?: components["schemas"]["BookingMoney"] | null;
             /** Last Deposit At */
             last_deposit_at?: string | null;
             /**
              * Low
-             * @description Below its low-balance level; None when no level is set.
+             * @description Available amount below its low-balance level; None when no level is set.
              */
             low?: boolean | null;
             low_threshold?: components["schemas"]["BookingMoney"] | null;
-            /** @description Still due on running holds. Shown only: not reserved from the balance. */
+            /** @description Still due on running holds. */
             unpaid_holds?: components["schemas"]["BookingMoney"] | null;
             /**
              * Unpaid Holds Count
@@ -9593,6 +9667,8 @@ export interface components {
              * @description Tabs whose data the gateway doesn't record yet; the page shows them as not available.
              */
             sections_not_available: ("itinerary" | "passengers" | "payments" | "tickets" | "servicing" | "audit")[];
+            /** @description travelian#495: reissue, void and penalty charges the customer owes, included in amount_due. */
+            servicing_charged?: components["schemas"]["BookingMoney"] | null;
             /**
              * Sold Through
              * @description The reseller or channel the booking was sold through (not the customer).
@@ -9670,6 +9746,8 @@ export interface components {
         };
         /** BookingFinanceView */
         BookingFinanceView: {
+            /** @description Who pays a reissue, void or penalty charge. With cost and margin only. */
+            charge_payer?: components["schemas"]["ChargePayerView"] | null;
             /** Payment Fees */
             payment_fees: components["schemas"]["PaymentFeeView"][];
             /** @description Only with the cost and margin permission (left out otherwise). */
@@ -10686,6 +10764,38 @@ export interface components {
             percent: string;
             /** @description Amount due plus the fee: what the card is charged. */
             total: components["schemas"]["PublicMoney"];
+        };
+        /**
+         * ChargePayerView
+         * @description travelian#495: who pays a reissue, void or penalty charge on this ticket, in the words the screen shows before saving.
+         */
+        ChargePayerView: {
+            /**
+             * Correction Note
+             * @description What a minus amount does.
+             */
+            correction_note: string;
+            /** Name */
+            name?: string | null;
+            /**
+             * Note
+             * @description Who pays a charge entered now.
+             */
+            note: string;
+            /**
+             * Payer
+             * @enum {string}
+             */
+            payer: "travelian" | "agency" | "customer";
+        };
+        /** ChargesPaidRequest */
+        ChargesPaidRequest: {
+            /** Account Id */
+            account_id: string;
+            /** Reference */
+            reference: string;
+            /** Supplier Id */
+            supplier_id: string;
         };
         /** CheckoutView */
         CheckoutView: {
@@ -14523,6 +14633,12 @@ export interface components {
         /** PayableView */
         PayableView: {
             amount: components["schemas"]["BookingMoney"];
+            /**
+             * Charges
+             * @description Airline charges not yet transferred (mark them paid with .../charges/supplier-paid).
+             * @default false
+             */
+            charges: boolean;
             /** Number */
             number: number;
             /** Passenger Name */
@@ -14800,6 +14916,8 @@ export interface components {
             payment_fees: components["schemas"]["BookingMoney"];
             /** @description Null = 'Profit: not known' (no real supplier cost). */
             profit?: components["schemas"]["BookingMoney"] | null;
+            /** @description travelian#495: what of them the agency or customer pays (added back to the profit). */
+            recharged?: components["schemas"]["BookingMoney"] | null;
             refunds: components["schemas"]["BookingMoney"];
             selling: components["schemas"]["BookingMoney"];
             /** @description Reissue, void and penalty charges, included in supplier_charge (and taken off the profit). */
@@ -16189,6 +16307,33 @@ export interface components {
              */
             children_ages?: number[];
         };
+        /** SaleChargeView */
+        SaleChargeView: {
+            amount: components["schemas"]["BookingMoney"];
+            /**
+             * Charge Type
+             * @enum {string}
+             */
+            charge_type: "reissue" | "void" | "penalty";
+            /**
+             * Charged To
+             * @description Omitted: Travelian bears it.
+             */
+            charged_to?: ("agency" | "customer") | null;
+            /** Charged To Name */
+            charged_to_name?: string | null;
+            /** Id */
+            id: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+            /** Supplier Reference */
+            supplier_reference?: string | null;
+        };
         /**
          * SaleDetail
          * @description One entry, read only (frontend issue 472). Purchased from needs the supplier names permission; cost and profit need
@@ -16254,6 +16399,10 @@ export interface components {
             /** Route */
             route?: string | null;
             sale: components["schemas"]["BookingMoney"];
+            /** @description Finance with the cost and margin permission only. */
+            servicing?: components["schemas"]["SaleServicing"] | null;
+            /** @description travelian#495: charges the customer owes, included in due. */
+            servicing_charged?: components["schemas"]["BookingMoney"] | null;
             /**
              * State
              * @enum {string}
@@ -16464,6 +16613,28 @@ export interface components {
             ticketing_deadline?: string | null;
             /** Travel Date */
             travel_date?: string | null;
+        };
+        /**
+         * SaleServicing
+         * @description travelian#495: the entry's reissue, void and penalty charges and who pays a new one.
+         */
+        SaleServicing: {
+            /**
+             * Can Record
+             * @description A confirmed, ticketed entry.
+             */
+            can_record: boolean;
+            charge_payer: components["schemas"]["ChargePayerView"];
+            /** Charges */
+            charges: components["schemas"]["SaleChargeView"][];
+            /** @description Charges still to be transferred to the supplier. */
+            owed_to_supplier?: components["schemas"]["BookingMoney"] | null;
+            /**
+             * Paid By Bank
+             * @description A new charge is transferred to the supplier's bank, not taken from a balance.
+             * @default false
+             */
+            paid_by_bank: boolean;
         };
         /** SaleView */
         SaleView: {
@@ -17715,6 +17886,13 @@ export interface components {
         /** SupplierChargeView */
         SupplierChargeView: {
             amount: components["schemas"]["BookingMoney"];
+            /**
+             * Charged To
+             * @description travelian#495: who was charged (omitted: Travelian bears it).
+             */
+            charged_to?: ("agency" | "customer") | null;
+            /** Charged To Name */
+            charged_to_name?: string | null;
             /** Id */
             id: string;
             /** Reason */
@@ -18524,6 +18702,11 @@ export interface components {
         };
         /** WalletView */
         WalletView: {
+            /**
+             * Available Minor
+             * @description Balance less what is set aside: what can be spent on something else.
+             */
+            available_minor: number;
             /** Balance Minor */
             balance_minor: number;
             /**
@@ -18535,13 +18718,19 @@ export interface components {
             /** Entries */
             entries: components["schemas"]["LedgerEntry"][];
             /**
+             * Held Minor
+             * @description Set aside from the balance for running holds (never more than the balance).
+             * @default 0
+             */
+            held_minor: number;
+            /**
              * Unpaid Holds Count
              * @default 0
              */
             unpaid_holds_count: number;
             /**
              * Unpaid Holds Minor
-             * @description Still due on running holds. Shown only: not reserved from the balance.
+             * @description Still due on running holds.
              * @default 0
              */
             unpaid_holds_minor: number;
@@ -27507,6 +27696,67 @@ export interface operations {
             };
         };
     };
+    add_sale_charge_v1_admin_finance_ticket_sales__sale_id__charges_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sale_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddSaleChargeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaleServicing"];
+                };
+            };
+            /** @description Not allowed for this role. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description insufficient_wallet, below_zero, negative_balance or not_chargeable. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Database not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     delete_sale_v1_admin_finance_ticket_sales__sale_id__delete_post: {
         parameters: {
             query?: never;
@@ -27530,6 +27780,65 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SaleView"];
                 };
+            };
+            /** @description Not allowed for this role. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Database not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    mark_charges_paid_v1_admin_finance_ticket_sales__sale_id__charges_supplier_paid_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sale_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChargesPaidRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Not allowed for this role. */
             403: {
@@ -35362,7 +35671,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Not enough in the wallet, hold expired, nothing due, or booking closed. Nothing was paid. */
+            /** @description Not enough available in the wallet, hold expired, nothing due, or booking closed. Nothing was paid. */
             409: {
                 headers: {
                     [name: string]: unknown;

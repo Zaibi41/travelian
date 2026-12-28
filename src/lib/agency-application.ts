@@ -26,9 +26,9 @@ export async function partnerSignInBlock(): Promise<string | null> {
   try {
     const application = await loadMyApplication();
     switch (application?.application_status) {
-      case "pending_review": return "Your Travel Partner application is under review. You can sign in once Travelian approves it.";
-      case "more_information_required": return "Travelian needs more information for your Travel Partner application. The team will contact you; you can sign in once it is approved.";
-      case "rejected": return "Your Travel Partner application was not approved. Contact Travelian if you think this is a mistake.";
+      case "pending_review": return "Your agency partner application is under review. You can sign in once Travelian approves it.";
+      case "more_information_required": return "Travelian needs more information for your agency partner application. The team will contact you; you can sign in once it is approved.";
+      case "rejected": return "Your agency partner application was not approved. Contact Travelian if you think this is a mistake.";
       default: return null;
     }
   } catch {

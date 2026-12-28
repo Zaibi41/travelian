@@ -8,6 +8,7 @@ import { LoadingCards, Notice } from "@/components/ui/feedback";
 import { FieldShell, Input, Textarea } from "@/components/ui/field";
 import { TicketNameRulesCard } from "@/components/admin/people/TicketNameRules";
 import { sendTestEmail, useHotelExchangeRate, useNotificationSettings, useSaveHotelExchangeRate, useSaveNotificationSettings, type HotelExchangeRate, type NotificationSettings, type NotificationSettingsInput } from "@/lib/system";
+import { formatDateAndTime } from "@/lib/format-date";
 
 // System > Settings: who gets staff alerts by email and the safe journey reminder. Stored and used by the gateway.
 export default function SettingsPage() {
@@ -69,7 +70,7 @@ function HotelRateForm({ saved }: { saved: HotelExchangeRate }) {
           <Save className="h-4 w-4" aria-hidden="true" />{save.isPending ? "Saving…" : "Save rate"}
         </Button>
       </div>
-      {saved.updated_at && <p className="text-helper text-muted-foreground">Last changed {new Date(saved.updated_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}.</p>}
+      {saved.updated_at && <p className="text-helper text-muted-foreground">Last changed {formatDateAndTime(saved.updated_at)}.</p>}
     </form>
   );
 }

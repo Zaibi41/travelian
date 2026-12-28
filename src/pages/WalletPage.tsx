@@ -77,7 +77,12 @@ function AgencyWallets() {
                       <dl className="grid grid-cols-2 gap-2">
                         <Fact label="Balance"><span className="text-section">{moneyOrDash(wallet.balance)}</span></Fact>
                         <Fact label="Last deposit">{wallet.last_deposit_at ? formatDateTime(wallet.last_deposit_at) : "—"}</Fact>
-                        {!!wallet.unpaid_holds && <Fact label="Unpaid holds (not reserved)">{moneyOrDash(wallet.unpaid_holds)}</Fact>}
+                        {!!wallet.unpaid_holds && (
+                          <>
+                            <Fact label="Held for bookings">{moneyOrDash(wallet.held)}<DueBeyondHeld wallet={wallet} /></Fact>
+                            <Fact label="Available">{moneyOrDash(wallet.available)}</Fact>
+                          </>
+                        )}
                       </dl>
                       <Actions wallet={wallet} onAction={kind => setAction({ wallet, kind })} onStatement={() => setStatementFor(wallet)} />
                     </Panel>
@@ -88,8 +93,8 @@ function AgencyWallets() {
                 <table className={cn(TABLE.table, "min-w-[54rem]")}>
                   <thead>
                     <tr className={TABLE.headRow}>
-                      {["Agency", "Balance", "Unpaid holds", "Low below", "Total deposited", "Last deposit", "Status", ""].map(column => (
-                        <th key={column || "actions"} scope="col" className={cn(TABLE.th, ["Balance", "Unpaid holds", "Low below", "Total deposited"].includes(column) && "text-right")}>
+                      {["Agency", "Balance", "Held for bookings", "Available", "Low below", "Total deposited", "Last deposit", "Status", ""].map(column => (
+                        <th key={column || "actions"} scope="col" className={cn(TABLE.th, ["Balance", "Held for bookings", "Available", "Low below", "Total deposited"].includes(column) && "text-right")}>
                           {column || <span className="sr-only">Actions</span>}
                         </th>
                       ))}
@@ -100,7 +105,8 @@ function AgencyWallets() {
                       <tr key={wallet.agency_id} className={TABLE.row}>
                         <td className={TABLE.td}><span className="block max-w-[16rem] truncate font-semibold" title={wallet.agency_name}>{wallet.agency_name}</span></td>
                         <td className={cn(TABLE.td, "whitespace-nowrap text-right font-semibold tabular-nums")}>{moneyOrDash(wallet.balance)}</td>
-                        <td className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")} title="Still due on running holds. Not reserved from the balance.">{moneyOrDash(wallet.unpaid_holds)}</td>
+                        <td className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(wallet.held)}<DueBeyondHeld wallet={wallet} /></td>
+                        <td className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(wallet.available)}</td>
                         <td className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(wallet.low_threshold)}</td>
                         <td className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(wallet.deposits)}</td>
                         <td className={cn(TABLE.td, "tabular-nums text-muted-foreground")}>{wallet.last_deposit_at ? formatDateTime(wallet.last_deposit_at) : "—"}</td>
@@ -123,6 +129,13 @@ function AgencyWallets() {
       {statementFor && <StatementDrawer wallet={statementFor} onClose={() => setStatementFor(null)} />}
     </div>
   );
+}
+
+/** Gateway issue 497: a short wallet sets aside only what is there, so the full amount due is shown under it. */
+function DueBeyondHeld({ wallet }: { wallet: AgencyWallet }) {
+  const { held, unpaid_holds: due } = wallet;
+  if (!held || !due || held.amount_minor >= due.amount_minor) return null;
+  return <span className="block text-label text-muted-foreground">of {moneyOrDash(due)} due</span>;
 }
 
 function WalletStatus({ wallet }: { wallet: AgencyWallet }) {
@@ -231,7 +244,7 @@ function LowDialog({ wallet, onClose }: { wallet: AgencyWallet; onClose: () => v
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{wallet.agency_name}: low-balance level</DialogTitle>
-          <DialogDescription>The wallet shows Low below this amount. Leave empty for none.</DialogDescription>
+          <DialogDescription>The wallet shows Low when its available amount is below this. Leave empty for none.</DialogDescription>
         </DialogHeader>
         <form id={id} onSubmit={event => { event.preventDefault(); if (!invalid) save.mutate(); }}>
           <FieldShell id={`${id}-amount`} label="Low below (Rs)" error={invalid ? "Enter an amount in rupees." : undefined}>

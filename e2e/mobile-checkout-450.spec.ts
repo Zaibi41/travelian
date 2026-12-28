@@ -85,7 +85,7 @@ for (const [width, stops, adults] of [[360, 0, 1], [390, 1, 2], [768, 2, 4]] as 
     const summary = page.getByRole("region", { name: "Flight summary" });
     await expect(summary).toContainText("LHE → LHR");
     await expect(summary).toContainText("Pakistan International Airlines");
-    await expect(summary).toContainText("Dec 08, 2026");
+    await expect(summary).toContainText("8 Dec 2026");
     await expect(summary).toContainText((78155 * adults).toLocaleString("en-US"));
     await expect(flight).toBeHidden();
     await shot(page, `checkout-${width}`);

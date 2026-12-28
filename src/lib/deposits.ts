@@ -4,6 +4,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRole } from "@/contexts/RoleContext";
 import { GatewayError, gatewayGet, gatewayPost, type GatewayOptions, type GetQuery, type GetResponse, type PostBody } from "@/lib/gateway/client";
+import { formatDate } from "@/lib/format-date";
 
 export type AgencyDeposit = GetResponse<"/v1/agency/deposits">["items"][number];
 export type DepositAccount = GetResponse<"/v1/agency/deposit-accounts">["accounts"][number];
@@ -19,7 +20,7 @@ export const DEPOSIT_STATUS: Record<DepositStatus, { label: string; severity: "a
 };
 
 /** "2026-12-10" → "10 Dec 2026" (a calendar day: no time zone shift). */
-export const dayLabel = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+export const dayLabel = (day: string) => formatDate(day);
 
 export const fetchDepositAccounts = (options?: GatewayOptions) =>
   gatewayGet("/v1/agency/deposit-accounts", undefined, { ...options, unavailableMessage: "Travelian's bank accounts couldn't be loaded." });

@@ -1,6 +1,7 @@
 // One passenger's details as the public booking form collects them (B27): the same fields, order, labels and checks on
 // the website checkout and the admin hold form (PassengerFields renders them). Dates are ISO yyyy-MM-dd; countries are
 // names as the country picker shows them (the gateway gets ISO alpha-3 codes via countryCode()).
+import { formatDate } from "@/lib/format-date";
 
 export type PassengerKind = "adult" | "child" | "infant";
 export type DocType = "passport" | "cnic";
@@ -101,7 +102,7 @@ const today = () => {
 /** "24 Nov 2026" for a message. */
 const dayText = (iso: string) => {
   const [year, month, day] = iso.split("-").map(Number);
-  return new Date(year, month - 1, day).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  return formatDate(new Date(year, month - 1, day));
 };
 
 /** A traveler whose airline asks for a specific document on this fare (the gateway's fare check: documents). */

@@ -21,6 +21,7 @@ import {
 import { GatewayError } from "@/lib/gateway/client";
 import { useTabStrip } from "@/hooks/use-tab-strip";
 import { cn } from "@/lib/utils";
+import { formatDate } from "@/lib/format-date";
 
 // Finance > Reconciliation (travelian#71): import PayFast settlements, bank statements and supplier statements, confirm
 // suggested matches, and work through one mismatch list (explained / resolved with a reason). Nothing here changes a
@@ -245,7 +246,7 @@ function LinesDialog({ item, onClose }: { item: StatementImport; onClose: () => 
                   <span className="whitespace-nowrap font-semibold tabular-nums">{formatMoney(line.amount)}</span>
                   {line.fee && <span className="text-muted-foreground"> · fee {formatMoney(line.fee)}</span>}
                   <span className="block truncate text-label text-muted-foreground" title={[line.reference, line.description].filter(Boolean).join(" · ")}>
-                    Row {line.line_no}{line.occurred_on ? ` · ${line.occurred_on}` : ""}{line.reference ? ` · ${line.reference}` : ""}{line.description ? ` · ${line.description}` : ""}
+                    Row {line.line_no}{line.occurred_on ? ` · ${formatDate(line.occurred_on)}` : ""}{line.reference ? ` · ${line.reference}` : ""}{line.description ? ` · ${line.description}` : ""}
                   </span>
                   {line.booking_reference && (
                     <span className="block text-label">

@@ -21,6 +21,7 @@ import {
 } from "@/lib/quotations";
 import { QuotationStatus } from "./QuotationStatus";
 import { AcceptDialog, ReviseDialog } from "./QuotationDialogs";
+import { formatDate } from "@/lib/format-date";
 
 const ANY = "all";
 const TH = "h-table-header px-2.5 font-semibold text-foreground";
@@ -33,7 +34,7 @@ function BookingLink({ quotation }: { quotation: Quotation }) {
 }
 
 const routeOf = (quotation: Quotation) => `${quotation.trip.origin} → ${quotation.trip.destination}`;
-const tripLine = (quotation: Quotation) => [quotation.product === "group" ? "Group" : "", [quotation.trip.departure_date, quotation.trip.return_date].filter(Boolean).join(" – ")].filter(Boolean).join(" · ");
+const tripLine = (quotation: Quotation) => [quotation.product === "group" ? "Group" : "", [quotation.trip.departure_date, quotation.trip.return_date].filter(Boolean).map(date => formatDate(date)).join(" – ")].filter(Boolean).join(" · ");
 
 /** Bookings > Quotations: the quotations this role may see (an agency its own; back office all), newest first. */
 export function QuotationsList() {
@@ -66,16 +67,17 @@ export function QuotationsList() {
 
   return (
     <div className="flex min-w-0 flex-col gap-section-gap">
-      <section aria-label="Filters" className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-card px-card py-3.5 shadow-card md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      {/* Issue 467: on phones each label sits beside its 44px field, so the list starts on the first screen. */}
+      <section aria-label="Filters" className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-card px-card py-3.5 shadow-card md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] max-md:gap-2 max-md:[&>*]:flex-row max-md:[&>*]:items-center max-md:[&>*]:gap-2 max-md:[&_label]:w-12 max-md:[&_label]:shrink-0">
         <form role="search" className="flex min-w-0 flex-col gap-1" onSubmit={event => { event.preventDefault(); change({ q: search.trim() || null, page: 1 }); }}>
           <label htmlFor="quotations-search" className="text-label font-medium text-muted-foreground">Search</label>
-          <div className="relative">
+          <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <Input id="quotations-search" value={search} maxLength={80} placeholder="Customer or agency name" className={cn(SEARCH_FIELD, "pl-9")}
+            <Input id="quotations-search" value={search} maxLength={80} placeholder="Customer or agency name" className={cn(SEARCH_FIELD, "pl-9 max-md:h-11")}
               onChange={event => setSearch(event.target.value)} onBlur={() => (search.trim() || undefined) !== q && change({ q: search.trim() || null, page: 1 })} />
           </div>
         </form>
-        <LabeledSelect triggerClassName={SEARCH_FIELD} id="quotations-filter-status" label="Status" value={status ?? ANY}
+        <LabeledSelect triggerClassName={cn(SEARCH_FIELD, "max-md:h-11")} id="quotations-filter-status" label="Status" value={status ?? ANY}
           options={[{ value: ANY, label: "All" }, ...QUOTATION_FILTERS.map(value => ({ value, label: QUOTATION_FILTER_LABEL[value] }))]}
           onChange={value => change({ status: value === ANY ? null : (value as QuotationFilter), page: 1 })} />
       </section>

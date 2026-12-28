@@ -65,7 +65,7 @@ export function PublicFooter() {
   const scrollToTop = () => {
     requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" }));
   };
-  // #461: on phones "Find my booking" has its own row, one tap away, instead of a place inside Support & Policies.
+  // #461: on phones the bookings link has its own row, one tap away, instead of a place inside Support & Policies.
   const groups = navigationGroups(products, booking).map(group =>
     phone ? { ...group, links: group.links.filter(link => link.href !== booking.href) } : group);
   return (

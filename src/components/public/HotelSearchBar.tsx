@@ -26,14 +26,14 @@ export interface HotelSearchValues {
 export const agesParam = (values: Pick<HotelSearchValues, "children" | "childAges">) =>
   (values.childAges ?? []).slice(0, values.children).join(",");
 
-function StayDate({ label, value, minimum, onChange, hint, fullYear }: { label: string; value: string; minimum: Date; onChange: (value: string) => void; hint?: string; fullYear?: boolean }) {
+function StayDate({ label, value, minimum, onChange, hint }: { label: string; value: string; minimum: Date; onChange: (value: string) => void; hint?: string }) {
   const [open, setOpen] = useState(false);
   const date = parseDateOnly(value);
   return <div className="min-w-0 space-y-1.5">
     <span className="text-xs font-medium text-muted-foreground">{label}{hint && <span className="font-normal"> · {hint}</span>}</span>
     <CalendarPopup open={open} onOpenChange={setOpen}>
       <CalendarPopupTrigger asChild><Button type="button" variant="outline" aria-label={label} className="h-12 w-full justify-start gap-2 rounded-xl border-muted bg-muted/30 px-3 font-normal">
-        <CalendarIcon className="h-4 w-4 shrink-0 text-muted-foreground" /><span className="truncate sm:hidden">{date ? format(date, fullYear ? "dd MMM yyyy" : "dd MMM yy") : label}</span><span className="hidden truncate sm:block">{date ? format(date, "EEE, dd MMM yyyy") : label}</span>
+        <CalendarIcon className="h-4 w-4 shrink-0 text-muted-foreground" /><span className="truncate sm:hidden">{date ? format(date, "d MMM yyyy") : label}</span><span className="hidden truncate sm:block">{date ? format(date, "EEE, d MMM yyyy") : label}</span>
       </Button></CalendarPopupTrigger>
       <CalendarPopupContent title={`Select ${label.toLowerCase()}`}>
         <Calendar size="large" mode="single" selected={date} defaultMonth={date} disabled={day => startOfDay(day) < startOfDay(minimum)} initialFocus className="pointer-events-auto p-3 sm:p-5" onSelect={next => { if (next) { onChange(formatDateOnly(next)); setOpen(false); } }} />
@@ -152,8 +152,8 @@ export function HotelSearchBar({ initialValues, onSearch, loading, destinationSu
           )}
         </div>
       </div>
-      <StayDate label="Check-in" fullYear={publicLook} value={values.checkIn} minimum={new Date()} onChange={checkIn => { const date = parseDateOnly(checkIn); update({ checkIn, ...(date && values.checkOut <= checkIn ? { checkOut: formatDateOnly(addDays(date, 1)) } : {}) }); }} />
-      <StayDate label="Check-out" fullYear={publicLook} hint={publicLook ? nightsText(values.checkIn, values.checkOut) : undefined} value={values.checkOut} minimum={addDays(parseDateOnly(values.checkIn) || new Date(), 1)} onChange={checkOut => update({ checkOut })} />
+      <StayDate label="Check-in" value={values.checkIn} minimum={new Date()} onChange={checkIn => { const date = parseDateOnly(checkIn); update({ checkIn, ...(date && values.checkOut <= checkIn ? { checkOut: formatDateOnly(addDays(date, 1)) } : {}) }); }} />
+      <StayDate label="Check-out" hint={publicLook ? nightsText(values.checkIn, values.checkOut) : undefined} value={values.checkOut} minimum={addDays(parseDateOnly(values.checkIn) || new Date(), 1)} onChange={checkOut => update({ checkOut })} />
       <div className="min-w-0 space-y-1.5">
         <span className="text-xs font-medium text-muted-foreground">Guests &amp; Rooms</span>
         <Popover open={open} onOpenChange={setOpen}>

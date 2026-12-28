@@ -69,13 +69,13 @@ for (const width of [390, 360, 768, 1440]) {
     expect(Math.abs(details.y - box.y)).toBeLessThan(2); // same row as Flight Details
     const text = await message(wa);
     expect(text).toContain("Airline: PIA");
-    expect(text).toContain("PK203, LHE to DXB, Dec 08, 2026");
+    expect(text).toContain("PK203, LHE to DXB, 8 Dec 2026");
     expect(text).toContain("Cabin: Economy");
     expect(text).toContain("Lowest fare shown: PKR 90,000"); // the cheapest of the card's fares
     expect(text).not.toMatch(/sooperfare|southair|supplier|provider|AIRSIALAPI|FLYJINNAH|undefined|null/i);
 
     const qr = await message(card(page, "Qatar Airways").getByRole("link", { name: /WhatsApp/ }).locator("visible=true").first());
-    expect(qr).toContain("QR629 / QR1018, LHE to DXB, Dec 08, 2026"); // 1 stop: both flight numbers, the whole route
+    expect(qr).toContain("QR629 / QR1018, LHE to DXB, 8 Dec 2026"); // 1 stop: both flight numbers, the whole route
     expect(qr).toContain("Lowest fare shown: PKR 132,400");
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
   });
@@ -89,8 +89,8 @@ for (const width of [390, 1440]) {
     const pk = card(page, "PIA");
     await expect(pk.getByRole("link", { name: /WhatsApp/ }).locator("visible=true")).toHaveCount(1);
     const text = await message(pk.getByRole("link", { name: /WhatsApp/ }).locator("visible=true").first());
-    expect(text).toContain("Outbound: PK203, LHE to DXB, Dec 08, 2026");
-    expect(text).toContain("Return: PK204, DXB to LHE, Dec 15, 2026");
+    expect(text).toContain("Outbound: PK203, LHE to DXB, 8 Dec 2026");
+    expect(text).toContain("Return: PK204, DXB to LHE, 15 Dec 2026");
     expect(text).toContain("Lowest fare shown: PKR 170,000"); // 90,000 + 80,000, as the results card shows it
   });
 }

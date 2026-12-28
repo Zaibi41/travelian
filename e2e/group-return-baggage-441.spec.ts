@@ -54,6 +54,14 @@ for (const width of [390, 768, 1440]) {
     await noSideScroll(page);
     await shot(page, `card-${width}`);
 
+    await saudia.getByRole("button", { name: "Flight Details" }).click();
+    const table = page.getByRole("dialog").getByRole("table", { name: "Baggage by fare" });
+    await expect(table.getByRole("row", { name: /, Outbound$/ })).toContainText("23 kg");
+    await expect(table.getByRole("row", { name: /, Return$/ })).toContainText("23+23 kg");
+    await table.scrollIntoViewIfNeeded();
+    await shot(page, `popup-${width}`);
+    await page.keyboard.press("Escape");
+
     await saudia.getByRole("button", { name: /Select|Book/ }).locator("visible=true").first().click();
     await expect(page.getByText("Checked baggage (return)").first()).toBeAttached({ timeout: 20_000 });
     await shot(page, `checkout-${width}`);

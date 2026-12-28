@@ -97,7 +97,7 @@ export default function ResetPasswordPage() {
                   <div>
                     <label htmlFor="reset-password" className="text-sm font-medium text-foreground">New password</label>
                     <PasswordInput id="reset-password" autoComplete="new-password" value={password} onChange={event => setPassword(event.target.value)} aria-describedby="reset-password-hint" className="mt-1.5 h-12 rounded-lg bg-white pr-12" />
-                    <p id="reset-password-hint" className="pt-1 text-xs leading-5 text-muted-foreground">At least 8 characters, with upper- and lowercase letters, a number and a symbol.</p>
+                    <p id="reset-password-hint" className="pt-1 text-xs leading-5 text-muted-foreground">At least 8 characters, with upper- and lowercase letters and a number.</p>
                   </div>
                   <div>
                     <label htmlFor="reset-confirm" className="text-sm font-medium text-foreground">New password again</label>

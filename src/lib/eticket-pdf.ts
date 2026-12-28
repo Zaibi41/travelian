@@ -1,5 +1,6 @@
 import { jsPDF } from "jspdf";
 import type { BookingRecord } from "./booking-store";
+import { formatDate, formatDateAndTime } from "@/lib/format-date";
 
 export function downloadETicket(b: BookingRecord) {
   const doc = new jsPDF({ unit: "pt", format: "a4" });
@@ -30,7 +31,7 @@ export function downloadETicket(b: BookingRecord) {
   doc.setFontSize(12);
   doc.text(`Status: ${b.status.toUpperCase()}`, 40, y);
   doc.setFont("helvetica", "normal");
-  doc.text(`${ticketed ? "Issued" : "Saved"}: ${new Date(b.createdAt).toLocaleString()}`, W - 40, y, { align: "right" });
+  doc.text(`${ticketed ? "Issued" : "Saved"}: ${formatDateAndTime(b.createdAt)}`, W - 40, y, { align: "right" });
   y += 24;
 
   // Flight block
@@ -46,7 +47,7 @@ export function downloadETicket(b: BookingRecord) {
     doc.setFontSize(11);
     doc.text(`${b.flight.from}${b.flight.fromCode ? ` (${b.flight.fromCode})` : ""}  →  ${b.flight.to}${b.flight.toCode ? ` (${b.flight.toCode})` : ""}`, 40, y);
     y += 18;
-    doc.text(`Date: ${b.flight.date}    Depart: ${b.flight.departTime ?? "-"}    Arrive: ${b.flight.arriveTime ?? "-"}    Duration: ${b.flight.duration ?? "-"}`, 40, y);
+    doc.text(`Date: ${formatDate(b.flight.date)}    Depart: ${b.flight.departTime ?? "-"}    Arrive: ${b.flight.arriveTime ?? "-"}    Duration: ${b.flight.duration ?? "-"}`, 40, y);
     y += 16;
     if (b.flight.cabin) {
       doc.text(`Cabin: ${b.flight.cabin}`, 40, y);

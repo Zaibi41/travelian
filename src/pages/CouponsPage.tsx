@@ -16,6 +16,7 @@ import { useRole } from "@/contexts/RoleContext";
 import { toast } from "sonner";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { EmptyState } from "@/components/ui/feedback";
+import { formatDate } from "@/lib/format-date";
 
 export default function CouponsPage() {
   const { currentRole } = useRole();
@@ -90,7 +91,7 @@ export default function CouponsPage() {
                 <Progress value={(coupon.usedCount / coupon.maxUses) * 100} className="h-1.5" />
               </div>
               <div className="flex items-center justify-between text-helper text-muted-foreground">
-                <span>{coupon.validFrom} - {coupon.validUntil}</span>
+                <span>{formatDate(coupon.validFrom)} - {formatDate(coupon.validUntil)}</span>
                 <Badge variant="secondary" className="text-helper capitalize">{coupon.applicableTo}</Badge>
               </div>
               <p className="text-helper text-muted-foreground">Min order: ${coupon.minOrder}</p>

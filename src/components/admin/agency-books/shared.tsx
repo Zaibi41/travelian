@@ -11,12 +11,13 @@ import { FieldShell, Input } from "@/components/ui/field";
 import { formatMoney } from "@/lib/admin-bookings/format";
 import { GatewayError } from "@/lib/gateway/client";
 import { downloadReport, useRefreshBooks, type Range, type Report } from "@/lib/agency-books";
+import { formatDate } from "@/lib/format-date";
 
 export const rs = (amount_minor: number) => formatMoney({ amount_minor, currency: "PKR" });
 
 /** "2026-12-10" → "10 Dec 2026" (a calendar day: no time zone shift). */
 export const dayLabel = (day: string) =>
-  new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  formatDate(day);
 
 export function errorText(error: unknown) {
   if (error instanceof GatewayError && error.kind === "forbidden") return "Ask your agency owner for access to this page.";
