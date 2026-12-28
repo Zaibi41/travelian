@@ -4,8 +4,8 @@ import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } fr
 import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
 
 /** Asks before doing something; a failure is shown in the dialog, which stays open. */
-export function ConfirmDialog({ title, description, confirm, onConfirm, onClose }: {
-  title: string; description: string; confirm: string; onConfirm: () => Promise<unknown>; onClose: () => void;
+export function ConfirmDialog({ title, description, confirm, pendingLabel = "Saving…", onConfirm, onClose }: {
+  title: string; description: string; confirm: string; pendingLabel?: string; onConfirm: () => Promise<unknown>; onClose: () => void;
 }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -27,7 +27,7 @@ export function ConfirmDialog({ title, description, confirm, onConfirm, onClose 
         {error && <p role="alert" className="text-body text-destructive">{error}</p>}
         <DialogFooter className="gap-2">
           <Button size="control" variant="outline" onClick={onClose} disabled={pending}>Cancel</Button>
-          <Button size="control" variant="primary" onClick={() => void run()} disabled={pending}>{pending ? "Saving…" : confirm}</Button>
+          <Button size="control" variant="primary" onClick={() => void run()} disabled={pending}>{pending ? pendingLabel : confirm}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

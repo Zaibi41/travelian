@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Notice } from "@/components/ui/feedback";
 import { Checkbox } from "@/components/ui/checkbox";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { NotAvailableNotice } from "@/components/admin/bookings/NotAvailable";
 import {
   saveNewDocuments,
@@ -43,6 +44,8 @@ export default function GroupHoldPage() {
   const [errors, setErrors] = useState<FormErrors>(NO_ERRORS);
   // Required before Hold seats: the customer was told the fare is non-refundable and non-changeable (stored by the gateway).
   const [termsAcknowledged, setTermsAcknowledged] = useState(false);
+  // A fare whose hold is a real booking (gateway hold_confirmation): the entered values wait here for the answer to the question.
+  const [toConfirm, setToConfirm] = useState<BookingValues | null>(null);
   const ticket = useQuery({
     queryKey: ["admin-search", "group-ticket", ticketId],
     queryFn: ({ signal }) => fetchGroupTicket(ticketId, { signal }),
@@ -93,7 +96,7 @@ export default function GroupHoldPage() {
       ) : (
         <BookingHoldColumns
           form={<BookingHoldForm formId={FORM_ID} counts={{ adults, children: 0, infants: 0 }} canSubmit={canHold && !pending}
-            onSubmit={values => void submit(values)} errors={errors} defaultSelling={fare?.selling_price ?? null}
+            onSubmit={values => (fare?.hold_confirmation ? setToConfirm(values) : void submit(values))} errors={errors} defaultSelling={fare?.selling_price ?? null}
             travelDate={fare?.departure_date ?? undefined} needsIssueDate={Boolean(fare?.needs_passport_issue_date)} />}
           panel={
             <FarePanel
@@ -142,6 +145,10 @@ export default function GroupHoldPage() {
             </FarePanel>
           }
         />
+      )}
+      {toConfirm && fare?.hold_confirmation && (
+        <ConfirmDialog title="Hold these seats?" description={fare.hold_confirmation} confirm="Hold seats" pendingLabel="Holding seats…"
+          onConfirm={() => submit(toConfirm)} onClose={() => setToConfirm(null)} />
       )}
     </BookingHoldLayout>
   );
