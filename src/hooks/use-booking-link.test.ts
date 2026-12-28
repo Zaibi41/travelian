@@ -6,8 +6,8 @@ import { bookingLinkFor, useBookingLink } from "./use-booking-link";
 afterEach(() => clearSession());
 
 describe("booking link (#159)", () => {
-  it("guests get Find my booking, signed-in customers My Bookings", () => {
-    expect(bookingLinkFor(false)).toEqual({ label: "Find my booking", href: "/find-booking" });
+  it("one name; guests go to the lookup, signed-in customers to their list", () => {
+    expect(bookingLinkFor(false)).toEqual({ label: "My Bookings", href: "/find-booking" });
     expect(bookingLinkFor(true)).toEqual({ label: "My Bookings", href: "/my-bookings" });
   });
 
@@ -17,6 +17,6 @@ describe("booking link (#159)", () => {
     act(() => setSession({ email: "ali@example.invalid", name: "Ali", createdAt: new Date().toISOString() }));
     expect(result.current).toEqual({ label: "My Bookings", href: "/my-bookings" });
     act(() => clearSession());
-    expect(result.current.label).toBe("Find my booking");
+    expect(result.current).toEqual({ label: "My Bookings", href: "/find-booking" });
   });
 });
