@@ -122,6 +122,7 @@ export const adminNavigation: AdminNavSection[] = [
     category: "Requests",
     items: [
       item("Bookings", "/admin/requests", ClipboardCheck, allSearchRoles),
+      item("Quotations", "/admin/quotations", FileText, ["super_admin", "admin", "staff", "qa", "internal_support", ...agencyRoles]),
     ],
   },
   {
@@ -362,7 +363,7 @@ function hubRoles(basePath: string): UserRole[] {
 }
 
 // ---------------------------------------------------------------------------
-// Internal-role sidebar: exactly the 11 menus, in order (menu cleanup,
+// Internal-role sidebar: exactly the 12 menus, in order (menu cleanup,
 // 2026-11-27; replaced the 14 spec menus of 2026-11-06). Display only: page access still comes from `adminNavigation`
 // via canAccessAdminPath, so every existing link keeps its current access.
 // Agency owner and agency staff use the same menus, showing only those whose pages work for an agency (their own agency's data;
@@ -393,17 +394,18 @@ export interface SidebarMenuEntry {
 }
 
 /** The menus an agency owner or staff member sees (their own agency's data). */
-const AGENCY_MENUS = ["Dashboard", "Bookings", "Customers", "Finance", "Reports", "Users", "System"];
+const AGENCY_MENUS = ["Dashboard", "Bookings", "Quotations", "Customers", "Finance", "Reports", "Users", "System"];
 
 const internalSidebarMenus: SidebarMenuEntry[] = [
   { number: "01", title: "Dashboard", icon: LayoutDashboard, items: [item("Dashboard", "/admin", LayoutDashboard, [...INTERNAL_ROLES, ...agencyRoles])] },
   // Bookings has the Bookings and Operations tabs and a New Booking button (/admin/bookings/new, the old Search).
   // Clicking Bookings opens New Booking (its first tab); the list stays at /admin/bookings for filters and old links.
   { number: "02", title: "Bookings", icon: ClipboardCheck, items: [{ ...item("Bookings", "/admin/bookings", ClipboardCheck, [...INTERNAL_ROLES, ...agencyRoles]), opens: "/admin/bookings/new" }] },
-  { number: "03", title: "Customers", icon: Users, items: [item("Customers", "/admin/customers", Users, [...internalAdminRoles, "staff", ...agencyRoles])] },
+  { number: "03", title: "Quotations", icon: FileText, items: [item("Quotations", "/admin/quotations", FileText, [...INTERNAL_ROLES, ...agencyRoles])] },
+  { number: "04", title: "Customers", icon: Users, items: [item("Customers", "/admin/customers", Users, [...internalAdminRoles, "staff", ...agencyRoles])] },
   {
     // D50: "Finance" opens the overview; the submenu has no Dashboard entry.
-    number: "04", title: "Finance", icon: Wallet, overview: item("Finance", "/admin/finance", Wallet, financeRoles), items: [
+    number: "05", title: "Finance", icon: Wallet, overview: item("Finance", "/admin/finance", Wallet, financeRoles), items: [
       item("Wallet", "/admin/finance/wallet", Wallet, agencyRoles),
       item("Supplier Balances", "/admin/finance/supplier-balances", Landmark, financeRoles),
       item("Ticket Sale Entry", "/admin/finance/ticket-sales", Ticket, [...ticketSaleRoles, ...agencyRoles]),
@@ -418,14 +420,14 @@ const internalSidebarMenus: SidebarMenuEntry[] = [
       item("Pending Tickets", "/admin/finance/pending-tickets", Ticket, financeRoles),
     ],
   },
-  { number: "05", title: "Agencies", icon: Building2, items: [item("Agencies", "/admin/agencies", Building2, internalAdminRoles)] },
-  { number: "06", title: "Pricing", icon: Tag, items: [item("Pricing", "/admin/pricing", Tag, hubRoles("/admin/pricing"))] },
-  { number: "07", title: "Integrations", icon: CloudCog, items: [item("Integrations", "/admin/integrations", CloudCog, hubRoles("/admin/integrations"))] },
-  { number: "08", title: "Users", icon: UserCog, items: [item("Users", "/admin/users", UserCog, internalAdminRoles), item("Staff", "/admin/users", UserCog, agencyOwnerRoles)] },
-  { number: "09", title: "Reports", icon: BarChart3, items: [item("Reports", "/admin/reports", BarChart3, [...internalAdminRoles, "staff", ...agencyRoles])] },
-  { number: "10", title: "Website", icon: Megaphone, items: [item("Website", "/admin/website", Megaphone, hubRoles("/admin/website"))] },
+  { number: "06", title: "Agencies", icon: Building2, items: [item("Agencies", "/admin/agencies", Building2, internalAdminRoles)] },
+  { number: "07", title: "Pricing", icon: Tag, items: [item("Pricing", "/admin/pricing", Tag, hubRoles("/admin/pricing"))] },
+  { number: "08", title: "Integrations", icon: CloudCog, items: [item("Integrations", "/admin/integrations", CloudCog, hubRoles("/admin/integrations"))] },
+  { number: "09", title: "Users", icon: UserCog, items: [item("Users", "/admin/users", UserCog, internalAdminRoles), item("Staff", "/admin/users", UserCog, agencyOwnerRoles)] },
+  { number: "10", title: "Reports", icon: BarChart3, items: [item("Reports", "/admin/reports", BarChart3, [...internalAdminRoles, "staff", ...agencyRoles])] },
+  { number: "11", title: "Website", icon: Megaphone, items: [item("Website", "/admin/website", Megaphone, hubRoles("/admin/website"))] },
   {
-    number: "11", title: "System", icon: Settings, items: [
+    number: "12", title: "System", icon: Settings, items: [
       item("Settings", "/admin/system/settings", Settings, internalAdminRoles),
       item("Agency Profile", "/admin/system/settings", Building2, agencyRoles),
       item("Announcements", "/admin/system/announcements", Megaphone, ["super_admin"]),
@@ -434,7 +436,7 @@ const internalSidebarMenus: SidebarMenuEntry[] = [
   },
 ];
 
-/** The 11 menus for an internal role, keeping only items that role may open. */
+/** The menus for an internal role, keeping only items that role may open. */
 export function getInternalSidebarForRole(role: UserRole, modules: ModuleLevels = null): SidebarMenuEntry[] {
   const levels = modulesFor(role, modules);
   const allowed = (navItem: AdminNavItem) => navItem.roles.includes(role) && moduleAllows(levels, navItem.url);

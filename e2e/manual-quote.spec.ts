@@ -34,7 +34,7 @@ async function open(page: Page, width: number, role: string) {
     email: "layout-test@travelian.com", groups: [group], name: "Layout Test", createdAt: new Date().toISOString(),
     accessToken: "local-test-only", idToken: "local-test-only", expiresAt: Date.now() + 3_600_000,
   })), role);
-  await page.goto("/admin/bookings/quotations");
+  await page.goto("/admin/quotations");
 }
 
 const shot = async (page: Page, name: string) => { if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/${name}.png` }); };

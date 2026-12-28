@@ -60,7 +60,7 @@ export default function PnrConverterPage() {
           canRemind={canAccessAdminPath(currentRole, BOARD_PATH, modules)}
           canQuote={canAccessAdminPath(currentRole, "/admin/bookings/new", modules)}
           canEnterSale={canAccessAdminPath(currentRole, TICKET_SALES_PATH, modules)}
-          canMakeQuote={canAccessAdminPath(currentRole, "/admin/bookings/quotations", modules)} />
+          canMakeQuote={canAccessAdminPath(currentRole, "/admin/quotations", modules)} />
       )}
     </div>
   );

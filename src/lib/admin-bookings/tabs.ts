@@ -21,7 +21,6 @@ export const BOOKINGS_TABS: BookingsTab[] = [
   { slug: "hotels", label: "Hotels", product: "hotel", hidden: true },
   { slug: "umrah", label: "Umrah", product: "umrah", hidden: true },
   { slug: "inquiries-requests", label: "Inquiries & Requests", hidden: true },
-  { slug: "quotations", label: "Quotations" },
 ];
 
 export const bookingsTabPath = (tab: BookingsTab) => (tab.slug ? `${BOOKINGS_BASE}/${tab.slug}` : BOOKINGS_BASE);
