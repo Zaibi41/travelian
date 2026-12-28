@@ -63,6 +63,7 @@ async function open(page: Page, width: number, path: string) {
       if (at === "/v1/live-ticketing/flights/search") return route.fulfill({ json: SEARCH });
       if (at === "/v1/live-ticketing/flights/reprice") return route.fulfill({ json: QUOTE });
       if (at === "/v1/live-ticketing/flights/bookings") return route.fulfill({ status: 201, json: HOLD });
+      if (at === "/v1/agencies/me") return route.fulfill({ json: { agency_id: "ag-1", agency_name: "Test Agency", contact_phone: "+92 4235000000", contact_email: "desk@agency.invalid" } });
       if (at === "/v1/agency/bookings") return route.fulfill({ json: LIST });
       if (at === "/v1/agency/bookings/TRV-PE49ZP") return route.fulfill({ json: BOOKING });
       if (at === "/v1/agency/wallet") return route.fulfill({ json: { currency: "PKR", balance_minor: 0, entries: [] } });
@@ -115,8 +116,10 @@ for (const width of [360, 390, 768, 1024, 1440]) {
     }
     await page.getByRole("button", { name: "Book Z8266 EB" }).click();
     await expect(page.getByRole("heading", { name: "Book flight", level: 1 })).toBeVisible();
-    const customer = page.getByRole("region", { name: "Customer" });
-    await expect(customer.getByRole("checkbox", { name: "Save this customer for next time" })).not.toBeChecked();
+    // travelian #538: one passenger card, the agency's number and email pre-filled.
+    const customer = page.getByRole("region", { name: "Adult 1" });
+    await expect(page.getByRole("region", { name: "Contact information" }).getByLabel("Mobile Number *")).toHaveValue("+92 4235000000");
+    await expect(page.getByRole("checkbox", { name: "Save this customer for next time" })).toHaveCount(0);
     if (phone) {
       expect(await short(page, "form input:not([type=hidden]):not([type=checkbox]):not([aria-hidden=true]), form button[role=combobox], form label:has([role=checkbox])")).toEqual([]);
       const bar = page.getByTestId("hold-bar");
@@ -186,12 +189,13 @@ for (const width of [360, 390]) {
   test(`hold result at ${width}px: travelers stacked`, async ({ page }) => {
     await open(page, width, "/admin/bookings/new?tab=flights&from=LHE&to=KHI&date=2027-03-19");
     await page.getByRole("button", { name: "Book Z8266 EB" }).click();
-    const customer = page.getByRole("region", { name: "Customer" });
+    const customer = page.getByRole("region", { name: "Adult 1" });
+    const contact = page.getByRole("region", { name: "Contact information" });
     await customer.getByLabel("First Name *").fill("Muhammad Abdullah");
     await customer.getByLabel("Last Name *").fill("Rehmanullah Khan Durrani");
-    await customer.getByLabel("Mobile Number *").fill("+92 300 1234567");
-    await customer.getByLabel("Email *").fill("a.very.long.customer.address@example.invalid");
-    await customer.getByLabel("Passport Number").fill("AB1234567");
+    await contact.getByLabel("Mobile Number *").fill("+92 300 1234567");
+    await contact.getByLabel("Email *").fill("a.very.long.customer.address@example.invalid");
+    await customer.getByLabel("Passport Number *").fill("AB1234567");
     const adult = page.getByRole("region", { name: "Adult 1" });
     await pickDate(page, adult.getByLabel("Date of Birth *", { exact: true }), "1990");
     await pickDate(page, adult.getByLabel("Date of Expiry *"), "2031");
@@ -199,9 +203,9 @@ for (const width of [360, 390]) {
     await page.getByRole("option", { name: "Male", exact: true }).click();
     const request = page.waitForRequest(r => r.url().endsWith("/v1/live-ticketing/flights/bookings") && r.method() === "POST");
     await page.getByRole("button", { name: "Hold seats" }).click();
-    // Unticked, so neither the customer nor Adult 1 (the same person) is saved.
+    // travelian #538: every new customer is saved.
     const body = (await request).postDataJSON();
-    expect([body.customer.save_for_next_time, body.passengers[0].save_for_next_time]).toEqual([false, false]);
+    expect([body.customer.save_for_next_time, body.passengers[0].save_for_next_time]).toEqual([true, true]);
     await expect(page.getByRole("heading", { name: "Hold result" })).toBeVisible();
     await expect(page.getByRole("region", { name: "Travelers" })).toContainText("AB1234567");
     expect(await scrollers(page)).toEqual([]);

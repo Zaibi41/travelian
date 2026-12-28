@@ -6,6 +6,12 @@ import { GatewayError } from "@/lib/gateway/client";
 import type { HoldDraft } from "@/lib/admin-search/hold";
 
 const gateway = vi.hoisted(() => ({ hold: vi.fn(), reprice: vi.fn(), people: vi.fn(), groupTicket: vi.fn(), record: vi.fn() }));
+const account = vi.hoisted(() => ({ agency: false }));
+vi.mock("@/hooks/use-agency-user", () => ({ useIsAgencyUser: () => account.agency, useIsAgencyPhone: () => false }));
+vi.mock("@/lib/gateway/client", async importOriginal => ({
+  ...(await importOriginal<object>()),
+  gatewayGet: vi.fn(async (path: string) => (path === "/v1/agencies/me" ? { contact_phone: "+92 4235000000", contact_email: "desk@agency.invalid" } : {})),
+}));
 vi.mock("@/lib/quotations", async importOriginal => ({ ...(await importOriginal<object>()), recordQuotationBooking: gateway.record }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/lib/admin-search/group-holds", async importOriginal => ({ ...(await importOriginal<object>()), fetchGroupTicket: gateway.groupTicket }));
@@ -66,12 +72,15 @@ function chooseCountry(card: HTMLElement, label: string, search: string, option:
   fireEvent.click(screen.getByRole("option", { name: option }));
 }
 
+const adultCard = () => screen.getByRole("region", { name: "Adult 1" });
+const contactCard = () => screen.getByRole("region", { name: "Contact information" });
+
+/** The booking's customer: Adult 1's names (one card, issue 538) and the contact information. */
 function fillCustomer() {
-  const customer = screen.getByRole("region", { name: "Customer" });
-  type("First Name *", "Test", customer);
-  type("Last Name *", "Customer", customer);
-  type("Mobile Number *", "+92 300 1234567", customer);
-  type("Email *", "ops@example.invalid", customer);
+  type("First Name *", "Test", adultCard());
+  type("Last Name *", "Customer", adultCard());
+  type("Mobile Number *", "+92 300 1234567", contactCard());
+  type("Email *", "ops@example.invalid", contactCard());
 }
 
 /** A traveler card's required fields, as on the website: gender, date of birth, passport number and expiry (and the
@@ -91,12 +100,10 @@ function fillInfant() {
   fillTraveler(screen.getByRole("region", { name: "Infant 1" }), { first: "Baby", last: "Passenger", dob: "2026-01-01", passport: "BB1234567" });
 }
 
-/** Everything the form needs before it calls the gateway: the customer (who is Adult 1, with their passport), Adult 1's
- *  other details, the infant. */
+/** Everything the form needs before it calls the gateway: Adult 1 (the customer), the contact information, the infant. */
 function fillRequired() {
   fillCustomer();
-  type("Passport Number", "AB1234567", screen.getByRole("region", { name: "Customer" }));
-  fillTraveler(screen.getByRole("region", { name: "Adult 1" }), { dob: "1990-01-01" });
+  fillTraveler(adultCard(), { dob: "1990-01-01", passport: "AB1234567" });
   fillInfant();
 }
 
@@ -109,20 +116,22 @@ describe("Shared booking form on the Flights hold page", () => {
     result.state = null;
   });
 
-  it("has the customer section and one card per traveler with the website's passenger fields, empty", () => {
+  it("has one card per traveler (no separate customer card) and the contact information, pre-filled with the account's", () => {
     renderPage(STAFF_DRAFT);
-    const customer = screen.getByRole("region", { name: "Customer" });
-    for (const label of ["Search existing customer", "First Name *", "Last Name *", "Mobile Number *", "Email *", "Document", "Passport Number"]) {
-      expect(within(customer).getByLabelText(label)).toBeInTheDocument();
-    }
-    expect(within(customer).getByRole("checkbox", { name: "The customer is also Adult 1" })).toBeChecked();
-    expect(within(customer).getByRole("checkbox", { name: "Save this customer for next time" })).toBeChecked();
     const adult = screen.getByRole("region", { name: "Adult 1" });
     const infant = screen.getByRole("region", { name: "Infant 1" });
-    // The website checkout's fields, in its order (lib/passenger-details).
+    expect(screen.queryByRole("region", { name: "Customer" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: /The customer is also Adult 1|Save this customer/ })).not.toBeInTheDocument();
+    // The website checkout's fields, in its order (lib/passenger-details); Adult 1 starts with the customer search.
     const labels = (card: HTMLElement) => Array.from(card.querySelectorAll("label")).map(label => label.textContent);
-    expect(labels(infant)).toEqual(["Title *", "Gender *", "First Name *", "Last Name *", "Date of Birth *", "Document *",
-      "Passport Number *", "Nationality *", "Country of Issuance *", "Date of Expiry *", "Travels with", "Save this traveler for next time"]);
+    const fields = ["Title *", "Gender *", "First Name *", "Last Name *", "Date of Birth *", "Document *",
+      "Passport Number *", "Nationality *", "Country of Issuance *", "Date of Expiry *"];
+    expect(labels(adult)).toEqual(["Search existing customer", ...fields]);
+    expect(labels(infant)).toEqual([...fields, "Travels with", "Save this traveler for next time"]);
+    expect(labels(contactCard())).toEqual(["Mobile Number *", "Email *"]);
+    expect(within(contactCard()).getByLabelText("Mobile Number *")).toHaveValue("+92 324 4440014");   // Travelian's
+    expect(within(contactCard()).getByLabelText("Email *")).toHaveValue("info@travelian.pk");
+    expect(within(contactCard()).getByRole("button", { name: "Use my account details" })).toBeDisabled();
     for (const label of ["First Name *", "Last Name *", "Passport Number *"]) expect(within(infant).getByLabelText(label)).toHaveValue("");
     for (const label of ["Date of Birth *", "Date of Expiry *"]) expect(within(adult).getByLabelText(label)).toHaveTextContent(/^Select/);
     expect(within(adult).getByLabelText("Title *")).toHaveTextContent("Mr");
@@ -130,7 +139,7 @@ describe("Shared booking form on the Flights hold page", () => {
     expect(adult).toHaveTextContent("12+ years");
     expect(infant).toHaveTextContent("Under 2 years");
     expect(within(infant).getByLabelText("Travels with")).toHaveTextContent("Adult 1");
-    // #167: the website's form plus one "Saved Travelers" button per traveler (not on Adult 1 when that is the customer).
+    // #167: one "Saved Travelers" button per other traveler; Adult 1 has the customer search instead.
     expect(within(adult).queryByRole("button", { name: "Saved Travelers, Adult 1" })).not.toBeInTheDocument();
     expect(within(infant).getByRole("button", { name: "Saved Travelers, Infant 1" })).toBeInTheDocument();
     expect(screen.queryByText(/never shown in full|show masked/)).not.toBeInTheDocument();   // no masking notice
@@ -144,7 +153,7 @@ describe("Shared booking form on the Flights hold page", () => {
     onTestFinished(() => { vi.useRealTimers(); });
     renderPage(STAFF_DRAFT);
     fillCustomer();
-    type("Passport Number", "AB12", screen.getByRole("region", { name: "Customer" }));
+    type("Passport Number *", "AB12", adultCard());
     fireEvent.click(screen.getByRole("button", { name: "Hold seats" }));
     const adult = screen.getByRole("region", { name: "Adult 1" });
     expect(await within(adult).findByText("Gender is required")).toBeInTheDocument();
@@ -165,14 +174,12 @@ describe("Shared booking form on the Flights hold page", () => {
     expect(screen.getByText(/Payment and issuing happen on the booking's Payments tab\./)).toBeInTheDocument();
   });
 
-  it("sends the gateway's quote and total with the customer card; the customer is Adult 1 by default", async () => {
+  it("sends the gateway's quote and total with the customer card; the customer is Adult 1 and is saved", async () => {
     gateway.hold.mockResolvedValue({ booking_id: "TRV-ABC123", pnr: "5D8242", selling_total: rs(15_316), label: "UAT test data", warnings: [] });
     renderPage({ ...STAFF_DRAFT, acceptPriceChange: true });
     fillCustomer();
-    type("Passport Number", "AB1234567", screen.getByRole("region", { name: "Customer" }));
     const adult = screen.getByRole("region", { name: "Adult 1" });
-    expect(within(adult).getByLabelText("First Name *")).toHaveValue("Test");
-    expect(within(adult).getByLabelText("Passport Number *")).toHaveValue("AB1234567");
+    type("Passport Number *", "AB1234567", adult);
     chooseCountry(adult, "Nationality *", "united arab", "United Arab Emirates");
     fillTraveler(adult, { dob: "1990-01-01" });
     fillInfant();
@@ -181,7 +188,7 @@ describe("Shared booking form on the Flights hold page", () => {
     const request = gateway.hold.mock.calls[0][0];
     expect(request).toMatchObject({
       quote_id: "q1", confirmed_total: rs(15_316), accept_price_change: true,
-      customer: { first_name: "Test", last_name: "Customer", phone: "+92 300 1234567", email: "ops@example.invalid", id_type: "PSPT", document_number: "AB1234567" },
+      customer: { first_name: "Test", last_name: "Customer", phone: "+92 300 1234567", email: "ops@example.invalid", id_type: "PSPT", document_number: "AB1234567", save_for_next_time: true },
     });
     expect(request).not.toHaveProperty("contact");
     expect(request.passengers[0]).not.toHaveProperty("gender");
@@ -204,7 +211,7 @@ describe("Shared booking form on the Flights hold page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Hold seats" }));
     // In the form's words under each field, and the banner lists the fields by label.
     expect(await screen.findByLabelText("Email *", { selector: "input" })).toHaveAccessibleDescription("Email isn't valid");
-    expect(screen.getByText("Check these fields: Email (Customer), First Name (Adult 1).")).toBeInTheDocument();
+    expect(screen.getByText("Check these fields: Email (Contact information), First Name (Adult 1).")).toBeInTheDocument();
     const adult = screen.getByRole("region", { name: "Adult 1" });
     expect(within(adult).getByLabelText("First Name *")).toHaveAttribute("aria-invalid", "true");
     expect(within(adult).getByRole("alert")).toHaveTextContent("passport number, issuing country, passport expiry required for a passport.");
@@ -299,62 +306,59 @@ describe("Shared booking form on the Flights hold page", () => {
   });
 });
 
-describe("the customer is also Adult 1: first and last name and document, editable both ways", () => {
+describe("one passenger card: Adult 1 is the customer", () => {
   beforeEach(() => {
     gateway.hold.mockReset();
     gateway.people.mockReset();
+    account.agency = false;
   });
 
-  it("the customer's names and passport fill Adult 1 one-to-one; both stay editable and a change on either side updates the other", () => {
+  it("a missing last name: Hold stops before the gateway with 'Last name is required' once, under Adult 1", async () => {
     renderPage(STAFF_DRAFT);
-    const customer = screen.getByRole("region", { name: "Customer" });
-    const adult = screen.getByRole("region", { name: "Adult 1" });
-    type("First Name *", "Ali Hassan", customer);
-    type("Last Name *", "Raza", customer);
-    expect(within(adult).getByLabelText("First Name *")).toHaveValue("Ali Hassan");
-    expect(within(adult).getByLabelText("Last Name *")).toHaveValue("Raza");
-    for (const label of ["First Name *", "Last Name *", "Passport Number *"]) expect(within(adult).getByLabelText(label)).not.toHaveAttribute("readonly");
-    type("Last Name *", "Raza Khan", adult);                                        // edited on Adult 1 ...
-    expect(within(customer).getByLabelText("Last Name *")).toHaveValue("Raza Khan"); // ... shows on the customer
-    type("Passport Number", "AB1234567", customer);
-    expect(within(adult).getByLabelText("Passport Number *")).toHaveValue("AB1234567");
-  });
-
-  it("a missing last name: Hold stops before the gateway with 'Last name is required' under both fields", async () => {
-    renderPage(STAFF_DRAFT);
-    const customer = screen.getByRole("region", { name: "Customer" });
-    const adult = screen.getByRole("region", { name: "Adult 1" });
-    type("First Name *", "Customer", customer);
-    type("Mobile Number *", "+92 300 1234567", customer);
-    type("Email *", "ops@example.invalid", customer);
-    type("Passport Number", "AB1234567", customer);
-    fillTraveler(adult, { dob: "1990-01-01" });
+    type("First Name *", "Customer", adultCard());
+    fillTraveler(adultCard(), { dob: "1990-01-01", passport: "AB1234567" });
     fillInfant();
-    const lastName = within(adult).getByLabelText("Last Name *");
-    expect(lastName).toHaveValue("");
     fireEvent.click(screen.getByRole("button", { name: "Hold seats" }));
-    expect(await within(adult).findByText("Last name is required")).toBeInTheDocument();
-    expect(within(customer).getByLabelText("Last Name *")).toHaveAccessibleDescription("Last Name is required");
-    expect(screen.getByText("Check these fields: Last Name (Customer), Last Name (Adult 1).")).toBeInTheDocument();
-    expect(screen.queryByText(/last_name|Required:/)).not.toBeInTheDocument();
+    expect(await within(adultCard()).findByText("Last name is required")).toBeInTheDocument();
+    expect(screen.getByText("Check this field: Last Name (Adult 1).")).toBeInTheDocument();
     expect(gateway.hold).not.toHaveBeenCalled();
-    type("Last Name *", "Raza", adult);                                              // fixed on Adult 1, filled for the customer too
-    gateway.hold.mockResolvedValue({ booking_id: "TRV-1", pnr: "ABC123", selling_total: rs(15_316), label: "UAT test data", warnings: [] });
-    fireEvent.click(screen.getByRole("button", { name: "Hold seats" }));
-    await waitFor(() => expect(gateway.hold).toHaveBeenCalledOnce());
-    expect(gateway.hold.mock.calls[0][0].customer).toMatchObject({ first_name: "Customer", last_name: "Raza" });
-    expect(gateway.hold.mock.calls[0][0].passengers[0]).toMatchObject({ first_name: "Customer", last_name: "Raza" });
   });
 
-  it("the gateway's 'Required: last_name' becomes 'Last Name is required' under the field", async () => {
+  it("the gateway's 'Required: last_name' about the customer becomes 'Last Name is required' under Adult 1's field", async () => {
     gateway.hold.mockRejectedValue(new GatewayError("unavailable", "Some details need correcting.", 422, "invalid_customer",
       [{ path: ["contact", "last_name"], message: "Required: last_name." }]));
     renderPage(STAFF_DRAFT);
     fillRequired();
     fireEvent.click(screen.getByRole("button", { name: "Hold seats" }));
-    const lastName = within(screen.getByRole("region", { name: "Customer" })).getByLabelText("Last Name *");
+    const lastName = within(adultCard()).getByLabelText("Last Name *");
     await waitFor(() => expect(lastName).toHaveAccessibleDescription("Last Name is required"));
-    expect(screen.getByText("Check this field: Last Name (Customer).")).toBeInTheDocument();
+    expect(screen.getByText("Check this field: Last Name (Adult 1).")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["Travelian staff", false, "+92 324 4440014", "info@travelian.pk"],
+    ["an agency user", true, "+92 4235000000", "desk@agency.invalid"],
+  ])("%s: the account's number and email are pre-filled, sent, editable and put back by Use my account details", async (_who, agency, phone, email) => {
+    account.agency = agency;
+    gateway.hold.mockResolvedValue({ booking_id: "TRV-1", pnr: "ABC123", selling_total: rs(15_316), warnings: [] });
+    renderPage(STAFF_DRAFT);
+    const mobile = () => within(contactCard()).getByLabelText("Mobile Number *");
+    await waitFor(() => expect(mobile()).toHaveValue(phone));
+    expect(within(contactCard()).getByLabelText("Email *")).toHaveValue(email);
+    type("Mobile Number *", "+92 300 7654321", contactCard());
+    type("Email *", "traveller@example.invalid", contactCard());
+    fireEvent.click(within(contactCard()).getByRole("button", { name: "Use my account details" }));
+    expect(mobile()).toHaveValue(phone);
+    expect(within(contactCard()).getByLabelText("Email *")).toHaveValue(email);
+    type("Mobile Number *", "+92 300 7654321", contactCard());                       // the passenger's own number
+    type("First Name *", "Test", adultCard());
+    type("Last Name *", "Customer", adultCard());
+    fillTraveler(adultCard(), { dob: "1990-01-01", passport: "AB1234567" });
+    fillInfant();
+    fireEvent.click(screen.getByRole("button", { name: "Hold seats" }));
+    await waitFor(() => expect(gateway.hold).toHaveBeenCalledOnce());
+    expect(gateway.hold.mock.calls[0][0].customer).toMatchObject({ phone: "+92 300 7654321", email, save_for_next_time: true });
+    expect(gateway.hold.mock.calls[0][0].passengers[0]).toMatchObject({ save_for_next_time: true });
   });
 
   it("CNIC instead of a passport: no issuing country or expiry; 13 digits sent as NATI with Pakistan", async () => {
@@ -452,13 +456,13 @@ describe("country dropdowns on the hold form", () => {
       fireEvent.click(await within(dialog).findByRole("button", { name: new RegExp(`^${who}`) }));
       await waitFor(() => expect(screen.queryByRole("dialog", { name: "Pick from Saved Travelers" })).not.toBeInTheDocument());
     }
-    const findCustomer = () => within(screen.getByRole("region", { name: "Customer" })).getByRole("combobox", { name: "Search existing customer" });
+    const findCustomer = () => within(adultCard()).getByRole("combobox", { name: "Search existing customer" });
 
     it("Search existing customer by mobile number lists every match; picking fills the form (editable) and the hold sends the id with the values", async () => {
       gateway.people.mockResolvedValue({ results: [ALI, SARA], can_manage: true, can_merge: false });
       gateway.hold.mockResolvedValue({ booking_id: "TRV-1", pnr: "ABC123", selling_total: rs(15_316) });
       renderPage(STAFF_DRAFT);
-      const customer = screen.getByRole("region", { name: "Customer" });
+      const customer = adultCard();
       expect(within(customer).queryByRole("button", { name: "Find" })).not.toBeInTheDocument();   // live search, no Find button
       fireEvent.change(findCustomer(), { target: { value: "3001234567" } });
       const list = await screen.findByRole("listbox", { name: "Search existing customer results" });
@@ -470,14 +474,12 @@ describe("country dropdowns on the hold form", () => {
       // Filled, and still editable.
       expect(customer).toHaveTextContent("Filled from existing customer: Ali Khan");
       expect(within(customer).getByLabelText("First Name *")).toHaveValue("Ali");
-      expect(within(customer).getByLabelText("Mobile Number *")).toHaveValue("+92 3001234567");
-      expect(within(customer).getByLabelText("Email *")).toHaveValue("ali@example.invalid");
-      expect(within(customer).getByLabelText("Passport Number")).toHaveValue("AB1234567");
+      expect(within(contactCard()).getByLabelText("Mobile Number *")).toHaveValue("+92 3001234567");
+      expect(within(contactCard()).getByLabelText("Email *")).toHaveValue("ali@example.invalid");
+      expect(within(customer).getByLabelText("Passport Number *")).toHaveValue("AB1234567");
       expect(customer).toHaveTextContent("Changes to the phone, email or document are saved to this customer's record.");
-      type("Email *", "ali.new@example.invalid", customer);
-      // The customer is Adult 1: Adult 1 is filled from the same record (date of birth, nationality, passport expiry).
-      const adult = screen.getByRole("region", { name: "Adult 1" });
-      expect(within(adult).getByLabelText("First Name *")).toHaveValue("Ali");
+      type("Email *", "ali.new@example.invalid", contactCard());
+      const adult = adultCard();
       expect(within(adult).getByLabelText("Date of Birth *")).toHaveTextContent("31 Jan 1990");
       expect(within(adult).getByLabelText("Date of Expiry *")).toHaveTextContent("1 Jan 2031");
       expect(within(adult).getByLabelText("Gender *")).toHaveTextContent("Male");
@@ -562,10 +564,9 @@ describe("country dropdowns on the hold form", () => {
       expect(gateway.hold).not.toHaveBeenCalled();
     });
 
-    it("Clear empties the customer card; one character doesn't search; no match says a new customer is saved", async () => {
+    it("Clear empties Adult 1; one character doesn't search; no match says a new customer is saved", async () => {
       gateway.people.mockResolvedValue({ results: [], can_manage: true, can_merge: false });
       renderPage(STAFF_DRAFT);
-      const customer = screen.getByRole("region", { name: "Customer" });
       fireEvent.change(findCustomer(), { target: { value: "a" } });
       await new Promise(resolve => setTimeout(resolve, 400));
       expect(gateway.people).not.toHaveBeenCalled();
@@ -574,21 +575,20 @@ describe("country dropdowns on the hold form", () => {
 
       gateway.people.mockResolvedValue({ results: [ALI], can_manage: true, can_merge: false });
       await pick(findCustomer(), "Ali", "Ali Khan");
-      expect(within(customer).getByLabelText("First Name *")).toHaveValue("Ali");
-      fireEvent.click(within(customer).getByRole("button", { name: "Clear existing customer" }));
-      expect(within(customer).getByLabelText("First Name *")).toHaveValue("");
-      expect(customer).not.toHaveTextContent("Filled from existing customer");
-      expect(within(customer).getByRole("checkbox", { name: "Save this customer for next time" })).toBeChecked();
+      expect(within(adultCard()).getByLabelText("First Name *")).toHaveValue("Ali");
+      fireEvent.click(within(adultCard()).getByRole("button", { name: "Clear existing customer" }));
+      expect(within(adultCard()).getByLabelText("First Name *")).toHaveValue("");
+      expect(within(adultCard()).getByLabelText("Date of Birth *")).toHaveTextContent(/^Select/);
+      expect(within(contactCard()).getByLabelText("Mobile Number *")).toHaveValue("+92 324 4440014");
+      expect(adultCard()).not.toHaveTextContent("Filled from existing customer");
     });
 
-    it("an existing customer without phone or email: the form asks for them before calling the gateway", async () => {
+    it("an existing customer without phone or email keeps the account's", async () => {
       gateway.people.mockResolvedValue({ results: [{ ...ALI, phone: undefined, email: undefined }], can_manage: true, can_merge: false });
       renderPage(STAFF_DRAFT);
-      const customer = screen.getByRole("region", { name: "Customer" });
       await pick(findCustomer(), "Ali", "Ali Khan");
-      fireEvent.click(screen.getByRole("button", { name: "Hold seats" }));
-      expect(await within(customer).findByLabelText("Mobile Number *")).toHaveAccessibleDescription("Mobile Number is required");
-      expect(gateway.hold).not.toHaveBeenCalled();
+      expect(within(contactCard()).getByLabelText("Mobile Number *")).toHaveValue("+92 324 4440014");
+      expect(within(contactCard()).getByLabelText("Email *")).toHaveValue("info@travelian.pk");
     });
   });
 });
@@ -609,7 +609,7 @@ describe("one shared booking form on both hold routes", () => {
 
   beforeEach(() => gateway.groupTicket.mockResolvedValue(TICKET));
 
-  it("both pages: Back to results, title and subtitle, the 4-step stepper on Traveler details, and the same customer fields", async () => {
+  it("both pages: Back to results, title, subtitle and stepper; Group keeps its customer card, Flights has one passenger card", async () => {
     for (const page of [() => renderPage(STAFF_DRAFT), renderGroup]) {
       const { unmount } = page();
       expect(screen.getByRole("link", { name: "Back to results" })).toBeInTheDocument();
@@ -617,9 +617,13 @@ describe("one shared booking form on both hold routes", () => {
       expect(screen.getByRole("list", { name: "Booking steps" })).toHaveTextContent(/Search results.*Traveler details.*Hold seats.*Payment and tickets/);
       expect(screen.getByRole("listitem", { current: "step" })).toHaveTextContent("Traveler details");
       expect(screen.getByRole("form", { name: "Traveler details" })).toBeInTheDocument();
-      const customer = screen.getByRole("region", { name: "Customer" });
-      expect(Array.from(customer.querySelectorAll("label")).map(node => node.textContent).slice(0, 7))
-        .toEqual(["Search existing customer", "First Name *", "Last Name *", "Mobile Number *", "Email *", "Document", "Passport Number"]);
+      const customer = screen.queryByRole("region", { name: "Customer" });
+      if (page === renderGroup) {
+        expect(Array.from(customer!.querySelectorAll("label")).map(node => node.textContent)).toEqual(["Search existing customer", "First Name *",
+          "Last Name *", "Mobile Number *", "Email *", "Document", "Passport Number", "The customer is also Adult 1", "Save this customer for next time"]);
+        expect(screen.queryByRole("region", { name: "Contact information" })).not.toBeInTheDocument();
+        expect(within(customer!).getByLabelText("Mobile Number *")).toHaveValue("");
+      } else expect(customer).not.toBeInTheDocument();
       expect(screen.queryByText(/never shown in full|show masked/)).not.toBeInTheDocument();   // no masking notice
       const panel = await screen.findByRole("complementary");
       expect(within(panel).getByRole("button", { name: "Hold seats" })).toHaveAttribute("form");
@@ -705,10 +709,10 @@ describe("live search for saved customers and travelers (both hold pages)", () =
       remaining: 12, baggage: "20", hand_carry: "7", stock: "supplier", can_hold: true });
   });
 
-  for (const [page, open] of [["Flights", () => renderPage(STAFF_DRAFT)], ["Group", renderGroup]] as const) {
+  for (const [page, open, customerIn] of [["Flights", () => renderPage(STAFF_DRAFT), "Adult 1"], ["Group", renderGroup, "Customer"]] as const) {
     it(`${page}: typing 'tar' lists matches with name, document, phone and email in full; arrow keys and Enter choose; the customer fills in`, async () => {
       open();
-      const input = within(screen.getByRole("region", { name: "Customer" })).getByRole("combobox", { name: "Search existing customer" });
+      const input = within(screen.getByRole("region", { name: customerIn })).getByRole("combobox", { name: "Search existing customer" });
       fireEvent.change(input, { target: { value: "tar" } });
       const list = await screen.findByRole("listbox", { name: "Search existing customer results" });
       await waitFor(() => expect(gateway.people).toHaveBeenCalledWith("tar", expect.anything()));
@@ -720,16 +724,16 @@ describe("live search for saved customers and travelers (both hold pages)", () =
       fireEvent.keyDown(input, { key: "ArrowUp" });                                       // back to Usman
       fireEvent.keyDown(input, { key: "Enter" });
       await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeInTheDocument());
-      const customer = screen.getByRole("region", { name: "Customer" });
-      expect(customer).toHaveTextContent("Filled from existing customer: Usman Tariq");
-      expect(within(customer).getByLabelText("Mobile Number *")).toHaveValue("+92 3009876234");
-      expect(within(customer).getByLabelText("Email *")).toHaveValue("usman@example.invalid");
+      expect(screen.getByRole("region", { name: customerIn })).toHaveTextContent("Filled from existing customer: Usman Tariq");
+      const contact = screen.getByRole("region", { name: page === "Flights" ? "Contact information" : "Customer" });
+      expect(within(contact).getByLabelText("Mobile Number *")).toHaveValue("+92 3009876234");
+      expect(within(contact).getByLabelText("Email *")).toHaveValue("usman@example.invalid");
       expect(within(screen.getByRole("region", { name: "Adult 1" })).getByLabelText("First Name *")).toHaveValue("Usman");   // the customer is Adult 1
     });
 
     it(`${page}: Esc closes the list; a traveler card searches by name and fills in the saved traveler`, async () => {
       open();
-      const input = within(screen.getByRole("region", { name: "Customer" })).getByRole("combobox", { name: "Search existing customer" });
+      const input = within(screen.getByRole("region", { name: customerIn })).getByRole("combobox", { name: "Search existing customer" });
       fireEvent.change(input, { target: { value: "usm" } });
       await screen.findByRole("listbox");
       fireEvent.keyDown(input, { key: "Escape" });

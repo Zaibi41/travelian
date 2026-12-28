@@ -142,7 +142,7 @@ function FlightHold({ draft, mode, results, onDraft }: { draft: HoldDraft; mode:
   return (
     <>
       <BookingHoldColumns
-        form={<BookingHoldForm formId={FORM_ID} counts={counts} canSubmit={!pending && check === null} onSubmit={values => void submit(values)} errors={errors}
+        form={<BookingHoldForm onePassenger formId={FORM_ID} counts={counts} canSubmit={!pending && check === null} onSubmit={values => void submit(values)} errors={errors}
           travelDate={(draft.request.trip === "roundtrip" && draft.request.returnDate)
             || (draft.request.trip === "multicity" && draft.request.legs?.[draft.request.legs.length - 1]?.date) || draft.request.date || undefined}
           documents={quote.documents} />}
