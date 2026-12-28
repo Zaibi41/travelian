@@ -48,7 +48,7 @@ const isAuthPath = (path: string) => path === "/signin" || path === "/sign-in" |
 // The public website's pages (first segment). b2b and admin serve only sign-in and the dashboard, so these open on the
 // public address. /flights-search and /booking are not here: the dashboard has its own pages of those names.
 const PUBLIC_PAGES = new Set(["register", "find-booking", "my-bookings", "account", "contact", "about", "faq", "privacy", "terms",
-  "refund-policy", "careers", "deals", "destination", "blog", "blog-public", "group-ticketing", "request-booking", "quotation",
+  "refund-policy", "careers", "deals", "destination", "blog", "blog-public", "group-ticketing", "request-booking", "quotation", "trip",
   "payment", "hotels-search", "hotel", "flight", "umrah", "umrah-packages", "umrah-sample"]);
 
 /** App path -> address-bar path. On b2b and admin "/admin" is the root and "/admin/x" is "/x". */
