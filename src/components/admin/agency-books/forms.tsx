@@ -6,6 +6,7 @@ import { Notice } from "@/components/ui/feedback";
 import { Button } from "@/components/ui/button";
 import { paisaToInput, rupeesToPaisa } from "@/lib/admin-bookings/payments";
 import { pktDay } from "@/lib/finance/date-range";
+import { formatDate } from "@/lib/format-date";
 import { searchCustomers } from "@/lib/saved-people/api";
 import type { TicketPrefill } from "@/lib/pnr-converter";
 import {
@@ -27,11 +28,23 @@ function TextField({ label, value, onChange, type, max, maxLength, inputMode }: 
   );
 }
 
-function useAccountChoices() {
+function useAccountChoices({ receiving = false } = {}) {
   const options = useBooksOptions();
-  const accounts = (options.data?.accounts ?? []).map(account => ({ value: account.id, label: account.name }));
+  const all = options.data?.accounts ?? [];
+  // "cash" stands for a Cash account that doesn't exist yet: only money received on a sale may go to it (issue 546).
+  const accounts = all.filter(account => receiving || account.id !== "cash").map(account => ({ value: account.id, label: account.name }));
   const first = { value: NONE, label: options.isPending ? "Loading…" : accounts.length ? "Choose the account" : "Add an account first" };
-  return { options, list: [first, ...accounts], accounts };
+  const isCash = (id: string) => all.some(account => account.id === id && account.kind === "cash");
+  return { options, list: [first, ...accounts], accounts, isCash };
+}
+
+function CashNote({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const id = useId();
+  return (
+    <FieldShell id={id} label="Cash note (optional)">
+      <Input id={id} value={value} maxLength={200} placeholder="Who gave the cash" onChange={event => onChange(event.target.value)} />
+    </FieldShell>
+  );
 }
 
 /** "" → nothing entered; anything that isn't an amount → NaN. */
@@ -44,7 +57,7 @@ function amountOf(text: string) {
 export function SaleDialog({ editing, prefill = null, onClose }: { editing: BooksSale | null; prefill?: TicketPrefill | null; onClose: () => void }) {
   const id = useId();
   const today = pktDay(new Date());
-  const { list } = useAccountChoices();
+  const { list, isCash } = useAccountChoices({ receiving: true });
   const bookings = useOwnBookings(!editing);
   const [booking, setBooking] = useState(NONE);
   const [draft, setDraft] = useState(() => ({
@@ -52,7 +65,7 @@ export function SaleDialog({ editing, prefill = null, onClose }: { editing: Book
     route: editing?.route ?? prefill?.route.slice(0, 200) ?? "", airline: editing?.airline ?? "", pnr: editing?.pnr ?? prefill?.pnr ?? "", ticket_number: editing?.ticket_number ?? "",
     travel_date: editing?.travel_date ?? prefill?.travelDate ?? "", supplier_name: editing?.supplier_name ?? "", note: editing?.note ?? "",
     sale: editing ? paisaToInput(editing.sale_minor) : "", cost: editing?.cost_minor != null ? paisaToInput(editing.cost_minor) : "",
-    received: "", account: NONE,
+    received: "", account: NONE, cashNote: "",
   }));
   const set = (patch: Partial<typeof draft>) => setDraft(current => ({ ...current, ...patch }));
   const [customer, setCustomer] = useState(editing?.customer_person_id ? { id: editing.customer_person_id, name: editing.customer_name ?? "Customer" } : null);
@@ -93,6 +106,7 @@ export function SaleDialog({ editing, prefill = null, onClose }: { editing: Book
     };
     return editing ? updateSale(editing.id, fields) : addSale({
       ...fields, booking_reference: booking === NONE ? null : booking, received_minor: received ?? 0, account_id: draft.account === NONE ? null : draft.account,
+      cash_note: isCash(draft.account) ? draft.cashNote.trim() || null : null,
     });
   };
 
@@ -137,6 +151,17 @@ export function SaleDialog({ editing, prefill = null, onClose }: { editing: Book
         {!editing && <TextField label="Received now (Rs)" inputMode="decimal" value={draft.received} onChange={value => set({ received: value })} />}
       </div>
       {!editing && <LabeledSelect id={`${id}-account`} label="Money went into" value={draft.account} onChange={account => { if (account) set({ account }); }} options={list} />}
+      {!editing && isCash(draft.account) && <CashNote value={draft.cashNote} onChange={cashNote => set({ cashNote })} />}
+      {!!editing?.cash_receipts?.length && (
+        <div className="flex flex-col gap-1 text-body">
+          <span className="font-medium">Received in cash</span>
+          <ul>
+            {editing.cash_receipts.map((receipt, index) => (
+              <li key={index} className="break-words">{rs(receipt.amount_minor)} · {receipt.account_name} · {formatDate(receipt.entry_date)}{receipt.note ? ` · ${receipt.note}` : ""}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       <FieldShell id={`${id}-note`} label="Note (optional)"><Textarea id={`${id}-note`} rows={2} maxLength={500} value={draft.note} onChange={event => set({ note: event.target.value })} /></FieldShell>
     </FormDialog>
   );
@@ -145,7 +170,8 @@ export function SaleDialog({ editing, prefill = null, onClose }: { editing: Book
 export function PaymentDialog({ sale, onClose }: { sale: BooksSale; onClose: () => void }) {
   const id = useId();
   const today = pktDay(new Date());
-  const { list } = useAccountChoices();
+  const { list, isCash } = useAccountChoices({ receiving: true });
+  const [note, setNote] = useState("");
   const [amount, setAmount] = useState(paisaToInput(sale.due_minor));
   const [date, setDate] = useState(today);
   const [account, setAccount] = useState(NONE);
@@ -155,12 +181,13 @@ export function PaymentDialog({ sale, onClose }: { sale: BooksSale; onClose: () 
       saved="Payment recorded." onClose={onClose}
       check={() => !paisa ? "Enter the amount in rupees." : paisa > sale.due_minor ? "That is more than what's due."
         : !date || date > today ? "Enter the date received (not in the future)." : account === NONE ? "Choose the account the money went into." : null}
-      onSave={() => receivePayment(sale.id, { amount_minor: paisa!, received_on: date, account_id: account })}>
+      onSave={() => receivePayment(sale.id, { amount_minor: paisa!, received_on: date, account_id: account, note: isCash(account) ? note.trim() || null : null })}>
       <div className="grid gap-3 sm:grid-cols-2">
         <TextField label="Amount (Rs)" inputMode="decimal" value={amount} onChange={setAmount} />
         <TextField label="Date received" type="date" max={today} value={date} onChange={setDate} />
       </div>
       <LabeledSelect id={`${id}-account`} label="Money went into" value={account} onChange={value => { if (value) setAccount(value); }} options={list} />
+      {isCash(account) && <CashNote value={note} onChange={setNote} />}
     </FormDialog>
   );
 }

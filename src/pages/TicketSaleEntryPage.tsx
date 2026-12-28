@@ -52,7 +52,7 @@ interface Draft {
   channel: SaleRequest["channel"]; partner: string; customer: { id: string | null; name: string } | null; travelDate: string; route: string; pnr: string;
   sourceType: Source | null; supplier: string; payment: Payment; paidFrom: string; paidReference: string;
   airline: string; flightNumber: string; departure: string;
-  passengers: PassengerDraft[]; received: string; account: string; status: Status; notes: string;
+  passengers: PassengerDraft[]; received: string; account: string; cashNote: string; status: Status; notes: string;
   /** issue 314: several passengers priced each (per_passenger) or as one Total for PNR (the gateway splits it). */
   amounts: Amounts; totalCost: string; totalSale: string;
   /** issue 317: "YYYY-MM-DDTHH:mm" in Pakistan time. */
@@ -62,7 +62,7 @@ let nextKey = 1;
 const passenger = (over: Partial<PassengerDraft> = {}): PassengerDraft => ({ key: nextKey++, name: "", ticket: "", cost: "", sale: "", ...over });
 const blank = (): Draft => ({
   channel: "direct", partner: NONE, customer: null, travelDate: "", route: "", pnr: "", sourceType: null, supplier: NONE, payment: "balance",
-  paidFrom: NONE, paidReference: "", airline: "", flightNumber: "", departure: "", passengers: [passenger()], received: "", account: NONE,
+  paidFrom: NONE, paidReference: "", airline: "", flightNumber: "", departure: "", passengers: [passenger()], received: "", account: NONE, cashNote: "",
   // Most entries are tickets just issued: both times start as now (issue 472); the person changes them when not.
   status: "issued", notes: "", bookedAt: nowPkt(), issuedAt: nowPkt(), deadline: "", supplierRef: "", amounts: "per_passenger", totalCost: "", totalSale: "",
 });
@@ -83,7 +83,7 @@ function fromSale(sale: TicketSale): Draft {
     payment: sale.supplier_payment ?? "balance", paidFrom: sale.supplier_paid_account_id ?? NONE, paidReference: sale.supplier_paid_reference ?? "",
     airline: sale.airline ?? "", flightNumber: sale.flight_number ?? "", departure: sale.departure_at ? pktLocal(sale.departure_at) : "",
     passengers: people.map(p => passenger({ name: p.name, ticket: p.ticket_number ?? "", cost: rupees(p.cost.amount_minor), sale: rupees(p.sale.amount_minor) })),
-    received: rupees(sale.received.amount_minor), account: sale.payment_account_id ?? NONE, status: sale.ticket_status, notes: sale.notes ?? "",
+    received: rupees(sale.received.amount_minor), account: sale.payment_account_id ?? NONE, cashNote: sale.cash_note ?? "", status: sale.ticket_status, notes: sale.notes ?? "",
     bookedAt: sale.booked_at ? pktLocal(sale.booked_at) : "", issuedAt: sale.issued_at ? pktLocal(sale.issued_at) : "",
     deadline: sale.ticketing_deadline ? pktLocal(sale.ticketing_deadline) : "", supplierRef: sale.supplier_booking_ref ?? "",
     amounts: sale.amounts === "total" && people.length > 1 ? "total" : "per_passenger",
@@ -138,7 +138,8 @@ function toRequest(draft: Draft): SaleRequest | null {
     departure_at: group && draft.departure ? `${draft.departure}:00` : null,
     // Per passenger: the gateway totals the passengers' amounts. Total for PNR: these are the totals and the gateway splits them.
     amounts: total ? "total" : "per_passenger", cost_minor: totalCost, sale_minor: totalSale, passengers: passengers as NonNullable<SaleRequest["passengers"]>,
-    received_minor: received, payment_account_id: draft.account === NONE ? null : draft.account, ticket_status: draft.status, notes: draft.notes.trim() || null,
+    received_minor: received, payment_account_id: draft.account === NONE ? null : draft.account,
+    cash_note: draft.cashNote.trim() || null, ticket_status: draft.status, notes: draft.notes.trim() || null,
     booked_at: pktValue(draft.bookedAt), issued_at: draft.status === "issued" ? pktValue(draft.issuedAt) : null,
     ticketing_deadline: draft.status === "on_hold" ? pktValue(draft.deadline) : null, supplier_booking_ref: draft.supplierRef.trim() || null,
   };
@@ -438,7 +439,13 @@ function SaleForm({ editing, prefill, onDone }: { editing: TicketSale | null; pr
 
         <div className="grid gap-3 sm:grid-cols-2">
           <FieldShell id={`${id}-received`} label="Amount received (Rs, optional)" error={amountError(draft.received)}><Input id={`${id}-received`} inputMode="decimal" value={draft.received} onChange={event => set({ received: event.target.value })} /></FieldShell>
-          <LabeledSelect id={`${id}-account`} label={paisaOr0(draft.received) ? "Customer paid into" : "Customer paid into (optional)"} value={draft.account} onChange={account => set({ account })} options={accountOptions("Not received yet")} />
+          <LabeledSelect id={`${id}-account`} label={paisaOr0(draft.received) ? "Customer paid into" : "Customer paid into (optional)"} value={draft.account} onChange={account => set({ account })}
+            options={[...accountOptions("Not received yet"), ...(options.cash_account ? [{ value: options.cash_account.id, label: options.cash_account.name }] : [])]} />
+          {options.cash_account?.id === draft.account && (
+            <FieldShell id={`${id}-cash-note`} label="Cash note (optional)" className="sm:col-span-2">
+              <Input id={`${id}-cash-note`} value={draft.cashNote} maxLength={200} placeholder="Who gave the cash" onChange={event => set({ cashNote: event.target.value })} />
+            </FieldShell>
+          )}
         </div>
         <div className="flex flex-col gap-3">
           <Button type="button" variant="ghost" size="control" className="self-start px-2" aria-expanded={moreOpen} aria-controls={`${id}-more`} onClick={() => setMoreOpen(open => !open)}>

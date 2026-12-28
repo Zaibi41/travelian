@@ -177,6 +177,7 @@ function Entry({ data }: { data: TicketSaleDetail }) {
           {data.fee_received && <Fact label="Fee payments received">{money(data.fee_received)}</Fact>}
           {data.profit && <Fact label="Profit">{money(data.profit)}</Fact>}
           {data.payment_account && <Fact label="Customer paid into">{data.payment_account}</Fact>}
+          {data.cash_note && <Fact label="Cash note" className="break-words">{data.cash_note}</Fact>}
           {data.notes && <Fact label="Notes" className="sm:col-span-2 lg:col-span-4">{data.notes}</Fact>}
         </dl>
         {data.can_record_fee_payment && <FeePayment id={data.id} due={data.due} />}

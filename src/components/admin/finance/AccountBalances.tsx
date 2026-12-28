@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,7 +12,8 @@ import { Tag } from "@/components/ui/status-badge";
 import { TABLE } from "@/components/ui/classes";
 import { isForbidden, moneyOrDash } from "@/components/admin/finance/FinanceShared";
 import { paisaToInput, rupeesToPaisa } from "@/lib/admin-bookings/payments";
-import { fetchFinanceAccounts, updateFinanceAccount, type FinanceAccount } from "@/lib/finance/ops-api";
+import { fetchFinanceAccounts, updateFinanceAccount, type CashReceipt, type FinanceAccount } from "@/lib/finance/ops-api";
+import { formatDate } from "@/lib/format-date";
 import { cn } from "@/lib/utils";
 
 // Accounts & Ledgers: each account's balance, split Business / Personal (D54). Sales received are fed automatically from
@@ -35,6 +37,9 @@ export function AccountBalances() {
           <>
             <Section title="Business" total={moneyOrDash(accounts.data.business_total)} totalLabel="Company total" rows={accounts.data.business} onEdit={setEditing} />
             <Section title="Personal" total={moneyOrDash(accounts.data.personal_total)} totalLabel="Personal total (not in company totals)" rows={accounts.data.personal} onEdit={setEditing} />
+            {!!accounts.data.cash?.length && accounts.data.cash_total && (
+              <CashSection total={moneyOrDash(accounts.data.cash_total)} rows={accounts.data.cash} receipts={accounts.data.cash_receipts ?? []} onEdit={setEditing} />
+            )}
           </>
         )}
       </CardContent>
@@ -89,6 +94,72 @@ function Section({ title, total, totalLabel, rows, onEdit }: { title: string; to
   );
 }
 
+/** Travelian's cash (issue 546): its own balance, apart from the bank accounts, and what was received with any note. */
+function CashSection({ total, rows, receipts, onEdit }: {
+  total: string; rows: FinanceAccount[]; receipts: CashReceipt[]; onEdit: (account: FinanceAccount) => void;
+}) {
+  const money = "whitespace-nowrap text-right tabular-nums";
+  return (
+    <section aria-labelledby="accounts-cash" className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 id="accounts-cash" className="text-body font-semibold">Cash</h3>
+        <span className="text-label text-muted-foreground">Cash balance (not in bank totals): <span className="font-semibold text-foreground tabular-nums">{total}</span></span>
+      </div>
+      <div className={cn(TABLE.wrap, "relative shadow-none")}>
+        <table className={cn(TABLE.table, "stack-rows")}>
+          <thead>
+            <tr className={TABLE.headRow}>
+              {["Account", "Opening balance", "Sales received", "Current balance", ""].map(column => (
+                <th key={column || "actions"} scope="col" className={cn(TABLE.th, column && column !== "Account" && "text-right")}>
+                  {column || <span className="sr-only">Actions</span>}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(account => (
+              <tr key={account.id} className={TABLE.row}>
+                <td className={cn(TABLE.td, "font-medium")}>{account.label}</td>
+                <td data-label="Opening balance" className={cn(TABLE.td, money)}>{moneyOrDash(account.opening_balance)}</td>
+                <td data-label="Sales received" className={cn(TABLE.td, money)}>{moneyOrDash(account.sales_received)}</td>
+                <td data-label="Current balance" className={cn(TABLE.td, money, "font-semibold")}>{moneyOrDash(account.current_balance)}</td>
+                <td className={cn(TABLE.td, "text-right")}><Button size="control-sm" variant="outline" onClick={() => onEdit(account)} aria-label={`Edit ${account.label} balance`}>Edit</Button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {receipts.length > 0 && (
+        <div className={cn(TABLE.wrap, "relative shadow-none")}>
+          <table className={cn(TABLE.table, "stack-rows")}>
+            <caption className="sr-only">Cash received, newest first</caption>
+            <thead>
+              <tr className={TABLE.headRow}>
+                {["Date", "Entry", "Customer", "Note", "Amount"].map(column => (
+                  <th key={column} scope="col" className={cn(TABLE.th, column === "Amount" && "text-right")}>{column}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {receipts.map(receipt => (
+                <tr key={receipt.number} className={TABLE.row}>
+                  <td data-label="Date" className={cn(TABLE.td, "whitespace-nowrap tabular-nums")}>{formatDate(receipt.at)}</td>
+                  <td data-label="Entry" className={cn(TABLE.td, "whitespace-nowrap")}>
+                    <Link className="inline-flex min-h-11 items-center font-medium text-primary underline" to={`/admin/finance/ticket-sales/${receipt.number}`}>TSE-{receipt.number}</Link>
+                  </td>
+                  <td data-label="Customer" className={cn(TABLE.td, "max-w-[14rem] break-words")}>{receipt.customer}</td>
+                  <td data-label="Note" className={cn(TABLE.td, "max-w-[20rem] break-words")}>{receipt.note ?? "—"}</td>
+                  <td data-label="Amount" className={cn(TABLE.td, money, "font-semibold")}>{moneyOrDash(receipt.amount)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function EditBalanceDialog({ account, onClose }: { account: FinanceAccount; onClose: () => void }) {
   const id = useId();
   const queryClient = useQueryClient();
@@ -104,15 +175,15 @@ function EditBalanceDialog({ account, onClose }: { account: FinanceAccount; onCl
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{account.label}</DialogTitle>
-          <DialogDescription>Whose account it is, and the balance it held when Travelian started tracking it here.</DialogDescription>
+          <DialogDescription>{account.method === "cash" ? "The cash held when Travelian started tracking it here." : "Whose account it is, and the balance it held when Travelian started tracking it here."}</DialogDescription>
         </DialogHeader>
         <form id={id} className="flex flex-col gap-3" onSubmit={event => { event.preventDefault(); if (openingPaisa !== null) save.mutate(); }}>
-          <div role="radiogroup" aria-label="Account type" className="flex gap-2">
+          {account.method !== "cash" && <div role="radiogroup" aria-label="Account type" className="flex gap-2">
             {(["business", "personal"] as const).map(value => (
               <Button key={value} type="button" role="radio" aria-checked={ownership === value} size="control-sm" variant={ownership === value ? "secondary" : "outline"}
                 onClick={() => setOwnership(value)}>{value === "business" ? "Business" : "Personal"}</Button>
             ))}
-          </div>
+          </div>}
           <FieldShell id={`${id}-opening`} label="Opening balance (Rs)" error={openingPaisa === null ? "Enter an amount in rupees." : undefined}>
             <Input id={`${id}-opening`} inputMode="decimal" value={opening} onChange={event => setOpening(event.target.value)} />
           </FieldShell>

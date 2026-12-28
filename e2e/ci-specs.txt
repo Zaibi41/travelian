@@ -4,6 +4,7 @@ e2e/admin-announcements.spec.ts
 e2e/admin-booking-detail.spec.ts
 e2e/admin-booking-payments.spec.ts
 e2e/admin-booking-rehold.spec.ts
+e2e/cash-receipts.spec.ts
 e2e/admin-bookings-group.spec.ts
 e2e/admin-customers.spec.ts
 e2e/admin-expenses.spec.ts
