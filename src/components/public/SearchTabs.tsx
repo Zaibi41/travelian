@@ -86,8 +86,8 @@ function DatePickerField({ id, date, onSelect, placeholder, fares, openSignal, m
             !date && "text-muted-foreground", invalid && "border-destructive"
           )}>
             <CalendarIcon className="h-4 w-4 text-muted-foreground shrink-0" />
-            <span className="min-w-0 truncate sm:hidden">{date ? format(date, "EEE, dd MMM yy") : placeholder}</span>
-            <span className="hidden min-w-0 truncate sm:block">{date ? format(date, "EEE, MMM dd, yyyy") : placeholder}</span>
+            <span className="min-w-0 truncate sm:hidden">{date ? format(date, "d MMM yyyy") : placeholder}</span>
+            <span className="hidden min-w-0 truncate sm:block">{date ? format(date, "EEE, d MMM yyyy") : placeholder}</span>
           </button>
         </CalendarPopupTrigger>
         <CalendarPopupContent title={placeholder === "Select date" ? "Select flight date" : `Select ${placeholder.toLowerCase()}`}>

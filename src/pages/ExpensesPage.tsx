@@ -21,6 +21,7 @@ import {
   voidExpense, type Expense, type ExpenseCategory, type ExpenseRequest,
 } from "@/lib/finance/ops-api";
 import { cn } from "@/lib/utils";
+import { formatDate } from "@/lib/format-date";
 
 // Finance > Expenses (issue 251): operating costs paid from a Travelian account. Saving one takes it off that account's
 // balance on Accounts & Ledgers (the gateway works the balance out). Finance records; Super Admin edits (with a reason) or
@@ -28,7 +29,7 @@ import { cn } from "@/lib/utils";
 const NONE = "none";
 const KEY = ["finance", "expenses"];
 /** "2026-12-10" → "10 Dec 2026" (a calendar day: no time zone shift). */
-const dayLabel = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const dayLabel = (day: string) => formatDate(day);
 const CATEGORY_LABEL = Object.fromEntries(EXPENSE_CATEGORIES.map(c => [c.value, c.label])) as Record<ExpenseCategory, string>;
 
 interface Draft { date: string; category: ExpenseCategory | typeof NONE; amount: string; account: string; note: string; file: File | null }

@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { CopyPnr } from "@/components/CopyPnr";
 import type { BookingLookup } from "@/lib/public-booking";
+import { formatDate } from "@/lib/format-date";
 
 const STATUS: Record<BookingLookup["status"], { label: string; tone: string }> = {
   requested: { label: "Request received", tone: "bg-warning/10 text-warning" },
@@ -38,7 +39,7 @@ export function BookingLookupResult({ result, contact }: { result: BookingLookup
               <li key={index} className="flex flex-wrap items-center gap-2 text-sm">
                 <Plane className="h-4 w-4 text-primary" />
                 <span className="font-semibold">{leg.origin} → {leg.destination}</span>
-                <span className="text-muted-foreground">{[leg.flight_number, leg.departure_date, leg.departure_time].filter(Boolean).join(" · ")}</span>
+                <span className="text-muted-foreground">{[leg.flight_number, formatDate(leg.departure_date), leg.departure_time].filter(Boolean).join(" · ")}</span>
               </li>
             ))}
           </ul>

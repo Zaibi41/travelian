@@ -96,7 +96,7 @@ describe("normalizeGroupTicket", () => {
 
     expect(group.itinerary?.map((leg) => leg.flightNumber)).toEqual(["PK-747", "PK-760"]);
 
-    expect(groupTicketWhatsAppMessage("Group Collection 1", group)).toContain("2026-07-02: JED to LHE");
+    expect(groupTicketWhatsAppMessage("Group Collection 1", group)).toContain("2 Jul 2026: JED to LHE");
     // Public side of the non-refundable rule: the customer says it in the pre-filled message.
     expect(groupTicketWhatsAppMessage("Group Collection 1", group)).toContain("I understand this fare is non-refundable and non-changeable.");
 

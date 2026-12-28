@@ -9,6 +9,7 @@ import { EmptyState, LoadingCards, Notice, Panel, PanelHeader } from "@/componen
 import { FieldShell, Input, Textarea } from "@/components/ui/field";
 import { LabeledSelect } from "@/components/ui/labeled-select";
 import { Tag } from "@/components/ui/status-badge";
+import { formatDateAndTime } from "@/lib/format-date";
 import {
   ANNOUNCEMENT_MAX_LENGTH, isoToLocalInput, localInputToIso, useAllAnnouncements, useAnnouncementActions, type ManagedAnnouncement,
 } from "@/lib/admin-announcements";
@@ -22,7 +23,7 @@ const STATUS_TONE: Record<ManagedAnnouncement["status"], "teal" | "navy" | "neut
 type Audience = ManagedAnnouncement["audience"];
 const AUDIENCE_LABEL: Record<Audience, string> = { staff: "Staff", agencies: "Agencies", both: "Both" };
 
-const when = (value?: string | null) => (value ? new Date(value).toLocaleString() : null);
+const when = (value?: string | null) => (value ? formatDateAndTime(value) : null);
 
 export default function AnnouncementsPage() {
   const list = useAllAnnouncements();

@@ -72,7 +72,7 @@ for (const width of [360, 390, 768, 1440]) {
     await expect(dialog.getByRole("button", { name: "Fare Options" })).toHaveCount(0);
     await expect(dialog).not.toContainText("Gulf Air · GF765"); // the old repeated header line
     await expect(dialog).not.toContainText("Total Fare");        // fares and prices stay on the card
-    await expect(dialog.getByText("Mon, Nov 30, 2026", { exact: true })).toBeVisible();
+    await expect(dialog.getByText("Mon, 30 Nov 2026", { exact: true })).toBeVisible();
     await expect(dialog.getByText("8h 30m · 1 stop", { exact: true })).toBeVisible();
     await expect(dialog.getByTestId("itinerary-flight")).toHaveCount(2);
     await expect(dialog.getByText("Economy • GF765", { exact: true })).toBeVisible();
@@ -121,8 +121,8 @@ for (const width of [390, 1440]) {
     if (BEFORE) return;
     const out = dialog.getByRole("region", { name: "Outbound" });
     const back = dialog.getByRole("region", { name: "Return" });
-    await expect(out.getByText("Mon, Nov 30, 2026", { exact: true })).toBeVisible();
-    await expect(back.getByText("Mon, Dec 07, 2026", { exact: true })).toBeVisible();
+    await expect(out.getByText("Mon, 30 Nov 2026", { exact: true })).toBeVisible();
+    await expect(back.getByText("Mon, 7 Dec 2026", { exact: true })).toBeVisible();
     await expect(back.getByText("Non-stop", { exact: false })).toBeVisible();
     await expect(dialog.getByRole("region", { name: /^Stop at Doha/ })).toHaveCount(0); // no stay between outbound and return
   });

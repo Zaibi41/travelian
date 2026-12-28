@@ -18,6 +18,7 @@ import { isPackageExpired } from "@/lib/package-availability";
 import { toast } from "sonner";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { todayIso } from "@/lib/date-iso";
+import { formatDate } from "@/lib/format-date";
 
 const defaultForm = {
   title: "",
@@ -267,7 +268,7 @@ export default function PackagesPage() {
                     </Badge>
                   </div>
                   <p className="mt-1 text-body text-muted-foreground">{item.duration || "Duration not set"} | {item.hotel || "Hotels not set"} | {item.city || "Departure city not set"}</p>
-                  <p className="mt-1 text-helper text-muted-foreground">Expires: {item.expiresAt || "Not set"}</p>
+                  <p className="mt-1 text-helper text-muted-foreground">Expires: {formatDate(item.expiresAt) || "Not set"}</p>
                   <p className="mt-1 max-w-full break-all text-helper text-muted-foreground">ID: <span className="font-mono">{item.packageId}</span></p>
                   <p className="mt-1 font-bold text-primary">Rs {item.basePrice.toLocaleString()}</p>
                 </div>

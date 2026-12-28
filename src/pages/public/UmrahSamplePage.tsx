@@ -1,3 +1,4 @@
+import { format } from "date-fns";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { BadgeCheck, BedDouble, CalendarDays, Clock, Hotel, MapPin, Plane, Search, ShieldCheck, Star, X } from "lucide-react";
@@ -49,7 +50,7 @@ const CUSTOM_MESSAGE = [
 
 function fmtDate(d?: string) {
   if (!d) return "Flexible";
-  return new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "2-digit", month: "short" });
+  return format(new Date(d + "T00:00:00"), "d MMM");
 }
 
 function offerMessage(o: UmrahOffer) {

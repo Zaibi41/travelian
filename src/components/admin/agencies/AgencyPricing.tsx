@@ -11,6 +11,7 @@ import { Switch } from "@/components/ui/switch";
 import type { Agency } from "@/lib/admin-agencies";
 import { useAgencyPricing, useAgencyPricingActions, type AgencyPricingProvider, type AgencyPricingRule, type AgencyPricingRuleInput } from "@/lib/agency-pricing";
 import { airlineName } from "@/lib/flight-pricing";
+import { formatDate } from "@/lib/format-date";
 
 // Agencies > one agency > Pricing (issue 379): this agency's own discount and markup rules, after the global pricing
 // rules. The gateway calculates every price and enforces the cost floor; this tab only shows and sends the rules.
@@ -33,8 +34,8 @@ interface Draft {
 }
 const EMPTY: Draft = { product: "flights", supplier: ANY, airline: ANY_AIRLINE, direction: "discount", kind: "percent", basis: "total", amount: "", starts: "", ends: "", active: true };
 
-const day = (value: string) => new Date(`${value}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-const moment = (value: string) => new Date(value).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Karachi" });
+const day = (value: string) => formatDate(value);
+const moment = (value: string) => formatDate(value, "Asia/Karachi");
 const per = (product: Product) => (product === "hotels" ? "per stay" : "per passenger");
 
 function valueText(rule: AgencyPricingRule) {
