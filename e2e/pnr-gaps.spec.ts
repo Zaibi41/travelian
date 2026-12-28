@@ -43,7 +43,8 @@ async function open(page: Page, width: number, path: string, cards: object[] = L
 const shot = async (page: Page, name: string) => {
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/${name}.png`, fullPage: true });
 };
-const tall = async (page: Page, name: string) => expect((await page.getByRole("button", { name, exact: true }).boundingBox())!.height, name).toBeGreaterThanOrEqual(44);
+// Polled: a dialog is still zooming in when its buttons first show, so an early measurement reads short.
+const tall = (page: Page, name: string) => expect.poll(async () => (await page.getByRole("button", { name, exact: true }).boundingBox())!.height, { message: name }).toBeGreaterThanOrEqual(44);
 
 for (const width of [390, 768, 1024, 1440]) {
   test(`time limit, reminder and invoice at ${width}px`, async ({ page }) => {
