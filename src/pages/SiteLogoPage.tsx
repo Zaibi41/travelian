@@ -123,7 +123,9 @@ function ContactCard({ contact }: { contact?: SiteContactInput | null }) {
     setErrors(found);
     if (Object.values(found).some(Boolean)) return;
     try {
-      await setContact.mutateAsync(form);
+      // A blank tagline or address is left out: the gateway keeps none, and documents print no tagline.
+      const { tagline, office_address, ...rest } = form;
+      await setContact.mutateAsync({ ...rest, ...(tagline?.trim() ? { tagline } : {}), ...(office_address?.trim() ? { office_address } : {}) });
       toast.success("Contact details saved. The public site shows them on the next page load.");
     } catch (cause) {
       setErrors({ form: cause instanceof Error ? cause.message : "Nothing was saved. Try again." });
