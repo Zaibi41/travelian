@@ -81,6 +81,8 @@ for (const width of [390, 768, 1024, 1440]) {
       await calendar.getByRole("combobox").nth(1).selectOption("2027").catch(async () => calendar.locator("select").nth(1).selectOption("2027"));
       await calendar.locator("select").first().selectOption("0");
       await calendar.getByRole("gridcell", { name: day.slice(0, 2), exact: true }).click();
+      // The picker fades out: wait for it, or the next one opens beside it and every day appears twice.
+      await expect(calendar).toHaveCount(0);
     }
     await expect(sheet).toContainText("Nights");
     await expect(sheet).toContainText("10 Jan 2027");
