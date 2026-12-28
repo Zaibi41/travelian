@@ -16608,11 +16608,17 @@ export interface components {
         PnrInvoiceLine: {
             /**
              * Amount Minor
-             * @description Paisa, as typed by the agent.
+             * @description The rate: paisa for one, as typed by the agent.
              */
             amount_minor: number;
             /** Description */
             description: string;
+            /**
+             * Quantity
+             * @description Printed as Qty: the amount is quantity x amount_minor.
+             * @default 1
+             */
+            quantity: number;
         };
         /** PnrInvoiceNumber */
         PnrInvoiceNumber: {

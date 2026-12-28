@@ -22,7 +22,7 @@ export function PnrInvoiceDialog({ open, onOpenChange, text, billTo }: {
   const [number, setNumber] = useState("");
   const [name, setName] = useState(billTo);
   const [details, setDetails] = useState("");
-  const [lines, setLines] = useState([{ id: 0, description: "", amount: "" }]);
+  const [lines, setLines] = useState([{ id: 0, description: "", quantity: "1", amount: "" }]);
   const [hotels, setHotels] = useState<(HotelStayDraft & { id: number })[]>([]);
   const [discount, setDiscount] = useState("");
   const [tax, setTax] = useState("");
@@ -30,7 +30,7 @@ export function PnrInvoiceDialog({ open, onOpenChange, text, billTo }: {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const changeLine = (id: number, patch: { description?: string; amount?: string }) =>
+  const changeLine = (id: number, patch: { description?: string; quantity?: string; amount?: string }) =>
     setLines(current => current.map(line => (line.id === id ? { ...line, ...patch } : line)));
 
   const save = async (event: React.FormEvent) => {
@@ -40,6 +40,7 @@ export function PnrInvoiceDialog({ open, onOpenChange, text, billTo }: {
     if (!name.trim()) next.name = "Enter who the invoice is billed to.";
     for (const line of lines) {
       if (!line.description.trim()) next[`description-${line.id}`] = "Enter what this amount is for.";
+      if (!/^\s*[1-9]\d{0,2}\s*$/.test(line.quantity)) next[`quantity-${line.id}`] = "Enter 1 to 999.";
       if (amount(line.amount) === null) next[`amount-${line.id}`] = "Enter an amount, for example 25000.";
     }
     const stays = hotels.map(({ id, ...row }) => hotelStay(row, `invoice-hotel-${id}`, next));
@@ -55,7 +56,7 @@ export function PnrInvoiceDialog({ open, onOpenChange, text, billTo }: {
       setNumber(invoiceNumber);
       await downloadPnrInvoice({
         text, invoice_number: invoiceNumber, bill_to_name: name.trim(), bill_to_details: details.trim() || null,
-        lines: lines.map(line => ({ description: line.description.trim(), amount_minor: amount(line.amount)! })),
+        lines: lines.map(line => ({ description: line.description.trim(), quantity: Number(line.quantity), amount_minor: amount(line.amount)! })),
         hotels: stays,
         discount_minor: discount.trim() ? amount(discount)! : 0, tax_minor: tax.trim() ? amount(tax)! : 0, amount_due_minor: due.trim() ? amount(due) : null,
       });
@@ -87,13 +88,17 @@ export function PnrInvoiceDialog({ open, onOpenChange, text, billTo }: {
           </FieldShell>
           <ul aria-label="Items" className="flex flex-col gap-3">
             {lines.map((line, index) => (
-              <li key={line.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-2 sm:grid-cols-[minmax(0,1fr)_9rem_auto]">
+              <li key={line.id} className="grid min-w-0 grid-cols-[4.5rem_minmax(0,1fr)_auto] items-start gap-2 sm:grid-cols-[minmax(0,1fr)_4.5rem_8rem_auto]">
                 <FieldShell id={`invoice-description-${line.id}`} label={`Item ${index + 1}`} error={errors[`description-${line.id}`]}
-                  className="col-span-2 sm:col-span-1">
+                  className="col-span-3 sm:col-span-1">
                   <Input {...field(`invoice-description-${line.id}`, `description-${line.id}`)} value={line.description} maxLength={160}
                     onChange={event => changeLine(line.id, { description: event.target.value })} />
                 </FieldShell>
-                <FieldShell id={`invoice-amount-${line.id}`} label="Amount (Rs)" error={errors[`amount-${line.id}`]}>
+                <FieldShell id={`invoice-quantity-${line.id}`} label="Qty" error={errors[`quantity-${line.id}`]}>
+                  <Input {...field(`invoice-quantity-${line.id}`, `quantity-${line.id}`)} value={line.quantity} inputMode="numeric" maxLength={3}
+                    onChange={event => changeLine(line.id, { quantity: event.target.value })} />
+                </FieldShell>
+                <FieldShell id={`invoice-amount-${line.id}`} label="Rate (Rs)" error={errors[`amount-${line.id}`]}>
                   <Input {...field(`invoice-amount-${line.id}`, `amount-${line.id}`)} value={line.amount} inputMode="decimal" maxLength={20}
                     onChange={event => changeLine(line.id, { amount: event.target.value })} />
                 </FieldShell>
@@ -105,7 +110,7 @@ export function PnrInvoiceDialog({ open, onOpenChange, text, billTo }: {
             ))}
           </ul>
           <Button type="button" size="control" variant="outline" className="self-start" disabled={lines.length >= MAX_LINES}
-            onClick={() => setLines(current => [...current, { id: current[current.length - 1].id + 1, description: "", amount: "" }])}>
+            onClick={() => setLines(current => [...current, { id: current[current.length - 1].id + 1, description: "", quantity: "1", amount: "" }])}>
             <Plus aria-hidden="true" /> Add item
           </Button>
           {hotels.map((hotel, index) => (

@@ -72,10 +72,11 @@ for (const width of [390, 768, 1024, 1440]) {
     await expect(invoice.getByText("Enter what this amount is for.")).toBeVisible();
     await expect(invoice.getByText("Enter an amount, for example 25000.")).toBeVisible();
     await invoice.getByLabel("Item 1", { exact: true }).fill("Air tickets for the whole family, Karachi to London and back, including taxes");
-    await invoice.getByLabel("Amount (Rs)", { exact: true }).fill("250,000");
+    await invoice.getByLabel("Rate (Rs)", { exact: true }).fill("250,000");
     await invoice.getByRole("button", { name: "Add item" }).click();
     await invoice.getByLabel("Item 2", { exact: true }).fill("Service charge");
-    await invoice.getByLabel("Amount (Rs)", { exact: true }).nth(1).fill("1500.50");
+    await invoice.getByLabel("Rate (Rs)", { exact: true }).nth(1).fill("1500.50");
+    await invoice.getByLabel("Qty").nth(1).fill("2");
     await invoice.getByLabel("Discount (Rs, optional)").fill("500");
     await invoice.getByLabel("Amount due (Rs, optional)").fill("0");
     await invoice.getByRole("button", { name: "Add hotel" }).click();
@@ -93,7 +94,7 @@ for (const width of [390, 768, 1024, 1440]) {
     await invoice.getByRole("button", { name: "Download PDF" }).click();
     expect((await download).suggestedFilename()).toBe("INV-000007.pdf");
     expect(sent.at(-1)!.postDataJSON()).toMatchObject({ invoice_number: "INV-000007", discount_minor: 50_000, amount_due_minor: 0,
-      lines: [{ amount_minor: 25_000_000 }, { amount_minor: 150_050 }],
+      lines: [{ quantity: 1, amount_minor: 25_000_000 }, { quantity: 2, amount_minor: 150_050 }],
       hotels: [{ kind: "hotel", hotel: "Synthetic Hotel", check_in: "2099-01-10", check_out: "2099-01-14", rooms: 1, rate_minor: 1_800_000 }] });
     await expect(invoice.getByLabel("Invoice number")).toHaveValue("INV-000007");
   });
