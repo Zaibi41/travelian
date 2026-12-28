@@ -200,6 +200,12 @@ function RecordPayment({ booking }: { booking: BookingDetail }) {
           <dt className="text-body text-muted-foreground">Booking total</dt>
           <dd className="text-kpi-sm font-bold tabular-nums text-foreground">{formatMoney(booking.amount)}</dd>
         </div>
+        {booking.servicing_charged && (
+          <div className="flex items-baseline justify-between gap-3 border-b border-border py-2">
+            <dt className="text-body text-muted-foreground">Reissue, void and penalty charges</dt>
+            <dd className="text-body font-semibold tabular-nums text-foreground">{formatMoney(booking.servicing_charged)}</dd>
+          </div>
+        )}
         <div className="flex items-baseline justify-between gap-3 border-b border-border py-2">
           <dt className="text-body text-muted-foreground">Recorded so far</dt>
           <dd className="text-body font-semibold tabular-nums text-foreground">{paid ? formatMoney(paid) : "—"}</dd>

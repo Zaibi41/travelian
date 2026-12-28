@@ -142,6 +142,10 @@ export const fetchTicketWhatsApp = (saleId: string) =>
   gatewayGet("/v1/admin/finance/ticket-sales/{sale_id}/whatsapp", undefined,
     { pathParams: { sale_id: saleId }, unavailableMessage: "The WhatsApp message couldn't be prepared right now." });
 
+export const addTicketSaleCharge = (saleId: string, body: PostBody<"/v1/admin/finance/ticket-sales/{sale_id}/charges">) =>
+  gatewayPost("/v1/admin/finance/ticket-sales/{sale_id}/charges", body,
+    { pathParams: { sale_id: saleId }, unavailableMessage: "The charge couldn't be saved right now. Nothing was saved." });
+
 // ------------------------------------------------------------------ Expenses (#251)
 export type Expense = GetResponse<"/v1/admin/finance/expenses">["items"][number];
 export type ExpenseRequest = PostBody<"/v1/admin/finance/expenses">;
