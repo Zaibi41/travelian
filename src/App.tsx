@@ -45,6 +45,7 @@ const MyBookingsPage = lazy(() => import("./pages/public/MyBookingsPage"));
 const FindBookingPage = lazy(() => import("./pages/public/FindBookingPage"));
 const BookingLinkPage = lazy(() => import("./pages/public/BookingLinkPage"));
 const QuotationSharePage = lazy(() => import("./pages/public/QuotationSharePage"));
+const TripPage = lazy(() => import("./pages/public/TripPage"));
 const AlfalahReturnPage = lazy(() => import("./pages/public/AlfalahReturnPage"));
 const BlogDetailPage = lazy(() => import("./pages/public/BlogDetailPage"));
 const DestinationPage = lazy(() => import("./pages/public/DestinationPage"));
@@ -170,6 +171,8 @@ const App = () => (
             <Route path="/my-bookings/view/:token" element={<PublicLayout><BookingLinkPage /></PublicLayout>} />
             {/* Wraps itself: PublicLayout for Travelian's quotations, none of Travelian's chrome for an agency's. */}
             <Route path="/quotation/:token" element={<QuotationSharePage />} />
+            {/* A booking's customer link: the token is after "#". Wraps itself like the quotation page. */}
+            <Route path="/trip" element={<TripPage />} />
             <Route path="/signin" element={<PublicLayout showFooter={false}><SignInPage /></PublicLayout>} />
             <Route path="/sign-in" element={<OldSignInAddress />} />
             <Route path="/login" element={<OldSignInAddress />} />

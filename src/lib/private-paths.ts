@@ -9,6 +9,7 @@ export const PRIVATE_PATH_PREFIXES = [
   "/payment",
   "/find-booking",
   "/quotation",
+  "/trip",
   "/auth/",
   "/signin",
   "/register",
