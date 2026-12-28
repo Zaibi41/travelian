@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { gatewayView, isGateway, isLocal } from "./support/gateway";
 import { overflow } from "./support/finance";
@@ -8,7 +9,7 @@ if (process.env.PLAYWRIGHT_CHANNEL) test.use({ channel: process.env.PLAYWRIGHT_C
 
 const money = (amount_minor: number) => ({ amount_minor, currency: "PKR" });
 const LONG = "Muhammad Abdul Rahman Al-Farooqi International Travel and Tours Private Limited";
-const PAGE = `<div class="page" style="height:1123px"><h2>QUOTATION</h2></div>`;
+const PAGE = process.env.DOC_HTML ? readFileSync(process.env.DOC_HTML, "utf8") : `<div class="page" style="height:1123px"><h2>QUOTATION</h2></div>`;
 const saved = {
   id: "11111111-1111-1111-1111-111111111111", source: "manual", product: "umrah", status: "draft", expiring: false, customer_name: LONG, quoted_by: LONG,
   trip: { origin: "Lahore", destination: "Umrah", departure_date: "2027-02-06", return_date: "2027-02-20", multi_city: false, cabin: "" },
@@ -111,16 +112,16 @@ const shared = {
 };
 
 for (const width of [1440, 768, 390, 360]) {
-  test(`the public page shows an Umrah quotation at ${width}px`, async ({ page }) => {
+  test(`the public page shows the gateway document at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.route("**/*", route => {
       const url = gatewayView(route.request().url());
       if (!isGateway(url)) return isLocal(url) ? route.continue() : route.fulfill({ json: {} });
+      if (url.pathname.endsWith("/document")) return route.fulfill({ contentType: "text/html", body: PAGE });
       return url.pathname.startsWith("/v1/public/quotations/") ? route.fulfill({ json: shared }) : route.fulfill({ json: {} });
     });
     await page.goto(`/quotation/${"t".repeat(24)}`);
-    await expect(page.getByRole("heading", { level: 2, name: /15-day Standard/ })).toBeVisible();
-    await expect(page.getByText("Balance due")).toBeVisible();
+    await expect(page.getByTitle("Quotation from Travelian")).toBeVisible();
     await expect(page.getByRole("button", { name: "Download PDF" })).toBeVisible();
     expect(await overflow(page)).toBe(0);
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/public-${width}.png`, fullPage: true });
