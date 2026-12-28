@@ -30,7 +30,7 @@ const monthOptions = Array.from({ length: 12 }, (_, i) => {
   d.setMonth(d.getMonth() + i);
   return {
     value: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`,
-    label: d.toLocaleDateString("en-GB", { month: "short", year: "numeric" }),
+    label: format(d, "MMM yyyy"),
   };
 });
 

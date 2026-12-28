@@ -16,6 +16,7 @@ import { PersonTypeahead } from "@/components/admin/people/PersonTypeahead";
 import { PersonFormDialog } from "@/components/admin/people/PersonDialogs";
 import { FinanceForbidden, FinancePageHeader, isForbidden, moneyOrDash } from "@/components/admin/finance/FinanceShared";
 import { formatDateTime } from "@/lib/admin-bookings/format";
+import { formatDateAndTime } from "@/lib/format-date";
 import { rupeesToPaisa } from "@/lib/admin-bookings/payments";
 import {
   CHANNEL_LABEL, NO_PLATFORM, NO_PLATFORM_LABEL, SOURCE_TYPE_LABEL, SUPPLIER_PAYMENT_LABEL, TICKET_STATUS_LABEL, confirmTicketSale, correctTicketSale, fetchSaleOptions,
@@ -39,6 +40,8 @@ const SALES_KEY = ["finance", "ticket-sales"];
 type Source = SourceType | typeof NO_PLATFORM;
 const SOURCES: Source[] = [NO_PLATFORM, "own_airline_id", "b2b_partner", "group_supplier"];
 const sourceLabel = (source: Source) => (source === NO_PLATFORM ? NO_PLATFORM_LABEL : SOURCE_TYPE_LABEL[source]);
+/** The Channel and "Purchased from" choices on phones (issue 467): equal cells, 44px or more, long labels wrap. */
+const CHOICE = "max-sm:h-auto max-sm:min-h-11 max-sm:min-w-0 max-sm:whitespace-normal max-sm:break-words max-sm:px-2 max-sm:py-1 max-sm:text-center";
 type Payment = NonNullable<SaleRequest["supplier_payment"]>;
 type Status = TicketSale["ticket_status"];
 
@@ -267,9 +270,9 @@ function SaleForm({ editing, onDone }: { editing: TicketSale | null; onDone: () 
         )}
         <fieldset className="flex min-w-0 flex-col gap-2">
           <legend className="text-label font-medium text-muted-foreground">Channel</legend>
-          <div role="radiogroup" aria-label="Channel" className="flex flex-wrap gap-2">
+          <div role="radiogroup" aria-label="Channel" className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
             {(["direct", "b2b", "other"] as const).map(value => (
-              <Button key={value} type="button" role="radio" aria-checked={draft.channel === value} size="control-sm" variant={draft.channel === value ? "secondary" : "outline"}
+              <Button key={value} type="button" role="radio" aria-checked={draft.channel === value} size="control-sm" variant={draft.channel === value ? "secondary" : "outline"} className={CHOICE}
                 onClick={() => set({ channel: value })}>{CHANNEL_LABEL[value]}</Button>
             ))}
           </div>
@@ -299,9 +302,9 @@ function SaleForm({ editing, onDone }: { editing: TicketSale | null; onDone: () 
 
         <fieldset className="flex min-w-0 flex-col gap-2">
           <legend className="text-label font-medium text-muted-foreground">Purchased from</legend>
-          <div role="radiogroup" aria-label="Purchased from" className="flex flex-wrap gap-2">
+          <div role="radiogroup" aria-label="Purchased from" className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
             {SOURCES.map(value => (
-              <Button key={value} type="button" role="radio" aria-checked={draft.sourceType === value} size="control-sm" variant={draft.sourceType === value ? "secondary" : "outline"}
+              <Button key={value} type="button" role="radio" aria-checked={draft.sourceType === value} size="control-sm" variant={draft.sourceType === value ? "secondary" : "outline"} className={CHOICE}
                 onClick={() => chooseSource(value)}>{sourceLabel(value)}</Button>
             ))}
           </div>
@@ -507,9 +510,8 @@ function SaleForm({ editing, onDone }: { editing: TicketSale | null; onDone: () 
   );
 }
 
-const PKT_FORMAT = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Karachi", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
 /** "13 Dec 2026, 14:30" in Pakistan time, wherever the browser is. */
-const pktDateTime = (iso: string) => PKT_FORMAT.format(new Date(iso));
+const pktDateTime = (iso: string) => formatDateAndTime(iso, "Asia/Karachi");
 
 /** issue 317: Booked on and Issued on (or, on hold, the ticketing deadline: red once it has passed). Pakistan time. */
 function SaleDates({ sale }: { sale: TicketSale }) {
