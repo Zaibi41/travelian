@@ -16,6 +16,7 @@ import {
   type FlightPricingRule, type FlightPricingRuleInput, type FlightSupplier,
 } from "@/lib/flight-pricing";
 import { cn } from "@/lib/utils";
+import { formatDateAndTime } from "@/lib/format-date";
 
 // Pricing & Revenue > Flight Pricing & Rules (Super Admin): every flight supplier, and rules on a supplier's fares
 // (a flat Rs amount or a percentage of the base or total fare, plus or minus, per passenger) (optionally one SooperFare source and/or one airline). The gateway stores the rules, applies them
@@ -241,7 +242,7 @@ export default function FlightPricingPage() {
                   {ruleValueText(rule)}
                 </span>
                 <Tag tone={rule.active ? "teal" : "neutral"}>{rule.active ? "Active" : "Off"}</Tag>
-                <span>Updated {new Date(rule.updated_at).toLocaleString()}</span>
+                <span>Updated {formatDateAndTime(rule.updated_at)}</span>
               </div>
             </div>
             <div className="flex shrink-0 gap-2">

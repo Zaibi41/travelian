@@ -73,7 +73,7 @@ for (const width of [390, 1440]) {
     await shot(page, `details-direct-return-${width}`);
     if (!BEFORE) {
       await expect(dialog.getByRole("region", { name: "Outbound" })).toContainText("Non-stop");
-      await expect(dialog.getByRole("region", { name: "Return" })).toContainText("Tue, Dec 22, 2026");
+      await expect(dialog.getByRole("region", { name: "Return" })).toContainText("Tue, 22 Dec 2026");
       await expect(dialog.getByRole("region", { name: /^Stop at / })).toHaveCount(0); // Jeddah is the destination, not a stop
     }
     await page.keyboard.press("Escape");

@@ -2,6 +2,7 @@
 // src/lib/admin-blog.ts.
 import type { BlogPost } from "@/data/models";
 import type { components } from "@/lib/gateway/schema";
+import { formatDate } from "@/lib/format-date";
 
 type Summary = components["schemas"]["PublicArticleSummary"];
 type Article = components["schemas"]["PublicArticle"];
@@ -12,7 +13,7 @@ function toPost(article: Summary | Article): BlogPost {
   return {
     postId: article.slug, slug: article.slug, title: article.title, excerpt: article.summary,
     content: "content" in article ? article.content : "", author: "Travelian", category: "", tags: [], status: "published",
-    publishedAt: new Date(article.published_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Karachi" }),
+    publishedAt: formatDate(article.published_at, "Asia/Karachi"),
     image: article.cover_url ?? undefined,
   };
 }

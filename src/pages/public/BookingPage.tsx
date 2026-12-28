@@ -46,6 +46,7 @@ import { whatsappUrl } from "@/lib/site-config";
 import { Loader2 } from "lucide-react";
 import { CopyPnr } from "@/components/CopyPnr";
 import { useSiteContact, useSiteSwitches } from "@/lib/site-switches";
+import { formatDate } from "@/lib/format-date";
 
 const steps = [
   { id: 1, label: "Travelers" },
@@ -864,7 +865,7 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
       ) : (
         <p className="mt-3 text-sm font-semibold text-foreground">{ctxFrom} &rarr; {ctxTo}</p>
       )}
-      <p className="mt-3 text-sm text-muted-foreground">{ctxDate} · {passengerSummary} · {fareName}</p>
+      <p className="mt-3 text-sm text-muted-foreground">{formatDate(ctxDate)} · {passengerSummary} · {fareName}</p>
     </section>
   ) : (
     <div className="rounded-2xl border bg-card p-4 shadow-card sm:p-5">
@@ -887,7 +888,7 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
             {isFlight && <Badge className="shrink-0 rounded-md bg-primary/10 text-primary hover:bg-primary/10">{stopSummary}</Badge>}
           </div>
           <p className="mt-2 text-sm font-semibold text-foreground">{ctxFrom} &rarr; {ctxTo}</p>
-          <p className="text-xs text-muted-foreground">{ctxDate} &bull; {passengerSummary} &bull; {ctxCabin}</p>
+          <p className="text-xs text-muted-foreground">{formatDate(ctxDate)} &bull; {passengerSummary} &bull; {ctxCabin}</p>
         </div>
       </div>
     </div>
@@ -997,7 +998,7 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
             {isFlight && narrow ? (
               <CollapsedFlight
                 logo={<AirlineLogo airline={ctxAirline || productCtx.title} flightNumber={ctxFlightNo} imageUrl={productCtx.extra?.airlineImage} />}
-                airline={ctxAirline || productCtx.title} route={`${ctxFrom} → ${ctxTo}`} date={ctxDate} stops={stopSummary} total={formatMoney(grandTotal)}>
+                airline={ctxAirline || productCtx.title} route={`${ctxFrom} → ${ctxTo}`} date={formatDate(ctxDate)} stops={stopSummary} total={formatMoney(grandTotal)}>
                 {flightCard}
               </CollapsedFlight>
             ) : flightCard}
@@ -1567,7 +1568,7 @@ function bookingShortDate(value?: string | null) {
   const datePart = text.split(" ")[0];
   const parsed = new Date(`${datePart}T00:00:00`);
   if (Number.isNaN(parsed.getTime())) return datePart;
-  return format(parsed, "dd MMM yyyy");
+  return format(parsed, "d MMM yyyy");
 }
 
 function flightNumbersForDisplay(value: string) {
@@ -1738,5 +1739,5 @@ function ReviewRow({ label, value, breakAll = false }: { label: string; value: s
 /** 1990-01-01 -> 01 Jan 1990. */
 function reviewDate(iso: string) {
   const day = new Date(`${iso}T00:00:00`);
-  return Number.isNaN(day.getTime()) ? iso : format(day, "dd MMM yyyy");
+  return Number.isNaN(day.getTime()) ? iso : format(day, "d MMM yyyy");
 }

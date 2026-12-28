@@ -18,6 +18,7 @@ import { listNotificationLogs } from "@/lib/notification-api";
 import { CopyPnr } from "@/components/CopyPnr";
 import { bookingDetailPath } from "@/lib/admin-bookings/tabs";
 import { AirlineLogo } from "@/components/ui/airline-logo";
+import { formatDateAndTime } from "@/lib/format-date";
 
 const typeConfig: Record<string, { icon: React.ElementType; color: string }> = {
   booking: { icon: CalendarCheck, color: "bg-info/10 text-info" },
@@ -154,7 +155,7 @@ export default function NotificationsPage() {
                           <span className="min-w-0 truncate font-semibold text-foreground">{alert.title}</span>
                         )}
                       </span>
-                      <time className="text-helper text-muted-foreground" dateTime={alert.created_at}>{new Date(alert.created_at).toLocaleString()}</time>
+                      <time className="text-helper text-muted-foreground" dateTime={alert.created_at}>{formatDateAndTime(alert.created_at)}</time>
                     </div>
                     {alert.kind === "contact_message" ? (
                       // gateway issue 114: a message from the website's Contact page; reply to the customer directly.
@@ -186,7 +187,7 @@ export default function NotificationsPage() {
                         <p className="text-body text-muted-foreground">
                           {[d.passenger, d.route, d.fare].filter(Boolean).map(part => `${part} · `).join("")}
                           {d.pnr ? <>PNR {d.pnr} <CopyPnr pnr={d.pnr} /></> : "No supplier hold"}
-                          {d.hold_expires_at ? ` · expires ${new Date(d.hold_expires_at).toLocaleString()}` : null}
+                          {d.hold_expires_at ? ` · expires ${formatDateAndTime(d.hold_expires_at)}` : null}
                         </p>
                         {!alert.reference && <p className="text-helper text-muted-foreground">This alert isn't linked to a booking, so it can't be opened.</p>}
                       </>
@@ -232,7 +233,7 @@ export default function NotificationsPage() {
                   <div className="flex-1 min-w-0">
                     <p className="text-body font-medium">{n.title}</p>
                     <p className="text-helper text-muted-foreground mt-0.5">{n.message}</p>
-                    <p className="text-helper text-muted-foreground mt-1">{new Date(n.createdAt).toLocaleString()}</p>
+                    <p className="text-helper text-muted-foreground mt-1">{formatDateAndTime(n.createdAt)}</p>
                   </div>
                   {!n.read && <div className="h-2 w-2 rounded-full bg-primary shrink-0 mt-1.5" />}
                 </CardContent>
@@ -252,7 +253,7 @@ export default function NotificationsPage() {
               <CardContent className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <p className="text-body font-semibold">{log.purpose.replace(/_/g, " ")} | {log.channel}</p>
-                  <p className="mt-1 text-helper text-muted-foreground">{log.recipient || "No configured recipient"} | {new Date(log.createdAt).toLocaleString()}</p>
+                  <p className="mt-1 text-helper text-muted-foreground">{log.recipient || "No configured recipient"} | {formatDateAndTime(log.createdAt)}</p>
                   {log.error && <p className="mt-1 text-helper text-destructive">{log.error}</p>}
                 </div>
                 <Badge variant={log.status === "sent" ? "default" : "destructive"}>{log.status}</Badge>

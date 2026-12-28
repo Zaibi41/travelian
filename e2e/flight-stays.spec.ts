@@ -134,7 +134,7 @@ for (const width of [1440, 768, 390]) {
       await expect(dialog.getByText("Economy • EY254", { exact: true })).toBeVisible();
       await expect(dialog.getByText("Economy • EY11", { exact: true })).toBeVisible();
       await expect(dialog.getByText("3h 30m", { exact: true })).toBeVisible();
-      await expect(dialog.getByText("Thu, Dec 10, 2026", { exact: true })).toBeVisible();
+      await expect(dialog.getByText("Thu, 10 Dec 2026", { exact: true })).toBeVisible();
       await expect(dialog.getByText("14h 30m · 1 stop", { exact: true })).toBeVisible();
       await expect(dialog.getByText(/· Duration/)).toHaveCount(0); // was "Etihad Airways · EY254 · Duration 3h 30m"
     }

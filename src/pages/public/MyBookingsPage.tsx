@@ -13,6 +13,7 @@ import { toast } from "@/hooks/use-toast";
 import { SEO } from "@/components/SEO";
 import { CopyPnr } from "@/components/CopyPnr";
 import { useSiteSwitches } from "@/lib/site-switches";
+import { formatDate } from "@/lib/format-date";
 
 // #463: tints light enough that the text on them keeps 4.5:1.
 function statusClass(status: BookingRecord["status"]) {
@@ -25,13 +26,6 @@ const STATUS_LABEL: Record<BookingRecord["status"], string> = {
   requested: "Request received", held: "On hold", pending_payment: "Pending payment", payment_received: "Payment received",
   confirmed: "Confirmed", ticket_issued: "Ticket issued", cancelled: "Cancelled", expired: "Expired",
 };
-
-/** "21 Dec 2026". A date-only value is that day in every time zone; anything unreadable is shown as stored. */
-function formatDay(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", ...(/^\d{4}-\d{2}-\d{2}$/.test(value) ? { timeZone: "UTC" } : {}) });
-}
 
 /** "PKR 25,303"; decimals only when there are some. */
 function formatPrice(currency: string, amount: number) {
@@ -54,7 +48,7 @@ function HoldNote({ until, seats }: { until: string; seats: boolean }) {
       <Clock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
       {minutes <= 0 ? <p className="font-semibold">The hold has ended. Please search again to book.</p> : (
         <div>
-          <p className="font-semibold">{Math.floor(minutes / 60)}h {String(minutes % 60).padStart(2, "0")}m left to pay (hold ends {formatDay(until)}, {ends.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })})</p>
+          <p className="font-semibold">{Math.floor(minutes / 60)}h {String(minutes % 60).padStart(2, "0")}m left to pay (hold ends {formatDate(until)}, {ends.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })})</p>
           {seats && <p>Your seats are held. Pay before the hold time ends, or the booking expires and you'll need to search again.</p>}
         </div>
       )}
@@ -218,7 +212,7 @@ export default function MyBookingsPage() {
                     </div>
                     <div className="shrink-0 text-right">
                       <p className="whitespace-nowrap text-base font-bold text-primary sm:text-lg">{formatPrice(b.pricing.currency, b.pricing.total)}</p>
-                      <p className="text-xs text-muted-foreground">{formatDay(b.createdAt)}</p>
+                      <p className="text-xs text-muted-foreground">{formatDate(b.createdAt)}</p>
                     </div>
                   </div>
                   {b.gateway && b.status === "payment_received" && b.issuance && (
@@ -237,7 +231,7 @@ export default function MyBookingsPage() {
                       </div>
                       <div className="min-w-0">
                         <p className="text-xs text-muted-foreground flex items-center gap-1"><Calendar className="h-3 w-3" /> Date</p>
-                        <p className="font-medium">{formatDay(b.flight.date)}</p>
+                        <p className="font-medium">{formatDate(b.flight.date)}</p>
                       </div>
                       <div className="min-w-0">
                         <p className="text-xs text-muted-foreground flex items-center gap-1"><MapPin className="h-3 w-3" /> Route</p>
@@ -254,11 +248,11 @@ export default function MyBookingsPage() {
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4 pt-4 border-t text-sm">
                       <div className="min-w-0">
                         <p className="text-xs text-muted-foreground flex items-center gap-1"><Calendar className="h-3 w-3" aria-hidden="true" /> Check-in</p>
-                        <p className="font-medium">{formatDay(b.hotel.checkIn)}</p>
+                        <p className="font-medium">{formatDate(b.hotel.checkIn)}</p>
                       </div>
                       <div className="min-w-0">
                         <p className="text-xs text-muted-foreground flex items-center gap-1"><Calendar className="h-3 w-3" aria-hidden="true" /> Check-out</p>
-                        <p className="font-medium">{formatDay(b.hotel.checkOut)} ({b.hotel.nights} night{b.hotel.nights === 1 ? "" : "s"})</p>
+                        <p className="font-medium">{formatDate(b.hotel.checkOut)} ({b.hotel.nights} night{b.hotel.nights === 1 ? "" : "s"})</p>
                       </div>
                       <div className="min-w-0">
                         <p className="text-xs text-muted-foreground flex items-center gap-1"><BedDouble className="h-3 w-3" aria-hidden="true" /> Room</p>

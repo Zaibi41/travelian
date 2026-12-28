@@ -21,6 +21,7 @@ import {
 } from "@/lib/quotations";
 import { QuotationStatus } from "./QuotationStatus";
 import { AcceptDialog, ReviseDialog } from "./QuotationDialogs";
+import { formatDate } from "@/lib/format-date";
 
 const ANY = "all";
 const TH = "h-table-header px-2.5 font-semibold text-foreground";
@@ -33,7 +34,7 @@ function BookingLink({ quotation }: { quotation: Quotation }) {
 }
 
 const routeOf = (quotation: Quotation) => `${quotation.trip.origin} → ${quotation.trip.destination}`;
-const tripLine = (quotation: Quotation) => [quotation.product === "group" ? "Group" : "", [quotation.trip.departure_date, quotation.trip.return_date].filter(Boolean).join(" – ")].filter(Boolean).join(" · ");
+const tripLine = (quotation: Quotation) => [quotation.product === "group" ? "Group" : "", [quotation.trip.departure_date, quotation.trip.return_date].filter(Boolean).map(date => formatDate(date)).join(" – ")].filter(Boolean).join(" · ");
 
 /** Bookings > Quotations: the quotations this role may see (an agency its own; back office all), newest first. */
 export function QuotationsList() {

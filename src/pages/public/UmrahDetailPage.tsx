@@ -11,6 +11,7 @@ import { isPublishedUmrahPackage } from "@/lib/package-availability";
 import { whatsappUrl, SITE_URL } from "@/lib/site-config";
 import { useSiteContact } from "@/lib/site-switches";
 import { findSeedUmrahOffer, umrahOfferToPackage } from "@/data/services/umrah-adapter";
+import { formatDate } from "@/lib/format-date";
 
 
 function formatPrice(value?: number) {
@@ -75,8 +76,8 @@ export default function UmrahDetailPage() {
                 <CardContent className="grid gap-3">
                   {item.flightDates.map((row, index) => (
                     <div key={`${row.outboundDate}-${index}`} className="grid gap-3 rounded-xl border p-4 md:grid-cols-2">
-                      <div><p className="text-xs text-muted-foreground">Outbound</p><p className="font-semibold">{row.outboundDate || "Date on request"} {row.outboundRoute ? `- ${row.outboundRoute}` : ""}</p></div>
-                      <div><p className="text-xs text-muted-foreground">Return</p><p className="font-semibold">{row.returnDate || "Date on request"} {row.returnRoute ? `- ${row.returnRoute}` : ""}</p></div>
+                      <div><p className="text-xs text-muted-foreground">Outbound</p><p className="font-semibold">{formatDate(row.outboundDate) || "Date on request"} {row.outboundRoute ? `- ${row.outboundRoute}` : ""}</p></div>
+                      <div><p className="text-xs text-muted-foreground">Return</p><p className="font-semibold">{formatDate(row.returnDate) || "Date on request"} {row.returnRoute ? `- ${row.returnRoute}` : ""}</p></div>
                     </div>
                   ))}
                 </CardContent>

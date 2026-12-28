@@ -53,7 +53,7 @@ export function FlightDateBar({ days, selected, label, onPick, today, loading = 
               todayKey !== null && "min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
             )}
           >
-            <span>{format(day.date, "EEE, MMM d")}</span>
+            <span>{format(day.date, "EEE, d MMM")}</span>
             {waiting ? (
               <>
                 <span className="mt-1 h-3 w-14 animate-pulse rounded bg-current opacity-20 motion-reduce:animate-none" aria-hidden="true" />

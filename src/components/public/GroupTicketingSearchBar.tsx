@@ -140,7 +140,7 @@ function DatePickerField({
 
           <CalendarIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
 
-          {date ? format(date, "EEE, MMM dd, yyyy") : placeholder}
+          {date ? format(date, "EEE, d MMM yyyy") : placeholder}
 
         </button>
 

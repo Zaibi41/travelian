@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/EmptyState";
 import { listServerBookings } from "@/lib/booking-api";
 import type { BookingRecord } from "@/lib/booking-store";
+import { formatDate, formatDateAndTime } from "@/lib/format-date";
 
 function statusClass(status: string) {
   if (status === "held" || status === "pending_payment") return "bg-warning/10 text-warning border-0";
@@ -142,7 +143,7 @@ export default function BookingsPage() {
                       <p className="font-medium capitalize text-foreground">{booking.type}</p>
                       {booking.flight ? (
                         <p className="text-xs text-muted-foreground">
-                          {booking.flight.airline} {booking.flight.flightNumber} - {booking.flight.from} to {booking.flight.to} - {booking.flight.date}
+                          {booking.flight.airline} {booking.flight.flightNumber} - {booking.flight.from} to {booking.flight.to} - {formatDate(booking.flight.date)}
                         </p>
                       ) : (
                         <p className="text-xs text-muted-foreground">Service request</p>
@@ -156,7 +157,7 @@ export default function BookingsPage() {
                       {booking.pricing?.currency || "PKR"} {Math.round(booking.pricing?.total || 0).toLocaleString()}
                     </td>
                     <td className="p-4 text-muted-foreground">
-                      {booking.createdAt ? new Date(booking.createdAt).toLocaleString() : "-"}
+                      {booking.createdAt ? formatDateAndTime(booking.createdAt) : "-"}
                     </td>
                     <td className="p-4">
                       <div className="flex flex-wrap gap-2">

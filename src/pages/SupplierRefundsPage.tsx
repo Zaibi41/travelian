@@ -19,6 +19,7 @@ import {
   REFUND_STATUS, applySupplierRefund, fetchSuppliers, fetchSupplierRefunds, moveSupplierRefund, openSupplierRefund, type SupplierRefund,
 } from "@/lib/finance/ops-api";
 import { cn } from "@/lib/utils";
+import { formatDate } from "@/lib/format-date";
 
 // Finance > Supplier Refunds: money a supplier owes Travelian back (a cancelled or changed ticket). Requested → Chased →
 // Received → Written off. "Apply as credit" pays a booking's supplier charge from it instead of fresh cash (D56).
@@ -86,7 +87,7 @@ export default function SupplierRefundsPage() {
                       <td className={TABLE.td}>
                         {STATUS_TONE[refund.status] ? <StatusBadge severity={STATUS_TONE[refund.status]!}>{REFUND_STATUS[refund.status]}</StatusBadge> : <Tag>{REFUND_STATUS[refund.status]}</Tag>}
                       </td>
-                      <td className={cn(TABLE.td, "whitespace-nowrap tabular-nums")}>{refund.opened_on}</td>
+                      <td className={cn(TABLE.td, "whitespace-nowrap tabular-nums")}>{formatDate(refund.opened_on)}</td>
                       <td className={cn(TABLE.td, "text-right tabular-nums")}>{refund.status === "requested" || refund.status === "chased" ? refund.days_outstanding : "—"}</td>
                       <td className={cn(TABLE.td, "whitespace-nowrap text-right")}>
                         <span className="flex justify-end gap-1">
