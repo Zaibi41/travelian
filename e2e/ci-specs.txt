@@ -101,3 +101,4 @@ e2e/footer-floating-461.spec.ts
 e2e/admin-ticket-sale-details-472.spec.ts
 e2e/ticket-sale-chips-467.spec.ts
 e2e/admin-agent-tools.spec.ts
+e2e/pnr-converter-475.spec.ts

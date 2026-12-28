@@ -26,6 +26,7 @@ import {
 import { fetchPerson } from "@/lib/saved-people/api";
 import { fullName } from "@/lib/saved-people/states";
 import { cn } from "@/lib/utils";
+import type { TicketPrefill } from "@/lib/pnr-converter";
 
 // Finance > Ticket Sale Entry: a ticket sold outside the booking flow (replaces the Excel sheet). The gateway works out the
 // totals and profit and what saving will do ("This entry will also"), checks the negative-balance block (D52), and decides
@@ -98,6 +99,10 @@ const pktValue = (local: string) => (local ? `${local}:00` : null);
 /** Rupees typed → paisa; empty or zero → 0; not a rupee amount → null. */
 const paisaOr0 = (text: string) => (!text.trim() || /^\s*0+(\.0{1,2})?\s*$/.test(text) ? 0 : rupeesToPaisa(text));
 
+function fromPrefill({ pnr, route, travelDate, passengers: names }: TicketPrefill): Draft {
+  return { ...blank(), pnr, route: route.slice(0, 80), travelDate, passengers: names.length ? names.slice(0, 30).map(name => passenger({ name })) : [passenger()] };
+}
+
 /** issue 314: the passengers whose cost or sale price is still empty, by name or position. */
 function amountsMissing(draft: Draft): string | null {
   if (pnrTotal(draft)) return null;
@@ -152,9 +157,11 @@ export default function TicketSaleEntryPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const handedOver = (location.state as { edit?: TicketSale } | null)?.edit ?? null;
+  // A converted PNR (issue 475) brings the PNR, route, travel date and passenger names; the entry is checked and saved here.
+  const [prefill] = useState(() => (location.state as { prefill?: TicketPrefill } | null)?.prefill ?? null);
   const [editing, setEditing] = useState<TicketSale | null>(handedOver);
   // Used once: a reload or Back must not reopen the edit with the entry as it was.
-  useEffect(() => { if (handedOver) navigate(location.pathname + location.search, { replace: true, state: null }); }, [handedOver, location.pathname, location.search, navigate]);
+  useEffect(() => { if (handedOver || (location.state as { prefill?: unknown } | null)?.prefill) navigate(location.pathname + location.search, { replace: true, state: null }); }, [handedOver, location.state, location.pathname, location.search, navigate]);
   if (isForbidden(options.error)) return <div className="min-w-0 space-y-6"><FinancePageHeader title="Ticket Sale Entry" description="Record a ticket sold outside the booking flow." /><FinanceForbidden /></div>;
   const finance = options.data?.is_finance ?? false;
   return (
@@ -164,17 +171,17 @@ export default function TicketSaleEntryPage() {
           : "Record a ticket sold outside the booking flow. It goes to Finance to confirm; nothing changes until they do."} />
       {options.isPending && <LoadingCards count={2} label="Loading the form" itemClassName="h-64" />}
       {options.error && <Notice tone="critical">{options.error.message}</Notice>}
-      {options.data && <SaleForm key={editing?.id ?? "new"} editing={editing} onDone={() => setEditing(null)} />}
+      {options.data && <SaleForm key={editing?.id ?? "new"} editing={editing} prefill={prefill} onDone={() => setEditing(null)} />}
       {options.data && <SalesList onEdit={setEditing} />}
     </div>
   );
 }
 
-function SaleForm({ editing, onDone }: { editing: TicketSale | null; onDone: () => void }) {
+function SaleForm({ editing, prefill, onDone }: { editing: TicketSale | null; prefill: TicketPrefill | null; onDone: () => void }) {
   const id = useId();
   const queryClient = useQueryClient();
   const options = useQuery({ queryKey: ["finance", "sale-options"], queryFn: ({ signal }) => fetchSaleOptions({ signal }) }).data!;
-  const [draft, setDraft] = useState<Draft>(() => (editing ? fromSale(editing) : blank()));
+  const [draft, setDraft] = useState<Draft>(() => (editing ? fromSale(editing) : prefill ? fromPrefill(prefill) : blank()));
   const [reason, setReason] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => { if (editing) formRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" }); }, [editing]);

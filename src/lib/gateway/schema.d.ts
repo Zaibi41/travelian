@@ -8087,6 +8087,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/agent-tools/pnr/convert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Convert Pnr
+         * @description The flights (with duration and layovers), passengers, booking reference and trip type read from the text.
+         */
+        post: operations["convert_pnr_v1_agent_tools_pnr_convert_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agent-tools/pnr/itinerary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pnr Itinerary File
+         * @description The converted text as an itinerary PDF or PNG: an agency's carries its own name, logo and contact details.
+         */
+        post: operations["pnr_itinerary_file_v1_agent_tools_pnr_itinerary_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -19304,6 +19344,127 @@ export interface components {
             expires_at: string | null;
             /** Must Change */
             must_change: boolean;
+        };
+        /** PnrAirport */
+        PnrAirport: {
+            /** Airport */
+            airport?: string | null;
+            /**
+             * City
+             * @description Absent when the airport code is unknown.
+             */
+            city?: string | null;
+            /** Code */
+            code: string;
+        };
+        /** PnrConversion */
+        PnrConversion: {
+            /** Flights */
+            flights: components["schemas"]["PnrFlight"][];
+            /** Passengers */
+            passengers: components["schemas"]["PnrPassenger"][];
+            /** Pnr */
+            pnr?: string | null;
+            /**
+             * Route
+             * @description For example LHE-DXB-LHR; ' / ' where the trip is not continuous.
+             * @default
+             */
+            route: string;
+            /**
+             * Travel Date
+             * @description The first departure date, YYYY-MM-DD.
+             */
+            travel_date?: string | null;
+            /**
+             * Trip Type
+             * @description Absent when no flight was found.
+             */
+            trip_type?: ("one_way" | "round_trip" | "multi_city") | null;
+            /**
+             * Warnings
+             * @description Warnings that belong to no single flight.
+             */
+            warnings?: string[];
+        };
+        /** PnrFlight */
+        PnrFlight: {
+            /** Airline Code */
+            airline_code: string;
+            /**
+             * Airline Name
+             * @description Absent when the airline code is unknown.
+             */
+            airline_name?: string | null;
+            /**
+             * Arrival Local
+             * @description YYYY-MM-DDTHH:MM, local time at the destination.
+             */
+            arrival_local?: string | null;
+            /**
+             * Day Offset
+             * @description Arrival date minus departure date, in days.
+             * @default 0
+             */
+            day_offset: number;
+            /**
+             * Departure Local
+             * @description YYYY-MM-DDTHH:MM, local time at the origin.
+             */
+            departure_local: string;
+            destination: components["schemas"]["PnrAirport"];
+            /** Duration Minutes */
+            duration_minutes?: number | null;
+            /**
+             * Flight Number
+             * @description Without the airline code.
+             */
+            flight_number: string;
+            /**
+             * Journey
+             * @description 1 for the first journey of the trip, then 2, 3, ...
+             */
+            journey: number;
+            layover?: components["schemas"]["PnrLayover"] | null;
+            origin: components["schemas"]["PnrAirport"];
+            /** Warnings */
+            warnings?: string[];
+        };
+        /** PnrLayover */
+        PnrLayover: {
+            /**
+             * Airport
+             * @description Where the passenger arrives before this flight.
+             */
+            airport: string;
+            /**
+             * Changes Airport
+             * @description This flight leaves from another airport of the same city.
+             * @default false
+             */
+            changes_airport: boolean;
+            /** Minutes */
+            minutes: number;
+        };
+        /** PnrPassenger */
+        PnrPassenger: {
+            /** Name */
+            name: string;
+            /** Title */
+            title?: string | null;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "adult" | "child" | "infant";
+        };
+        /** PnrText */
+        PnrText: {
+            /**
+             * Text
+             * @description The pasted booking text. Never stored or logged.
+             */
+            text: string;
         };
     };
     responses: never;
@@ -42586,6 +42747,101 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    convert_pnr_v1_agent_tools_pnr_convert_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PnrText"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PnrConversion"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use agent tools. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pnr_itinerary_file_v1_agent_tools_pnr_itinerary_post: {
+        parameters: {
+            query?: {
+                format?: "pdf" | "png";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PnrText"];
+            };
+        };
+        responses: {
+            /** @description The itinerary. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                    "image/png": unknown;
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use agent tools. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No flight was found in the text. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

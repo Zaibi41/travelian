@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { paisaToInput, rupeesToPaisa } from "@/lib/admin-bookings/payments";
 import { pktDay } from "@/lib/finance/date-range";
 import { searchCustomers } from "@/lib/saved-people/api";
+import type { TicketPrefill } from "@/lib/pnr-converter";
 import {
   CATEGORY_LABEL, addSale, receivePayment, saveExpense, updateSale, uploadReceipt, useBooksOptions, useOwnBookings,
   type BooksExpense, type BooksSale, type SaleFields,
@@ -40,16 +41,16 @@ function amountOf(text: string) {
   return rupeesToPaisa(text) ?? Number.NaN;
 }
 
-export function SaleDialog({ editing, onClose }: { editing: BooksSale | null; onClose: () => void }) {
+export function SaleDialog({ editing, prefill = null, onClose }: { editing: BooksSale | null; prefill?: TicketPrefill | null; onClose: () => void }) {
   const id = useId();
   const today = pktDay(new Date());
   const { list } = useAccountChoices();
   const bookings = useOwnBookings(!editing);
   const [booking, setBooking] = useState(NONE);
   const [draft, setDraft] = useState(() => ({
-    sold_on: editing?.sold_on ?? today, passenger_name: editing?.passenger_name ?? "", passengers: String(editing?.passengers ?? 1),
-    route: editing?.route ?? "", airline: editing?.airline ?? "", pnr: editing?.pnr ?? "", ticket_number: editing?.ticket_number ?? "",
-    travel_date: editing?.travel_date ?? "", supplier_name: editing?.supplier_name ?? "", note: editing?.note ?? "",
+    sold_on: editing?.sold_on ?? today, passenger_name: editing?.passenger_name ?? prefill?.passengers[0] ?? "", passengers: String(editing?.passengers ?? (prefill?.passengers.length || 1)),
+    route: editing?.route ?? prefill?.route.slice(0, 200) ?? "", airline: editing?.airline ?? "", pnr: editing?.pnr ?? prefill?.pnr ?? "", ticket_number: editing?.ticket_number ?? "",
+    travel_date: editing?.travel_date ?? prefill?.travelDate ?? "", supplier_name: editing?.supplier_name ?? "", note: editing?.note ?? "",
     sale: editing ? paisaToInput(editing.sale_minor) : "", cost: editing?.cost_minor != null ? paisaToInput(editing.cost_minor) : "",
     received: "", account: NONE,
   }));
