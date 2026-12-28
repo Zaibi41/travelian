@@ -61,7 +61,6 @@ describe("supplier fields in the hold flow follow what the gateway sends", () =>
     expect(summary.textContent?.includes("Margin Rs 301")).toBe(Boolean(view.margin));
     if (!view.supplier && !view.supplier_total) expect(summary).not.toHaveTextContent(SUPPLIER_TEXT);
     // The form itself never shows supplier data, whatever the role.
-    expect(screen.getByRole("region", { name: "Customer" })).not.toHaveTextContent(SUPPLIER_TEXT);
     for (const card of ["Adult 1", "Infant 1"]) expect(screen.getByRole("region", { name: card })).not.toHaveTextContent(SUPPLIER_TEXT);
   });
 

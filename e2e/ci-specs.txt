@@ -106,3 +106,4 @@ e2e/pnr-converter-475.spec.ts
 e2e/manual-quote.spec.ts
 e2e/pnr-gaps.spec.ts
 e2e/admin-group-hold-real-booking.spec.ts
+e2e/admin-book-one-passenger-538.spec.ts
