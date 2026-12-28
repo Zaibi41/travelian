@@ -78,14 +78,23 @@ for (const width of [390, 768, 1024, 1440]) {
     await invoice.getByLabel("Amount (Rs)", { exact: true }).nth(1).fill("1500.50");
     await invoice.getByLabel("Discount (Rs, optional)").fill("500");
     await invoice.getByLabel("Amount due (Rs, optional)").fill("0");
+    await invoice.getByRole("button", { name: "Add hotel" }).click();
+    const stay = invoice.getByRole("group", { name: "Hotel 1" });
+    await stay.getByLabel("Hotel name").fill("Synthetic Hotel");
+    await stay.getByLabel("Check-in").fill("2099-01-10");
+    await stay.getByLabel("Check-out").fill("2099-01-14");
+    await stay.getByLabel("Rate per night (Rs)").fill("18000");
+    await stay.scrollIntoViewIfNeeded();
     await shot(page, `pnr-invoice-${width}`);
     expect(await overflow(page)).toBe(0);
+    expect(await invoice.evaluate(node => node.scrollWidth - node.clientWidth)).toBe(0);
     if (width === 390) for (const name of ["Add item", "Download PDF", "Remove item 1"]) await tall(page, name);
     const download = page.waitForEvent("download");
     await invoice.getByRole("button", { name: "Download PDF" }).click();
     expect((await download).suggestedFilename()).toBe("INV-000007.pdf");
     expect(sent.at(-1)!.postDataJSON()).toMatchObject({ invoice_number: "INV-000007", discount_minor: 50_000, amount_due_minor: 0,
-      lines: [{ amount_minor: 25_000_000 }, { amount_minor: 150_050 }] });
+      lines: [{ amount_minor: 25_000_000 }, { amount_minor: 150_050 }],
+      hotels: [{ kind: "hotel", hotel: "Synthetic Hotel", check_in: "2099-01-10", check_out: "2099-01-14", rooms: 1, rate_minor: 1_800_000 }] });
     await expect(invoice.getByLabel("Invoice number")).toHaveValue("INV-000007");
   });
 

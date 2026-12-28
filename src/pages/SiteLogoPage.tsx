@@ -108,7 +108,7 @@ function ImageCard({ image, url }: { image: (typeof IMAGES)[number]; url?: strin
 
 function ContactCard({ contact }: { contact?: SiteContactInput | null }) {
   const { setContact, resetContact } = useBrandingActions();
-  const saved = contact ?? { phone: SUPPORT_PHONE_DISPLAY, whatsapp: SUPPORT_PHONE_DISPLAY, email: SUPPORT_EMAIL };
+  const saved = { tagline: "", office_address: "", ...(contact ?? { phone: SUPPORT_PHONE_DISPLAY, whatsapp: SUPPORT_PHONE_DISPLAY, email: SUPPORT_EMAIL }) };
   const [form, setForm] = useState(saved);
   const [errors, setErrors] = useState<Partial<Record<keyof SiteContactInput | "form", string>>>({});
   const [resetting, setResetting] = useState(false);
@@ -139,6 +139,15 @@ function ContactCard({ contact }: { contact?: SiteContactInput | null }) {
           <FieldShell key={key} id={`contact-${key}`} label={label} error={errors[key]}>
             <Input id={`contact-${key}`} type={type} value={form[key]} maxLength={key === "email" ? 254 : 24} aria-invalid={errors[key] ? true : undefined}
               aria-describedby={errors[key] ? `contact-${key}-error` : undefined} onChange={event => setForm(current => ({ ...current, [key]: event.target.value }))} />
+          </FieldShell>
+        ))}
+      </div>
+      <div className="grid gap-3 md:grid-cols-2">
+        {([["tagline", "Tagline (optional)", 100, "Under the name on quotations, invoices and itineraries."],
+          ["office_address", "Office address (optional)", 200, "In the footer of quotations, invoices and itineraries."]] as const).map(([key, label, max, hint]) => (
+          <FieldShell key={key} id={`contact-${key}`} label={label} hint={hint}>
+            <Input id={`contact-${key}`} value={form[key] ?? ""} maxLength={max} aria-describedby={`contact-${key}-hint`}
+              onChange={event => setForm(current => ({ ...current, [key]: event.target.value }))} />
           </FieldShell>
         ))}
       </div>

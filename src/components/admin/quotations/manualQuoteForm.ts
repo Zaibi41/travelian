@@ -17,9 +17,12 @@ export interface FlightRow {
   departure_time: string; arrival_time: string; stops: string; via: string; baggage: string; meal: string; fare_name: string;
 }
 export interface HotelDraft { name: string; check_in: string; check_out: string; distance_m: string; meals: string }
-export interface ExtraRow {
-  key: number; kind: "visa" | "service"; country: string; visa_type: string; entries: string; processing_time: string; name: string;
-  count: string; price: string;
+/** A priced hotel stay: `name` is the hotel, `count` the rooms and `price` one room for one night. */
+export interface HotelStayDraft {
+  name: string; city: string; check_in: string; check_out: string; room_type: string; meal: string; count: string; price: string;
+}
+export interface ExtraRow extends HotelStayDraft {
+  key: number; kind: "visa" | "service" | "hotel"; country: string; visa_type: string; entries: string; processing_time: string;
 }
 export interface Draft {
   customer_name: string; customer_phone: string; customer_email: string; show_contact: boolean; show_per_person: boolean; show_validity: boolean;
@@ -42,8 +45,11 @@ export const blankFlight = (direction: FlightRow["direction"] = "outbound"): Fli
   key: newKey(), direction, origin: "", destination: "", airline: "", flight_number: "", date: "", departure_time: "", arrival_time: "",
   stops: "0", via: "", baggage: "", meal: "", fare_name: "",
 });
+export const blankStay = (): HotelStayDraft => ({
+  name: "", city: "", check_in: "", check_out: "", room_type: "", meal: "", count: "1", price: "",
+});
 export const blankExtra = (kind: ExtraRow["kind"]): ExtraRow => ({
-  key: newKey(), kind, country: "", visa_type: "", entries: "", processing_time: "", name: "", count: "1", price: "",
+  key: newKey(), kind, country: "", visa_type: "", entries: "", processing_time: "", ...blankStay(),
 });
 
 const two = (value: number) => String(value).padStart(2, "0");
@@ -102,12 +108,32 @@ export function draftFrom(typed: ManualQuotationCreate): Draft {
     extras: (typed.extra_lines ?? []).map(line => line.kind === "visa"
       ? { ...blankExtra("visa"), country: line.country, visa_type: line.visa_type, entries: line.entries, processing_time: line.processing_time,
           count: String(line.passengers), price: minorToRs(line.fee_minor) }
-      : { ...blankExtra("service"), name: line.name, count: String(line.quantity), price: minorToRs(line.rate_minor) }),
+      : line.kind === "hotel"
+        ? { ...blankExtra("hotel"), name: line.hotel, city: text(line.city), check_in: line.check_in, check_out: line.check_out,
+            room_type: text(line.room_type), meal: text(line.meal), count: String(line.rooms), price: minorToRs(line.rate_minor) }
+        : { ...blankExtra("service"), name: line.name, count: String(line.quantity), price: minorToRs(line.rate_minor) }),
     discount: typed.discount_minor ? minorToRs(typed.discount_minor) : "", tax: typed.tax_minor ? minorToRs(typed.tax_minor) : "",
     pnr_code: text(typed.pnr), passengers: (typed.passengers ?? []).map(person => (person.type === "adult" ? person.name : `${person.name}, ${person.type}`)).join("\n"), refund_note: text(typed.refund_note), notes: text(typed.notes),
     valid_until: typed.valid_until ? localInput(new Date(typed.valid_until)) : draft.valid_until,
     markup: typed.markup_percent != null ? { mode: "percent", value: String(typed.markup_percent) }
       : { mode: "amount", value: minorToRs(typed.markup_minor ?? 0) },
+  };
+}
+
+/** A typed hotel stay as the gateway takes it; what is missing or wrong is added to `errors` under `<prefix>-<field>`. */
+export function hotelStay(row: HotelStayDraft, prefix: string, errors: Record<string, string>) {
+  const rooms = whole(row.count, 1, 99);
+  const rate = rsToMinor(row.price);
+  if (!row.name.trim()) errors[`${prefix}-name`] = "Enter the hotel name.";
+  if (!row.check_in) errors[`${prefix}-check_in`] = "Choose the check-in date.";
+  const nights = (Date.parse(row.check_out) - Date.parse(row.check_in)) / 86_400_000;
+  if (!row.check_out) errors[`${prefix}-check_out`] = "Choose the check-out date.";
+  else if (row.check_in && !(nights >= 1 && nights <= 90)) errors[`${prefix}-check_out`] = "Check-out is 1 to 90 nights after check-in.";
+  if (rooms === null) errors[`${prefix}-count`] = "Enter a whole number, 1 to 99.";
+  if (rate === null) errors[`${prefix}-price`] = "Enter the rate in Rs.";
+  return {
+    kind: "hotel" as const, hotel: row.name.trim(), city: row.city.trim() || undefined, check_in: row.check_in, check_out: row.check_out,
+    room_type: row.room_type.trim() || undefined, meal: row.meal.trim() || undefined, rooms: rooms ?? 1, rate_minor: rate ?? 0,
   };
 }
 
@@ -216,6 +242,7 @@ export function toRequest(product: Product, draft: Draft): { body: ManualQuotati
   if (counted("infant") > adults && adults > 0) errors["count-infant"] = "At most one infant per adult.";
 
   const extra_lines = draft.extras.map((row, index) => {
+    if (row.kind === "hotel") return hotelStay(row, `extra-${index}`, errors);
     const id = (field: string) => `extra-${index}-${field}`;
     const count = whole(row.count, 1, row.kind === "visa" ? 99 : 999);
     const amount = rsToMinor(row.price);

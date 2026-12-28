@@ -12337,6 +12337,42 @@ export interface components {
             /** Voided At */
             voided_at?: string | null;
         };
+        /** ExtraHotelInput */
+        ExtraHotelInput: {
+            /**
+             * Check In
+             * Format: date
+             */
+            check_in: string;
+            /**
+             * Check Out
+             * Format: date
+             */
+            check_out: string;
+            /** City */
+            city?: string | null;
+            /**
+             * Hotel
+             * @description The hotel's name.
+             */
+            hotel: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "hotel";
+            /** Meal */
+            meal?: string | null;
+            /**
+             * Rate Minor
+             * @description One room for one night, as the customer pays it: no markup is added.
+             */
+            rate_minor: number;
+            /** Room Type */
+            room_type?: string | null;
+            /** Rooms */
+            rooms: number;
+        };
         /** ExtraServiceInput */
         ExtraServiceInput: {
             /**
@@ -14374,6 +14410,45 @@ export interface components {
              */
             usd_to_pkr: string;
         };
+        /** HotelExtraLine */
+        HotelExtraLine: {
+            amount: components["schemas"]["FlightMoney"];
+            /**
+             * Check In
+             * Format: date
+             */
+            check_in: string;
+            /**
+             * Check Out
+             * Format: date
+             */
+            check_out: string;
+            /** City */
+            city?: string | null;
+            /**
+             * Hotel
+             * @description The hotel's name.
+             */
+            hotel: string;
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "hotel";
+            /** Meal */
+            meal?: string | null;
+            /** Nights */
+            nights: number;
+            /**
+             * Rate Minor
+             * @description One room for one night, as the customer pays it: no markup is added.
+             */
+            rate_minor: number;
+            /** Room Type */
+            room_type?: string | null;
+            /** Rooms */
+            rooms: number;
+        };
         /** HotelGuest */
         HotelGuest: {
             /** First Name */
@@ -15338,9 +15413,9 @@ export interface components {
             expected_total_minor?: number | null;
             /**
              * Extra Lines
-             * @description Visa, transport and other priced lines.
+             * @description Visa, hotel, transport and other priced lines.
              */
-            extra_lines?: (components["schemas"]["ExtraVisaInput"] | components["schemas"]["ExtraServiceInput"])[];
+            extra_lines?: (components["schemas"]["ExtraVisaInput"] | components["schemas"]["ExtraServiceInput"] | components["schemas"]["ExtraHotelInput"])[];
             /**
              * Flights
              * @description Umrah: none means no flight is listed.
@@ -16508,6 +16583,11 @@ export interface components {
              * @default 0
              */
             discount_minor: number;
+            /**
+             * Hotels
+             * @description Priced hotel stays: rooms x nights x rate per night.
+             */
+            hotels?: components["schemas"]["ExtraHotelInput"][];
             /** Invoice Number */
             invoice_number: string;
             /** Lines */
@@ -17050,7 +17130,7 @@ export interface components {
             /** Expired */
             expired: boolean;
             /** Extra Lines */
-            extra_lines?: (components["schemas"]["VisaExtraLine"] | components["schemas"]["ServiceExtraLine"])[] | null;
+            extra_lines?: (components["schemas"]["VisaExtraLine"] | components["schemas"]["ServiceExtraLine"] | components["schemas"]["HotelExtraLine"])[] | null;
             /** Flights */
             flights: components["schemas"]["QuoteFlight"][];
             /**
@@ -17420,7 +17500,7 @@ export interface components {
              */
             expiring: boolean;
             /** Extra Lines */
-            extra_lines?: (components["schemas"]["VisaExtraLine"] | components["schemas"]["ServiceExtraLine"])[] | null;
+            extra_lines?: (components["schemas"]["VisaExtraLine"] | components["schemas"]["ServiceExtraLine"] | components["schemas"]["HotelExtraLine"])[] | null;
             /** @description The fare as the sender's role is priced for it, when it was quoted. */
             fare: components["schemas"]["FlightMoney"];
             /** Flights */
@@ -19258,8 +19338,18 @@ export interface components {
         SiteContact: {
             /** Email */
             email: string;
+            /**
+             * Office Address
+             * @description In the footer of Travelian's documents.
+             */
+            office_address?: string | null;
             /** Phone */
             phone: string;
+            /**
+             * Tagline
+             * @description Under the name on Travelian's documents.
+             */
+            tagline?: string | null;
             /** Whatsapp */
             whatsapp: string;
         };

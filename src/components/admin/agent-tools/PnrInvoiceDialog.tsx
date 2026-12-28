@@ -7,6 +7,8 @@ import { FieldShell, Input, Textarea } from "@/components/ui/field";
 import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
 import { rupeesToPaisa } from "@/lib/admin-bookings/payments";
 import { downloadPnrInvoice, nextInvoiceNumber } from "@/lib/pnr-converter";
+import { HotelStayFields } from "../quotations/ManualFields";
+import { blankStay, hotelStay, type HotelStayDraft } from "../quotations/manualQuoteForm";
 
 const NUMBER = /^[A-Za-z0-9][A-Za-z0-9/_.-]{0,39}$/;
 const MAX_LINES = 20;
@@ -21,6 +23,7 @@ export function PnrInvoiceDialog({ open, onOpenChange, text, billTo }: {
   const [name, setName] = useState(billTo);
   const [details, setDetails] = useState("");
   const [lines, setLines] = useState([{ id: 0, description: "", amount: "" }]);
+  const [hotels, setHotels] = useState<(HotelStayDraft & { id: number })[]>([]);
   const [discount, setDiscount] = useState("");
   const [tax, setTax] = useState("");
   const [due, setDue] = useState("");
@@ -39,6 +42,7 @@ export function PnrInvoiceDialog({ open, onOpenChange, text, billTo }: {
       if (!line.description.trim()) next[`description-${line.id}`] = "Enter what this amount is for.";
       if (amount(line.amount) === null) next[`amount-${line.id}`] = "Enter an amount, for example 25000.";
     }
+    const stays = hotels.map(({ id, ...row }) => hotelStay(row, `invoice-hotel-${id}`, next));
     if (discount.trim() && amount(discount) === null) next.discount = "Enter an amount, for example 500.";
     if (tax.trim() && amount(tax) === null) next.tax = "Enter an amount, for example 500.";
     if (due.trim() && amount(due) === null) next.due = "Enter an amount, for example 25000.";
@@ -52,6 +56,7 @@ export function PnrInvoiceDialog({ open, onOpenChange, text, billTo }: {
       await downloadPnrInvoice({
         text, invoice_number: invoiceNumber, bill_to_name: name.trim(), bill_to_details: details.trim() || null,
         lines: lines.map(line => ({ description: line.description.trim(), amount_minor: amount(line.amount)! })),
+        hotels: stays,
         discount_minor: discount.trim() ? amount(discount)! : 0, tax_minor: tax.trim() ? amount(tax)! : 0, amount_due_minor: due.trim() ? amount(due) : null,
       });
     } catch (cause) {
@@ -102,6 +107,23 @@ export function PnrInvoiceDialog({ open, onOpenChange, text, billTo }: {
           <Button type="button" size="control" variant="outline" className="self-start" disabled={lines.length >= MAX_LINES}
             onClick={() => setLines(current => [...current, { id: current[current.length - 1].id + 1, description: "", amount: "" }])}>
             <Plus aria-hidden="true" /> Add item
+          </Button>
+          {hotels.map((hotel, index) => (
+            <div key={hotel.id} role="group" aria-label={`Hotel ${index + 1}`} className="flex min-w-0 flex-col gap-3 rounded-lg border border-border p-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-body font-semibold">Hotel {index + 1}</p>
+                <Button type="button" size="control" variant="outline" className="h-11 w-11 p-0" aria-label={`Remove hotel ${index + 1}`} title="Remove hotel"
+                  onClick={() => setHotels(current => current.filter(other => other.id !== hotel.id))}><Trash2 aria-hidden="true" className="h-4 w-4" /></Button>
+              </div>
+              <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+                <HotelStayFields prefix={`invoice-hotel-${hotel.id}`} value={hotel} errors={errors}
+                  onChange={patch => setHotels(current => current.map(other => (other.id === hotel.id ? { ...other, ...patch } : other)))} />
+              </div>
+            </div>
+          ))}
+          <Button type="button" size="control" variant="outline" className="self-start" disabled={hotels.length >= 10}
+            onClick={() => setHotels(current => [...current, { id: (current[current.length - 1]?.id ?? 0) + 1, ...blankStay() }])}>
+            <Plus aria-hidden="true" /> Add hotel
           </Button>
           <div className="grid gap-3 sm:grid-cols-2">
             <FieldShell id="invoice-discount" label="Discount (Rs, optional)" error={errors.discount}>

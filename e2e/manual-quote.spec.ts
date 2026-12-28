@@ -72,6 +72,13 @@ for (const width of [1440, 1024, 768, 390]) {
     await dialog.getByRole("button", { name: "Add visa" }).click();
     await expect(dialog.getByRole("group", { name: "Visa line 1" })).toBeVisible();
     await dialog.getByRole("button", { name: "Remove Visa line 1" }).click();
+    await dialog.getByRole("button", { name: "Add hotel" }).click();
+    const stay = dialog.getByRole("group", { name: "Hotel line 1" });
+    await expect(stay.getByLabel("Rate per night (Rs)")).toBeVisible();
+    await stay.scrollIntoViewIfNeeded();
+    await shot(page, `hotel-line-${width}`);
+    expect(await dialog.evaluate(node => node.scrollWidth - node.clientWidth)).toBe(0);
+    await dialog.getByRole("button", { name: "Remove Hotel line 1" }).click();
     const image = dialog.getByTitle("The quotation the customer will get");
     await expect(image).toBeVisible();
     await image.scrollIntoViewIfNeeded();

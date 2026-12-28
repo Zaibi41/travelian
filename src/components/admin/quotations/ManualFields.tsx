@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { FieldShell, Input } from "@/components/ui/field";
 import { LabeledSelect } from "@/components/ui/labeled-select";
 import { cn } from "@/lib/utils";
-import { blankExtra, blankFlight, MAX_FLIGHTS, type Draft, type FlightRow } from "./manualQuoteForm";
+import { blankExtra, blankFlight, MAX_FLIGHTS, type Draft, type FlightRow, type HotelStayDraft } from "./manualQuoteForm";
 
 export type FormProps = { draft: Draft; set: (patch: Partial<Draft>) => void; errors: Record<string, string> };
 
@@ -85,12 +85,33 @@ export function FlightRows({ draft, set, errors, direction }: FormProps & { dire
   );
 }
 
-/** Visa and transport or other service lines; their prices are what the customer pays. */
+/** One priced hotel stay, in the manual quote form and the PNR invoice. */
+export function HotelStayFields({ prefix, value, onChange, errors }: {
+  prefix: string; value: HotelStayDraft; onChange: (patch: Partial<HotelStayDraft>) => void; errors: Record<string, string>;
+}) {
+  const field = (name: keyof HotelStayDraft, label: string, props: Partial<React.ComponentProps<typeof Field>> = {}) => (
+    <Field id={`${prefix}-${name}`} label={label} value={value[name]} error={errors[`${prefix}-${name}`]} onChange={typed => onChange({ [name]: typed })} {...props} />
+  );
+  return (
+    <>
+      {field("name", "Hotel name", { maxLength: 120 })}
+      {field("city", "City (optional)", { maxLength: 60 })}
+      {field("check_in", "Check-in", { type: "date" })}
+      {field("check_out", "Check-out", { type: "date" })}
+      {field("room_type", "Room type (optional)", { maxLength: 60 })}
+      {field("meal", "Meal (optional)", { maxLength: 60 })}
+      {field("count", "Rooms", { inputMode: "numeric" })}
+      {field("price", "Rate per night (Rs)", { inputMode: "decimal" })}
+    </>
+  );
+}
+
+/** Visa, hotel and transport or other service lines; their prices are what the customer pays. */
 export function ExtraLines({ draft, set, errors }: FormProps) {
   return (
     <Section title="Other priced lines (optional)">
       {draft.extras.map((row, index) => {
-        const what = row.kind === "visa" ? "Visa" : "Transport or other service";
+        const what = row.kind === "visa" ? "Visa" : row.kind === "hotel" ? "Hotel" : "Transport or other service";
         const field = (name: "country" | "visa_type" | "entries" | "processing_time" | "name" | "count" | "price", label: string, props: Partial<React.ComponentProps<typeof Field>> = {}) => (
           <Field id={`extra-${index}-${name}`} label={label} value={row[name]} error={errors[`extra-${index}-${name}`]}
             onChange={value => set({ extras: draft.extras.map(other => (other.key === row.key ? { ...other, [name]: value } : other)) })} {...props} />
@@ -103,7 +124,10 @@ export function ExtraLines({ draft, set, errors }: FormProps) {
                 onClick={() => set({ extras: draft.extras.filter(other => other.key !== row.key) })}><Trash2 className="h-4 w-4" aria-hidden="true" /></Button>
             </div>
             <div className={grid}>
-              {row.kind === "visa" ? (
+              {row.kind === "hotel" ? (
+                <HotelStayFields prefix={`extra-${index}`} value={row} errors={errors}
+                  onChange={patch => set({ extras: draft.extras.map(other => (other.key === row.key ? { ...other, ...patch } : other)) })} />
+              ) : row.kind === "visa" ? (
                 <>
                   {field("country", "Country", { maxLength: 60 })}
                   {field("visa_type", "Visa type", { maxLength: 60 })}
@@ -125,6 +149,7 @@ export function ExtraLines({ draft, set, errors }: FormProps) {
       })}
       <div className="flex flex-wrap gap-2">
         <Button type="button" size="control" variant="outline" disabled={draft.extras.length >= 20} onClick={() => set({ extras: [...draft.extras, blankExtra("visa")] })}>Add visa</Button>
+        <Button type="button" size="control" variant="outline" disabled={draft.extras.length >= 20} onClick={() => set({ extras: [...draft.extras, blankExtra("hotel")] })}>Add hotel</Button>
         <Button type="button" size="control" variant="outline" disabled={draft.extras.length >= 20} onClick={() => set({ extras: [...draft.extras, blankExtra("service")] })}>Add transport or service</Button>
       </div>
     </Section>
