@@ -329,6 +329,7 @@ export const ADMIN_HUB_TABS: Record<string, AdminHubTab[]> = {
   "/admin/pricing": [
     { id: "rules", label: "Rules", roles: platformOwnerRoles },
     { id: "promotions", label: "Promotions", roles: [...internalAdminRoles, ...agencyOwnerRoles] },
+    { id: "simulator", label: "Fare Simulator", roles: platformOwnerRoles },
   ],
   "/admin/integrations": [
     { id: "suppliers", label: "Suppliers", roles: platformOwnerRoles },

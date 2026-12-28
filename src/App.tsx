@@ -74,6 +74,8 @@ const GroupHeldPage = lazy(() => import("./pages/GroupHeldPage"));
 const FlightBookingsRoute = lazy(() => import("./pages/AdminBookingsRoutes").then(m => ({ default: m.FlightBookingsRoute })));
 const CustomerPortalPage = lazy(() => import("./pages/CustomerPortalPage"));
 const CustomersTravelersPage = lazy(() => import("./pages/CustomersTravelersPage"));
+const CustomerBoardPage = lazy(() => import("./pages/CustomerBoardPage"));
+const HotelVoucherPage = lazy(() => import("./pages/HotelVoucherPage"));
 const SavedPersonPage = lazy(() => import("./pages/SavedPersonPage"));
 const NotificationsPage = lazy(() => import("./pages/NotificationsPage"));
 const AnnouncementsPage = lazy(() => import("./pages/AnnouncementsPage"));
@@ -234,6 +236,8 @@ const App = () => (
             <Route path="/admin/finance/supplier-refunds" element={<AdminLayout><SupplierRefundsPage /></AdminLayout>} />
             <Route path="/admin/finance/customer-dues" element={<AdminLayout><DuesRoute /></AdminLayout>} />
             <Route path="/admin/finance/pending-tickets" element={<AdminLayout><PendingTicketsPage /></AdminLayout>} />
+            <Route path="/admin/customers/board" element={<AdminLayout><CustomerBoardPage /></AdminLayout>} />
+            <Route path="/admin/bookings/hotel-voucher" element={<AdminLayout><HotelVoucherPage /></AdminLayout>} />
             <Route path="/admin/customers" element={<AdminLayout><CustomersTravelersPage /></AdminLayout>} />
             <Route path="/admin/customers/travelers" element={<AdminLayout><CustomersTravelersPage tab="travelers" /></AdminLayout>} />
             <Route path="/admin/customers/communications" element={<AdminLayout><CustomersTravelersPage tab="communications" /></AdminLayout>} />

@@ -4,6 +4,66 @@
  */
 
 export interface paths {
+    "/v1/admin/flight-pricing/simulate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Simulate Fare
+         * @description Fare Simulator (travelian#474): the selling price, cost and margin of one supplier fare. Nothing is saved and no
+         *     supplier is called.
+         */
+        post: operations["simulate_fare_v1_admin_flight_pricing_simulate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/customer-board/{card_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Card */
+        delete: operations["delete_card_v1_customer_board__card_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Card */
+        patch: operations["update_card_v1_customer_board__card_id__patch"];
+        trace?: never;
+    };
+    "/v1/customer-board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Board
+         * @description Every card in the caller's scope, the earliest follow-up first.
+         */
+        get: operations["get_board_v1_customer_board_get"];
+        put?: never;
+        /** Create Card */
+        post: operations["create_card_v1_customer_board_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -7927,6 +7987,177 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** FareSimulationResult */
+        FareSimulationResult: {
+            /** Adults */
+            adults: number;
+            /** Agency Adjustment Minor */
+            agency_adjustment_minor: number;
+            /** Agency Rule Id */
+            agency_rule_id?: string | null;
+            /**
+             * Currency
+             * @default PKR
+             * @constant
+             */
+            currency: "PKR";
+            /** Margin Minor */
+            margin_minor: number;
+            /** Markup Minor */
+            markup_minor: number;
+            /** Platform Fee Minor */
+            platform_fee_minor: number;
+            /** Rule Id */
+            rule_id?: string | null;
+            /** Selling Minor */
+            selling_minor: number;
+            /** Supplier Fare Minor */
+            supplier_fare_minor: number;
+            /** Taxes Minor */
+            taxes_minor?: number | null;
+            /** Total Cost Minor */
+            total_cost_minor: number;
+            /** Total Minor */
+            total_minor: number;
+        };
+        /** FareSimulation */
+        FareSimulation: {
+            /**
+             * Adults
+             * @default 1
+             */
+            adults: number;
+            /**
+             * Agency Id
+             * @description Adds this agency's own pricing rule (and prices as B2B).
+             */
+            agency_id?: string | null;
+            /** Airline Code */
+            airline_code?: string | null;
+            /** Base Fare Minor */
+            base_fare_minor?: number | null;
+            /**
+             * Channel
+             * @default b2c
+             * @enum {string}
+             */
+            channel: "b2c" | "b2b";
+            /**
+             * Fare Minor
+             * @description The supplier's total fare per adult, in paisa.
+             */
+            fare_minor: number;
+            /**
+             * Rule Id
+             * @description Try this saved flight rule, on or off, instead of the active one.
+             */
+            rule_id?: string | null;
+            /**
+             * Source
+             * @description SooperFare's source; any when left out.
+             */
+            source?: string | null;
+            /**
+             * Supplier
+             * @enum {string}
+             */
+            supplier: "southair" | "sooperfare" | "kyte" | "hitit";
+        };
+        /** BoardQuotation */
+        BoardQuotation: {
+            /** Destination */
+            destination: string;
+            /** Id */
+            id: string;
+            /** Origin */
+            origin: string;
+            /** Status */
+            status: string;
+            total: components["schemas"]["FlightMoney"];
+        };
+        /**
+         * BoardCardUpdate
+         * @description Only the fields sent are changed; an empty value clears an optional one.
+         */
+        BoardCardUpdate: {
+            /** Customer Name */
+            customer_name?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Follow Up On */
+            follow_up_on?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Person Id */
+            person_id?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Quotation Id */
+            quotation_id?: string | null;
+            /** Stage */
+            stage?: ("enquiry" | "quoted" | "accepted" | "won" | "lost") | null;
+        };
+        /** BoardCardCreate */
+        BoardCardCreate: {
+            /** Customer Name */
+            customer_name: string;
+            /** Email */
+            email?: string | null;
+            /** Follow Up On */
+            follow_up_on?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Person Id */
+            person_id?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Quotation Id */
+            quotation_id?: string | null;
+            /**
+             * Stage
+             * @default enquiry
+             * @enum {string}
+             */
+            stage: "enquiry" | "quoted" | "accepted" | "won" | "lost";
+        };
+        /** BoardCard */
+        BoardCard: {
+            /** Customer Name */
+            customer_name: string;
+            /** Email */
+            email?: string | null;
+            /** Follow Up On */
+            follow_up_on?: string | null;
+            /** Id */
+            id: string;
+            /** Note */
+            note?: string | null;
+            /** Person Id */
+            person_id?: string | null;
+            /** Phone */
+            phone?: string | null;
+            quotation?: components["schemas"]["BoardQuotation"] | null;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "enquiry" | "quoted" | "accepted" | "won" | "lost";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** Board */
+        Board: {
+            /** Cards */
+            cards: components["schemas"]["BoardCard"][];
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+        };
         /** AccountEntry */
         AccountEntry: {
             /**
@@ -18691,6 +18922,269 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    simulate_fare_v1_admin_flight_pricing_simulate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FareSimulation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FareSimulationResult"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Super Admin only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A base fare above the total, or a rule of another supplier. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pricing rules unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_card_v1_customer_board__card_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BoardCardUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardCard"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use the customer board. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such card. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A bad value or link. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The customer board is not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_card_v1_customer_board__card_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use the customer board. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such card. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description The customer board is not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_card_v1_customer_board_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BoardCardCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardCard"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use the customer board. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A missing name, a bad value, or a customer or quotation that isn't the caller's. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The customer board is not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_board_v1_customer_board_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Board"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use the customer board. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The customer board is not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     health_health_get: {
         parameters: {
             query?: never;
