@@ -21,6 +21,7 @@ export type CustomerDues = GetResponse<"/v1/admin/finance/customer-dues">;
 export type PendingTickets = GetResponse<"/v1/admin/finance/pending-tickets">;
 export type FinanceAccounts = GetResponse<"/v1/admin/finance/accounts">;
 export type FinanceAccount = FinanceAccounts["business"][number];
+export type CashReceipt = NonNullable<FinanceAccounts["cash_receipts"]>[number];
 
 const supplier = (supplierId: string, options?: GatewayOptions): GatewayOptions => ({ ...options, pathParams: { supplier_id: supplierId } });
 const booking = (reference: string, message: string): GatewayOptions => ({ pathParams: { reference }, unavailableMessage: message });

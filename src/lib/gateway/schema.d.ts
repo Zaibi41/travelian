@@ -1572,7 +1572,7 @@ export interface paths {
         };
         /**
          * Accounts
-         * @description Business and personal accounts (D54: personal accounts are never in the company totals).
+         * @description Business and personal bank accounts (D54: personal accounts are never in the company totals), and cash apart from them.
          */
         get: operations["accounts_v1_admin_finance_accounts_get"];
         put?: never;
@@ -5873,7 +5873,8 @@ export interface paths {
         };
         /**
          * Options
-         * @description Account names (no balances) and expense categories, for the forms on any of the four screens.
+         * @description Account names (no balances) and expense categories, for the forms on any of the four screens. Cash is always among
+         *     the accounts (travelian#546); the "cash" choice is only for money received on a ticket sale.
          */
         get: operations["options_v1_agency_books_options_get"];
         put?: never;
@@ -8513,6 +8514,17 @@ export interface components {
             /** Business */
             business: components["schemas"]["AccountView"][];
             business_total: components["schemas"]["BookingMoney"];
+            /**
+             * Cash
+             * @description Travelian's cash, apart from the bank accounts.
+             */
+            cash?: components["schemas"]["AccountView"][];
+            /**
+             * Cash Receipts
+             * @description Received in cash on Ticket Sale Entries, newest first.
+             */
+            cash_receipts?: components["schemas"]["CashReceiptView"][];
+            cash_total?: components["schemas"]["BookingMoney"] | null;
             /** Personal */
             personal: components["schemas"]["AccountView"][];
             personal_total: components["schemas"]["BookingMoney"];
@@ -10951,8 +10963,16 @@ export interface components {
         };
         /** BooksAccountChoice */
         BooksAccountChoice: {
-            /** Id */
+            /**
+             * Id
+             * @description "cash": the agency has no cash account switched on; money received on a sale may still go to Cash.
+             */
             id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "cash" | "bank";
             /** Name */
             name: string;
         };
@@ -10961,12 +10981,28 @@ export interface components {
             /** Items */
             items: components["schemas"]["BooksAccount"][];
         };
+        /** BooksCashReceipt */
+        BooksCashReceipt: {
+            /** Account Name */
+            account_name: string;
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Entry Date
+             * Format: date
+             */
+            entry_date: string;
+            /** Note */
+            note?: string | null;
+        };
         /** BooksDue */
         BooksDue: {
             /** Airline */
             airline?: string | null;
             /** Booking Reference */
             booking_reference?: string | null;
+            /** Cash Receipts */
+            cash_receipts?: components["schemas"]["BooksCashReceipt"][];
             /** Cost Minor */
             cost_minor?: number | null;
             /** Customer Name */
@@ -11152,6 +11188,11 @@ export interface components {
             airline?: string | null;
             /** Booking Reference */
             booking_reference?: string | null;
+            /**
+             * Cash Note
+             * @description Kept only when the money went into a cash account.
+             */
+            cash_note?: string | null;
             /** Cost Minor */
             cost_minor?: number | null;
             /** Customer Person Id */
@@ -11267,6 +11308,8 @@ export interface components {
             airline?: string | null;
             /** Booking Reference */
             booking_reference?: string | null;
+            /** Cash Receipts */
+            cash_receipts?: components["schemas"]["BooksCashReceipt"][];
             /** Cost Minor */
             cost_minor?: number | null;
             /** Customer Name */
@@ -11478,6 +11521,21 @@ export interface components {
             /** @description Amount due plus the fee: what the card is charged. */
             total: components["schemas"]["PublicMoney"];
         };
+        /** CashReceiptView */
+        CashReceiptView: {
+            amount: components["schemas"]["BookingMoney"];
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Customer */
+            customer: string;
+            /** Note */
+            note?: string | null;
+            /** Number */
+            number: number;
+        };
         /**
          * ChargePayerView
          * @description travelian#495: who pays a reissue, void or penalty charge on this ticket, in the words the screen shows before saving.
@@ -11604,6 +11662,11 @@ export interface components {
              * @description Booked on (required). Without a time zone: Pakistan time. Not in the future.
              */
             booked_at?: string | null;
+            /**
+             * Cash Note
+             * @description Paid in cash: a short note, for example who gave it. Ignored otherwise.
+             */
+            cash_note?: string | null;
             /**
              * Channel
              * @enum {string}
@@ -18306,6 +18369,8 @@ export interface components {
              * @default false
              */
             can_void: boolean;
+            /** Cash Note */
+            cash_note?: string | null;
             /**
              * Channel
              * @enum {string}
@@ -18432,6 +18497,8 @@ export interface components {
         SaleOptions: {
             /** Accounts */
             accounts: components["schemas"]["Option"][];
+            /** @description Travelian's cash: a choice for Customer paid into only. */
+            cash_account?: components["schemas"]["Option"] | null;
             /** Is Finance */
             is_finance: boolean;
             /**
@@ -18484,6 +18551,11 @@ export interface components {
              * @description Booked on (required). Without a time zone: Pakistan time. Not in the future.
              */
             booked_at?: string | null;
+            /**
+             * Cash Note
+             * @description Paid in cash: a short note, for example who gave it. Ignored otherwise.
+             */
+            cash_note?: string | null;
             /**
              * Channel
              * @enum {string}
@@ -18619,6 +18691,8 @@ export interface components {
              * @description Booked on. submitted_at is the system's own Entry created time.
              */
             booked_at?: string | null;
+            /** Cash Note */
+            cash_note?: string | null;
             /**
              * Channel
              * @enum {string}
