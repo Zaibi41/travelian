@@ -9,6 +9,7 @@ import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } fr
 import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input, Textarea } from "@/components/ui/field";
+import { CustomerLinkButton } from "@/components/admin/bookings/CustomerLinkButton";
 import { BookingDownloadMenu } from "@/components/admin/bookings/BookingDownloadMenu";
 import { DownloadInvoiceButton } from "@/components/admin/agency/DownloadInvoiceButton";
 import { PayFromWalletCard } from "@/components/admin/agency/PayFromWalletCard";
@@ -105,6 +106,8 @@ export default function AdminBookingDetailPage() {
           {booking.group_ticketing_status && (
             <StatusBadge severity={booking.group_ticketing_status === "ticketed" ? "fine" : "action"}>{GROUP_TICKETING_LABEL[booking.group_ticketing_status]}</StatusBadge>
           )}
+          {/* PNR gap: a read-only page for the customer. */}
+          {!booking.sample && <CustomerLinkButton bookingId={booking.booking_id} />}
           {/* Phones (issue 470): one Download menu instead of stacked buttons, so the booking starts higher. */}
           {isPhone ? (
             <BookingDownloadMenu scope="agency" bookingId={booking.booking_id} itinerary={booking.product !== "hotel"} available={booking.itinerary_available} />

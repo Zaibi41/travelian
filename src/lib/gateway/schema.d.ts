@@ -6392,6 +6392,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/customer-links/{booking_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Customer Link */
+        get: operations["customer_link_v1_customer_links__booking_id__get"];
+        put?: never;
+        /**
+         * Create Customer Link
+         * @description A new link to the booking's customer page. A link made before for this booking stops working.
+         */
+        post: operations["create_customer_link_v1_customer_links__booking_id__post"];
+        /** Turn Off Customer Link */
+        delete: operations["turn_off_customer_link_v1_customer_links__booking_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/group-ticketing/booking-details": {
         parameters: {
             query?: never;
@@ -7707,6 +7729,40 @@ export interface paths {
         get: operations["site_config_v1_public_site_config_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/trip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Public Trip */
+        post: operations["public_trip_v1_public_trip_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/trip/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Public Trip Document */
+        post: operations["public_trip_document_v1_public_trip_document_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11442,6 +11498,31 @@ export interface components {
              * @description The address it went to, masked (a***@gmail.com).
              */
             to?: string | null;
+        };
+        /** CustomerLinkCreated */
+        CustomerLinkCreated: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Url
+             * @description The page's address. Shown only now: only a hash of its token is kept.
+             */
+            url: string;
+        };
+        /** CustomerLinkState */
+        CustomerLinkState: {
+            /**
+             * Active
+             * @description A link to this booking's customer page is on.
+             */
+            active: boolean;
+            /** Created At */
+            created_at?: string | null;
+            /** Expires At */
+            expires_at?: string | null;
         };
         /**
          * CustomerNameCorrection
@@ -15553,6 +15634,32 @@ export interface components {
              */
             valid_until: string;
         };
+        /** PublicTrip */
+        PublicTrip: {
+            brand: components["schemas"]["TripBrand"];
+            /**
+             * Document
+             * @description What can be downloaded, if anything.
+             */
+            document?: ("itinerary" | "eticket") | null;
+            /**
+             * Flights
+             * @default []
+             */
+            flights: components["schemas"]["TripFlight"][];
+            hotel?: components["schemas"]["TripHotel"] | null;
+            /**
+             * Passengers
+             * @default []
+             */
+            passengers: components["schemas"]["TripPassenger"][];
+            /** Pnr */
+            pnr?: string | null;
+            /** Reference */
+            reference: string;
+            /** Status */
+            status: string;
+        };
         /** QuotationAccept */
         QuotationAccept: {
             /**
@@ -18670,6 +18777,130 @@ export interface components {
             origin: string;
             /** Return Date */
             return_date?: string | null;
+        };
+        /** TripBrand */
+        TripBrand: {
+            /**
+             * Agency
+             * @description false: Travelian's own booking.
+             */
+            agency: boolean;
+            /** Email */
+            email?: string | null;
+            /**
+             * Logo
+             * @description The agency's logo as a data: URL.
+             */
+            logo?: string | null;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone?: string | null;
+            /** Website */
+            website?: string | null;
+        };
+        /** TripDocumentRequest */
+        TripDocumentRequest: {
+            /**
+             * Format
+             * @default pdf
+             * @enum {string}
+             */
+            format: "pdf" | "png";
+            /**
+             * Token
+             * @description From the part of the page address after '#'.
+             */
+            token: string;
+        };
+        /** TripFlight */
+        TripFlight: {
+            /** Airline Code */
+            airline_code?: string | null;
+            /** Airline Name */
+            airline_name?: string | null;
+            /** Arrival Local */
+            arrival_local?: string | null;
+            /** Arrival Terminal */
+            arrival_terminal?: string | null;
+            /** Baggage */
+            baggage: string;
+            /** Cabin */
+            cabin?: string | null;
+            /** Departure Local */
+            departure_local?: string | null;
+            /** Departure Terminal */
+            departure_terminal?: string | null;
+            /** Destination */
+            destination: string;
+            /** Destination City */
+            destination_city?: string | null;
+            /** Direction */
+            direction?: ("outbound" | "return") | null;
+            /** Duration */
+            duration?: string | null;
+            /** Flight Number */
+            flight_number?: string | null;
+            /**
+             * Leg
+             * @description Multi-city: the flight's number in the trip.
+             */
+            leg?: number | null;
+            /** Meal */
+            meal: string;
+            /** Origin */
+            origin: string;
+            /** Origin City */
+            origin_city?: string | null;
+            /** Stops */
+            stops?: string | null;
+        };
+        /** TripHotel */
+        TripHotel: {
+            /** Address */
+            address?: string | null;
+            /** Board */
+            board?: string | null;
+            /**
+             * Check In
+             * Format: date
+             */
+            check_in: string;
+            /**
+             * Check Out
+             * Format: date
+             */
+            check_out: string;
+            /** City */
+            city?: string | null;
+            /** Name */
+            name: string;
+            /** Nights */
+            nights: number;
+            /** Room */
+            room?: string | null;
+            /** Rooms */
+            rooms: number;
+        };
+        /** TripPassenger */
+        TripPassenger: {
+            /** Name */
+            name: string;
+            /** Ticket Number */
+            ticket_number?: string | null;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "Adult" | "Child" | "Infant";
+        };
+        /** TripRequest */
+        TripRequest: {
+            /**
+             * Token
+             * @description From the part of the page address after '#'.
+             */
+            token: string;
         };
         /** UpdatePaymentSettings */
         UpdatePaymentSettings: {
@@ -38413,6 +38644,190 @@ export interface operations {
             };
         };
     };
+    customer_link_v1_customer_links__booking_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerLinkState"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not share bookings. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such booking. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Customer links are not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_customer_link_v1_customer_links__booking_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerLinkCreated"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not share bookings. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such booking. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Nothing to share: no travel dates, or the trip ended over 30 days ago. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Customer links are not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    turn_off_customer_link_v1_customer_links__booking_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerLinkState"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not share bookings. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such booking. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Customer links are not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     fetch_booking_details_v1_group_ticketing_booking_details_post: {
         parameters: {
             query?: never;
@@ -41448,6 +41863,101 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SiteConfig"];
                 };
+            };
+        };
+    };
+    public_trip_v1_public_trip_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TripRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicTrip"];
+                };
+            };
+            /** @description This page is not available. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    public_trip_document_v1_public_trip_document_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TripDocumentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                    "image/png": unknown;
+                };
+            };
+            /** @description This page is not available. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

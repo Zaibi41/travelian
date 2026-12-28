@@ -28,6 +28,7 @@ e2e/airport-ranking.spec.ts
 e2e/alfalah-checkout.spec.ts
 e2e/baggage-display.spec.ts
 e2e/checkout-duration.spec.ts
+e2e/customer-link.spec.ts
 e2e/checkout-mobile-bar.spec.ts
 e2e/checkout-traveler-details.spec.ts
 e2e/checkout-wording.spec.ts
