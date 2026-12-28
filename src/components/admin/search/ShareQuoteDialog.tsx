@@ -9,10 +9,11 @@ import { FieldShell, Input } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatMoney } from "@/lib/admin-bookings/format";
 import { saveFile } from "@/lib/admin-bookings/api";
+import { DocumentFrame } from "@/components/DocumentFrame";
 import { GatewayError } from "@/lib/gateway/client";
 import { cn } from "@/lib/utils";
 import {
-  COPY_NOTE, copyQuotationImage, copyQuotationMessage, createQuotation, markupToMinor, MESSAGE_COPIED, MESSAGE_COPY_FAILED, prepareImageShare, previewFile, previewQuotation, QUOTATIONS_PATH, quotationError, SHARE_NOTE, shareImageOnWhatsApp,
+  COPY_NOTE, copyQuotationImage, copyQuotationMessage, createQuotation, markupToMinor, MESSAGE_COPIED, MESSAGE_COPY_FAILED, prepareImageShare, previewQuotation, QUOTATIONS_PATH, quotationError, quotationImages, SHARE_NOTE, shareImageOnWhatsApp,
   type PreparedShare, type Quotation, type QuotationCreate, type QuotationPreview, type QuotationPreviewView,
 } from "@/lib/quotations";
 
@@ -41,8 +42,8 @@ export function useSettled<T>(value: T, delay = 500): T {
   return settled;
 }
 
-/** Share quote (issue 376): the margin, the image the customer will get, and Share on WhatsApp Copy image, Copy message or
- *  Download image. The gateway works out the price and draws the image; sharing, copying or downloading saves it as a quotation (Bookings > Quotations). Until the
+/** Share quote (issue 376): the margin, the quotation the customer will get, and Share on WhatsApp Copy image, Copy message or
+ *  Download image. The gateway works out the price and draws the document; sharing, copying or downloading saves it as a quotation (Bookings > Quotations). Until the
  *  margin is typed, the gateway starts at the one last used. */
 export function ShareQuoteDialog({ searchId, fareIds, label, onClose }: { searchId: string; fareIds: string[]; label: string; onClose: () => void }) {
   const queryClient = useQueryClient();
@@ -89,7 +90,7 @@ export function ShareQuoteDialog({ searchId, fareIds, label, onClose }: { search
 
   const preparedShare = async (shown: QuotationPreviewView) => {
     const entry = await save(shown);
-    return entry.share ??= await prepareImageShare(entry.quotation.id, previewFile(shown.image));
+    return entry.share ??= await prepareImageShare(entry.quotation.id);
   };
 
   const run = async (kind: "share" | "copy" | "message" | "image") => {
@@ -102,14 +103,13 @@ export function ShareQuoteDialog({ searchId, fareIds, label, onClose }: { search
         const outcome = await shareImageOnWhatsApp(() => preparedShare(data));
         setNote(SHARE_NOTE[outcome] ?? null);
       } else if (kind === "copy") {
-        setNote(COPY_NOTE[await copyQuotationImage(async () => { await save(data); return previewFile(data.image); })]);
+        setNote(COPY_NOTE[await copyQuotationImage(async () => quotationImages((await save(data)).quotation.id))]);
       } else if (kind === "message") {
         if (await copyQuotationMessage(async () => (await preparedShare(data)).text)) setNote(MESSAGE_COPIED);
         else setError(MESSAGE_COPY_FAILED);
       } else {
-        await save(data);
-        const file = previewFile(data.image);
-        saveFile(file, file.name);
+        const files = await quotationImages((await save(data)).quotation.id);
+        for (const file of files) saveFile(file, file.name);
         setNote("Image downloaded.");
       }
     } catch (cause) {
@@ -162,7 +162,7 @@ export function ShareQuoteDialog({ searchId, fareIds, label, onClose }: { search
         ) : (
           <div role="region" aria-label="Preview" tabIndex={0}
             className="max-h-[36vh] shrink-0 overflow-y-auto rounded-md border border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <img src={`data:image/png;base64,${data.image}`} alt="The image the customer will get" className={cn("block w-full", !current && "opacity-50")} />
+            <DocumentFrame html={data.html} title="The quotation the customer will get" className={cn(!current && "opacity-50")} />
           </div>
         )}
         {error && <p role="alert" className="text-body text-destructive">{error}</p>}

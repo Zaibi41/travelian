@@ -34,5 +34,17 @@ export const fetchPublicQuotation = async (token: string, signal?: AbortSignal):
 export const fetchPublicQuotationPdf = async (token: string): Promise<Blob> =>
   (await call(`${encodeURIComponent(token)}/pdf`, "application/pdf")).blob();
 
-export const fetchPublicQuotationImage = async (token: string): Promise<Blob> =>
-  (await call(`${encodeURIComponent(token)}/image`, "image/png")).blob();
+/** The document itself, as the gateway draws it. */
+export const fetchPublicQuotationPage = async (token: string, signal?: AbortSignal): Promise<string> =>
+  (await call(`${encodeURIComponent(token)}/document`, "text/html", signal)).text();
+
+/** One PNG for each page of the document. */
+export async function fetchPublicQuotationImages(token: string): Promise<Blob[]> {
+  const images: Blob[] = [];
+  for (let page = 1, pages = 1; page <= pages; page += 1) {
+    const response = await call(`${encodeURIComponent(token)}/image?page=${page}`, "image/png");
+    pages = Number(response.headers.get("X-Page-Count")) || 1;
+    images.push(await response.blob());
+  }
+  return images;
+}

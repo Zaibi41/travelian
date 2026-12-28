@@ -38,6 +38,12 @@ export function FlightQuoteForm({ draft, set, errors }: FormProps) {
           onChange={value => set({ trip_type: value as TripType })} />
         <FlightRows draft={draft} set={set} errors={errors} direction={draft.trip_type === "roundtrip"} />
       </Section>
+      <Section title="Printed on the quotation (optional)">
+        <Field id="pnr_code" label="PNR (optional)" maxLength={10} value={draft.pnr_code} error={errors.pnr_code} onChange={pnr_code => set({ pnr_code })} />
+        <FieldShell id="mq-passengers" label="Passenger names (optional)" hint="One per line. Add ', child' or ', infant' where needed." error={errors.passengers}>
+          <Textarea id="mq-passengers" rows={3} value={draft.passengers} onChange={event => set({ passengers: event.target.value })} />
+        </FieldShell>
+      </Section>
       <Section title="Price per passenger">
         {FARES.map(([kind, label]) => (
           <div key={kind} className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,7rem)] gap-3">

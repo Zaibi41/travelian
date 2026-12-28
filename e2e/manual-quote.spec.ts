@@ -8,7 +8,7 @@ if (process.env.PLAYWRIGHT_CHANNEL) test.use({ channel: process.env.PLAYWRIGHT_C
 
 const money = (amount_minor: number) => ({ amount_minor, currency: "PKR" });
 const LONG = "Muhammad Abdul Rahman Al-Farooqi International Travel and Tours Private Limited";
-const PIXEL = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+P+/HgAFhAJ/wlseKgAAAABJRU5ErkJggg==";
+const PAGE = `<div class="page" style="height:1123px"><h2>QUOTATION</h2></div>`;
 const saved = {
   id: "11111111-1111-1111-1111-111111111111", source: "manual", product: "umrah", status: "draft", expiring: false, customer_name: LONG, quoted_by: LONG,
   trip: { origin: "Lahore", destination: "Umrah", departure_date: "2027-02-06", return_date: "2027-02-20", multi_city: false, cabin: "" },
@@ -25,7 +25,7 @@ async function open(page: Page, width: number, role: string) {
     if (url.pathname === "/v1/agencies/me") return route.fulfill({ json: { agency_id: "ag-1", agency_name: LONG, agency_status: "approved", application_status: "approved", revision: 1 } });
     if (url.pathname === "/v1/quotations") return route.fulfill({ json: { total: 1, items: [saved] } });
     if (url.pathname === "/v1/quotations/manual/preview") {
-      return route.fulfill({ json: { image: PIXEL, price_lines: [], fare: money(20_000_000), markup: money(0), subtotal: money(20_000_000), discount: money(0), total: money(20_000_000), valid_until: "2027-01-02T10:00:00Z" } });
+      return route.fulfill({ json: { html: PAGE, price_lines: [], fare: money(20_000_000), markup: money(0), subtotal: money(20_000_000), discount: money(0), total: money(20_000_000), valid_until: "2027-01-02T10:00:00Z" } });
     }
     if (url.pathname === "/v1/quotations/manual") return route.fulfill({ status: 201, json: saved });
     return route.fulfill({ status: 404, json: { detail: "Not found." } });
@@ -71,7 +71,7 @@ for (const width of [1440, 1024, 768, 390]) {
     await dialog.getByRole("button", { name: "Add visa" }).click();
     await expect(dialog.getByRole("group", { name: "Visa line 1" })).toBeVisible();
     await dialog.getByRole("button", { name: "Remove Visa line 1" }).click();
-    const image = dialog.getByRole("img", { name: "The image the customer will get" });
+    const image = dialog.getByTitle("The quotation the customer will get");
     await expect(image).toBeVisible();
     await image.scrollIntoViewIfNeeded();
     await shot(page, `preview-${width}`);

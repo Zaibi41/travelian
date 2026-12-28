@@ -3,7 +3,7 @@ import { Copy, Download, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   COPY_NOTE, copyQuotationImage, copyQuotationMessage, downloadQuotationImage, downloadQuotationPdf, MESSAGE_COPIED, MESSAGE_COPY_FAILED, prepareImageShare,
-  quotationError, quotationImage, SHARE_NOTE, shareImageOnWhatsApp, type PreparedShare,
+  quotationError, quotationImages, SHARE_NOTE, shareImageOnWhatsApp, type PreparedShare,
 } from "@/lib/quotations";
 
 type Kind = "share" | "copy" | "message" | "image" | "pdf";
@@ -29,7 +29,7 @@ export function QuoteActions({ id }: { id: string }) {
     setError(null);
     try {
       if (kind === "share") setNote(SHARE_NOTE[await shareImageOnWhatsApp(share)] ?? null);
-      else if (kind === "copy") setNote(COPY_NOTE[await copyQuotationImage(async () => prepared.current?.file ?? await quotationImage(id))]);
+      else if (kind === "copy") setNote(COPY_NOTE[await copyQuotationImage(async () => prepared.current?.files ?? await quotationImages(id))]);
       else if (kind === "message") {
         if (await copyQuotationMessage(async () => (await share()).text)) setNote(MESSAGE_COPIED);
         else setError(MESSAGE_COPY_FAILED);

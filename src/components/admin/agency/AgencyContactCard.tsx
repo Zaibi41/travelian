@@ -15,6 +15,8 @@ const FIELDS = [
   ["contact_email", "Email", "email", 254],
   ["contact_phone", "Phone", "tel", 20],
   ["website", "Website", "url", 200],
+  ["tagline", "Tagline", "text", 100],
+  ["office_address", "Office address", "text", 200],
 ] as const;
 type Key = (typeof FIELDS)[number][0];
 type Errors = Partial<Record<Key | "form", string>>;
@@ -102,7 +104,7 @@ function ContactForm({ agency }: { agency: Agency }) {
     <form noValidate className="space-y-4" onSubmit={event => { event.preventDefault(); submit(); }}>
       <div className="grid gap-3 sm:grid-cols-2">
         {FIELDS.map(([key, label, type, max]) => (
-          <FieldShell key={key} id={`agency-contact-${key}`} label={label} error={errors[key]} className={key === "website" ? "sm:col-span-2" : undefined}>
+          <FieldShell key={key} id={`agency-contact-${key}`} label={label} error={errors[key]} className={key === "website" || key === "tagline" || key === "office_address" ? "sm:col-span-2" : undefined}>
             <Input id={`agency-contact-${key}`} type={type} className="h-11" maxLength={max} value={edits[key] ?? agency[key] ?? ""}
               aria-invalid={errors[key] ? true : undefined} aria-describedby={errors[key] ? `agency-contact-${key}-error` : undefined}
               onChange={event => setEdits(current => ({ ...current, [key]: event.target.value }))} />

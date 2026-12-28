@@ -7968,6 +7968,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/quotations/{token}/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public Quotation Page */
+        get: operations["public_quotation_page_v1_public_quotations__token__document_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/public/quotations/{token}/image": {
         parameters: {
             query?: never;
@@ -8132,7 +8149,7 @@ export interface paths {
         put?: never;
         /**
          * Preview Manual Quotation
-         * @description The image and prices of a quotation typed by hand. Nothing is saved.
+         * @description The document and prices of a quotation typed by hand. Nothing is saved.
          */
         post: operations["preview_manual_quotation_v1_quotations_manual_preview_post"];
         delete?: never;
@@ -8152,7 +8169,7 @@ export interface paths {
         put?: never;
         /**
          * Preview Quotation
-         * @description The image and price the customer would get for these search fares and this markup. Nothing is saved.
+         * @description The document and price the customer would get for these search fares and this markup. Nothing is saved.
          */
         post: operations["preview_quotation_v1_quotations_preview_post"];
         delete?: never;
@@ -8264,6 +8281,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/quotations/{quotation_id}/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Quotation Page Html
+         * @description The quotation as a web page: the same page as its PDF and image.
+         */
+        get: operations["quotation_page_html_v1_quotations__quotation_id__document_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/quotations/{quotation_id}/image": {
         parameters: {
             query?: never;
@@ -8273,7 +8310,7 @@ export interface paths {
         };
         /**
          * Quotation Image File
-         * @description The quotation as one portrait PNG, made to be read on a phone: the ticket details of the WhatsApp text.
+         * @description One page of the quotation as a PNG (the PDF rasterised).
          */
         get: operations["quotation_image_file_v1_quotations__quotation_id__image_get"];
         put?: never;
@@ -8881,6 +8918,8 @@ export interface components {
             contact_name?: string | null;
             /** Contact Phone */
             contact_phone?: string | null;
+            /** Office Address */
+            office_address?: string | null;
             /** Revision */
             revision: number;
             /**
@@ -8888,6 +8927,8 @@ export interface components {
              * Format: date-time
              */
             submitted_at: string;
+            /** Tagline */
+            tagline?: string | null;
             /** Website */
             website?: string | null;
         };
@@ -9428,6 +9469,10 @@ export interface components {
             contact_phone?: string | "" | null;
             /** Expected Revision */
             expected_revision: number;
+            /** Office Address */
+            office_address?: string | null;
+            /** Tagline */
+            tagline?: string | null;
             /** Website */
             website?: string | null;
         };
@@ -15225,6 +15270,17 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** ManualPassenger */
+        ManualPassenger: {
+            /** Name */
+            name: string;
+            /**
+             * Type
+             * @default adult
+             * @enum {string}
+             */
+            type: "adult" | "child" | "infant";
+        };
         /** ManualPriceInput */
         ManualPriceInput: {
             /**
@@ -15302,6 +15358,16 @@ export interface components {
             markup_percent?: number | null;
             /** Notes */
             notes?: string | null;
+            /**
+             * Passengers
+             * @description Flight quotes only: names to print.
+             */
+            passengers?: components["schemas"]["ManualPassenger"][];
+            /**
+             * Pnr
+             * @description Flight quotes only.
+             */
+            pnr?: string | null;
             /** Prices */
             prices: components["schemas"]["ManualPriceInput"][];
             /**
@@ -15333,6 +15399,12 @@ export interface components {
              */
             show_validity: boolean;
             /**
+             * Tax Minor
+             * @description Added after the discount; printed only when entered.
+             * @default 0
+             */
+            tax_minor: number;
+            /**
              * Trip Type
              * @description Flight quotes only.
              */
@@ -15350,10 +15422,10 @@ export interface components {
             /** @description The cost typed, for every traveler. */
             fare: components["schemas"]["FlightMoney"];
             /**
-             * Image
-             * @description The image the customer would get, as a base64 PNG. Nothing is saved.
+             * Html
+             * @description The document the customer would get (the same page as its PDF and image). Nothing is saved.
              */
-            image: string;
+            html: string;
             markup: components["schemas"]["FlightMoney"];
             /** Markup Percent */
             markup_percent?: number | null;
@@ -15361,6 +15433,7 @@ export interface components {
             price_lines: components["schemas"]["ManualPriceLine"][];
             /** @description Every price and extra line. */
             subtotal: components["schemas"]["FlightMoney"];
+            tax: components["schemas"]["FlightMoney"];
             total: components["schemas"]["FlightMoney"];
             /**
              * Valid Until
@@ -16420,7 +16493,7 @@ export interface components {
         PnrInvoice: {
             /**
              * Amount Due Minor
-             * @description Absent: the items' total less the discount.
+             * @description Absent: the items' total less the discount, plus the tax.
              */
             amount_due_minor?: number | null;
             /**
@@ -16439,6 +16512,12 @@ export interface components {
             invoice_number: string;
             /** Lines */
             lines: components["schemas"]["PnrInvoiceLine"][];
+            /**
+             * Tax Minor
+             * @description Added after the discount; printed only when entered.
+             * @default 0
+             */
+            tax_minor: number;
             /**
              * Text
              * @description The pasted booking text. Never stored or logged.
@@ -17007,6 +17086,7 @@ export interface components {
              */
             show_validity?: boolean | null;
             subtotal?: components["schemas"]["FlightMoney"] | null;
+            tax?: components["schemas"]["FlightMoney"] | null;
             total: components["schemas"]["FlightMoney"];
             travelers: components["schemas"]["Travelers"];
             trip: components["schemas"]["Trip"];
@@ -17210,10 +17290,10 @@ export interface components {
         QuotationPreviewView: {
             fare: components["schemas"]["FlightMoney"];
             /**
-             * Image
-             * @description The image the customer would get, as a base64 PNG. Nothing is saved.
+             * Html
+             * @description The document the customer would get (the same page as its PDF and image). Nothing is saved.
              */
-            image: string;
+            html: string;
             markup: components["schemas"]["FlightMoney"];
             /**
              * Markup Percent
@@ -17402,6 +17482,7 @@ export interface components {
             status: "draft" | "sent" | "accepted" | "expired";
             /** @description Manual quotations: before the discount. */
             subtotal?: components["schemas"]["FlightMoney"] | null;
+            tax?: components["schemas"]["FlightMoney"] | null;
             /** @description fare + markup: what the customer sees. */
             total: components["schemas"]["FlightMoney"];
             travelers: components["schemas"]["Travelers"];
@@ -43969,7 +44050,7 @@ export interface operations {
             };
         };
     };
-    public_quotation_image_v1_public_quotations__token__image_get: {
+    public_quotation_page_v1_public_quotations__token__document_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -43986,10 +44067,59 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "image/png": unknown;
+                    "text/html": unknown;
                 };
             };
             /** @description No such quotation. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    public_quotation_image_v1_public_quotations__token__image_get: {
+        parameters: {
+            query?: {
+                /** @description Which page of the document; X-Page-Count says how many there are. */
+                page?: number;
+            };
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    "X-Page-Count"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": unknown;
+                };
+            };
+            /** @description No such quotation or page. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -44859,7 +44989,7 @@ export interface operations {
             };
         };
     };
-    quotation_image_file_v1_quotations__quotation_id__image_get: {
+    quotation_page_html_v1_quotations__quotation_id__document_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -44876,6 +45006,62 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    "text/html": unknown;
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Role may not use quotations. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Quotations are not available right now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    quotation_image_file_v1_quotations__quotation_id__image_get: {
+        parameters: {
+            query?: {
+                /** @description Which page of the document; X-Page-Count says how many there are. */
+                page?: number;
+            };
+            header?: never;
+            path: {
+                quotation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    "X-Page-Count"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
                     "image/png": unknown;
                 };
             };
@@ -44888,6 +45074,13 @@ export interface operations {
             };
             /** @description Role may not use quotations. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such quotation or page. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

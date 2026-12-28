@@ -42,6 +42,8 @@ export class GatewayError extends Error {
 }
 
 export interface GatewayOptions {
+  /** Sees a successful answer before its body is read (e.g. a header such as X-Page-Count). */
+  onResponse?: (response: Response) => void;
   baseUrl?: string;
   accessToken?: string;
   fetchImpl?: typeof fetch;
@@ -168,6 +170,7 @@ async function send(path: string, init: { method: Method; query?: Record<string,
       ?? "Booking data isn't available yet. The gateway's booking source isn't configured or can't be read.", 503, body.code, [], body.extra);
   }
   if (!response.ok) throw new GatewayError("unavailable", `The admin service returned an error (${response.status}). Data will load when it recovers.`);
+  options.onResponse?.(response);
   if (response.status === 204) return undefined;
   return init.accept && init.accept !== "application/json" ? response.blob() : response.json();
 }

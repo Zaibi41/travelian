@@ -28,7 +28,9 @@ export interface Draft {
   inclusions: Record<(typeof INCLUSIONS)[number][0], boolean>; transport_note: string;
   prices: Record<Kind, { count: string; cost: string }>;
   extras: ExtraRow[];
-  discount: string; refund_note: string; notes: string; valid_until: string;
+  discount: string; tax: string; pnr_code: string;
+  /** One name per line, printed under Passengers; "Name, child" or "Name, infant" marks the type. */
+  passengers: string; refund_note: string; notes: string; valid_until: string;
   /** null: not typed, so the gateway starts at the one last used. */
   markup: { mode: "amount" | "percent"; value: string } | null;
 }
@@ -69,7 +71,7 @@ export function blankDraft(product: Product, now = new Date()): Draft {
     name: "", departure_city: "", departure_date: "", return_date: "", makkah: { ...hotel }, madinah: { ...hotel },
     inclusions: { visa: false, transport: false, ziyarat: false, ticket: false }, transport_note: "",
     prices: { adult: price("1"), child: price(), infant: price(), sharing: price(), quad: price(), triple: price(), double: price() },
-    extras: [], discount: "", refund_note: "", notes: "", valid_until: localInput(new Date(now.getTime() + 24 * 3_600_000)), markup: null,
+    extras: [], discount: "", tax: "", pnr_code: "", passengers: "", refund_note: "", notes: "", valid_until: localInput(new Date(now.getTime() + 24 * 3_600_000)), markup: null,
   };
 }
 
@@ -101,7 +103,8 @@ export function draftFrom(typed: ManualQuotationCreate): Draft {
       ? { ...blankExtra("visa"), country: line.country, visa_type: line.visa_type, entries: line.entries, processing_time: line.processing_time,
           count: String(line.passengers), price: minorToRs(line.fee_minor) }
       : { ...blankExtra("service"), name: line.name, count: String(line.quantity), price: minorToRs(line.rate_minor) }),
-    discount: typed.discount_minor ? minorToRs(typed.discount_minor) : "", refund_note: text(typed.refund_note), notes: text(typed.notes),
+    discount: typed.discount_minor ? minorToRs(typed.discount_minor) : "", tax: typed.tax_minor ? minorToRs(typed.tax_minor) : "",
+    pnr_code: text(typed.pnr), passengers: (typed.passengers ?? []).map(person => (person.type === "adult" ? person.name : `${person.name}, ${person.type}`)).join("\n"), refund_note: text(typed.refund_note), notes: text(typed.notes),
     valid_until: typed.valid_until ? localInput(new Date(typed.valid_until)) : draft.valid_until,
     markup: typed.markup_percent != null ? { mode: "percent", value: String(typed.markup_percent) }
       : { mode: "amount", value: minorToRs(typed.markup_minor ?? 0) },
@@ -122,7 +125,8 @@ export function fillFromPnr(draft: Draft, result: PnrConversion): Draft {
   if (result.passengers.length) {
     for (const [kind] of FARES) prices[kind] = { ...prices[kind], count: count(kind) };
   }
-  return { ...draft, trip_type, flights: flights.length ? flights : draft.flights, prices };
+  const passengers = result.passengers.map(person => (person.type === "adult" ? person.name : `${person.name}, ${person.type}`)).join("\n");
+  return { ...draft, trip_type, flights: flights.length ? flights : draft.flights, prices, passengers: draft.passengers || passengers };
 }
 
 /** The request for the gateway, or what is still missing or wrong (field id -> what to do). */
@@ -226,6 +230,17 @@ export function toRequest(product: Product, draft: Draft): { body: ManualQuotati
 
   const discount = draft.discount.trim() ? rsToMinor(draft.discount) : 0;
   if (discount === null) errors.discount = "Enter the discount in Rs.";
+  const tax = draft.tax.trim() ? rsToMinor(draft.tax) : 0;
+  if (tax === null) errors.tax = "Enter the tax in Rs.";
+  const pnr = draft.pnr_code.trim().toUpperCase();
+  if (product === "flight" && pnr && !/^[A-Z0-9]{5,10}$/.test(pnr)) errors.pnr_code = "A PNR is 5 to 10 letters and digits.";
+  const passengers = draft.passengers.split("\n").map(line => line.trim()).filter(Boolean).map(line => {
+    const typed = /^(.*?),\s*(adult|child|infant)$/i.exec(line);
+    return { name: (typed ? typed[1] : line).trim(), type: (typed ? typed[2].toLowerCase() : "adult") as "adult" | "child" | "infant" };
+  });
+  if (product === "flight" && (passengers.length > 20 || passengers.some(person => !person.name || person.name.length > 80))) {
+    errors.passengers = "Up to 20 names, one per line.";
+  }
   const email = draft.customer_email.trim();
   if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) errors.customer_email = "Enter a valid email address.";
   const until = new Date(draft.valid_until);
@@ -247,9 +262,9 @@ export function toRequest(product: Product, draft: Draft): { body: ManualQuotati
   if (Object.keys(errors).length) return { errors };
   return {
     body: {
-      product, ...(product === "flight" ? { trip_type: draft.trip_type, refund_note: optional(draft.refund_note) } : { umrah }),
+      product, ...(product === "flight" ? { trip_type: draft.trip_type, refund_note: optional(draft.refund_note), pnr: pnr || undefined, passengers } : { umrah }),
       customer_name: optional(draft.customer_name), customer_phone: optional(draft.customer_phone), customer_email: email || undefined,
-      show_contact: draft.show_contact, show_per_person: draft.show_per_person, show_validity: draft.show_validity, flights, prices, extra_lines, discount_minor: discount ?? 0, notes: optional(draft.notes),
+      show_contact: draft.show_contact, show_per_person: draft.show_per_person, show_validity: draft.show_validity, flights, prices, extra_lines, discount_minor: discount ?? 0, tax_minor: tax ?? 0, notes: optional(draft.notes),
       valid_until: until.toISOString(), ...markup,
     },
   };

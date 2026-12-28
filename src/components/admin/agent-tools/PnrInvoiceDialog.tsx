@@ -22,6 +22,7 @@ export function PnrInvoiceDialog({ open, onOpenChange, text, billTo }: {
   const [details, setDetails] = useState("");
   const [lines, setLines] = useState([{ id: 0, description: "", amount: "" }]);
   const [discount, setDiscount] = useState("");
+  const [tax, setTax] = useState("");
   const [due, setDue] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
@@ -39,6 +40,7 @@ export function PnrInvoiceDialog({ open, onOpenChange, text, billTo }: {
       if (amount(line.amount) === null) next[`amount-${line.id}`] = "Enter an amount, for example 25000.";
     }
     if (discount.trim() && amount(discount) === null) next.discount = "Enter an amount, for example 500.";
+    if (tax.trim() && amount(tax) === null) next.tax = "Enter an amount, for example 500.";
     if (due.trim() && amount(due) === null) next.due = "Enter an amount, for example 25000.";
     setErrors(next);
     if (Object.keys(next).length) return;
@@ -50,7 +52,7 @@ export function PnrInvoiceDialog({ open, onOpenChange, text, billTo }: {
       await downloadPnrInvoice({
         text, invoice_number: invoiceNumber, bill_to_name: name.trim(), bill_to_details: details.trim() || null,
         lines: lines.map(line => ({ description: line.description.trim(), amount_minor: amount(line.amount)! })),
-        discount_minor: discount.trim() ? amount(discount)! : 0, amount_due_minor: due.trim() ? amount(due) : null,
+        discount_minor: discount.trim() ? amount(discount)! : 0, tax_minor: tax.trim() ? amount(tax)! : 0, amount_due_minor: due.trim() ? amount(due) : null,
       });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The invoice couldn't be made. Try again.");
@@ -105,7 +107,10 @@ export function PnrInvoiceDialog({ open, onOpenChange, text, billTo }: {
             <FieldShell id="invoice-discount" label="Discount (Rs, optional)" error={errors.discount}>
               <Input {...field("invoice-discount", "discount")} value={discount} inputMode="decimal" maxLength={20} onChange={event => setDiscount(event.target.value)} />
             </FieldShell>
-            <FieldShell id="invoice-due" label="Amount due (Rs, optional)" error={errors.due} hint="Blank: items less discount.">
+            <FieldShell id="invoice-tax" label="Tax (Rs, optional)" error={errors.tax}>
+              <Input {...field("invoice-tax", "tax")} value={tax} inputMode="decimal" maxLength={20} onChange={event => setTax(event.target.value)} />
+            </FieldShell>
+            <FieldShell id="invoice-due" label="Amount due (Rs, optional)" error={errors.due} hint="Blank: items less discount, plus tax.">
               <Input {...field("invoice-due", "due")} value={due} inputMode="decimal" maxLength={20} onChange={event => setDue(event.target.value)} />
             </FieldShell>
           </div>

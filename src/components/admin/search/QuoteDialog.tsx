@@ -8,7 +8,7 @@ import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialo
 import { FieldShell, Input } from "@/components/ui/field";
 import { formatDateTime, formatMoney } from "@/lib/admin-bookings/format";
 import {
-  COPY_NOTE, copyQuotationImage, copyQuotationMessage, createQuotation, downloadQuotationImage, downloadQuotationPdf, markupToMinor, MESSAGE_COPIED, MESSAGE_COPY_FAILED, prepareImageShare, quotationImage, QUOTATIONS_PATH, quotationError, SHARE_NOTE, shareImageOnWhatsApp,
+  COPY_NOTE, copyQuotationImage, copyQuotationMessage, createQuotation, downloadQuotationImage, downloadQuotationPdf, markupToMinor, MESSAGE_COPIED, MESSAGE_COPY_FAILED, prepareImageShare, quotationImages, QUOTATIONS_PATH, quotationError, SHARE_NOTE, shareImageOnWhatsApp,
   type PreparedShare, type Quotation, type QuotationCreate,
 } from "@/lib/quotations";
 
@@ -70,7 +70,7 @@ export function QuoteDialog({ searchId, fareIds, groupTicketId, party, label, on
         const outcome = await shareImageOnWhatsApp(preparedShare);
         setNote(SHARE_NOTE[outcome] ?? null);
       } else if (kind === "copy") {
-        setNote(COPY_NOTE[await copyQuotationImage(async () => prepared.current?.file ?? await quotationImage(created.id))]);
+        setNote(COPY_NOTE[await copyQuotationImage(async () => prepared.current?.files ?? await quotationImages(created.id))]);
       } else if (kind === "message") {
         if (await copyQuotationMessage(async () => (await preparedShare()).text)) setNote(MESSAGE_COPIED);
         else setError(MESSAGE_COPY_FAILED);
