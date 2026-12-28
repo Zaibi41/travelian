@@ -25,7 +25,7 @@ Cancellation and date-change rules vary by airline, hotel, or service provider. 
 ## 3. Refund Policy
 Refunds follow our [Refund Policy](/refund-policy).
 
-## 4. Group Ticketing Terms
+## 4. Group Tickets Terms
 {group-fare-notice} Unpaid holds automatically lapse at the supplier's stated expiry time.
 
 ## 5. Liability

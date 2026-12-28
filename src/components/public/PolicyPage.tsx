@@ -19,12 +19,16 @@ function PhoneLink() {
   return <a href={`tel:${phoneTel}`} className={LINK}>{phone}</a>;
 }
 
+/** Anchors of renamed headings, so links to the old name still land on the section. */
+const OLD_ANCHORS: Record<string, string> = { "group-tickets-terms": "group-ticketing-terms" };
+
 /** Policy text as sections (also the preview in Website > Pages). Plain text only: nothing typed becomes HTML. */
 export function PolicyText({ body }: { body: string }) {
   return (
     <>
       {parsePolicy(body).map((section, index) => (
         <section key={index} id={section.id} className="space-y-1.5 break-words">
+          {section.id && OLD_ANCHORS[section.id] && <span id={OLD_ANCHORS[section.id]} className="block h-0" />}
           {section.heading && <h2 className="font-display text-lg font-bold text-foreground">{section.heading}</h2>}
           {section.paragraphs.map((paragraph, at) => (
             <p key={at} className="whitespace-pre-line">
