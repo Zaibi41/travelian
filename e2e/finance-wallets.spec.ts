@@ -15,7 +15,7 @@ const wallet = (id: string, name: string, balance: number, low: boolean) => ({
 const WALLETS = { wallets: [
   wallet("ag-1", "Karachi Travels", 90_000, true),
   { ...wallet("ag-2", "Al Noor International Travel and Tours Private Limited (Gulberg Branch)", 453_000, false), unpaid_holds_count: 2, unpaid_holds: rs(125_000), held: rs(125_000), available: rs(328_000) },
-  // travelian#497: a short wallet holds only what is there.
+  // travelian#497: a short wallet holds only what is there. Low is the gateway's answer on the available amount.
   { ...wallet("ag-3", "Sialkot Air Services", 40_000, true), unpaid_holds_count: 1, unpaid_holds: rs(75_000), held: rs(40_000), available: rs(0) },
 ], total_balance: rs(583_000), low_count: 2 };
 const STATEMENT = { wallet: WALLETS.wallets[1], entries: [

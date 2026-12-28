@@ -244,7 +244,7 @@ function LowDialog({ wallet, onClose }: { wallet: AgencyWallet; onClose: () => v
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{wallet.agency_name}: low-balance level</DialogTitle>
-          <DialogDescription>The wallet shows Low below this amount. Leave empty for none.</DialogDescription>
+          <DialogDescription>The wallet shows Low when its available amount is below this. Leave empty for none.</DialogDescription>
         </DialogHeader>
         <form id={id} onSubmit={event => { event.preventDefault(); if (!invalid) save.mutate(); }}>
           <FieldShell id={`${id}-amount`} label="Low below (Rs)" error={invalid ? "Enter an amount in rupees." : undefined}>

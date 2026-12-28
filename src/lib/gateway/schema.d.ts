@@ -8877,7 +8877,7 @@ export interface components {
             last_deposit_at?: string | null;
             /**
              * Low
-             * @description Below its low-balance level; None when no level is set.
+             * @description Available amount below its low-balance level; None when no level is set.
              */
             low?: boolean | null;
             low_threshold?: components["schemas"]["BookingMoney"] | null;
