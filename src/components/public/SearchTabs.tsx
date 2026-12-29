@@ -283,6 +283,18 @@ export function SearchTabs({
     }
   };
 
+  // Issue 549: phones swap one flight's From and To. Its From/To messages follow the values, and the next flight's
+  // pre-filled From follows the new destination; other flights are untouched.
+  const swapSegment = (index: number) => {
+    const { from, to } = multiCitySegments[index];
+    const next = updateLeg(multiCitySegments, index, { from: to, to: from });
+    if (!from && to && next[index + 1]?.from === to) next[index + 1] = { ...next[index + 1], from: "" };
+    const fresh = legErrors(next, today)[index];
+    setMultiCitySegments(next);
+    setLegErrs(current => current.map((shown, at) =>
+      at === index && (shown.from || shown.to) ? { ...shown, from: fresh.from, to: fresh.to } : shown));
+  };
+
   return (
     <SearchCard>
       {showProductNavigation && <ProductTabs active={activeTab} />}
@@ -321,7 +333,9 @@ export function SearchTabs({
                   const message = (key: keyof LegErrors) => legError[key]
                     ? <p id={`${legId}-${key}-error`} className="mt-1 text-xs text-destructive">{legError[key]}</p> : null;
                   return (
-                  <section key={idx} aria-labelledby={`${legId}-title`} className="rounded-xl border border-border/70 bg-muted/20 p-3 md:border-0 md:bg-transparent md:p-0">
+                  <section key={idx} aria-labelledby={`${legId}-title`} className={cn("rounded-xl border border-border/70 bg-muted/20 p-3 md:border-0 md:bg-transparent md:p-0",
+                    // Phones (issue 549): the card reaches past the fields by its own padding, so they are as wide as One-way's.
+                    showProductNavigation && "max-sm:-mx-[13px]")}>
                     <div className="mb-2 flex min-h-8 items-center justify-between gap-2 md:mb-1">
                       <h3 id={`${legId}-title`} className="text-xs font-semibold text-foreground">Flight {idx + 1}</h3>
                       {multiCitySegments.length > 2 && (
@@ -340,13 +354,26 @@ export function SearchTabs({
                         invalid={!!legError.from} onAdvance={() => advanceTo(`to-${idx}`)} />
                       {message("from")}
                     </div>
+                    {/* Phones only (index.css), public search: the round button between this flight's From and To. */}
+                    {showProductNavigation && (
+                      <div className="unified-search-swap hidden">
+                        <button
+                          type="button"
+                          onClick={() => swapSegment(idx)}
+                          aria-label={`Swap origin and destination of Flight ${idx + 1}`}
+                          className="h-11 w-11 rounded-full border-2 border-primary/30 flex items-center justify-center text-primary hover:bg-primary hover:text-primary-foreground transition-colors"
+                        >
+                          <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </div>
+                    )}
                     <div className="relative min-w-0">
                       <label htmlFor={`${legId}-to`} className={labelClass}>To</label>
                       <AirportCombobox id={`${legId}-to`} value={String(seg.to || "")} onChange={code => updateSegment(idx, "to", code)} placeholder="Destination" iconVariant="arrival"
                         invalid={!!legError.to} openSignal={signal(`to-${idx}`)} onAdvance={() => advanceTo(`date-${idx}`)} />
                       {message("to")}
                     </div>
-                    <div className="min-w-0">
+                    <div className="unified-search-segment-date min-w-0">
                       <label htmlFor={`${legId}-date`} className={labelClass}>Date</label>
                       <DatePickerField id={`${legId}-date`} date={seg.date} onSelect={d => updateSegment(idx, "date", d)} placeholder="Select date" openSignal={signal(`date-${idx}`)}
                         min={idx > 0 ? multiCitySegments[idx - 1].date : undefined} invalid={!!legError.date} describedBy={legError.date ? `${legId}-date-error` : undefined} />

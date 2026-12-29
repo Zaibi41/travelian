@@ -272,7 +272,7 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .unified-search-content .unified-search-flight-grid > :nth-child(4):nth-last-child(2),
-    .unified-search-content .unified-search-segment-grid > :nth-child(3),
+    .unified-search-content .unified-search-segment-grid > .unified-search-segment-date,
     .unified-search-content .group-search-fields > :nth-child(4) {
       grid-column: 1 / -1;
     }
@@ -344,6 +344,23 @@
     }
     .unified-search-content .unified-search-swap > button { background-color: hsl(var(--card)); margin-right: 0.5rem; }
     .unified-search-content .unified-search-swap > button > svg { transform: rotate(90deg); }
+    /* Multi-city (issue 549): each flight's From, To and swap as above. The button hangs from the top of To's row,
+       so a message under From doesn't move it off the line between the fields. */
+    .unified-search-content .unified-search-segment-grid:has(> .unified-search-swap) > :nth-child(1),
+    .unified-search-content .unified-search-segment-grid:has(> .unified-search-swap) > :nth-child(3) {
+      grid-column: 1 / -1;
+    }
+    .unified-search-content .unified-search-segment-grid:has(> .unified-search-swap) > :nth-child(1) { grid-row: 1; }
+    .unified-search-content .unified-search-segment-grid:has(> .unified-search-swap) > :nth-child(3) { grid-row: 2; margin-top: -0.25rem; }
+    .unified-search-content .unified-search-segment-grid > .unified-search-swap {
+      display: flex;
+      grid-column: 1 / -1;
+      grid-row: 2;
+      justify-self: end;
+      align-self: start;
+      margin-top: -1.25rem;
+      z-index: 1;
+    }
   }
   @media (max-width: 639px) {
     .unified-search-content .hotel-search-fields,
@@ -434,7 +451,7 @@
       display: none;
     }
     .unified-search-flight-grid > :nth-child(4):nth-last-child(2),
-    .unified-search-segment-grid > :nth-child(3),
+    .unified-search-segment-grid > .unified-search-segment-date,
     .group-search-fields > :nth-child(4) {
       grid-column: 1 / -1;
     }
