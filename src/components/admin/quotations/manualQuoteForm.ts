@@ -14,7 +14,7 @@ export const MAX_FLIGHTS = 8;
 type Kind = ManualQuotationCreate["prices"][number]["kind"];
 export interface FlightRow {
   key: number; direction: "outbound" | "return"; origin: string; destination: string; airline: string; flight_number: string; date: string;
-  departure_time: string; arrival_time: string; stops: string; via: string; baggage: string; meal: string; fare_name: string;
+  departure_time: string; arrival_time: string; stops: string; via: string; baggage: string; meal: string; fare_name: string; status: string;
 }
 export interface HotelDraft { name: string; check_in: string; check_out: string; distance_m: string; meals: string }
 /** A priced hotel stay: `name` is the hotel, `count` the rooms and `price` one room for one night. */
@@ -43,7 +43,7 @@ export const newKey = () => ++lastKey;
 
 export const blankFlight = (direction: FlightRow["direction"] = "outbound"): FlightRow => ({
   key: newKey(), direction, origin: "", destination: "", airline: "", flight_number: "", date: "", departure_time: "", arrival_time: "",
-  stops: "0", via: "", baggage: "", meal: "", fare_name: "",
+  stops: "0", via: "", baggage: "", meal: "", fare_name: "", status: "",
 });
 export const blankStay = (): HotelStayDraft => ({
   name: "", city: "", check_in: "", check_out: "", room_type: "", meal: "", count: "1", price: "",
@@ -103,7 +103,7 @@ export function draftFrom(typed: ManualQuotationCreate): Draft {
     show_contact: typed.show_contact ?? false, show_per_person: typed.show_per_person ?? false, show_validity: typed.show_validity ?? false, trip_type: typed.trip_type ?? "oneway",
     flights: (typed.flights ?? []).map(flight => ({
       ...blankFlight(flight.direction), ...flight, stops: String(flight.stops ?? 0), via: (flight.via ?? []).join(", "),
-      baggage: text(flight.baggage), meal: text(flight.meal), fare_name: text(flight.fare_name),
+      baggage: text(flight.baggage), meal: text(flight.meal), fare_name: text(flight.fare_name), status: text(flight.status),
     })),
     extras: (typed.extra_lines ?? []).map(line => line.kind === "visa"
       ? { ...blankExtra("visa"), country: line.country, visa_type: line.visa_type, entries: line.entries, processing_time: line.processing_time,
@@ -179,7 +179,7 @@ export function toRequest(product: Product, draft: Draft): { body: ManualQuotati
       origin: code("origin"), destination: code("destination"), airline: need(id("airline"), row.airline, "Enter the airline."), flight_number,
       date: need(id("date"), row.date, "Choose the date."), departure_time: need(id("departure_time"), row.departure_time, "Enter the departure time."),
       arrival_time: need(id("arrival_time"), row.arrival_time, "Enter the arrival time."), stops: stops ?? 0, via,
-      baggage: optional(row.baggage), meal: optional(row.meal), fare_name: optional(row.fare_name),
+      baggage: optional(row.baggage), meal: optional(row.meal), fare_name: optional(row.fare_name), status: optional(row.status),
     };
   });
 

@@ -73,6 +73,7 @@ export function FlightRows({ draft, set, errors, direction }: FormProps & { dire
               {field("baggage", "Baggage (optional)", { maxLength: 40 })}
               {field("meal", "Meal (optional)", { maxLength: 40 })}
               {field("fare_name", "Fare name (optional)", { maxLength: 40 })}
+              {field("status", "Status (optional)", { maxLength: 20 })}
             </div>
           </div>
         );

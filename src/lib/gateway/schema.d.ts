@@ -15364,6 +15364,11 @@ export interface components {
             /** Origin */
             origin: string;
             /**
+             * Status
+             * @description Printed under the class, as typed (e.g. Confirmed).
+             */
+            status?: string | null;
+            /**
              * Stops
              * @default 0
              */
@@ -17680,6 +17685,8 @@ export interface components {
             meal?: string | null;
             /** Origin */
             origin: string;
+            /** Status */
+            status?: string | null;
             /**
              * Stop Cities
              * @default []
