@@ -1,4 +1,5 @@
 import { useIsAgencyPhone } from "@/hooks/use-agency-user";
+import { TripTypeControl } from "@/components/TripTypeControl";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -192,7 +193,7 @@ export function FlightsSearch({ renderFareAction, renderItineraryAction, renderB
         >
           {/* Line 1: trip type, Travelers and Cabin, left-aligned. */}
           <div className="flex flex-wrap items-center gap-2">
-            <TripTypeControl value={draft.trip} onChange={trip => setDraft({
+            <TripTypeControl radio buttonClassName="h-11 text-body sm:h-8" value={draft.trip} onChange={trip => setDraft({
               ...draft, trip, returnDate: trip === "oneway" ? undefined : draft.returnDate,
               // Multi-city starts from the route already entered: flight 1 is it, flight 2 leaves from its destination.
               legs: trip === "multicity" ? draft.legs ?? [{ from: draft.from, to: draft.to, date: draft.date }, { from: draft.to }] : undefined,
@@ -337,23 +338,6 @@ function DateInput({ id, label, value, min, onChange, fareRoute, openSignal }: {
       <label htmlFor={id} className="text-label font-medium text-muted-foreground">{label}</label>
       <DayFirstDateField id={id} value={value} min={min} variant="search" calendarTitle={`Select ${label.toLowerCase()}`} onChange={onChange} openSignal={openSignal}
         fares={fares.ready ? { days: fares.days, checking: fares.checking, anyDate: true, status: fares.status } : undefined} />
-    </div>
-  );
-}
-
-const TRIP_LABELS = { oneway: "One-way", roundtrip: "Round-trip", multicity: "Multi-city" } as const;
-
-/** Trip type above the fields (as before): One-way | Round-trip | Multi-city, a segmented control. */
-function TripTypeControl({ value, onChange }: { value: FlightSearch["trip"]; onChange: (trip: FlightSearch["trip"]) => void }) {
-  return (
-    <div role="radiogroup" aria-label="Trip type" className="inline-flex rounded-sm border border-border bg-muted p-0.5">
-      {(["oneway", "roundtrip", "multicity"] as const).map(trip => (
-        <button key={trip} type="button" role="radio" aria-checked={value === trip} onClick={() => onChange(trip)}
-          className={cn("h-8 rounded-sm px-3 text-body font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            value === trip ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
-          {TRIP_LABELS[trip]}
-        </button>
-      ))}
     </div>
   );
 }

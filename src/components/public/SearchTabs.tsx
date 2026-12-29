@@ -22,17 +22,10 @@ import { useLocale } from "@/contexts/LocaleContext";
 import { formatDateOnly } from "@/lib/date-only";
 import { groupResultsPath } from "@/lib/group-ticketing";
 import { GroupTicketingSearchBar } from "@/components/public/GroupTicketingSearchBar";
+import { TripTypeControl } from "@/components/TripTypeControl";
 import { agesParam, HotelSearchBar, type HotelSearchValues } from "@/components/public/HotelSearchBar";
 import { keepReturnDate, returnDateError, RETURN_CLEARED_MESSAGE } from "@/lib/return-date";
 import { firstLegError, legErrors, nextLeg, remainingLegErrors, updateLeg, type LegErrors } from "@/lib/multi-city";
-
-
-
-const tripTypes = [
-  { id: "oneway", label: "One-way" },
-  { id: "roundtrip", label: "Round-trip" },
-  { id: "multicity", label: "Multi-city" },
-];
 
 
 
@@ -299,21 +292,7 @@ export function SearchTabs({
         {activeTab === "flights" && (
           <>
             <div className="flex items-center gap-3 flex-wrap">
-              <div className="flex items-center bg-muted/40 rounded-lg p-0.5">
-                {tripTypes.map(t => (
-                  <button
-                    key={t.id}
-                    onClick={() => setTripType(t.id)}
-                    className={`whitespace-nowrap px-2.5 sm:px-3 py-2 sm:py-1.5 text-xs font-medium rounded-md transition-all ${
-                      tripType === t.id
-                        ? "bg-primary text-primary-foreground shadow-sm"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    {t.label}
-                  </button>
-                ))}
-              </div>
+              <TripTypeControl value={tripType} onChange={setTripType} buttonClassName="h-11 text-xs" />
               <div className="flex items-center gap-3">
                 <TravelersClassPicker value={travelers} onChange={setTravelers} variant="segmented" mode="travelers" className="w-auto" />
                 <TravelersClassPicker value={travelers} onChange={setTravelers} variant="segmented" mode="cabin" className="w-auto" />
