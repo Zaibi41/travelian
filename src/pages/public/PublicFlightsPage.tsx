@@ -1,4 +1,5 @@
 import { MAX_MULTI_CITY_FLIGHTS } from "@/lib/flight-search-limits";
+import { TripTypeControl } from "@/components/TripTypeControl";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -2662,25 +2663,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
             <DialogTitle>Modify Search</DialogTitle>
           </DialogHeader>
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
-            <div className="flex flex-wrap gap-2">
-              {([
-                ["oneway", "One-way"],
-                ["roundtrip", "Round-trip"],
-                ["multicity", "Multi-city"],
-              ] as const).map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => setEditTripType(value)}
-                  className={cn(
-                    "rounded-lg px-3 py-2 text-xs font-semibold transition-colors",
-                    editTripType === value ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+            <TripTypeControl value={editTripType} onChange={setEditTripType} buttonClassName="h-11 text-xs sm:h-8" />
             {editTripType === "multicity" ? (
               <div className="space-y-3">
                 {editSegments.map((segment, index) => {
