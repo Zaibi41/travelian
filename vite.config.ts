@@ -1,3 +1,4 @@
+// Issues opened by the owner are fixed by Claude (.github/workflows/claude-issues.yml).
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
