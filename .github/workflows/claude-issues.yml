@@ -200,8 +200,15 @@ jobs:
           pr=$(gh pr list --head "$BRANCH" --state open --json number,isCrossRepository -q '[.[] | select(.isCrossRepository | not)][0].number // empty')
           if [ -z "$pr" ] && [ "$GATEWAY" != true ]; then say "No pull request was opened, so nothing was shipped. See $RUN_URL."; exit 0; fi
 
+          # A pull request that edits workflows could reach the repository's secrets once merged: never ship it.
+          # The head is read first, and only that commit is merged.
+          if [ -n "$pr" ]; then
+            sha=$(gh pr view "$pr" --json headRefOid -q .headRefOid)
+            files=$(gh api --paginate "repos/$GH_REPO/pulls/$pr/files" -q '.[] | .filename, (.previous_filename // empty)')
+            if grep -q '^\.github/' <<< "$files"; then say "Pull request #$pr edits workflow files, so nothing was shipped. See $RUN_URL."; exit 0; fi
+          fi
+
           # A database change needs the manual "Migrate Production" run before the code goes live.
-          manual='^(migrations/|alembic\.ini|deploy/)'
           by_hand=""
           gpr=""
           if [ "$GATEWAY" = true ]; then
@@ -211,19 +218,21 @@ jobs:
             export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $basic"
             git clone -q "https://github.com/$GATEWAY_REPO" "$RUNNER_TEMP/gw"
             cd "$RUNNER_TEMP/gw"
-            git fetch -q "$RUNNER_TEMP/gateway.bundle" "$GATEWAY_BRANCH:$GATEWAY_BRANCH"
-            files=$(git diff --name-only "origin/main...$GATEWAY_BRANCH")
-            if grep -q '^\.github/' <<< "$files"; then say "The gateway change edits its workflows, so nothing was shipped. See $RUN_URL."; exit 0; fi
-            if grep -qE "$manual" <<< "$files"; then by_hand=yes; fi
-            git push -q origin "$GATEWAY_BRANCH"
+            # The bundle comes from Claude's job: note main first, take only the one branch (no tags that could pose as
+            # main) and name it in full from then on.
+            base=$(git rev-parse refs/remotes/origin/main)
+            git fetch -q --no-tags "$RUNNER_TEMP/gateway.bundle" "refs/heads/$GATEWAY_BRANCH:refs/heads/$GATEWAY_BRANCH"
+            checked=$(git rev-parse "refs/heads/$GATEWAY_BRANCH")
+            # Git matches the paths itself, and a moved file counts where it was as well as where it went.
+            touches() { ! git diff --quiet --no-renames "$base...$checked" -- "$@"; }
+            if touches .github; then say "The gateway change edits its workflows, so nothing was shipped. See $RUN_URL."; exit 0; fi
+            if touches migrations alembic.ini deploy; then by_hand=yes; fi
+            git push -q origin "$checked:refs/heads/$GATEWAY_BRANCH"
             unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0
             cd "$RUNNER_TEMP"
             gw gh pr create --head "$GATEWAY_BRANCH" --base main --title "Website issue #$ISSUE: gateway changes" --body "Refs $GITHUB_REPOSITORY#$ISSUE"
             gpr=$(gw gh pr list --head "$GATEWAY_BRANCH" --state open --json number -q '.[0].number')
-            gsha=$(gw gh pr view "$gpr" --json headRefOid -q .headRefOid)
-          fi
-          if [ -n "$pr" ]; then
-            sha=$(gh pr view "$pr" --json headRefOid -q .headRefOid)
+            gsha="$checked"  # only the commit that was checked above is merged
           fi
           if [ -n "$by_hand" ]; then
             say "This changes the database or server deploy files, so nothing was merged automatically. Pull requests: ${pr:+website #$pr }${gpr:+gateway $GATEWAY_REPO#$gpr}. Ask for them to be shipped by hand."
