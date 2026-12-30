@@ -178,8 +178,20 @@ for (const width of [360, 390, 768, 1024, 1440]) {
     const chips = page.getByRole("navigation", { name: "Show bookings" });
     await expect(chips).toBeVisible();
     if (phone) {
-      expect((await chips.boundingBox())!.height).toBeLessThanOrEqual(60);
+      // travelian #587: the chips wrap, so none is cut off behind a sideways scroll (this replaces #470's single row).
+      expect(await chips.evaluate(nav => nav.scrollWidth - nav.clientWidth)).toBe(0);
+      const cut = await chips.getByRole("link").evaluateAll(links => links.filter(link => {
+        const box = link.getBoundingClientRect();
+        return box.left < 0 || box.right > document.documentElement.clientWidth;
+      }).map(link => link.textContent));
+      expect(cut).toEqual([]);
       expect(await overflow(page)).toBe(0);
+      // Search stays open; the other filters sit behind "Filters".
+      await expect(page.getByRole("textbox", { name: "Search" })).toBeVisible();
+      await expect(page.getByRole("combobox", { name: "Booking status" })).toBeHidden();
+      await page.getByRole("button", { name: "Filters", exact: true }).click();
+      await expect(page.getByRole("combobox", { name: "Booking status" })).toBeVisible();
+      await page.getByRole("button", { name: "Filters", exact: true }).click();
     }
     await shot(page, `list-${width}`);
   });
