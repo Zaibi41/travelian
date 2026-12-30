@@ -41,7 +41,7 @@ import { useSiteContact } from "@/lib/site-switches";
 import { airportByCode, loadPublicAirports } from "@/data/airports";
 import { hasOffset } from "@/lib/airport-time";
 import { isGroupTicketingProvider, groupTicketToFlight } from "@/lib/provider-systems";
-import { groupTicketRoute } from "@/lib/group-ticketing";
+import { groupTripTab, tripTabOf, groupTicketRoute } from "@/lib/group-ticketing";
 import { publicGroupCalendar, searchPublicGroupsWithExpiry, GATEWAY_GROUP_PROVIDER } from "@/lib/public-booking";
 import { normalizeAirlineName, isSameAirline, extractAllAirlines, getAirlineNameFromCarrier } from "@/lib/airline-normalization";
 import { journeyMinutes, minutesText, stayAt, stayBetween, stopLine, stopShortFromCodes, stopShortText, stopSummary, type Stay } from "@/lib/flight-stays";
@@ -281,6 +281,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
   const anyDate = groupsOnly && !(params.get("depart") || params.get("date"));
   // Group Ticketing: a sector picked from the list (e.g. "ISB-MCT-RUH") shows that route's fares only.
   const groupRoute = groupsOnly ? (params.get("route") || "").trim().toUpperCase() : "";
+  const groupTab = groupsOnly ? groupTripTab(params.get("type")) : undefined; // travelian#553: the searched tab
   const initReturnDate = parseDateOnly(initReturnDateStr);
   const initSegments = segmentsFromParam(params.get("segments"));
   // #150: filters and sort come from the URL, so a reload or a shared link keeps them.
@@ -557,7 +558,8 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
         );
         if (groupsOnly && groupsOutcome.status === "fulfilled") {
           // Group Ticketing results: every group fare on the route, or the picked sector's only.
-          const groupFares = groupRoute ? groupsOutcome.value.tickets.filter((group) => groupTicketRoute(group).join("-") === groupRoute) : groupsOutcome.value.tickets;
+          const tabFares = groupTab ? groupsOutcome.value.tickets.filter((group) => tripTabOf(group) === groupTab) : groupsOutcome.value.tickets;
+          const groupFares = groupRoute ? tabFares.filter((group) => groupTicketRoute(group).join("-") === groupRoute) : tabFares;
           await loadPublicAirports().catch(() => undefined); // the airports' countries give the time zones
           if (controller.signal.aborted) return;
           flightsList.push(...groupFares.map(groupTicketToFlight));
@@ -597,7 +599,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
       });
 
     return () => controller.abort();
-  }, [from, to, departDate, returnDate, tripType, segments, travelers, currency, searchRefreshKey, anyDate, groupsOnly, groupRoute]);
+  }, [from, to, departDate, returnDate, tripType, segments, travelers, currency, searchRefreshKey, anyDate, groupsOnly, groupRoute, groupTab]);
 
   const flights = apiFlights;
   const maxPrice = Math.max(700, ...flights.map(f => f.price));

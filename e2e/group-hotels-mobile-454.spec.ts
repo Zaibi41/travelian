@@ -80,10 +80,10 @@ for (const width of WIDTHS) {
       await shot(page, `group-picked-${width}`);
     });
 
-    test("group search page: chip cue, 12px tagline, 44px Travelers", async ({ page }) => {
+    test("group search page: All available sectors, 12px tagline, 44px Travelers", async ({ page }) => {
       await mock(page);
       await page.goto("/group-ticketing");
-      await expect(page.getByRole("button", { name: "KHI → JED" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "All available sectors" })).toBeVisible();
       expect(await page.locator(".brand-tagline").evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(12);
       if (width < 1024) expect(await height(page, page.getByRole("button", { name: /1 Traveler/ }))).toBeGreaterThanOrEqual(44);
       expect(await sideScroll(page)).toBe(0);

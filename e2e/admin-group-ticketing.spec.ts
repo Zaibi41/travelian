@@ -42,7 +42,6 @@ async function open(page: Page, width = 1440, { empty = false, query = "", expir
 }
 
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-const chips = (page: Page) => page.locator("[data-route-chip]");
 
 test("tabs carry the public icons; Group Tickets is active", async ({ page }) => {
   await open(page);
@@ -52,22 +51,21 @@ test("tabs carry the public icons; Group Tickets is active", async ({ page }) =>
   await expect(page.getByRole("link", { name: "Group Tickets" })).toHaveAttribute("aria-current", "page");
 });
 
-test("Suggested routes: the 4 sectors with the most departures; a chip fills From and To without searching", async ({ page }) => {
+test("All available sectors: every sector; picking one fills From and To and searches", async ({ page }) => {
   const searches = await open(page);
-  await expect(chips(page)).toHaveText(["LHE → JED (5)", "ISB → JED (4)", "KHI → JED (3)", "LHE → MED (2)"]);
-  await chips(page).nth(1).click();
+  await page.getByRole("button", { name: "All available sectors" }).click();
+  const sectors = page.getByRole("dialog").getByRole("button", { name: /→/ });
+  await expect(sectors).toHaveCount(5);
+  await sectors.filter({ hasText: "ISB → JED" }).click();
   await expect(page.getByRole("button", { name: "From Islamabad – ISB" })).toBeVisible();
   await expect(page.getByRole("button", { name: "To Jeddah – JED" })).toBeVisible();
-  await expect(chips(page).nth(1)).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByLabel("Select available sector")).toContainText("ISB → JED (4)");
-  expect(searches).toHaveLength(0);                                    // a chip never searches by itself
+  await expect.poll(() => searches.at(-1)?.postDataJSON()).toMatchObject({ origin: "ISB", destination: "JED" });
 });
 
-test("no sector data: the chips row is hidden and the form says so", async ({ page }) => {
+test("no sector data: the popup says so", async ({ page }) => {
   await open(page, 1440, { empty: true });
-  await expect(chips(page)).toHaveCount(0);
-  await expect(page.getByText("Suggested routes:")).toHaveCount(0);
-  await expect(page.getByText("No group sectors are available right now.")).toBeVisible();
+  await page.getByRole("button", { name: "All available sectors" }).click();
+  await expect(page.getByRole("dialog")).toContainText("No group sectors are available right now.");
 });
 
 test("From and To list only the available sectors; keyboard; a code not in the airport list shows alone", async ({ page }) => {
@@ -96,7 +94,6 @@ test("swap keeps today's behaviour: a reverse pair with no sector is allowed and
   await page.getByRole("button", { name: "Swap origin and destination" }).click();
   await expect(page.getByRole("button", { name: "From Jeddah – JED" })).toBeVisible();
   await expect(page.getByRole("button", { name: "To Lahore – LHE" })).toBeVisible();
-  await expect(page.getByLabel("Select available sector")).toContainText("All available sectors");
   await page.getByRole("button", { name: "Search group fares" }).click();
   await expect.poll(() => searches.at(-1)?.postDataJSON()).toMatchObject({ origin: "JED", destination: "LHE", departure_date: "2026-11-24" });
 });

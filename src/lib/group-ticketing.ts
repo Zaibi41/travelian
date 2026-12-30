@@ -414,6 +414,22 @@ export function extractAvailableSectors(groups: GroupTicket[]): AvailableSector[
   return Array.from(map.values()).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
 }
 
+/** Group Ticketing's tabs (travelian#553): one-way groups, or Umrah groups (the ones with a return). */
+export type GroupTripTab = "oneway" | "umrah";
+export const GROUP_TRIP_TABS = [{ id: "oneway", label: "One-way" }, { id: "umrah", label: "Umrah Groups" }] as const;
+export const groupTripTab = (value: string | null | undefined): GroupTripTab | undefined =>
+  value === "oneway" || value === "umrah" ? value : undefined;
+export const tripTabOf = (ticket: GroupTicket): GroupTripTab =>
+  ticket.tripType === "round-trip" || ticket.returnDate ? "umrah" : "oneway";
+
+export type SectorGroups = Record<GroupTripTab, AvailableSector[]>;
+export function sectorsByTab(tickets: GroupTicket[]): SectorGroups {
+  return {
+    umrah: extractAvailableSectors(tickets.filter(ticket => tripTabOf(ticket) === "umrah")),
+    oneway: extractAvailableSectors(tickets.filter(ticket => tripTabOf(ticket) === "oneway")),
+  };
+}
+
 export interface GroupTicketSearchFilters {
   from?: string;
   to?: string;
@@ -462,6 +478,7 @@ export function filterGroupTicketsByDateRange(
 }
 
 export interface GroupTicketSearchParams {
+  type?: GroupTripTab;
   dateFrom?: string;
   from?: string;
   to?: string;
@@ -489,6 +506,7 @@ export function parseGroupTicketSearchParams(searchParams: URLSearchParams): Gro
     from: searchParams.get("from") || undefined,
     to: searchParams.get("to") || undefined,
     route: searchParams.get("route") || undefined,
+    type: groupTripTab(searchParams.get("type")),
   };
 }
 
@@ -502,13 +520,14 @@ export function buildGroupTicketSearchParams(values: GroupTicketSearchParams): U
 
 
 /** The group results: the Flights results page in group-fares mode (date optional: every upcoming fare on the route). */
-export function groupResultsPath(values: { from?: string; to?: string; dateFrom?: string; route?: string; adults?: number; children?: number; infants?: number }) {
+export function groupResultsPath(values: { from?: string; to?: string; dateFrom?: string; route?: string; type?: GroupTripTab; adults?: number; children?: number; infants?: number }) {
   const query = new URLSearchParams();
   if (values.from) query.set("from", values.from.toUpperCase());
   if (values.to) query.set("to", values.to.toUpperCase());
   // A sector picked from the list (e.g. ISB-MCT-RUH): the results show that route's fares only.
   if (values.route && values.from && values.to) query.set("route", values.route.toUpperCase());
   if (values.dateFrom) query.set("depart", values.dateFrom);
+  if (values.type) query.set("type", values.type);
   const travelers = travelersFromParams((key) => String(values[key as "adults" | "children" | "infants"] ?? ""));
   query.set("adults", String(travelers.adults));
   if (travelers.children) query.set("children", String(travelers.children));
