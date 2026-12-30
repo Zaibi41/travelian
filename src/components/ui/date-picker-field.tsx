@@ -217,11 +217,11 @@ export function DatePickerField({
             month: "space-y-2.5",
             caption: "relative flex min-h-9 items-center justify-center px-8 pt-1",
             caption_label: "hidden",
-            caption_dropdowns: "flex min-w-0 items-center justify-center gap-2",
+            caption_dropdowns: "flex min-w-0 items-center justify-center gap-1 sm:gap-2",
             dropdown:
               "h-9 rounded-md border border-input bg-background px-2 text-sm font-medium text-foreground outline-none transition-colors hover:border-primary/50 focus-visible:ring-2 focus-visible:ring-ring",
-            dropdown_month: "w-[116px]",
-            dropdown_year: "w-[82px]",
+            dropdown_month: "w-[100px] sm:w-[116px]",
+            dropdown_year: "w-[72px] sm:w-[82px]",
             vhidden: "sr-only",
             nav: "flex items-center gap-1",
             nav_button: cn(

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Copy, Download, Share2 } from "lucide-react";
+import { Copy, Download, Maximize2, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
@@ -52,6 +52,7 @@ export function ShareQuoteDialog({ searchId, fareIds, label, onClose }: { search
   const [phone, setPhone] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [fullSize, setFullSize] = useState(false);
   const [busy, setBusy] = useState<"share" | "copy" | "message" | "image" | null>(null);
   // What was saved (and prepared) for the preview on screen, so a second press doesn't save it again.
   const saved = useRef<{ preview: QuotationPreviewView; quotation: Quotation; share?: PreparedShare } | null>(null);
@@ -124,7 +125,9 @@ export function ShareQuoteDialog({ searchId, fareIds, label, onClose }: { search
 
   return (
     <Dialog open onOpenChange={open => { if (!open && !busy) onClose(); }}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md">
+      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md"
+        // On a phone the keyboard would cover the dialog, so the Margin field isn't focused when it opens.
+        onOpenAutoFocus={event => { if (window.innerWidth < 768) event.preventDefault(); }}>
         <DialogHeader>
           <DialogTitle>Share quote</DialogTitle>
           <DialogDescription className="break-words">{label}</DialogDescription>
@@ -165,29 +168,51 @@ export function ShareQuoteDialog({ searchId, fareIds, label, onClose }: { search
         ) : !data ? (
           <Skeleton className="h-64 shrink-0 rounded-md" aria-label="Making the preview" aria-busy="true" />
         ) : (
-          <div role="region" aria-label="Preview" tabIndex={0}
-            className="max-h-[26vh] sm:max-h-[36vh] shrink-0 overflow-y-auto rounded-md border border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <DocumentFrame html={data.html} title="The quotation the customer will get" className={cn(!current && "opacity-50")} />
-          </div>
+          <>
+            <div role="region" aria-label="Preview" tabIndex={0}
+              className="max-h-[26vh] sm:max-h-[36vh] shrink-0 overflow-y-auto rounded-md border border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <DocumentFrame html={data.html} title="The quotation the customer will get" className={cn(!current && "opacity-50")} />
+            </div>
+            {/* Phones only: the preview is too small to read, so it can be opened larger. */}
+            <Button type="button" size="control" variant="outline" className="md:hidden" onClick={() => setFullSize(true)}>
+              <Maximize2 className="h-4 w-4" aria-hidden="true" />View full size
+            </Button>
+          </>
         )}
         {error && <p role="alert" className="text-body text-destructive">{error}</p>}
         {note && <p role="status" className="text-body text-muted-foreground">{note}</p>}
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Phones: Share on WhatsApp stays at the bottom of the dialog; the other actions sit two to a row. */}
+        <div className="flex flex-wrap items-center gap-2 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:-mx-1 max-md:flex-col max-md:items-stretch max-md:bg-card max-md:px-1 max-md:pb-1 max-md:pt-2 max-md:border-t max-md:border-border">
           <Button type="button" size="control" variant="primary" disabled={!current || busy !== null} onClick={() => void run("share")}>
             <Share2 className="h-4 w-4" aria-hidden="true" />{busy === "share" ? "Opening…" : "Share on WhatsApp"}
           </Button>
-          <Button type="button" size="control" variant="outline" disabled={!current || busy !== null} onClick={() => void run("copy")}>
-            <Copy className="h-4 w-4" aria-hidden="true" />{busy === "copy" ? "Copying…" : "Copy image"}
-          </Button>
-          <Button type="button" size="control" variant="outline" disabled={!current || busy !== null} onClick={() => void run("message")}>
-            <Copy className="h-4 w-4" aria-hidden="true" />{busy === "message" ? "Copying…" : "Copy message"}
-          </Button>
-          <Button type="button" size="control" variant="outline" disabled={!current || busy !== null} onClick={() => void run("image")}>
-            <Download className="h-4 w-4" aria-hidden="true" />{busy === "image" ? "Saving…" : "Download image"}
-          </Button>
-          <Link to={QUOTATIONS_PATH} className="ml-auto inline-flex min-h-11 items-center text-body font-semibold text-primary hover:underline">Open Quotations</Link>
+          <div className="contents max-md:grid max-md:grid-cols-2 max-md:gap-2">
+            <Button type="button" size="control" variant="outline" disabled={!current || busy !== null} onClick={() => void run("copy")}>
+              <Copy className="h-4 w-4" aria-hidden="true" />{busy === "copy" ? "Copying…" : "Copy image"}
+            </Button>
+            <Button type="button" size="control" variant="outline" disabled={!current || busy !== null} onClick={() => void run("message")}>
+              <Copy className="h-4 w-4" aria-hidden="true" />{busy === "message" ? "Copying…" : "Copy message"}
+            </Button>
+            <Button type="button" size="control" variant="outline" disabled={!current || busy !== null} onClick={() => void run("image")}>
+              <Download className="h-4 w-4" aria-hidden="true" />{busy === "image" ? "Saving…" : "Download image"}
+            </Button>
+            <Link to={QUOTATIONS_PATH} className="inline-flex min-h-11 items-center text-body font-semibold text-primary hover:underline max-md:justify-center md:ml-auto">Open Quotations</Link>
+          </div>
         </div>
       </DialogContent>
+      {fullSize && data && (
+        <Dialog open onOpenChange={open => { if (!open) setFullSize(false); }}>
+          <DialogContent className="h-[90vh] max-h-[90vh] gap-2 sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Quotation</DialogTitle>
+              <DialogDescription>Scroll sideways and down to read it all.</DialogDescription>
+            </DialogHeader>
+            <div className="min-h-0 flex-1 overflow-auto rounded-md border border-border">
+              <div className="w-[680px]"><DocumentFrame html={data.html} title="The quotation the customer will get, full size" /></div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </Dialog>
   );
 }
