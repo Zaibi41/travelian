@@ -49,6 +49,7 @@ export function ShareQuoteDialog({ searchId, fareIds, label, onClose }: { search
   const queryClient = useQueryClient();
   const [typed, setTyped] = useState<{ mode: Mode; value: string } | null>(null);
   const [customer, setCustomer] = useState("");
+  const [phone, setPhone] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState<"share" | "copy" | "message" | "image" | null>(null);
@@ -57,7 +58,8 @@ export function ShareQuoteDialog({ searchId, fareIds, label, onClose }: { search
 
   const margin = typed ? marginBody(typed.mode, typed.value) : {};
   const marginError = margin ? undefined : typed?.mode === "percent" ? "Enter a percentage from 0 to 100." : "Enter the margin as an amount in Rs, 0 or more.";
-  const wanted = margin ? JSON.stringify({ ...margin, ...(customer.trim() ? { customer_name: customer.trim() } : {}) }) : null;
+  const who = { ...(customer.trim() ? { customer_name: customer.trim() } : {}), ...(phone.trim() ? { customer_phone: phone.trim() } : {}) };
+  const wanted = margin ? JSON.stringify({ ...margin, ...who }) : null;
   const [first] = useState(wanted);
   const later = useSettled(wanted);
   const settled = wanted === first ? first : later;
@@ -81,7 +83,7 @@ export function ShareQuoteDialog({ searchId, fareIds, label, onClose }: { search
     const quotation = await createQuotation({
       search_id: searchId, fare_ids: fareIds, valid_until: shown.valid_until, expected_total_minor: shown.total.amount_minor,
       ...(shown.markup_percent != null ? { markup_percent: shown.markup_percent } : { markup_minor: shown.markup.amount_minor }),
-      ...(customer.trim() ? { customer_name: customer.trim() } : {}),
+      ...who,
     } as QuotationCreate);  // the gateway defaults the traveler counts, which only group fares use
     void queryClient.invalidateQueries({ queryKey: ["quotations"] });
     saved.current = { preview: shown, quotation };
@@ -147,6 +149,9 @@ export function ShareQuoteDialog({ searchId, fareIds, label, onClose }: { search
           <FieldShell id="share-customer" label="Customer name (optional)">
             <Input id="share-customer" value={customer} maxLength={120} autoComplete="off" onChange={event => setCustomer(event.target.value)} />
           </FieldShell>
+          <FieldShell id="share-phone" label="Contact number (optional)">
+            <Input id="share-phone" type="tel" value={phone} maxLength={30} autoComplete="off" onChange={event => setPhone(event.target.value)} />
+          </FieldShell>
         </form>
         <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-body" aria-live="polite">
           <span className="text-muted-foreground">Customer price</span>
@@ -161,7 +166,7 @@ export function ShareQuoteDialog({ searchId, fareIds, label, onClose }: { search
           <Skeleton className="h-64 shrink-0 rounded-md" aria-label="Making the preview" aria-busy="true" />
         ) : (
           <div role="region" aria-label="Preview" tabIndex={0}
-            className="max-h-[36vh] shrink-0 overflow-y-auto rounded-md border border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            className="max-h-[26vh] sm:max-h-[36vh] shrink-0 overflow-y-auto rounded-md border border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <DocumentFrame html={data.html} title="The quotation the customer will get" className={cn(!current && "opacity-50")} />
           </div>
         )}

@@ -17332,6 +17332,11 @@ export interface components {
             /** Customer Name */
             customer_name?: string | null;
             /**
+             * Customer Phone
+             * @description Flight search fares: the customer's contact number, printed beside the name.
+             */
+            customer_phone?: string | null;
+            /**
              * Expected Total Minor
              * @description The total the sender saw in the preview: refused (409 price_changed) when the quotation would cost something else.
              */
@@ -17401,6 +17406,11 @@ export interface components {
             children: number;
             /** Customer Name */
             customer_name?: string | null;
+            /**
+             * Customer Phone
+             * @description Flight search fares: the customer's contact number, printed beside the name.
+             */
+            customer_phone?: string | null;
             /**
              * Expected Total Minor
              * @description The total the sender saw in the preview: refused (409 price_changed) when the quotation would cost something else.
