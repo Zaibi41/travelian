@@ -110,7 +110,7 @@ export default function AdminBookingDetailPage() {
           {!booking.sample && <CustomerLinkButton bookingId={booking.booking_id} />}
           {/* Phones (issue 470): one Download menu instead of stacked buttons, so the booking starts higher. */}
           {isPhone ? (
-            <BookingDownloadMenu scope="agency" bookingId={booking.booking_id} itinerary={booking.product !== "hotel"} available={booking.itinerary_available} />
+            <BookingDownloadMenu scope={agency ? "agency" : "admin"} bookingId={booking.booking_id} itinerary={booking.product !== "hotel"} available={booking.itinerary_available} />
           ) : (
             <>
               {agency && <DownloadInvoiceButton bookingId={booking.booking_id} />}
@@ -123,7 +123,7 @@ export default function AdminBookingDetailPage() {
       {booking.product === "group" && (booking.manual_release_notice
         ? <ManualReleaseNotice text={booking.manual_release_notice} held={booking.statuses.booking === "held"} />
         : <GroupNoCancelNotice />)}
-      <TabLinks label="Booking" tabs={visibleTabs.map(entry => ({ to: bookingDetailPath(booking.booking_id, entry.slug), label: entry.label }))} />
+      <TabLinks label="Booking" wrapOnPhone tabs={visibleTabs.map(entry => ({ to: bookingDetailPath(booking.booking_id, entry.slug), label: entry.label }))} />
       {detail.error && <DashboardErrorNotice message={errorMessage(detail.error)} />}
       {/* An agency pays what is due on its own held booking from its wallet; the gateway decides and refuses when it can't. */}
       {tab === "overview" && agency && booking.statuses.booking === "held" && (booking.amount_due?.amount_minor ?? 0) > 0 && booking.amount_due && (
