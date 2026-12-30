@@ -186,7 +186,8 @@ export function ShareQuoteDialog({ searchId, fareIds, label, onClose }: { search
           <Button type="button" size="control" variant="primary" disabled={!current || busy !== null} onClick={() => void run("share")}>
             <Share2 className="h-4 w-4" aria-hidden="true" />{busy === "share" ? "Opening…" : "Share on WhatsApp"}
           </Button>
-          <div className="contents max-md:grid max-md:grid-cols-2 max-md:gap-2">
+          {/* Icons are left out on narrow phones so each label fits inside its half-width button. */}
+          <div className="contents max-md:grid max-md:grid-cols-2 max-md:gap-2 max-[399px]:[&_svg]:hidden">
             <Button type="button" size="control" variant="outline" disabled={!current || busy !== null} onClick={() => void run("copy")}>
               <Copy className="h-4 w-4" aria-hidden="true" />{busy === "copy" ? "Copying…" : "Copy image"}
             </Button>

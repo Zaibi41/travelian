@@ -371,7 +371,7 @@ export function PersonFormDialog({ open, onOpenChange, person, onSaved }: {
               )}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Field id={id("dob")} label="Date of birth">
-                  <DatePickerField id={id("dob")} appearance="admin" value={draft.date_of_birth} max={todayIso()} placeholder="Select date of birth" onChange={value => set({ date_of_birth: value ?? "" })} />
+                  <DatePickerField id={id("dob")} appearance="admin" value={draft.date_of_birth} max={todayIso()} placeholder="Select date of birth" narrowListsOnPhone onChange={value => set({ date_of_birth: value ?? "" })} />
                 </Field>
                 <Field id={id("nationality")} label="Nationality">
                   <CountrySelect id={id("nationality")} value={draft.nationality} onChange={code => set({ nationality: code })} />
