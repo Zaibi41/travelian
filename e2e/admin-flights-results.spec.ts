@@ -126,7 +126,20 @@ for (const width of [1440, 1024, 768, 390]) {
       await expect(results).not.toContainText("Revalidate");
       // #78: no Hold left column; Provider stays for admins (the gateway sends provider names to them only).
       await expect(results).not.toContainText("Hold left");
-      await expect(card(page, "PA410").getByRole("columnheader")).toHaveText(["Fare", "Meal", "Baggage", "Refund", "Provider", "Price", "Actions"]);
+      if (width < 768) {
+        // Phones (#584): staff get stacked fare cards, not the table; the provider stays and nothing is off screen.
+        const fares = card(page, "PA410").getByRole("list", { name: "Fares" });
+        await expect(card(page, "PA410").getByRole("table")).toHaveCount(0);
+        await expect(fares.getByRole("listitem")).toHaveCount(2);
+        await expect(fares.getByText("Provider: sooperfare")).toHaveCount(2);
+        for (const part of [fares.getByText("Rs 85,000", { exact: true }), fares.getByRole("button", { name: "Book PA410 Value" }),
+          fares.getByRole("button", { name: "Share quote for PA410 Value" })]) {
+          await part.scrollIntoViewIfNeeded();
+          await expect(part).toBeInViewport({ ratio: 1 });
+        }
+      } else {
+        await expect(card(page, "PA410").getByRole("columnheader")).toHaveText(["Fare", "Meal", "Baggage", "Refund", "Provider", "Price", "Actions"]);
+      }
       expect(await noPageScroll(page)).toBe(0);
     }
   });
