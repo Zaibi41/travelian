@@ -238,7 +238,7 @@ function Actions({ quotation, onRevise, onAccept, onReceived, align = "start" }:
         <Button type="button" size="control-sm" variant="outline" disabled={busy !== null} aria-label={`Share quotation ${routeOf(quotation)} on WhatsApp`}
           onClick={() => void run("share", share)}><Share2 className="h-3.5 w-3.5" aria-hidden="true" />Share</Button>
       )}
-      <MoreActions name={`quotation ${routeOf(quotation)}`} actions={[
+      <MoreActions sheetOnPhone name={`quotation ${routeOf(quotation)}`} actions={[
         canAccept && { label: "Share on WhatsApp", disabled: busy !== null, onSelect: () => void run("share", share) },
         { label: "Copy image", disabled: busy !== null, onSelect: () => void run("copy", copyImage) },
         { label: "Copy message", disabled: busy !== null, onSelect: () => void run("message", copyMessage) },

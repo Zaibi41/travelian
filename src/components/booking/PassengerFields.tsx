@@ -151,7 +151,7 @@ export function PassengerFields({ idPrefix, value, onChange, errors = {}, appear
       <div data-error-key={id("dob")} className={s.full || undefined}>
         <label htmlFor={id("dob")} className={s.label}>{label("Date of Birth *", "Date of birth")}</label>
         <div className={s.gap}>
-          <DatePickerField id={id("dob")} value={value.dob} onChange={dob => onChange({ dob })} placeholder="Select date of birth"
+          <DatePickerField id={id("dob")} value={value.dob} onChange={dob => onChange({ dob })} placeholder="Select date of birth" narrowListsOnPhone
             min={`${thisYear - 120}-01-01`} max={today} appearance={appearance} invalid={Boolean(errors.dob)}
             keepOnScreen={agencyPhone}
             defaultMonth={agencyPhone && value.passengerType === "adult" ? "1990-01-01" : dobCalendarStart(value.passengerType)} typeable={appearance === "public"}
