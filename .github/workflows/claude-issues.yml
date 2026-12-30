@@ -1,0 +1,49 @@
+name: Claude on new issues
+
+# Starts Claude on every issue the repository owner opens. Issues that say @claude are left to claude.yml.
+on:
+  issues:
+    types: [opened]
+
+jobs:
+  fix:
+    if: |
+      github.event.issue.user.login == github.repository_owner &&
+      !contains(github.event.issue.title, '@claude') &&
+      !contains(github.event.issue.body, '@claude')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    concurrency: claude-issue-${{ github.event.issue.number }}
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+      id-token: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          track_progress: true
+          additional_permissions: |
+            actions: read
+          prompt: |
+            Work on issue #${{ github.event.issue.number }} of ${{ github.repository }}. Read it with `gh issue view`.
+            Follow CLAUDE.md and AGENTS.md, and change only what the issue asks for.
+            Run `npm run typecheck`, `npm test` and `npm run build` before you finish.
+            Commit on a new branch and open a pull request with `gh pr create`. In its description, write
+            "Refs #${{ github.event.issue.number }}", what changed, how to test it, and what you did not check.
+            Do not merge, deploy, push to main or close the issue.
+            If the issue is unclear, or needs a change in travelian-api-gateway (which you cannot write to),
+            do not guess: say so in a comment on the issue.
+          claude_args: |
+            --allowedTools "Bash(npm run typecheck),Bash(npm test),Bash(npm run build),Bash(gh issue view:*)"
+            --disallowedTools "Bash(gh pr merge:*),Bash(gh workflow run:*)"
