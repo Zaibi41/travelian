@@ -29,7 +29,7 @@ function documentLine(person: PersonSummary) {
 /** Live search for a saved person on the hold form: from 2 characters (250 ms after typing stops) a list of up to 8
  *  matches opens under the field. Arrow keys move, Enter chooses, Esc closes. Choosing hands the
  *  person to the form, which sends only their id (the gateway fills the details in). */
-export function PersonTypeahead({ id, label, kind, placeholder, emptyText, onPick, autoFocus }: {
+export function PersonTypeahead({ id, label, kind, placeholder, emptyText, onPick, autoFocus, value, onType }: {
   id: string;
   label: string;
   kind: "customer" | "traveler";
@@ -37,29 +37,34 @@ export function PersonTypeahead({ id, label, kind, placeholder, emptyText, onPic
   emptyText: string;
   onPick: (person: PersonSummary) => void;
   autoFocus?: boolean;
+  /** With onType (issue 583, a passenger's name): the field keeps what is typed, and a list opens only when someone matches. */
+  value?: string;
+  onType?: (text: string) => void;
 }) {
   const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
-  const [text, setText] = useState("");
+  const [typed, setTyped] = useState("");
+  const controlled = !!onType;
+  const text = controlled ? value ?? "" : typed;
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
-  const query = useDebounced(text.trim());
+  const query = useDebounced(text.trim().slice(0, 64));
   const searching = query.length >= MIN_CHARS;
   const people = useQuery({
     queryKey: ["saved-people", "typeahead", kind, query],
     queryFn: ({ signal }) => (kind === "customer" ? searchCustomers : searchTravelers)(query, { signal }),
-    enabled: searching,
+    enabled: searching && (!controlled || open),
     staleTime: 30_000,
   });
   const results = searching ? people.data?.results ?? [] : [];
-  const shown = open && searching && (people.isFetched || results.length > 0);
+  const shown = open && searching && ((!controlled && people.isFetched) || results.length > 0);
   const activeId = shown && results[active] ? `${listId}-${results[active].id}` : undefined;
 
   useEffect(() => setActive(0), [query]);
 
   const choose = (person: PersonSummary) => {
     onPick(person);
-    setText("");
+    setTyped("");
     setOpen(false);
   };
 
@@ -78,13 +83,13 @@ export function PersonTypeahead({ id, label, kind, placeholder, emptyText, onPic
             aria-autocomplete="list"
             aria-activedescendant={activeId}
             value={text}
-            maxLength={64}
+            maxLength={controlled ? 160 : 64}
             placeholder={placeholder}
             autoComplete="off"
             autoFocus={autoFocus}
             className="pl-9"
-            onChange={event => { setText(event.target.value); setOpen(true); }}
-            onFocus={() => setOpen(true)}
+            onChange={event => { (onType ?? setTyped)(event.target.value); setOpen(true); }}
+            onFocus={() => { if (!controlled) setOpen(true); }}
             onKeyDown={event => {
               if (event.key === "ArrowDown" && results.length) {
                 event.preventDefault();

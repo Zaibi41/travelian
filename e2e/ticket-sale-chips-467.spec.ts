@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { gatewayView, isGateway, isLocal } from "./support/gateway";
 
-// Issue 467: on phones the Channel and "Purchased from" chips of Ticket Sale Entry sit in even rows of 44px targets.
+// Issue 467: on phones the Channel chips of Ticket Sale Entry sit in an even row of 44px targets. Since issue 583 the
+// entry is in tabs and "Purchased from" is a list.
 // Local-only session and made-up gateway answers. SHOT_DIR saves screenshots.
 if (process.env.PLAYWRIGHT_CHANNEL) test.use({ channel: process.env.PLAYWRIGHT_CHANNEL });
 
@@ -30,7 +31,7 @@ for (const width of [360, 390, 768, 1024, 1440]) {
     await page.goto("/admin/finance/ticket-sales");
     const form = page.getByRole("form", { name: "Ticket Sale Entry" });
     await expect(form).toBeVisible({ timeout: 20_000 });
-    for (const [name, perRow] of [["Channel", 3], ["Purchased from", 2]] as const) {
+    for (const [name, perRow] of [["Channel", 3]] as const) {
       const group = form.getByRole("radiogroup", { name });
       const boxes = await group.getByRole("radio").evaluateAll(els => els.map(el => {
         const box = el.getBoundingClientRect();

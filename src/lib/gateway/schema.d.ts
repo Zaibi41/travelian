@@ -11722,6 +11722,11 @@ export interface components {
             issued_at?: string | null;
             /** Notes */
             notes?: string | null;
+            /**
+             * Old Sale
+             * @description Old sale: record only, no balance changes (supplier, airline ID, wallet, payables, accounts). Super Admin and Admin only; refused (403) for other roles. Default false; a correction that omits it keeps the stored value.
+             */
+            old_sale?: boolean | null;
             /** Passenger Name */
             passenger_name?: string | null;
             /** Passengers */
@@ -11751,6 +11756,11 @@ export interface components {
             return_flight_number?: string | null;
             /** Route */
             route?: string | null;
+            /**
+             * Sale Date
+             * @description The day the sale counts on (Pakistan time): in All sales, reports, Customer Dues and the activity feed. Default: the day Issued on / Booked on falls on, else today. Past days are allowed, future days refused. When sent, a Booked on (and an Issued on, for an issued ticket) that isn't sent comes from it. A correction that omits it keeps the stored one.
+             */
+            sale_date?: string | null;
             /**
              * Sale Minor
              * @description Ignored when passengers are sent per passenger: the gateway totals them. With amounts=total: the PNR's total sale price.
@@ -16291,8 +16301,25 @@ export interface components {
         PassengerRequest: {
             /** Cost Minor */
             cost_minor: number;
+            /** Document Expiry */
+            document_expiry?: string | null;
+            /**
+             * Document Number
+             * @description Only Super Admin and Admin ever read it back in full; others get the last 4 characters. A masked value (with *) is never saved.
+             */
+            document_number?: string | null;
+            /**
+             * Document Type
+             * @description Passport (PSPT) or CNIC (NATI), as in the person form.
+             */
+            document_type?: ("PSPT" | "NATI") | null;
             /** Name */
             name: string;
+            /**
+             * Person Id
+             * @description The saved person this passenger is.
+             */
+            person_id?: string | null;
             /** Sale Minor */
             sale_minor: number;
             /** Ticket Number */
@@ -16325,8 +16352,19 @@ export interface components {
         /** PassengerView */
         PassengerView: {
             cost: components["schemas"]["BookingMoney"];
+            /** Document Expiry */
+            document_expiry?: string | null;
+            /**
+             * Document Number
+             * @description Full for Super Admin and Admin; others get only the last 4 characters.
+             */
+            document_number?: string | null;
+            /** Document Type */
+            document_type?: ("PSPT" | "NATI") | null;
             /** Name */
             name: string;
+            /** Person Id */
+            person_id?: string | null;
             /** Position */
             position: number;
             sale: components["schemas"]["BookingMoney"];
@@ -18476,6 +18514,11 @@ export interface components {
             notes?: string | null;
             /** Number */
             number: number;
+            /**
+             * Old Sale
+             * @default false
+             */
+            old_sale: boolean;
             /** Passengers */
             passengers: components["schemas"]["SaleDetailPassenger"][];
             /** Payment Account */
@@ -18497,6 +18540,8 @@ export interface components {
             /** Route */
             route?: string | null;
             sale: components["schemas"]["BookingMoney"];
+            /** Sale Date */
+            sale_date?: string | null;
             /** @description Finance with the cost and margin permission only. */
             servicing?: components["schemas"]["SaleServicing"] | null;
             /** @description travelian#495: charges the customer owes, included in due. */
@@ -18535,8 +18580,19 @@ export interface components {
         SaleDetailPassenger: {
             /** @description Only with the cost and margin permission. */
             cost?: components["schemas"]["BookingMoney"] | null;
+            /** Document Expiry */
+            document_expiry?: string | null;
+            /**
+             * Document Number
+             * @description Full for Super Admin and Admin; others get only the last 4 characters.
+             */
+            document_number?: string | null;
+            /** Document Type */
+            document_type?: ("PSPT" | "NATI") | null;
             /** Name */
             name: string;
+            /** Person Id */
+            person_id?: string | null;
             sale: components["schemas"]["BookingMoney"];
             /** Ticket Number */
             ticket_number?: string | null;
@@ -18665,6 +18721,11 @@ export interface components {
             issued_at?: string | null;
             /** Notes */
             notes?: string | null;
+            /**
+             * Old Sale
+             * @description Old sale: record only, no balance changes (supplier, airline ID, wallet, payables, accounts). Super Admin and Admin only; refused (403) for other roles. Default false; a correction that omits it keeps the stored value.
+             */
+            old_sale?: boolean | null;
             /** Passenger Name */
             passenger_name?: string | null;
             /** Passengers */
@@ -18689,6 +18750,11 @@ export interface components {
             return_flight_number?: string | null;
             /** Route */
             route?: string | null;
+            /**
+             * Sale Date
+             * @description The day the sale counts on (Pakistan time): in All sales, reports, Customer Dues and the activity feed. Default: the day Issued on / Booked on falls on, else today. Past days are allowed, future days refused. When sent, a Booked on (and an Issued on, for an issued ticket) that isn't sent comes from it. A correction that omits it keeps the stored one.
+             */
+            sale_date?: string | null;
             /**
              * Sale Minor
              * @description Ignored when passengers are sent per passenger: the gateway totals them. With amounts=total: the PNR's total sale price.
@@ -18834,6 +18900,12 @@ export interface components {
             notes?: string | null;
             /** Number */
             number: number;
+            /**
+             * Old Sale
+             * @description Recorded only: it changes no balance.
+             * @default false
+             */
+            old_sale: boolean;
             /** Passenger Name */
             passenger_name: string;
             /** Passengers */
@@ -18862,6 +18934,11 @@ export interface components {
             /** Route */
             route?: string | null;
             sale: components["schemas"]["BookingMoney"];
+            /**
+             * Sale Date
+             * @description The day the sale counts on (Pakistan time).
+             */
+            sale_date?: string | null;
             /**
              * State
              * @enum {string}

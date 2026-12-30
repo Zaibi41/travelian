@@ -66,15 +66,17 @@ for (const width of [390, 768, 1440]) {
   test(`the new entry form is short and quiet before Save, at ${width}px`, async ({ page }) => {
     await open(page, width, "/admin/finance/ticket-sales");
     const form = page.getByRole("form", { name: "Ticket Sale Entry" });
-    await expect(form.getByLabel("PNR (optional)")).toBeVisible({ timeout: 20_000 });
-    await expect(form.getByLabel("Route (optional)")).toBeVisible();
-    await expect(form.getByLabel("Booked on (PKT)")).not.toHaveValue("");
-    await expect(form.getByLabel("Issued on (PKT)")).not.toHaveValue("");
+    await form.getByRole("tab", { name: "2 · Trip" }).click({ timeout: 20_000 });
+    await expect(form.getByLabel("PNR")).toBeVisible();
+    await expect(form.getByLabel("Route")).toBeVisible();
+    // Issue 583: no Booked on, Issued on or Status on this form.
+    for (const label of ["Booked on (PKT)", "Issued on (PKT)", "Status"]) await expect(form.getByLabel(label)).toHaveCount(0);
+    await form.getByRole("tab", { name: "4 · Purchase & sale" }).click();
     await expect(form.getByText("Some details need correcting")).toHaveCount(0);
     await expect(form.getByLabel("Notes (optional)")).toBeHidden();
     await shot(page, `form-${width}`);
-    await form.getByRole("button", { name: "More details (optional)" }).click();
-    for (const label of ["Travel date (optional)", "Supplier booking reference (optional)", "Notes (optional)"]) await expect(form.getByLabel(label)).toBeVisible();
+    await form.getByRole("button", { name: "More details" }).click();
+    for (const label of ["Supplier booking reference (optional)", "Notes (optional)"]) await expect(form.getByLabel(label)).toBeVisible();
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await shot(page, `form-more-${width}`);
   });

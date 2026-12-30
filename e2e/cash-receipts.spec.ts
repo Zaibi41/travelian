@@ -63,7 +63,8 @@ for (const width of [390, 768, 1440]) {
       "/v1/admin/finance/ticket-sales/entry/21": ENTRY, "/v1/admin/finance/accounts": BALANCES, "/v1/admin/finance/payment-accounts": { accounts: [] },
     });
     const form = page.getByRole("form", { name: "Ticket Sale Entry" });
-    await form.getByLabel("Amount received (Rs, optional)").fill("20000");
+    await form.getByRole("tab", { name: "4 · Purchase & sale" }).click();
+    await form.getByLabel("Amount received (Rs)").fill("20000");
     await expect(form.getByLabel("Cash note (optional)")).toHaveCount(0);
     await form.getByLabel("Customer paid into").evaluate(el => el.scrollIntoView({ block: "center" }));
     await form.getByLabel("Customer paid into").click();
