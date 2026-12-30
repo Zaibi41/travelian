@@ -220,8 +220,10 @@ export function DatePickerField({
             caption: "relative flex min-h-9 items-center justify-center px-8 pt-1",
             caption_label: "hidden",
             caption_dropdowns: cn("flex min-w-0 items-center justify-center gap-2", narrowListsOnPhone && "max-sm:gap-1"),
-            dropdown:
+            dropdown: cn(
               "h-9 rounded-md border border-input bg-background px-2 text-sm font-medium text-foreground outline-none transition-colors hover:border-primary/50 focus-visible:ring-2 focus-visible:ring-ring",
+              narrowListsOnPhone && "max-sm:w-full",
+            ),
             dropdown_month: cn("w-[116px]", narrowListsOnPhone && "max-sm:w-[100px]"),
             dropdown_year: cn("w-[82px]", narrowListsOnPhone && "max-sm:w-[72px]"),
             vhidden: "sr-only",
@@ -230,8 +232,8 @@ export function DatePickerField({
               buttonVariants({ variant: "outline" }),
               "pointer-events-auto h-7 w-7 rounded-lg bg-background p-0 opacity-80 hover:opacity-100 disabled:opacity-30 [&_svg]:h-4 [&_svg]:w-4",
             ),
-            nav_button_previous: "absolute left-0 top-1",
-            nav_button_next: "absolute right-0 top-1",
+            nav_button_previous: cn("absolute left-0 top-1", narrowListsOnPhone && "max-sm:-left-1.5"),
+            nav_button_next: cn("absolute right-0 top-1", narrowListsOnPhone && "max-sm:-right-1.5"),
             table: "w-full border-collapse space-y-1",
             head_row: "flex",
             head_cell: "w-9 rounded-md text-[0.75rem] font-normal text-muted-foreground",
