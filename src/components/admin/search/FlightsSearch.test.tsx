@@ -96,6 +96,11 @@ describe("admin Flights search", () => {
     expect(screen.queryByText("Flight search isn't available yet")).not.toBeInTheDocument();
   });
 
+  it("empty date fields say 'Select date', not an example date (#590)", () => {
+    renderAt("/admin/bookings/new?tab=flights");
+    expect(screen.getByRole("textbox", { name: /departure/i })).toHaveAttribute("placeholder", "Select date");
+  });
+
   it("waits for a complete search; travelers keep their minimums", () => {
     renderAt("/admin/bookings/new?tab=flights");
     expect(screen.getByRole("button", { name: "Search flights" })).toBeDisabled();
