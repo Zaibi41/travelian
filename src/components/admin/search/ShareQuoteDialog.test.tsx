@@ -58,6 +58,18 @@ describe("Share quote (issue 376)", () => {
     await waitFor(() => expect(share()).toBeEnabled());
   });
 
+  it("sends the contact number with the name, to the preview and to the saved quotation (issue 558)", async () => {
+    open();
+    await screen.findByTitle("The quotation the customer will get");
+    fireEvent.change(screen.getByLabelText("Customer name (optional)"), { target: { value: "Ayesha" } });
+    fireEvent.change(screen.getByLabelText("Contact number (optional)"), { target: { value: " +92 300 1234567 " } });
+    await waitFor(() => expect(gateway.post).toHaveBeenLastCalledWith("/v1/quotations/preview",
+      { search_id: "search-123", fare_ids: ["f1"], customer_name: "Ayesha", customer_phone: "+92 300 1234567" }, expect.anything()), { timeout: 2000 });
+    await waitFor(() => expect(image()).toBeEnabled());
+    fireEvent.click(image());
+    await waitFor(() => expect(creates()[0][1]).toMatchObject({ customer_name: "Ayesha", customer_phone: "+92 300 1234567" }));
+  });
+
   it("refuses a margin that isn't one", async () => {
     open();
     await screen.findByTitle("The quotation the customer will get");
