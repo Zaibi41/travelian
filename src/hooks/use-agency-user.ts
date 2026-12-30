@@ -13,8 +13,7 @@ export function useIsAgencyUser(): boolean {
   }
 }
 
-/** An agency user on a phone: the agency booking flow's phone layout (travelian issue 470). Travelian's staff screens are unchanged. */
+/** A phone in the booking flow, for every admin role (travelian issues 470 and 584). The name is kept; staff see the same layout plus their staff-only fields. */
 export function useIsAgencyPhone(): boolean {
-  const agency = useIsAgencyUser();
-  return useIsMobile() && agency;
+  return useIsMobile();
 }

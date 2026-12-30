@@ -1,6 +1,6 @@
 import { useIsAgencyPhone } from "@/hooks/use-agency-user";
 import { TripTypeControl } from "@/components/TripTypeControl";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { SearchExpiredDialog } from "@/components/SearchExpiredDialog";
@@ -164,7 +164,10 @@ export function FlightsSearch({ renderFareAction, renderItineraryAction, renderB
   const canSearch = isCompleteFlightSearch(draft);
   const sameAirport = Boolean(draft.from && draft.from === draft.to);
   const [recent, setRecent] = useState(readRecentFlightSearches);
+  // Phones (issue 584): after Search flights the screen moves to the results instead of staying on the form.
+  const resultsTop = useRef<HTMLDivElement>(null);
   const commit = (next: FlightSearch) => {
+    if (agencyPhone) requestAnimationFrame(() => resultsTop.current?.scrollIntoView?.({ behavior: "smooth", block: "start" }));
     rememberFlightSearch(next);
     setRecent(readRecentFlightSearches());
     setFilters(DEFAULT_FILTERS);
@@ -255,6 +258,7 @@ export function FlightsSearch({ renderFareAction, renderItineraryAction, renderB
         <FlightPriceBar search={search} provider={filters.provider} results={results.data} onPick={pickBarDate} />
       )}
 
+      {complete && agencyPhone && <div ref={resultsTop} className="scroll-mt-16" aria-hidden="true" />}
       {complete && (
         results.error ? (
           <DashboardErrorNotice message={errorMessage(results.error)} />

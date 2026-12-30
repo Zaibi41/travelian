@@ -51,7 +51,16 @@ for (const width of [1440, 1024, 768, 390]) {
     const posts = await open(page, width, "/admin/bookings/TRV-GRP-000123/tickets");
     const tab = page.getByRole("region", { name: "Tickets" });
     await expect(tab).toContainText("Paid – awaiting final PNR");
-    await expect(page.getByRole("button", { name: "Download itinerary (PDF)" })).toBeDisabled();
+    if (width < 768) {
+      // Phones (#584): staff get one Download menu; its downloads stay off until Ticketed.
+      await page.getByRole("button", { name: "Download", exact: true }).click();
+      for (const name of ["Download itinerary (PDF)", "Download PNG"]) await expect(page.getByRole("menuitem", { name })).toBeDisabled();
+      await expect(page.getByRole("menuitem", { name: "Download invoice" })).toHaveCount(0);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("menu")).toHaveCount(0);
+    } else {
+      await expect(page.getByRole("button", { name: "Download itinerary (PDF)" })).toBeDisabled();
+    }
     await expect(page.getByText("Available once the tickets are issued (final PNR)")).toBeVisible();
     await tab.getByLabel("Final PNR").fill("K9QX2L");
     await tab.getByLabel("Ticket number, MR Sana Raza").fill("2142345678902");

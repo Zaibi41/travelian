@@ -8,12 +8,13 @@ export interface TabLink {
 }
 
 /** Underlined page tabs. Each tab is its own URL (pages, not popups). */
-export function TabLinks({ tabs, label }: { tabs: TabLink[]; label: string }) {
+/** `wrapOnPhone`: tabs wrap onto more lines below 768px so none is hidden off screen (issue 584). */
+export function TabLinks({ tabs, label, wrapOnPhone = false }: { tabs: TabLink[]; label: string; wrapOnPhone?: boolean }) {
   const { pathname } = useLocation();
   const nav = useTabStrip(pathname);
   return (
     <nav ref={nav} aria-label={label} className="tab-strip -mx-1 border-b border-border">
-      <ul className="flex min-w-max gap-1 px-1">
+      <ul className={cn("flex gap-1 px-1", wrapOnPhone ? "max-md:flex-wrap md:min-w-max" : "min-w-max")}>
         {tabs.map(tab => (
           <li key={tab.to}>
             <NavLink
