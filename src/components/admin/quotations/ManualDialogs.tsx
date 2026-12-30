@@ -18,7 +18,8 @@ const TICKET_SALES_PATH = "/admin/finance/ticket-sales";
 
 const ticketPrefill = (quotation: Quotation): TicketPrefill => ({
   pnr: "", route: quotation.flights.length ? `${quotation.flights[0].origin}-${quotation.flights.map(flight => flight.destination).join("-")}` : "",
-  travelDate: quotation.trip.departure_date, passengers: quotation.customer_name ? [quotation.customer_name] : [],
+  travelDate: quotation.trip.departure_date,
+  returnDate: quotation.trip.multi_city ? "" : quotation.trip.return_date ?? "", passengers: quotation.customer_name ? [quotation.customer_name] : [],
 });
 
 /** Accept a manual quotation: it is only marked Accepted. Nothing is held, booked or charged. */

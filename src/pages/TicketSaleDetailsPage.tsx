@@ -162,6 +162,8 @@ function Entry({ data }: { data: TicketSaleDetail }) {
           <Fact label="Route">{data.route ?? "—"}</Fact>
           <Fact label="Travel date">{data.departure_at ? formatDateTime(data.departure_at) : data.travel_date ? formatDate(data.travel_date) : "—"}</Fact>
           {(data.airline || data.flight_number) && <Fact label="Flight">{[data.airline, data.flight_number].filter(Boolean).join(" · ")}</Fact>}
+          {data.return_date && <Fact label="Return date">{data.return_departure_at ? formatDateTime(data.return_departure_at) : formatDate(data.return_date)}</Fact>}
+          {data.return_flight_number && <Fact label="Return flight">{data.return_flight_number}</Fact>}
           <Fact label="Booked on (PKT)">{when(data.booked_at)}</Fact>
           <Fact label="Issued on (PKT)">{when(data.issued_at)}</Fact>
           {data.ticketing_deadline && <Fact label="Ticketing deadline (PKT)">{when(data.ticketing_deadline)}</Fact>}

@@ -11034,6 +11034,8 @@ export interface components {
             profit_minor?: number | null;
             /** Received Minor */
             received_minor: number;
+            /** Return Date */
+            return_date?: string | null;
             /** Route */
             route?: string | null;
             /** Sale Minor */
@@ -11049,6 +11051,11 @@ export interface components {
             ticket_number?: string | null;
             /** Travel Date */
             travel_date?: string | null;
+            /**
+             * Trip Type
+             * @description travelian#565. return needs return_date.
+             */
+            trip_type?: ("one_way" | "return") | null;
         };
         /** BooksDueList */
         BooksDueList: {
@@ -11213,6 +11220,8 @@ export interface components {
              * @default 0
              */
             received_minor: number;
+            /** Return Date */
+            return_date?: string | null;
             /** Route */
             route?: string | null;
             /** Sale Minor */
@@ -11228,6 +11237,11 @@ export interface components {
             ticket_number?: string | null;
             /** Travel Date */
             travel_date?: string | null;
+            /**
+             * Trip Type
+             * @description travelian#565. return needs return_date.
+             */
+            trip_type?: ("one_way" | "return") | null;
         };
         /** BooksOptions */
         BooksOptions: {
@@ -11339,6 +11353,8 @@ export interface components {
             profit_minor?: number | null;
             /** Received Minor */
             received_minor: number;
+            /** Return Date */
+            return_date?: string | null;
             /** Route */
             route?: string | null;
             /** Sale Minor */
@@ -11354,6 +11370,11 @@ export interface components {
             ticket_number?: string | null;
             /** Travel Date */
             travel_date?: string | null;
+            /**
+             * Trip Type
+             * @description travelian#565. return needs return_date.
+             */
+            trip_type?: ("one_way" | "return") | null;
         };
         /** BooksSaleFields */
         BooksSaleFields: {
@@ -11374,6 +11395,8 @@ export interface components {
             passengers: number;
             /** Pnr */
             pnr?: string | null;
+            /** Return Date */
+            return_date?: string | null;
             /** Route */
             route?: string | null;
             /** Sale Minor */
@@ -11389,6 +11412,11 @@ export interface components {
             ticket_number?: string | null;
             /** Travel Date */
             travel_date?: string | null;
+            /**
+             * Trip Type
+             * @description travelian#565. return needs return_date.
+             */
+            trip_type?: ("one_way" | "return") | null;
         };
         /** BooksSaleList */
         BooksSaleList: {
@@ -11715,6 +11743,12 @@ export interface components {
              * @default 0
              */
             received_minor: number;
+            /** Return Date */
+            return_date?: string | null;
+            /** Return Departure At */
+            return_departure_at?: string | null;
+            /** Return Flight Number */
+            return_flight_number?: string | null;
             /** Route */
             route?: string | null;
             /**
@@ -11758,6 +11792,11 @@ export interface components {
             ticketing_deadline?: string | null;
             /** Travel Date */
             travel_date?: string | null;
+            /**
+             * Trip Type
+             * @description travelian#565. one_way clears the return fields. return needs return_date, or for a group ticket the return flight and departure.
+             */
+            trip_type?: ("one_way" | "return") | null;
         };
         /** CorrectionResult */
         CorrectionResult: {
@@ -13343,6 +13382,13 @@ export interface components {
              * @enum {string}
              */
             kind: "booking" | "ticket_sale";
+            /**
+             * Return Departure At
+             * @description travelian#565: a return ticket's way back.
+             */
+            return_departure_at?: string | null;
+            /** Return Flight Number */
+            return_flight_number?: string | null;
             /**
              * Route
              * @description e.g. "LHE → JED → LHE".
@@ -18435,6 +18481,12 @@ export interface components {
             received: components["schemas"]["BookingMoney"];
             /** Rejected Reason */
             rejected_reason?: string | null;
+            /** Return Date */
+            return_date?: string | null;
+            /** Return Departure At */
+            return_departure_at?: string | null;
+            /** Return Flight Number */
+            return_flight_number?: string | null;
             /** Route */
             route?: string | null;
             sale: components["schemas"]["BookingMoney"];
@@ -18465,6 +18517,12 @@ export interface components {
             ticketing_deadline?: string | null;
             /** Travel Date */
             travel_date?: string | null;
+            /**
+             * Trip Type
+             * @default one_way
+             * @enum {string}
+             */
+            trip_type: "one_way" | "return";
         };
         /** SaleDetailPassenger */
         SaleDetailPassenger: {
@@ -18616,6 +18674,12 @@ export interface components {
              * @default 0
              */
             received_minor: number;
+            /** Return Date */
+            return_date?: string | null;
+            /** Return Departure At */
+            return_departure_at?: string | null;
+            /** Return Flight Number */
+            return_flight_number?: string | null;
             /** Route */
             route?: string | null;
             /**
@@ -18659,6 +18723,11 @@ export interface components {
             ticketing_deadline?: string | null;
             /** Travel Date */
             travel_date?: string | null;
+            /**
+             * Trip Type
+             * @description travelian#565. one_way clears the return fields. return needs return_date, or for a group ticket the return flight and departure.
+             */
+            trip_type?: ("one_way" | "return") | null;
         };
         /**
          * SaleServicing
@@ -18772,6 +18841,12 @@ export interface components {
             received: components["schemas"]["BookingMoney"];
             /** Rejected Reason */
             rejected_reason?: string | null;
+            /** Return Date */
+            return_date?: string | null;
+            /** Return Departure At */
+            return_departure_at?: string | null;
+            /** Return Flight Number */
+            return_flight_number?: string | null;
             /**
              * Reversed At
              * @description When it was reversed or deleted.
@@ -18825,6 +18900,12 @@ export interface components {
             ticketing_deadline?: string | null;
             /** Travel Date */
             travel_date?: string | null;
+            /**
+             * Trip Type
+             * @default one_way
+             * @enum {string}
+             */
+            trip_type: "one_way" | "return";
         };
         /** SalesReport */
         SalesReport: {
