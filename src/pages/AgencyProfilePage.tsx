@@ -13,7 +13,7 @@ import { GatewayError } from "@/lib/gateway/client";
 /** Agency Profile (agency owner and staff): the agency's logo, printed on its own tickets and itineraries, and its contact
  *  details. The owner changes them; staff only see them. Tickets print Travelian's logo while none is set. */
 export default function AgencyProfilePage() {
-  const { currentRole: role, mfa, refreshAccess } = useRole();
+  const { currentRole: role, currentUser, mfa, refreshAccess } = useRole();
   const [settingUp, setSettingUp] = useState(false);
   const canChange = role === "agency_owner";
   const logo = useAgencyLogo();
@@ -45,6 +45,12 @@ export default function AgencyProfilePage() {
         <h1 className="text-page-title font-bold font-display">Agency Profile</h1>
         <p className="text-body text-muted-foreground">Your logo is printed on your agency's tickets and itineraries.</p>
       </div>
+      {currentUser?.agencyName && (
+        <Card className="rounded-xl">
+          <CardHeader><CardTitle className="font-display text-section">Agency name</CardTitle></CardHeader>
+          <CardContent><p className="break-words text-body font-medium">{currentUser.agencyName}</p></CardContent>
+        </Card>
+      )}
       <Card className="rounded-xl">
         <CardHeader><CardTitle className="font-display text-section">Agency logo</CardTitle></CardHeader>
         <CardContent className="space-y-4">

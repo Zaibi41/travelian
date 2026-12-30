@@ -85,6 +85,8 @@ function AdminShell({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { currentRole, currentUser, modules, accessLoading, accountDisabled, mfa, idleMinutes, refreshAccess } = useRole();
+  // issue 568: an agency account is headed by its agency's name; the open menu still says who is signed in.
+  const accountName = (isAgencyRole(currentRole) && currentUser.agencyName) || currentUser.name;
   // Issue 383, both off unless the gateway says so. Ending the session is enough: the guard goes to sign-in.
   useIdleSignOut(idleMinutes, clearSession);
   // Top bar: sidebar toggle, the announcements from the gateway (#92: staff, and agency users see the ones for agencies; nothing when
@@ -210,7 +212,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
             <div className="ml-auto flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
-                <Button size="control" ref={accountTriggerRef} variant="ghost" aria-label={`${currentUser.name} — Open account menu`} className="h-11 gap-2 rounded-xl px-2">
+                <Button size="control" ref={accountTriggerRef} variant="ghost" aria-label={`${accountName} — Open account menu`} className="h-11 gap-2 rounded-xl px-2">
                   <span className="relative shrink-0">
                     <Avatar className="h-8 w-8">
                       <AvatarImage src={session?.picture} alt="" className="object-cover" />
@@ -219,7 +221,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
                     {unreadCount > 0 && canAccessAdminPath(currentRole, "/admin/notifications") && <span aria-hidden="true" className="absolute right-0 top-0 h-2 w-2 rounded-full bg-primary ring-2 ring-card" />}
                   </span>
                   <span className="hidden text-left sm:block">
-                    <span className="block whitespace-nowrap text-body font-medium">{currentUser.name}</span>
+                    <span className="block max-w-48 truncate text-body font-medium" title={accountName}>{accountName}</span>
                     <span className="block whitespace-nowrap text-label text-muted-foreground">{roleLabel(currentRole)}</span>
                   </span>
                   <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" />

@@ -11882,6 +11882,8 @@ export interface components {
         CurrentUser: {
             /** Agency Id */
             agency_id?: string | null;
+            /** Agency Name */
+            agency_name?: string | null;
             /** Agency Status */
             agency_status?: ("active" | "suspended") | null;
             /** Application Status */

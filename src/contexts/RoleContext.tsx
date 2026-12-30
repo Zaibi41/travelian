@@ -70,13 +70,13 @@ async function syncProfile(session: AuthSession) {
 /** What the gateway says when a Super Admin or Admin has disabled the account (Users > Disable). */
 const INACTIVE = "User account is inactive.";
 
-async function loadAccess(): Promise<{ role: UserRole; modules: ModuleLevels; mfa: MfaState; idleMinutes: number | null }> {
+async function loadAccess(): Promise<{ role: UserRole; modules: ModuleLevels; mfa: MfaState; idleMinutes: number | null; agencyName: string | null }> {
   const { gatewayGet } = await import("@/lib/gateway/client");
   const me = await gatewayGet("/v1/auth/me");
   if (!me || typeof me.role !== "string" || !(me.role in roleUsers)) throw new Error("Unexpected identity answer");
   return {
     role: me.role as UserRole, modules: me.modules && typeof me.modules === "object" ? me.modules : {},
-    mfa: me.mfa ?? null, idleMinutes: me.idle_timeout_minutes ?? null,
+    mfa: me.mfa ?? null, idleMinutes: me.idle_timeout_minutes ?? null, agencyName: me.agency_name?.trim() || null,
   };
 }
 
@@ -89,7 +89,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
   const [accessLoading, setAccessLoading] = useState(() => !!getSession()?.accessToken);
   const [accountDisabled, setAccountDisabled] = useState(false);
   const [accessKnown, setAccessKnown] = useState(false);
-  const [security, setSecurity] = useState<{ mfa: MfaState; idleMinutes: number | null }>({ mfa: null, idleMinutes: null });
+  const [security, setSecurity] = useState<{ mfa: MfaState; idleMinutes: number | null; agencyName: string | null }>({ mfa: null, idleMinutes: null, agencyName: null });
   const setCurrentRole = (role: UserRole, manual = false) => {
     // A manual switch (Super Admin testing another role) shows that role's static menus only. The role set at sign-in comes from
     // the token's groups, which a person added by an agency owner doesn't have: the gateway's answer (/v1/auth/me) must still win.
@@ -134,7 +134,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
       setAccessLoading(false);
       setAccountDisabled(false);
       setAccessKnown(false);
-      setSecurity({ mfa: null, idleMinutes: null });
+      setSecurity({ mfa: null, idleMinutes: null, agencyName: null });
       loadedFor.current = null;
       switched.current = false;
       return;
@@ -144,7 +144,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
     const user = session.sub || session.email;
     if (loadedFor.current !== user) {
       setAccessLoading(true);
-      setSecurity({ mfa: null, idleMinutes: null });
+      setSecurity({ mfa: null, idleMinutes: null, agencyName: null });
     }
     if (session.idToken) void syncProfile(session).catch(() => undefined);
     loadAccess()
@@ -183,7 +183,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
   const accessPending = !!session?.accessToken && loadedFor.current !== (session.sub || session.email);
   const fallbackUser = roleUsers[currentRole];
   const currentUser = session
-    ? { ...fallbackUser, name: session.name || fallbackUser.name, email: session.email || fallbackUser.email }
+    ? { ...fallbackUser, name: session.name || fallbackUser.name, email: session.email || fallbackUser.email, agencyName: security.agencyName ?? undefined }
     : fallbackUser;
 
   return (
