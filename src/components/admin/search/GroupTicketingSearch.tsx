@@ -9,15 +9,16 @@ import { SearchExpiredDialog } from "@/components/SearchExpiredDialog";
 import { searchDeadline, useDeadlinePassed } from "@/lib/search-expiry";
 import { format, parseISO } from "date-fns";
 import { Compass, FileText, Share2 } from "lucide-react";
+import { TripTypeControl } from "@/components/TripTypeControl";
+import { SectorPickerDialog } from "@/components/group-ticketing/SectorPickerDialog";
+import { GROUP_TRIP_TABS, type AvailableSector, type GroupTripTab } from "@/lib/group-ticketing";
 import { QuoteDialog } from "@/components/admin/search/QuoteDialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DashboardErrorNotice } from "@/components/admin/dashboard/DashboardStates";
 import { GroupTravelersPicker } from "@/components/admin/search/GroupTravelersPicker";
-import { LabeledSelect } from "@/components/ui/labeled-select";
 import { DayFirstDateField } from "@/components/ui/day-first-date-field";
-import { FieldLabel, RouteRow, SEARCH_FIELD, SearchSubmitButton } from "@/components/admin/ui/search-form";
+import { FieldLabel, RouteRow, SearchSubmitButton } from "@/components/admin/ui/search-form";
 import { SectorAirportSelect } from "@/components/admin/ui/SectorAirportSelect";
-import { Chip } from "@/components/ui/feedback";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { AirlineLogo } from "@/components/ui/airline-logo";
 import { returnBaggage, underBaggageLabel } from "@/lib/baggage";
@@ -31,11 +32,10 @@ import { useSiteContact } from "@/lib/site-switches";
 import { formatMoney } from "@/lib/admin-bookings/format";
 import { groupHoldFormPath } from "@/lib/admin-search/group-holds";
 import {
-  fetchGroupInventory, groupTravelerCount, inventoryOptions, inventorySectors, isCompleteSearch, parseGroupSearch, resultRows, searchGroupFares, writeGroupSearch,
+  fetchGroupInventory, groupTravelerCount, inventoryOptions, inventorySectorsByTab, isCompleteSearch, parseGroupSearch, resultRows, searchGroupFares, writeGroupSearch,
   type GroupResultRow, type GroupSearch,
 } from "@/lib/admin-search/group-ticketing";
 
-const ANY = "any";
 /** The sector a search is on: its picked route as flown, else From-To ("" when either is empty). */
 const sectorKey = (search: GroupSearch) => search.route ?? (search.from && search.to ? `${search.from}-${search.to}` : "");
 /** Shown under a disabled Hold seats when the gateway gave no reason of its own. */
@@ -125,12 +125,18 @@ export function GroupTicketingSearch() {
 
   const options = inventoryOptions(inventory.data?.data ?? []);
   // The sectors as the website lists them: every route as flown (ISB → MCT → RUH is its own sector), no fare counts.
-  const sectors = inventorySectors(inventory.data?.data ?? []);
+  const sectors = inventorySectorsByTab(inventory.data?.data ?? []);
   const airports = (side: "from" | "to") => [...new Set(options.sectors.map(sector => sector[side]))].sort();
-  // The first 4 sectors (most departures) as buttons, all of them in the All sectors list, as on the website.
-  const suggested = sectors.slice(0, 4);
   const commit = (next: GroupSearch) => setParams(writeGroupSearch(params, next), { replace: true });
-  const rows = results.data ? resultRows(results.data.data, search.route) : [];
+  // An old link without a tab shows both kinds; a fare with a return flight is an Umrah group (travelian#553).
+  const rows = (results.data ? resultRows(results.data.data, search.route) : [])
+    .filter(row => !search.type || (row.returnLeg ? "umrah" : "oneway") === search.type);
+  const tab: GroupTripTab = draft.type ?? "oneway";
+  const pickSector = (sector: AvailableSector, type: GroupTripTab) => {
+    const next = { ...draft, type, from: sector.from, to: sector.to, route: sector.sector };
+    setDraft(next);
+    commit(next);
+  };
   const withKids = Boolean(search.children || search.infants);
   const canSearch = isCompleteSearch(draft);
   // issue 394: the validity runs unseen; when it ends, one popup asks for a new search.
@@ -146,63 +152,6 @@ export function GroupTicketingSearch() {
     <div className="flex min-w-0 flex-col gap-section-gap">
       <SearchExpiredDialog open={expired} onSearchAgain={searchAgain} onHome={() => navigate("/admin/bookings/new")} />
       <section aria-label="Search group fares" className="flex flex-col gap-3 rounded-xl border border-border bg-card px-card py-3.5 shadow-card">
-        {/* Row 1 (as the website): Available sectors (the first 4 as buttons), the All sectors list and the Travelers
-            dropdown (issue 330). The field row below: From, swap, To, Departure Date, search. */}
-        <div className="flex flex-wrap items-end gap-3">
-          {inventory.error ? (
-            <div className="min-w-0 flex-[1_1_20rem]"><DashboardErrorNotice message={errorMessage(inventory.error)} /></div>
-          ) : (
-            <>
-              <div className="min-w-0 flex-[1_1_20rem]">
-                <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                  {inventory.isPending && <Skeleton className="h-8 w-56 rounded-md" />}
-                  {suggested.length > 0 && (
-                    <>
-                      <span className="flex items-center gap-1.5 whitespace-nowrap text-label font-medium text-muted-foreground">
-                        <Compass className="h-4 w-4" aria-hidden="true" /> Available sectors:
-                      </span>
-                      {suggested.map(sector => {
-                        const selected = sectorKey(draft) === sector.sector;
-                        return (
-                          <Chip
-                            key={sector.sector}
-                            data-route-chip
-                            pressed={selected}
-                            onClick={() => setDraft({ ...draft, from: sector.from, to: sector.to, route: sector.sector })}
-                          >
-                            {sector.label}
-                          </Chip>
-                        );
-                      })}
-                    </>
-                  )}
-                  {inventory.data && sectors.length === 0 && (
-                    <p className="text-body text-muted-foreground">No group sectors are available right now.</p>
-                  )}
-                </div>
-              </div>
-              <div className="w-full min-w-0 sm:w-56">
-                <LabeledSelect
-                  id="group-sector"
-                  label="Select available sector"
-                  value={sectors.some(sector => sector.sector === sectorKey(draft)) ? sectorKey(draft) : ANY}
-                  options={[
-                    { value: ANY, label: "All sectors" },
-                    ...sectors.map(sector => ({ value: sector.sector, label: sector.label })),
-                  ]}
-                  onChange={value => {
-                    const picked = sectors.find(sector => sector.sector === value);
-                    setDraft({ ...draft, from: picked?.from, to: picked?.to, route: picked?.sector });
-                  }}
-                />
-              </div>
-            </>
-          )}
-          <div className="w-full min-w-0 sm:w-auto">
-            <GroupTravelersPicker value={draft} onChange={party => setDraft({ ...draft, ...party })} />
-          </div>
-        </div>
-
         <form
           id="group-search-form"
           className="admin-search-form flex min-w-0 flex-col gap-3"
@@ -212,9 +161,21 @@ export function GroupTicketingSearch() {
             // The same search again (an expired one, say) keeps the same address, so it has to be asked for again.
             const asked = (value: GroupSearch) => JSON.stringify([value.from, value.to, value.date, value.adults, value.children, value.infants]);
             if (asked(draft) === asked(search)) void results.refetch();
-            commit(draft);
+            commit({ ...draft, type: tab });
           }}
         >
+          {/* Line 1, as Search > Flights: the tabs, Travelers and every available sector. */}
+          <div className="flex flex-wrap items-center gap-2">
+            <TripTypeControl<GroupTripTab> radio options={GROUP_TRIP_TABS} buttonClassName="h-11 text-body sm:h-8" value={tab}
+              onChange={type => setDraft({ ...draft, type })} />
+            <GroupTravelersPicker value={draft} onChange={party => setDraft({ ...draft, ...party })} />
+            <SectorPickerDialog sectors={sectors} status={inventory.error ? "error" : inventory.isPending ? "loading" : "ready"}
+              selected={sectorKey(draft)} onPick={pickSector}>
+              <Button type="button" variant="outline" size="control-sm" className="gap-1.5">
+                <Compass className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />All available sectors
+              </Button>
+            </SectorPickerDialog>
+          </div>
           {/* The same field row as Search > Flights (theme.css, .admin-search-row): From and To (limited to the
               available sectors) with the round swap, Departure Date and the search button. */}
           <div className="admin-search-row">
@@ -235,6 +196,7 @@ export function GroupTicketingSearch() {
             <div data-size="submit"><SearchSubmitButton label="Search group fares" disabled={!canSearch} /></div>
           </div>
         </form>
+        {inventory.error && <DashboardErrorNotice message={errorMessage(inventory.error)} />}
       </section>
       {sectorChosen && calendar.status === "ready" && (
         <GroupFareCalendar

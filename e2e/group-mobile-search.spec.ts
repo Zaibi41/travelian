@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { gatewayView, isGateway, isLocal } from "./support/gateway";
 
 // Issue #161 (Group Tickets on phones): tapping a sector (or Search) scrolls to the results heading and focuses it;
-// phones show the sectors once (chips, no extra list); no empty space above Search. Desktop unchanged.
+// sectors are picked in the "All available sectors" popup (travelian#553).
 // Intercepted gateway answers only.
 
 const money = { amount_minor: 9_000_000, currency: "PKR" };
@@ -33,53 +33,21 @@ for (const width of [390, 360]) {
   test.describe(`phone ${width}px`, () => {
     test.use({ viewport: { width, height: 780 }, isMobile: true, hasTouch: true });
 
-    test("a sector tap brings the results heading into view; one sector control; Search right under the fields", async ({ page }) => {
+    test("a sector tap in the popup opens its results", async ({ page }) => {
       await mock(page);
       await page.goto("/group-ticketing");
-      const chips = form(page).getByRole("button", { name: /→/ });
-      await expect(chips.first()).toBeVisible();
-      // Every sector as a chip (sideways scroll), no "Select available sector" list.
-      await expect(chips).toHaveCount(SECTORS.length);
-      await expect(form(page).getByRole("combobox", { name: /Select available sector/ })).toBeHidden();
-      // Search 8–16px under the last field.
-      const gap = await form(page).evaluate(content => {
-        const submit = content.querySelector(".unified-search-submit")!.getBoundingClientRect();
-        const date = content.querySelector('.group-search-fields button[aria-haspopup="dialog"]')!.getBoundingClientRect();
-        return submit.top - date.bottom;
-      });
-      expect(gap).toBeGreaterThanOrEqual(8);
-      expect(gap).toBeLessThanOrEqual(16);
-      await shot(page, `after-e2e-form-${width}`);
+      await expect(form(page).getByRole("button", { name: /→/ })).toHaveCount(0); // no chips on the form
+      await form(page).getByRole("button", { name: "All available sectors" }).tap();
+      const dialog = page.getByRole("dialog", { name: "All available sectors" });
+      const sectors = dialog.getByRole("button", { name: /→/ });
+      await expect(sectors).toHaveCount(SECTORS.length);
+      await expect.poll(async () => (await dialog.boundingBox())!.width).toBeGreaterThanOrEqual(width - 1); // full screen, once opened
+      await shot(page, `after-e2e-popup-${width}`);
 
-      await chips.filter({ hasText: "KHI → JED" }).tap();
-      const heading = page.getByRole("heading", { name: "KHI → JED Group Tickets" });
-      await expect(heading).toBeFocused();
-      await expect.poll(async () => {
-        const box = await heading.boundingBox();
-        return Boolean(box && box.y >= 0 && box.y + box.height <= 780);
-      }).toBe(true);
-      await page.waitForTimeout(800);
-      await shot(page, `after-e2e-results-${width}`);
+      await sectors.filter({ hasText: "KHI → JED" }).tap();
+      await expect(page).toHaveURL(/\/group-ticketing\/results\?from=KHI&to=JED&route=KHI-JED&type=oneway/);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Group fare results: KHI to JED");
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
-
-      // Search from the form does the same.
-      await page.evaluate(() => window.scrollTo(0, 0));
-      await chips.filter({ hasText: "LHE → JED" }).tap();
-      await expect(page.getByRole("heading", { name: "LHE → JED Group Tickets" })).toBeFocused();
     });
   });
 }
-
-test("desktop 1440: four chips plus the sector list, the page does not move", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await mock(page);
-  await page.goto("/group-ticketing");
-  const chips = form(page).getByRole("button", { name: /→/ });
-  await expect(chips.first()).toBeVisible();
-  await expect(chips.filter({ visible: true })).toHaveCount(4);
-  await expect(form(page).getByRole("combobox", { name: /Select available sector/ })).toBeVisible();
-  await chips.filter({ hasText: "KHI → JED" }).click();
-  await expect(page.getByRole("heading", { name: "KHI → JED Group Tickets" })).toBeVisible();
-  await page.waitForTimeout(500);
-  expect(await page.evaluate(() => window.scrollY)).toBe(0);
-});

@@ -7,7 +7,7 @@ import { todayIso } from "@/lib/admin-search/date-display";
 import { gatewayGet, gatewayPost, type GatewayOptions, type PostResponse } from "@/lib/gateway/client";
 import { groupBaggageText, type BaggageText } from "@/lib/baggage";
 import type { components } from "@/lib/gateway/schema";
-import { extractAvailableSectors, groupTicketRoute, type AvailableSector, type GroupTicket as RouteTicket } from "@/lib/group-ticketing";
+import { extractAvailableSectors, groupTicketRoute, groupTripTab, sectorsByTab, type AvailableSector, type GroupTicket as RouteTicket, type GroupTripTab, type SectorGroups } from "@/lib/group-ticketing";
 
 export type GroupInventory = components["schemas"]["GroupView"];
 export type GroupTicket = components["schemas"]["GroupTicketView"];
@@ -38,6 +38,8 @@ export interface GroupSearch {
   infants?: number;
   /** A sector picked from the list, as flown (e.g. "ISB-MCT-RUH"); applies while From and To are still its own (issue 330). */
   route?: string;
+  /** The tab (travelian#553): results show its groups only; an old link without it shows both. */
+  type?: GroupTripTab;
 }
 
 /** The most travelers in one search, adults + children + infants: the same as the Flights Travelers dropdown. */
@@ -63,6 +65,11 @@ function routeTicket(group: GroupInventory, ticket: GroupInventory["tickets"][nu
 /** Every route as flown, most departures first: the same list as the website's Group Ticketing search. */
 export function inventorySectors(groups: GroupInventory[]): AvailableSector[] {
   return extractAvailableSectors(groups.flatMap(group => group.tickets.map(ticket => routeTicket(group, ticket))));
+}
+
+/** The same, split into Umrah (return) and one-way groups for the sector popup (travelian#553). */
+export function inventorySectorsByTab(groups: GroupInventory[]): SectorGroups {
+  return sectorsByTab(groups.flatMap(group => group.tickets.map(ticket => routeTicket(group, ticket))));
 }
 
 /** Any one of From, To and date is enough; the empty ones are sent as null. */
@@ -135,12 +142,13 @@ export function parseGroupSearch(params: URLSearchParams): GroupSearch {
     children: childrenSafe,
     infants: infantsSafe,
     route: code("from") && code("to") ? params.get("route")?.trim().toUpperCase() || undefined : undefined,
+    type: groupTripTab(params.get("type")),
   };
 }
 
 export function writeGroupSearch(params: URLSearchParams, search: GroupSearch): URLSearchParams {
   const next = new URLSearchParams(params);
-  for (const key of ["from", "to", "date", "adults", "children", "infants", "airline", "route"]) next.delete(key);
+  for (const key of ["from", "to", "date", "adults", "children", "infants", "airline", "route", "type"]) next.delete(key);
   if (search.from) next.set("from", search.from);
   if (search.to) next.set("to", search.to);
   if (search.date) next.set("date", search.date);
@@ -148,6 +156,7 @@ export function writeGroupSearch(params: URLSearchParams, search: GroupSearch): 
   if (search.children) next.set("children", String(search.children));
   if (search.infants) next.set("infants", String(search.infants));
   if (search.route && search.from && search.to) next.set("route", search.route);
+  if (search.type) next.set("type", search.type);
   return next;
 }
 

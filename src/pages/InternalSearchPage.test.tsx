@@ -98,7 +98,7 @@ describe("Search (internal roles)", () => {
     expect(document.body.textContent).not.toMatch(/Owned|Supplier|dhillu|skypass/i);
     expect(screen.getAllByRole("button", { name: /^Create quote/ }).length).toBeGreaterThan(0);   // quotations for group fares (owner, 18 Dec)
     expect(screen.queryByRole("button", { name: /^(Book|Quote)/ })).not.toBeInTheDocument();   // (the fare notice says "after booking")
-    expect(await screen.findByRole("button", { name: /^LHE → DMM$/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "All available sectors" })).toBeInTheDocument(); // travelian#553
   });
 
   it("Hold seats opens the traveler details page with the fare, sector and adults from the search", async () => {

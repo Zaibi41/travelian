@@ -28,6 +28,15 @@ const SEARCH = { expires_in_seconds: 600, data: [
   group("r1", "LAHORE - JEDDAH - LAHORE", "PA", [leg("PA470", "LHE", "JED", day(25)), leg("PA471", "JED", "LHE", day(40), "return")]),
 ] };
 
+/** "All available sectors" (travelian#553): the popup and its sector buttons. */
+async function sectorPopup(page: Page) {
+  await page.getByRole("button", { name: "All available sectors" }).click();
+  const dialog = page.getByRole("dialog", { name: "All available sectors" });
+  const sectors = dialog.getByRole("button", { name: /→/ });
+  await expect(sectors.first()).toBeVisible({ timeout: 20_000 });
+  return { dialog, sectors };
+}
+
 async function open(page: Page, width: number, path = "/group-ticketing") {
   await page.setViewportSize({ width, height: 900 });
   await page.route("**/*", route => {
@@ -42,7 +51,7 @@ async function open(page: Page, width: number, path = "/group-ticketing") {
   await page.goto(path);
 }
 
-/** An agency user: the admin search with the sector chips (Travelian staff have the gateway New Booking search, no chips). */
+/** An agency user: the New Booking group search. */
 async function agencySession(page: Page) {
   await page.addInitScript(() => localStorage.setItem("travelian.session.v1", JSON.stringify({
     email: "agency-test@travelian.com", groups: ["agency_owner"], name: "Agency Test", createdAt: new Date().toISOString(),
@@ -53,31 +62,33 @@ async function agencySession(page: Page) {
 for (const width of [390, 1440]) {
   test(`${width}px: a stop or a return is its own sector; picking it shows that route only`, async ({ page }) => {
     await open(page, width);
-    const select = page.getByRole("combobox", { name: /Select available sector/ });
-    const chips = page.locator(".unified-search-content").getByRole("button", { name: /→/ });
-    await expect(chips.first()).toBeVisible({ timeout: 20_000 });
-    // The default routes show until the search answers: wait for the searched ones.
-    await expect(page.locator(".unified-search-content").getByRole("button", { name: /ISB → RUH/ }).first()).toBeAttached({ timeout: 20_000 });
-    // Every route as flown, the non-stop one apart from the one via Muscat.
-    const labels = await chips.allInnerTexts();
-    if (width >= 640) {
-      // Desktop: four chips, the rest in the sector list.
-      await select.click();
-      labels.push(...await page.getByRole("option").allInnerTexts());
-      await page.keyboard.press("Escape");
-    }
-    const text = labels.join(" | ");
+    const { dialog, sectors } = await sectorPopup(page);
+    await expect(dialog.getByRole("heading", { level: 3 })).toHaveText(["Umrah groups", "Other groups"]);
+    const text = (await sectors.allInnerTexts()).join(" | ");
     for (const route of ["ISB → MCT → RUH", "ISB → RUH", "SKT → DXB → DMM", "LHE → JED → LHE"]) expect(text).toContain(route);
 
-    const viaMuscat = chips.filter({ hasText: "ISB → MCT → RUH" });
-    if (width < 640) await viaMuscat.scrollIntoViewIfNeeded();
-    await viaMuscat.click();
-    await expect(page).toHaveURL(/\/group-ticketing\/results\?from=ISB&to=RUH&route=ISB-MCT-RUH/);
+    await sectors.filter({ hasText: "ISB → MCT → RUH" }).click();
+    await expect(page).toHaveURL(/\/group-ticketing\/results\?from=ISB&to=RUH&route=ISB-MCT-RUH&type=oneway/);
     const cards = page.locator("main .shadow-card").filter({ has: page.getByRole("button", { name: "Flight Details" }) });
     await expect(cards.first()).toBeVisible({ timeout: 20_000 });
     await expect(cards).toHaveCount(2); // the two Salam Air fares via Muscat; not the two non-stop ones
     for (const card of await cards.all()) await expect(card).toContainText(/Salam/i);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  });
+
+  test(`${width}px: an Umrah sector by keyboard opens its return fares`, async ({ page }) => {
+    await open(page, width);
+    await page.getByRole("button", { name: "All available sectors" }).press("Enter");
+    const sector = page.getByRole("dialog").getByRole("button", { name: /LHE → JED → LHE/ });
+    await expect(sector).toBeVisible({ timeout: 20_000 });
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "All available sectors" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await sector.focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/from=LHE&to=JED&route=LHE-JED-LHE&type=umrah/);
+    await expect(page.locator("main .shadow-card").filter({ has: page.getByRole("button", { name: "Flight Details" }) })).toHaveCount(1, { timeout: 20_000 });
   });
 }
 
@@ -88,44 +99,25 @@ test("the sector cards on Group Ticketing show the whole route", async ({ page }
 });
 
 for (const width of [390, 768, 1440]) {
-  test(`${width}px: no fare counts on Group Ticketing: chips, sector list and sector cards show the route only`, async ({ page }) => {
+  test(`${width}px: no fare counts on Group Ticketing: sector popup and sector cards show the route only`, async ({ page }) => {
     await open(page, width);
-    const chips = page.locator(".unified-search-content").getByRole("button", { name: /→/ });
-    await expect(chips.first()).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByRole("heading", { name: "Popular Group Sectors" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Popular Group Sectors" })).toBeVisible({ timeout: 20_000 });
     const main = page.locator("main");
     await expect(main.getByText(/\d+\s+available/)).toHaveCount(0);
     await expect(main.getByText(/\d+\s+group departures?/)).toHaveCount(0);
-    if (width >= 640) {
-      await page.getByRole("combobox", { name: /Select available sector/ }).click();
-      const options = await page.getByRole("option").allInnerTexts();
-      expect(options.some(option => option.includes("ISB → MCT → RUH"))).toBe(true);
-      expect(options.join(" | ")).not.toMatch(/\d+ available/);
-      await page.keyboard.press("Escape");
-    }
-    if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/group-no-counts-${width}.png`, fullPage: true });
+    const { sectors } = await sectorPopup(page);
+    expect((await sectors.allInnerTexts()).join(" | ")).not.toMatch(/\d+\s+available|\(\d+\)/);
+    if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/group-no-counts-${width}.png` });
   });
 }
 
 for (const width of [390, 1440]) {
-  test(`${width}px: no fare counts on the homepage Group Ticketing tab or an agency's admin group search`, async ({ page }) => {
-    await open(page, width, "/");
-    await page.getByRole("tab", { name: "Group Tickets" }).or(page.getByRole("button", { name: "Group Tickets", exact: true })).first().click();
-    let chips = page.locator(".unified-search-content").getByRole("button", { name: /→/ });
-    await expect(chips.first()).toBeVisible({ timeout: 20_000 });
-    expect((await chips.allInnerTexts()).join(" | ")).not.toMatch(/\d+\s+available|\(\d+\)/);
-    if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/home-group-${width}.png` });
-
+  test(`${width}px: no fare counts or supplier names on an agency's admin group search`, async ({ page }) => {
     await agencySession(page);
-    await page.goto("/admin/bookings/new?tab=group-ticketing");
-    chips = page.getByRole("button", { name: /→/ });
-    await expect(chips.first()).toBeVisible({ timeout: 20_000 });
-    expect((await chips.allInnerTexts()).join(" | ")).not.toMatch(/\d+\s+available|\(\d+\)/);
-    if (width >= 640) {
-      await page.getByRole("combobox", { name: /Select available sector/ }).click();
-      expect((await page.getByRole("option").allInnerTexts()).join(" | ")).not.toMatch(/\d+ available/);
-      await page.keyboard.press("Escape");
-    }
+    await open(page, width, "/admin/bookings/new?tab=group-ticketing");
+    const { dialog, sectors } = await sectorPopup(page);
+    expect((await sectors.allInnerTexts()).join(" | ")).not.toMatch(/\d+\s+available|\(\d+\)/);
+    await expect(dialog).not.toContainText(/skypass|dhillu|supplier/i);
     if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/admin-group-${width}.png` });
   });
 }

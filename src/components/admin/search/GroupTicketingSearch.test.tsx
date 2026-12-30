@@ -166,16 +166,39 @@ describe("Group Ticketing search form matches the website (issue 330)", () => {
     gateway.search.mockReset().mockResolvedValue(view());
   });
 
-  it("has Available sectors, an All sectors list, Travelers and an optional date, with no Airline, Adults, Children or Infants boxes", async () => {
+  it("has the two tabs, Travelers, All available sectors and an optional date; no sector chips or list (travelian#553)", async () => {
     renderAt("adults=1");
-    expect(await screen.findByText("Available sectors:")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "LHE → DMM" })).toBeInTheDocument(); // no fare counts
-    expect(screen.getByRole("button", { name: "ISB → MCT → JED" })).toBeInTheDocument(); // a stop is its own sector
-    expect(screen.getByText("All sectors")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "One-way" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Umrah Groups" })).not.toBeChecked();
     expect(screen.getByRole("button", { name: "Travelers: 1 adult" })).toBeInTheDocument();
     expect(screen.getByPlaceholderText("All departure dates")).toHaveValue("");
-    expect(screen.queryByLabelText("Airline")).not.toBeInTheDocument();
+    expect(screen.queryByText("Available sectors:")).not.toBeInTheDocument();
+    expect(screen.queryByText("All sectors")).not.toBeInTheDocument();
     for (const name of ["Adults", "Children", "Infants"]) expect(screen.queryByRole("spinbutton", { name })).not.toBeInTheDocument();
+  });
+
+  it("the popup lists Umrah groups first, and a sector picks its tab, fills From and To and searches at once", async () => {
+    const back = [{ direction: "outbound", origin: "LHE", destination: "JED" }, { direction: "return", origin: "JED", destination: "LHE" }];
+    gateway.inventory.mockResolvedValue({ data: [{ id: "g1", sector: "LHE - DMM", tickets: [ticket({ id: "a" })] },
+      { id: "g3", sector: "LHE - JED", tickets: [ticket({ id: "u", sector: "LHE - JED", legs: back })] }] });
+    renderAt("adults=1");
+    fireEvent.click(screen.getByRole("button", { name: "All available sectors" }));
+    const dialog = await screen.findByRole("dialog", { name: "All available sectors" });
+    await within(dialog).findByText(/LHE → DMM/);
+    expect(within(dialog).getAllByRole("heading", { level: 3 }).map(heading => heading.textContent)).toEqual(["Umrah groups", "Other groups"]);
+    fireEvent.click(within(dialog).getByRole("button", { name: /LHE → JED → LHE/ }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("radio", { name: "Umrah Groups" })).toBeChecked());
+    await waitFor(() => expect(gateway.search).toHaveBeenLastCalledWith(expect.objectContaining({ from: "LHE", to: "JED", type: "umrah" }), expect.anything()));
+  });
+
+  it("each tab's results hold its own groups only", async () => {
+    gateway.search.mockResolvedValue({ data: [{ id: "g1", sector: "x", tickets: [ticket({ id: "one" }),
+      ticket({ id: "two", legs: [{ direction: "outbound", origin: "LHE", destination: "DMM" }, { direction: "return", origin: "DMM", destination: "LHE" }] })] }] });
+    renderAt("from=LHE&to=DMM&type=umrah");
+    const results = await screen.findByRole("region", { name: "Results" });
+    await within(results).findAllByText(/Return /);
+    expect(within(results).getAllByRole("row")).toHaveLength(2); // the header and the return fare
   });
 
   it("the Travelers dropdown keeps at least 1 adult, at most one infant per adult and 9 in all, and goes with the search", async () => {

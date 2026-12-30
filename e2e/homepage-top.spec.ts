@@ -98,16 +98,13 @@ for (const width of [1440, 1024, 320]) {
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await tabs.getByRole("button", { name: "Group Tickets", exact: true }).click();
-    // Group Ticketing: Origin and Destination everywhere; the "available sector" shortcut is on wider screens only.
+    // Group Ticketing: Origin, Destination and "All available sectors" everywhere; with no sectors the popup says so.
     await expect(page.getByLabel("Origin", { exact: true })).toBeVisible();
     await expect(page.getByLabel("Destination", { exact: true })).toBeVisible();
-    if (width >= 1024) {
-      await page.getByRole("combobox", { name: "Select available sector", exact: true }).click();
-      await page.getByRole("option", { name: "LHE → JED", exact: true }).click();
-      await expect(page).toHaveURL(/\/group-ticketing$/);
-    } else {
-      await expect(page.getByRole("combobox", { name: "Select available sector", exact: true })).toHaveCount(0);
-    }
+    await page.getByRole("button", { name: "All available sectors" }).click();
+    await expect(page.getByRole("dialog")).toContainText(/No group sectors are available|couldn't be loaded/);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
   });
 }
