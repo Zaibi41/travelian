@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AdminSidebar } from "@/components/AdminSidebar";
 import { Bell, ChevronDown, Globe, KeyRound, LogOut, Pencil, UserRound } from "lucide-react";
@@ -220,9 +221,9 @@ function AdminShell({ children }: { children: React.ReactNode }) {
                     </Avatar>
                     {unreadCount > 0 && canAccessAdminPath(currentRole, "/admin/notifications") && <span aria-hidden="true" className="absolute right-0 top-0 h-2 w-2 rounded-full bg-primary ring-2 ring-card" />}
                   </span>
-                  <span className="hidden text-left sm:block">
-                    <span className="block max-w-48 truncate text-body font-medium" title={accountName}>{accountName}</span>
-                    <span className="block whitespace-nowrap text-label text-muted-foreground">{roleLabel(currentRole)}</span>
+                  <span className={cn("min-w-0 text-left", isAgencyRole(currentRole) ? "block" : "hidden sm:block")}>
+                    <span className="block max-w-24 truncate text-body font-medium sm:max-w-48" title={accountName}>{accountName}</span>
+                    <span className="hidden whitespace-nowrap text-label text-muted-foreground sm:block">{roleLabel(currentRole)}</span>
                   </span>
                   <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" />
                 </Button>

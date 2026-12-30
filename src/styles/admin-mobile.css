@@ -11,6 +11,10 @@
   overflow-y: hidden;
   scrollbar-width: none;
 }
+/* Tabs keep their full label width (the 44px touch rule must not squeeze them); the strip scrolls instead (issue 592). */
+.tab-strip :is(button, [role="tab"], a, li) {
+  flex-shrink: 0;
+}
 .tab-strip::-webkit-scrollbar {
   display: none;
 }
@@ -103,5 +107,51 @@
     flex-shrink: 0;
     text-align: left;
     color: hsl(var(--muted-foreground));
+  }
+}
+
+/* Same pattern, but stacked below 1024px (issue 592): table.stack-rows-lg. */
+@media (max-width: 1023px) {
+  :root[data-app-theme="admin"] .stack-rows-lg:is(table),
+  :root[data-app-theme="admin"] .stack-rows-lg :is(tbody, tr) {
+    display: block;
+    min-width: 0;
+  }
+  :root[data-app-theme="admin"] .stack-rows-lg thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  :root[data-app-theme="admin"] .stack-rows-lg tr {
+    padding-block: 0.5rem;
+  }
+  :root[data-app-theme="admin"] .stack-rows-lg td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    height: auto;
+    max-width: none;
+    padding-block: 0.25rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: right;
+  }
+  :root[data-app-theme="admin"] .stack-rows-lg td:not([data-label]) {
+    text-align: left;
+  }
+  :root[data-app-theme="admin"] .stack-rows-lg td[data-label]::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    text-align: left;
+    color: hsl(var(--muted-foreground));
+  }
+  :root[data-app-theme="admin"] .stack-rows-lg td {
+    position: static;
+  }
+  :root[data-app-theme="admin"] .stack-rows-lg tr + tr {
+    border-top: 1px solid hsl(var(--border));
   }
 }
