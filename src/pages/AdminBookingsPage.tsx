@@ -5,7 +5,7 @@ import { ProductTabLinks } from "@/components/admin/ui/ProductTabLinks";
 import { SimplePagination as Pagination } from "@/components/ui/simple-pagination";
 import { AirlineLogo } from "@/components/ui/airline-logo";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
-import { FileText, LayoutList, Plane, Search, Users, type LucideIcon } from "lucide-react";
+import { FileText, LayoutList, Plane, Search, SlidersHorizontal, Users, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -99,12 +99,11 @@ function BookingsRegister({ tab }: { tab: BookingsTab }) {
   );
 }
 
-/** Agency phones (issue 470): one row that scrolls sideways, so the filters and first booking are near the top. */
+/** Issue 587: every chip shows on phones, wrapped, for agency and staff alike. */
 const CHIP_ROW = "flex flex-wrap gap-2";
-const AGENCY_CHIP_ROW = `${CHIP_ROW} max-md:-mx-1 max-md:flex-nowrap max-md:overflow-x-auto max-md:px-1 max-md:py-1`;
 
 function Cards({ cards, flights, filters }: { cards: BookingList["cards"]; flights: boolean; filters: BookingsFilters }) {
-  const chipRow = useBookingsScope() === "agency" ? AGENCY_CHIP_ROW : CHIP_ROW;
+  const chipRow = CHIP_ROW;
   const count = (value: number) => formatCount(value);
   // Clicking a card lists the rows it counts; clicking the selected card (or All Bookings) clears it.
   const href = (card?: BookingCard) => {
@@ -177,6 +176,7 @@ interface FiltersProps {
 function Filters({ filters, data, flights, onChange }: FiltersProps) {
   const [search, setSearch] = useState(filters.q ?? "");
   useEffect(() => setSearch(filters.q ?? ""), [filters.q]);
+  const [showFilters, setShowFilters] = useState(false);
   // An agency sees only its own bookings: no Agency filter.
   const ownAgencyOnly = useBookingsScope() === "agency";
   const providers = data?.filter_options.providers;
@@ -200,6 +200,10 @@ function Filters({ filters, data, flights, onChange }: FiltersProps) {
   }
 
   const anyOption = { value: ANY, label: "Any" };
+  // Issue 587: on phones only Search stays open; the other filters sit behind a Filters button (tablet and desktop show them all).
+  const appliedCount = [
+    filters.period !== "all", filters.bookingStatus, filters.paymentStatus, filters.issuanceStatus, filters.provider, !ownAgencyOnly && filters.agency,
+  ].filter(Boolean).length;
   const agencies = data?.filter_options.agencies ?? [];
 
   return (
@@ -227,6 +231,12 @@ function Filters({ filters, data, flights, onChange }: FiltersProps) {
             />
           </div>
         </form>
+        <Button type="button" variant="outline" size="control" className="md:hidden" aria-expanded={showFilters} aria-controls="bookings-more-filters"
+          onClick={() => setShowFilters(open => !open)}>
+          <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" />
+          Filters{appliedCount > 0 && ` (${appliedCount})`}
+        </Button>
+        <div id="bookings-more-filters" className={cn("contents", !showFilters && "max-md:hidden")}>
         <LabeledSelect triggerClassName={SEARCH_FIELD}
           id="bookings-filter-date"
           label="Date range"
@@ -236,8 +246,9 @@ function Filters({ filters, data, flights, onChange }: FiltersProps) {
         />
         {/* Travel date isn't recorded yet, so Created date is the only date type. */}
         <LabeledSelect triggerClassName={SEARCH_FIELD} id="bookings-filter-date-type" label="Date type" value="created" options={[{ value: "created", label: "Created date" }]} onChange={() => undefined} />
+        </div>
       </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className={cn("grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5", !showFilters && "max-md:hidden")}>
         <LabeledSelect triggerClassName={SEARCH_FIELD}
           id="bookings-filter-booking-status"
           label="Booking status"
