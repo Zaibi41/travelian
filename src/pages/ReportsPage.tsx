@@ -223,12 +223,12 @@ function SimpleTable({ label, head, rows, empty }: { label: string; head: string
   if (!rows.length) return <EmptyState title={empty} />;
   return (
     <div className={cn(TABLE.wrap, "shadow-none")}>
-      <table className={cn(TABLE.table, "min-w-[36rem]")} aria-label={label}>
+      <table className={cn(TABLE.table, "stack-rows-lg lg:min-w-[36rem]")} aria-label={label}>
         <thead><tr className={TABLE.headRow}>{head.map((h, i) => <th key={h} scope="col" className={cn(TABLE.th, i > 0 && /Rs|Amount|Due|Total|Profit|Sales|charge|fees|Payments|Bookings/i.test(h) && "text-right")}>{h}</th>)}</tr></thead>
         <tbody>
           {rows.map((cells, r) => (
             <tr key={r} className={TABLE.row}>
-              {cells.map((cell, c) => <td key={c} className={cn(TABLE.td, c > 0 && typeof cell === "string" && /^-?Rs |^\d+$/.test(cell) && "whitespace-nowrap text-right tabular-nums")}>{cell}</td>)}
+              {cells.map((cell, c) => <td key={c} data-label={c > 0 ? head[c] : undefined} className={cn(TABLE.td, c > 0 && typeof cell === "string" && /^-?Rs |^\d+$/.test(cell) && "whitespace-nowrap text-right tabular-nums")}>{cell}</td>)}
             </tr>
           ))}
         </tbody>
