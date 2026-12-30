@@ -159,29 +159,38 @@ for (const width of [1440, 1024, 768, 390]) {
     await page.screenshot(shot(width, "wallets"));
 
     await page.goto("/admin/finance/ticket-sales");
+    const form = page.getByRole("form", { name: "Ticket Sale Entry" });
+    const step = (name: string) => form.getByRole("tab", { name }).click();
+    await step("4 · Purchase & sale");
     await page.getByLabel("Cost (Rs)").fill("60000");
     await page.getByLabel("Sale price (Rs)").fill("62000");
     await expect(page.getByText("Add Rs 60,000 to Customer Dues until it is received.")).toBeVisible();
+    await step("1 · Customer");
     await page.getByRole("radiogroup", { name: "Channel" }).getByRole("radio", { name: "B2B Partner" }).click();
-    await page.getByRole("radiogroup", { name: "Purchased from" }).getByRole("radio", { name: "Travelian — Direct (no platform)" }).click();
+    await step("4 · Purchase & sale");
+    await form.getByLabel("Purchased from").click();
+    await page.getByRole("option", { name: "Travelian — Direct (no platform)" }).click();
     await expect(page.getByLabel("How you paid the supplier")).toHaveCount(0);
+    await page.getByRole("tab", { name: "All sales" }).click();
     await expect(page.getByRole("cell", { name: "Travelian — Direct (no platform)" })).toBeVisible();
     // #317: Booked / Issued (PKT), a passed ticketing deadline in words, and the issue-date filter.
     await expect(page.getByText("Deadline passed")).toBeVisible();
-    await expect(page.getByLabel("Booked on (PKT)")).toBeVisible();
     await page.getByLabel("Issued from").fill("2026-11-01");
     await expect(page).toHaveURL(/issued_from=2026-11-01/);
     // Bring the box fully into view first: on CI its list has opened outside the window and couldn't be clicked.
-    await page.getByRole("combobox", { name: "Purchased from" }).evaluate(element => element.scrollIntoView({ block: "center" }));
-    await page.getByRole("combobox", { name: "Purchased from" }).click();
+    await page.getByRole("tabpanel", { name: "All sales" }).getByRole("combobox", { name: "Purchased from" }).evaluate(element => element.scrollIntoView({ block: "center" }));
+    await page.getByRole("tabpanel", { name: "All sales" }).getByRole("combobox", { name: "Purchased from" }).click();
     await expect(page.getByRole("option", { name: "Travelian — Direct (no platform)" })).toBeVisible();
     await page.getByRole("option", { name: "AeroGlobe" }).click();
     await expect(page).toHaveURL(/platform=aeroglobe/);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await page.screenshot(shot(width, "ticket-sale"));
     // Issue 314: Total for PNR on a 3-passenger PNR: the totals replace the per-passenger amounts and the form still fits.
+    await page.getByRole("tab", { name: "New sale" }).click();
+    await step("3 · Passengers");
     await page.getByRole("button", { name: "Add passenger" }).click();
     await page.getByRole("button", { name: "Add passenger" }).click();
+    await step("4 · Purchase & sale");
     await page.getByRole("radiogroup", { name: "Amounts" }).getByRole("radio", { name: "Total for PNR" }).click();
     await expect(page.getByLabel("Cost (Rs)")).toHaveCount(0);
     await page.getByLabel("Total cost for the PNR (Rs)").fill("155000");

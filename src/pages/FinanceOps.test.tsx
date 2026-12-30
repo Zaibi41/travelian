@@ -12,6 +12,10 @@ const api = vi.hoisted(() => ({
   fetchSupplierPayables: vi.fn(), markSupplierPaid: vi.fn(), updateSupplier: vi.fn(), deleteSupplier: vi.fn(), recordFinalPnr: vi.fn(), uploadTicketPdf: vi.fn(), fetchTicketWhatsApp: vi.fn(),
 }));
 vi.mock("@/lib/finance/ops-api", async (original) => ({ ...(await original<object>()), ...api }));
+const people = vi.hoisted(() => ({ searchTravelers: vi.fn(), searchCustomers: vi.fn() }));
+vi.mock("@/lib/saved-people/api", async (original) => ({ ...(await original<object>()), ...people }));
+const role = vi.hoisted(() => ({ current: "super_admin" }));
+vi.mock("@/contexts/RoleContext", () => ({ useRole: () => ({ currentRole: role.current }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import SupplierBalancesPage from "./SupplierBalancesPage";
@@ -38,6 +42,7 @@ function renderPage(page: React.ReactNode, url = "/") {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  role.current = "super_admin";
   api.fetchSuppliers.mockResolvedValue(SUPPLIERS);
   api.fetchTicketSales.mockResolvedValue({ items: [], can_confirm: true });
   api.fetchSupplierPayables.mockResolvedValue({ items: [], total: rs(0) });
@@ -117,40 +122,61 @@ describe("Ticket Sale Entry", () => {
     { id: "skypass", name: "SkyPass", source_type: "group_supplier" }, { id: "al_haider", name: "Al Haider", source_type: "group_supplier" },
   ], accounts: [{ id: "a1", name: "UBL Business", detail: "business" }], partners: [{ id: "p1", name: "Karachi Travels" }] };
 
+  const openTab = (name: string) => fireEvent.mouseDown(screen.getByRole("tab", { name }));
+  const step = (name: "Customer" | "Trip" | "Passengers" | "Purchase & sale") =>
+    openTab(`${["Customer", "Trip", "Passengers", "Purchase & sale"].indexOf(name) + 1} · ${name}`);
+  const purchasedFrom = (name: string) => {
+    step("Purchase & sale");
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "Purchased from" }), { key: "Enter" });
+    fireEvent.keyDown(screen.getByRole("option", { name }), { key: "Enter" });
+  };
+  const newForm = () => screen.findByRole("form", { name: "Ticket Sale Entry" });
+  const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  const lastPreview = (body: object) => waitFor(() => expect(api.previewTicketSale).toHaveBeenLastCalledWith(expect.objectContaining(body), expect.anything()));
+  const PREVIEW = { profit: rs(0), due: rs(0), effects: [], problems: [], confirmed_on_save: true };
+  const today = () => new Date(Date.now() + 5 * 3_600_000).toISOString().slice(0, 10);
+
   it("staff without Finance submit it for Finance to confirm, and the gateway's effects are shown", async () => {
     api.fetchSaleOptions.mockResolvedValue({ ...OPTIONS, is_finance: false });
     api.previewTicketSale.mockResolvedValue({ profit: rs(2_000), due: rs(62_000), problems: [], confirmed_on_save: false,
       effects: ["Be sent to Finance to confirm. Nothing below happens until Finance confirms it.", "Deduct the cost from AirSial's balance when Finance confirms it (if the balance covers it)."] });
     api.fetchTicketSales.mockResolvedValue({ items: [], can_confirm: false });
+    role.current = "staff";
     renderPage(<TicketSaleEntryPage />);
-    expect(await screen.findByRole("button", { name: "Submit for Finance to confirm" })).toBeInTheDocument();
+    await newForm();
+    expect(screen.queryByRole("checkbox", { name: /Old sale/ })).not.toBeInTheDocument();
+    step("Purchase & sale");
+    expect(screen.getByRole("button", { name: "Submit for Finance to confirm" })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Cost (Rs)"), { target: { value: "60000" } });
     fireEvent.change(screen.getByLabelText("Sale price (Rs)"), { target: { value: "62000" } });
     expect(await screen.findByText(/when Finance confirms it/)).toBeInTheDocument();
     expect(await screen.findByText("Rs 2,000")).toBeInTheDocument();
+    expect(api.previewTicketSale.mock.lastCall![0]).not.toHaveProperty("old_sale");
     fireEvent.click(screen.getByRole("button", { name: "Submit for Finance to confirm" }));
     expect(await screen.findByText("Find or add the customer.")).toBeInTheDocument();
     expect(api.saveTicketSale).not.toHaveBeenCalled();
   });
 
-  it("issue 472: a new form starts with both times as now, keeps optional fields folded away and shows no red before Save", async () => {
+  it("issue 472/583: a new sale is dated today, has no Booked on, Issued on or Status, keeps extras folded and shows no red before Save", async () => {
     api.fetchSaleOptions.mockResolvedValue({ ...OPTIONS, is_finance: true });
     api.previewTicketSale.mockRejectedValue(new Error("Some details need correcting."));
-    api.fetchTicketSales.mockResolvedValue({ items: [], can_confirm: true });
     renderPage(<TicketSaleEntryPage />);
-    const form = await screen.findByRole("form", { name: "Ticket Sale Entry" });
-    const booked = within(form).getByLabelText<HTMLInputElement>("Booked on (PKT)");
-    expect(booked.value).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/);
-    expect(within(form).getByLabelText<HTMLInputElement>("Issued on (PKT)").value).toBe(booked.value);
-    const more = within(form).getByRole("button", { name: "More details (optional)" });
+    const form = await newForm();
+    for (const label of ["Booked on (PKT)", "Issued on (PKT)", "Ticketing deadline (PKT)", "Status"]) expect(within(form).queryByLabelText(label)).not.toBeInTheDocument();
+    step("Purchase & sale");
+    const more = within(form).getByRole("button", { name: "More details" });
     expect(more).toHaveAttribute("aria-expanded", "false");
     expect(within(form).getByLabelText("Notes (optional)")).not.toBeVisible();
     fireEvent.click(more);
     expect(within(form).getByLabelText("Notes (optional)")).toBeVisible();
-    await new Promise(resolve => setTimeout(resolve, 400));
+    await lastPreview({ sale_date: today(), booked_at: null, issued_at: null, ticketing_deadline: null, ticket_status: "issued", old_sale: false });
     expect(screen.queryByText("Some details need correcting.")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
-    expect(await screen.findByText("Some details need correcting.")).toBeInTheDocument();
+    // Save opens the tab that needs something first: the customer.
+    expect(await screen.findByText("Find or add the customer.")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "1 · Customer" })).toHaveAttribute("aria-selected", "true");
+    step("Purchase & sale");
+    expect(screen.getByText("Some details need correcting.")).toBeInTheDocument();
   });
 
   it("B2B Partner shows the partner picker; Finance saves directly; a refused preview blocks saving", async () => {
@@ -158,10 +184,11 @@ describe("Ticket Sale Entry", () => {
     api.previewTicketSale.mockResolvedValue({ profit: rs(1_000), due: rs(0), effects: [], confirmed_on_save: true,
       problems: ["AirSial's balance would go below zero (Rs -10,000). Top up AirSial first."] });
     renderPage(<TicketSaleEntryPage />);
-    expect(await screen.findByRole("button", { name: "Save entry" })).toBeInTheDocument();
+    await newForm();
     expect(screen.queryByLabelText("B2B partner")).not.toBeInTheDocument();
     fireEvent.click(within(screen.getByRole("radiogroup", { name: "Channel" })).getByRole("radio", { name: "B2B Partner" }));
     expect(screen.getByLabelText("B2B partner")).toBeInTheDocument();
+    step("Purchase & sale");
     fireEvent.change(screen.getByLabelText("Cost (Rs)"), { target: { value: "50000" } });
     expect(await screen.findByText(/would go below zero/)).toBeInTheDocument();
   });
@@ -177,14 +204,13 @@ describe("Ticket Sale Entry", () => {
     api.fetchSaleOptions.mockResolvedValue({ ...OPTIONS, is_finance: true });
     api.previewTicketSale.mockResolvedValue({ profit: rs(0), due: rs(0), effects: [], problems: [], confirmed_on_save: true });
     renderPage(<TicketSaleEntryPage />);
-    const source = await screen.findByRole("radiogroup", { name: "Purchased from" });
-    const direct = within(source).getByRole("radio", { name: "Travelian — Direct (no platform)" });
-    expect(direct).toHaveAttribute("aria-checked", "false"); // not the default: staff choose
-    fireEvent.click(direct);
+    await newForm();
+    step("Purchase & sale");
+    expect(screen.getByRole("combobox", { name: "Purchased from" })).toHaveTextContent("Choose supplier"); // not the default: staff choose
+    purchasedFrom("Travelian — Direct (no platform)");
     expect(screen.queryByLabelText("How you paid the supplier")).not.toBeInTheDocument();
-    expect(screen.queryByRole("combobox", { name: /Own Airline ID|B2B Partner|Group Supplier/ })).not.toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Cost (Rs)"), { target: { value: "100" } });
-    await waitFor(() => expect(api.previewTicketSale).toHaveBeenLastCalledWith(expect.objectContaining({ supplier_id: null, supplier_payment: null }), expect.anything()));
+    type("Cost (Rs)", "100");
+    await lastPreview({ supplier_id: null, supplier_payment: null });
     fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
     expect(await screen.findByText("Find or add the customer.")).toBeInTheDocument(); // not "Choose who…": the choice is made
   });
@@ -192,44 +218,98 @@ describe("Ticket Sale Entry", () => {
   it("an entry with no supplier shows Travelian — Direct, and the list filters by Purchased from in the URL", async () => {
     api.fetchSaleOptions.mockResolvedValue({ ...OPTIONS, is_finance: true });
     api.fetchTicketSales.mockResolvedValue({ items: [{ ...SALE, supplier_id: null, supplier_name: null, supplier_type: null, supplier_payment: null }], can_confirm: true });
-    renderPage(<TicketSaleEntryPage />, "/?platform=none");
+    renderPage(<TicketSaleEntryPage />, "/?platform=none"); // a filtered link opens All sales
     const table = await screen.findByRole("table");
     expect(within(table).getByText("Travelian — Direct (no platform)")).toBeInTheDocument();
     expect(api.fetchTicketSales).toHaveBeenCalledWith(undefined, "none", { from: undefined, to: undefined }, expect.anything());
   });
 
-  it("#317: Booked on is required, Issued on when Issued, the ticketing deadline when On hold; sent in Pakistan time", async () => {
+  it("issue 583: moving between tabs keeps what was typed; a return date before the travel date is refused", async () => {
     api.fetchSaleOptions.mockResolvedValue({ ...OPTIONS, is_finance: true });
-    api.previewTicketSale.mockResolvedValue({ profit: rs(0), due: rs(0), effects: [], problems: [], confirmed_on_save: true });
+    api.previewTicketSale.mockResolvedValue(PREVIEW);
     renderPage(<TicketSaleEntryPage />);
-    const form = await screen.findByRole("form", { name: "Ticket Sale Entry" });
-    expect(within(form).getByLabelText("Booked on (PKT)")).toBeInTheDocument();
-    expect(within(form).getByLabelText("Issued on (PKT)")).toBeInTheDocument();
-    expect(within(form).queryByLabelText("Ticketing deadline (PKT)")).not.toBeInTheDocument();
-    fireEvent.change(within(form).getByLabelText("Booked on (PKT)"), { target: { value: "2026-12-12T10:15" } });
-    fireEvent.change(within(form).getByLabelText("Issued on (PKT)"), { target: { value: "2026-12-12T11:00" } });
-    fireEvent.change(within(form).getByLabelText("Supplier booking reference (optional)"), { target: { value: "SPA-ZCP" } });
-    await waitFor(() => expect(api.previewTicketSale).toHaveBeenLastCalledWith(expect.objectContaining({
-      booked_at: "2026-12-12T10:15:00", issued_at: "2026-12-12T11:00:00", ticketing_deadline: null, supplier_booking_ref: "SPA-ZCP" }), expect.anything()));
+    await newForm();
+    step("Trip");
+    fireEvent.click(screen.getByRole("radio", { name: "Return" }));
+    type("Route", "LHE-DXB-LHE");
+    type("PNR", "abc123");
+    step("Passengers");
+    type("Passenger", "Ali Khan");
+    type("Document number", "AB1234567");
+    openTab("All sales");
+    openTab("New sale");
+    step("Trip");
+    expect(screen.getByLabelText("Route")).toHaveValue("LHE-DXB-LHE");
+    step("Passengers");
+    expect(screen.getByLabelText("Passenger")).toHaveValue("Ali Khan");
+    await lastPreview({ trip_type: "return", route: "LHE-DXB-LHE", pnr: "ABC123", passengers: [expect.objectContaining(
+      { name: "Ali Khan", document_type: "PSPT", document_number: "AB1234567", document_expiry: null, person_id: null })] });
+    // Enter on an earlier tab goes on to the next one instead of saving.
+    fireEvent.submit(screen.getByRole("form", { name: "Ticket Sale Entry" }));
+    expect(screen.getByRole("tab", { name: "4 · Purchase & sale" })).toHaveAttribute("aria-selected", "true");
+    expect(api.saveTicketSale).not.toHaveBeenCalled();
   });
 
-  it("issue 321: Booked on and Issued on show for every channel and every Purchased from option", async () => {
+  it("issue 583: picking a saved person fills the documents, the first passenger starts as the customer, and Old sale is sent", async () => {
+    const person = { id: "p-1", first_name: "Sana", last_name: "Raza", documents: [
+      { id: "d1", id_type: "NATI", document_country: "PAK", document_number: "3520212345671" },
+      { id: "d2", id_type: "PSPT", document_country: "PAK", document_number: "AB1234567", document_expiry: "2030-01-31" }] };
+    people.searchCustomers.mockResolvedValue({ results: [person] });
     api.fetchSaleOptions.mockResolvedValue({ ...OPTIONS, is_finance: true });
-    api.previewTicketSale.mockResolvedValue({ profit: rs(0), due: rs(0), effects: [], problems: [], confirmed_on_save: true });
+    api.previewTicketSale.mockResolvedValue(PREVIEW);
+    api.saveTicketSale.mockResolvedValue({ ...SALE, number: 9 });
+    role.current = "admin";
     renderPage(<TicketSaleEntryPage />);
-    const form = await screen.findByRole("form", { name: "Ticket Sale Entry" });
-    const channels = within(form).getByRole("radiogroup", { name: "Channel" });
-    const sources = within(form).getByRole("radiogroup", { name: "Purchased from" });
-    for (const channel of ["Direct Customer", "B2B Partner", "Other / Sub-agent"]) {
-      fireEvent.click(within(channels).getByRole("radio", { name: channel }));
-      for (const source of within(sources).getAllByRole("radio")) {
-        fireEvent.click(source);
-        expect(within(form).getByLabelText("Booked on (PKT)")).toBeInTheDocument();
-        // A Group Supplier ticket starts as Awaiting final PNR: Issued on is asked with the final PNR.
-        if (source.textContent === "Group Supplier") expect(within(form).queryByLabelText("Issued on (PKT)")).not.toBeInTheDocument();
-        else expect(within(form).getByLabelText("Issued on (PKT)")).toBeInTheDocument();
-      }
-    }
+    await newForm();
+    type("Find customer", "Sana");
+    fireEvent.click(await screen.findByRole("option", { name: /Sana Raza/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /Old sale/ }));
+    purchasedFrom("AirSial");
+    type("Cost (Rs)", "100");
+    type("Sale price (Rs)", "120");
+    await lastPreview({ old_sale: true, customer_person_id: "p-1", supplier_id: "airsial", passengers: [expect.objectContaining(
+      { name: "Sana Raza", cost_minor: 10_000, sale_minor: 12_000, person_id: "p-1", document_type: "PSPT", document_number: "AB1234567", document_expiry: "2030-01-31" })] });
+    // Save waits for the gateway's preview of what was typed, so press it until that is in.
+    await waitFor(() => {
+      if (!api.saveTicketSale.mock.calls.length) fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
+      expect(api.saveTicketSale).toHaveBeenCalledWith(expect.objectContaining({ old_sale: true, sale_date: today() }));
+    }, { timeout: 5_000 });
+    // Saved: a blank form again, on the first tab.
+    await waitFor(() => expect(screen.getByRole("tab", { name: "1 · Customer" })).toHaveAttribute("aria-selected", "true"));
+    expect(screen.getByRole("checkbox", { name: /Old sale/ })).not.toBeChecked();
+  });
+
+  it("issue 583: an edit keeps the stored Booked on and Issued on; a moved Sale date takes them from the gateway", async () => {
+    const OLD = { ...SALE, sale_date: "2026-11-25", old_sale: false, passengers: [{ position: 1, name: "Muhammad Azam", cost: rs(75_000), sale: rs(75_000),
+      document_type: "PSPT", document_number: "AB1234567", document_expiry: null, person_id: null }] };
+    api.fetchSaleOptions.mockResolvedValue({ ...OPTIONS, is_finance: true });
+    api.fetchTicketSales.mockResolvedValue({ items: [OLD], can_confirm: true, can_edit: true });
+    api.previewTicketSaleCorrection.mockResolvedValue(PREVIEW);
+    renderPage(<TicketSaleEntryPage />, "/?view=all");
+    fireEvent.click(await screen.findByRole("button", { name: "Edit entry #1" }));
+    await screen.findByRole("form", { name: "Edit Ticket Sale Entry #1" });
+    await waitFor(() => expect(api.previewTicketSaleCorrection).toHaveBeenLastCalledWith("s1", expect.objectContaining({
+      sale_date: null, booked_at: SALE.booked_at, issued_at: SALE.issued_at, ticket_status: "issued",
+      passengers: [expect.objectContaining({ document_number: "AB1234567" })] }), expect.anything()));
+    fireEvent.click(screen.getByRole("button", { name: "Sale date" }));
+    fireEvent.click(await screen.findByRole("gridcell", { name: "20" }));
+    await waitFor(() => expect(api.previewTicketSaleCorrection).toHaveBeenLastCalledWith("s1", expect.objectContaining({
+      sale_date: "2026-11-20", booked_at: null, issued_at: null }), expect.anything()));
+  });
+
+  it("issue 583: an entry on hold stays on hold when edited, until it is marked issued", async () => {
+    const HOLD = { ...SALE, sale_date: "2026-11-25", ticket_status: "on_hold", issued_at: null, ticketing_deadline: "2026-12-01T10:00:00Z" };
+    api.fetchSaleOptions.mockResolvedValue({ ...OPTIONS, is_finance: true });
+    api.fetchTicketSales.mockResolvedValue({ items: [HOLD], can_confirm: true, can_edit: true });
+    api.previewTicketSaleCorrection.mockResolvedValue(PREVIEW);
+    renderPage(<TicketSaleEntryPage />, "/?view=all");
+    fireEvent.click(await screen.findByRole("button", { name: "Edit entry #1" }));
+    await screen.findByRole("form", { name: "Edit Ticket Sale Entry #1" });
+    const last = (body: object) => waitFor(() => expect(api.previewTicketSaleCorrection).toHaveBeenLastCalledWith("s1", expect.objectContaining(body), expect.anything()));
+    await last({ ticket_status: "on_hold", ticketing_deadline: HOLD.ticketing_deadline, booked_at: HOLD.booked_at, sale_date: null });
+    step("Purchase & sale");
+    fireEvent.click(screen.getByRole("checkbox", { name: /Ticket issued/ }));
+    await last({ ticket_status: "issued", ticketing_deadline: null, issued_at: null, sale_date: "2026-11-25" });
   });
 
   it("#317: the list shows Booked and Issued in Pakistan time, a passed deadline in red words, and filters by issue date in the URL", async () => {
@@ -251,8 +331,8 @@ describe("Ticket Sale Entry", () => {
   it("hides Edit and Void unless the gateway says this user can edit", async () => {
     api.fetchSaleOptions.mockResolvedValue({ ...OPTIONS, is_finance: true });
     api.fetchTicketSales.mockResolvedValue({ items: [SALE], can_confirm: true, can_edit: false });
-    renderPage(<TicketSaleEntryPage />);
-    expect(await screen.findByText("Muhammad Azam")).toBeInTheDocument();
+    renderPage(<TicketSaleEntryPage />, "/?view=all");
+    expect(await within(await screen.findByRole("table")).findByText("Muhammad Azam")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Edit entry #1" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Void entry #1" })).not.toBeInTheDocument();
   });
@@ -264,16 +344,18 @@ describe("Ticket Sale Entry", () => {
     api.previewTicketSaleCorrection.mockResolvedValue({ profit: rs(0), due: rs(0), problems: [], confirmed_on_save: true,
       effects: ["Update entry #1 in place: route, PNR.", "No balance, account or profit changes."] });
     api.correctTicketSale.mockResolvedValue({ ...SALE, route: "LHE-JED", pnr: "9Y08DC" });
-    renderPage(<TicketSaleEntryPage />);
+    renderPage(<TicketSaleEntryPage />, "/?view=all");
     expect(await screen.findByText("Reversed")).toBeInTheDocument();
     expect(screen.getByText("Replaced by #1")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Edit entry #0" })).not.toBeInTheDocument(); // a reversed entry can't be edited
     fireEvent.click(screen.getByRole("button", { name: "Edit entry #1" }));
     const form = await screen.findByRole("form", { name: "Edit Ticket Sale Entry #1" });
     expect(within(form).getByLabelText("Cost (Rs)")).toHaveValue("75000");
-    expect(within(form).getByText("Muhammad Azam")).toBeInTheDocument();
-    fireEvent.change(within(form).getByLabelText("Route (optional)"), { target: { value: "LHE-JED" } });
-    fireEvent.change(within(form).getByLabelText("PNR (optional)"), { target: { value: "9y08dc" } });
+    expect(within(form).getAllByText("Muhammad Azam").length).toBeGreaterThan(0);
+    step("Trip");
+    fireEvent.change(within(form).getByLabelText("Route"), { target: { value: "LHE-JED" } });
+    fireEvent.change(within(form).getByLabelText("PNR"), { target: { value: "9y08dc" } });
+    step("Purchase & sale");
     await waitFor(() => expect(api.previewTicketSaleCorrection).toHaveBeenCalledWith("s1", expect.objectContaining({ route: "LHE-JED", pnr: "9Y08DC" }), expect.anything()));
     expect(await within(form).findByText("Update entry #1 in place: route, PNR.")).toBeInTheDocument();
     fireEvent.click(within(form).getByRole("button", { name: "Save changes" }));
@@ -285,30 +367,33 @@ describe("Ticket Sale Entry", () => {
     expect(await screen.findByRole("form", { name: "Ticket Sale Entry" })).toBeInTheDocument();
   });
 
-  it("Purchased from: the source type first, then the name; how the supplier was paid; several passengers sent for the gateway to total", async () => {
+  it("Purchased from: one list of suppliers; how the supplier was paid; several passengers sent for the gateway to total", async () => {
     api.fetchSaleOptions.mockResolvedValue({ ...OPTIONS, is_finance: true });
     api.previewTicketSale.mockResolvedValue({ cost: rs(110_000), sale: rs(116_000), profit: rs(6_000), due: rs(16_000), effects: [], problems: [], confirmed_on_save: true });
     renderPage(<TicketSaleEntryPage />);
-    const source = await screen.findByRole("radiogroup", { name: "Purchased from" });
+    await newForm();
+    step("Purchase & sale");
     expect(screen.queryByLabelText("How you paid the supplier")).not.toBeInTheDocument();
-    fireEvent.click(within(source).getByRole("radio", { name: "B2B Partner" }));
+    purchasedFrom("NCT");
     expect(screen.getByLabelText("How you paid the supplier")).toBeInTheDocument();
-    fireEvent.click(within(source).getByRole("radio", { name: "Own Airline ID" }));
+    purchasedFrom("AirSial");
     expect(screen.queryByLabelText("How you paid the supplier")).not.toBeInTheDocument();
     expect(screen.getByText(/Paid from the airline ID's balance/)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Cost (Rs)"), { target: { value: "60000" } });
     fireEvent.change(screen.getByLabelText("Sale price (Rs)"), { target: { value: "62000" } });
+    step("Passengers");
     fireEvent.click(screen.getByRole("button", { name: "Add passenger" }));
-    const second = screen.getByRole("group", { name: "Passenger 2" });
-    fireEvent.change(within(second).getByLabelText("Passenger 2"), { target: { value: "Ayesha Azam" } });
+    fireEvent.change(within(screen.getByRole("group", { name: "Passenger 2" })).getByLabelText("Passenger"), { target: { value: "Ayesha Azam" } });
+    step("Purchase & sale");
+    const second = screen.getByRole("group", { name: "Amounts for passenger 2" });
     fireEvent.change(within(second).getByLabelText("Cost (Rs)"), { target: { value: "50000" } });
     fireEvent.change(within(second).getByLabelText("Sale price (Rs)"), { target: { value: "54000" } });
     await waitFor(() => expect(api.previewTicketSale).toHaveBeenLastCalledWith(expect.objectContaining({
-      supplier_id: null, passengers: [
-        { name: "", ticket_number: null, cost_minor: 6_000_000, sale_minor: 6_200_000 },
-        { name: "Ayesha Azam", ticket_number: null, cost_minor: 5_000_000, sale_minor: 5_400_000 },
+      supplier_id: "airsial", passengers: [
+        expect.objectContaining({ name: "", ticket_number: null, cost_minor: 6_000_000, sale_minor: 6_200_000 }),
+        expect.objectContaining({ name: "Ayesha Azam", ticket_number: null, cost_minor: 5_000_000, sale_minor: 5_400_000 }),
       ] }), expect.anything()));
-    expect(await screen.findByText("Total sale price")).toBeInTheDocument();
+    expect(await screen.findByText("Total sale")).toBeInTheDocument();
     expect(screen.getByText("Rs 116,000")).toBeInTheDocument(); // the gateway's total, not the page's
     fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
     expect(await screen.findByText("Find or add the customer.")).toBeInTheDocument();
@@ -324,10 +409,13 @@ describe("Ticket Sale Entry", () => {
     api.fetchSaleOptions.mockResolvedValue({ ...OPTIONS, is_finance: true });
     api.previewTicketSale.mockResolvedValue({ cost: rs(155_000), sale: rs(160_000), profit: rs(5_000), due: rs(15_000), effects: [], problems: [], confirmed_on_save: true });
     renderPage(<TicketSaleEntryPage />);
-    const form = await screen.findByRole("form", { name: "Ticket Sale Entry" });
+    const form = await newForm();
+    step("Purchase & sale");
     expect(within(form).queryByRole("radiogroup", { name: "Amounts" })).not.toBeInTheDocument(); // one passenger: priced on its row
+    step("Passengers");
     fireEvent.click(within(form).getByRole("button", { name: "Add passenger" }));
     fireEvent.click(within(form).getByRole("button", { name: "Add passenger" }));
+    step("Purchase & sale");
     const amounts = within(form).getByRole("radiogroup", { name: "Amounts" });
     expect(within(amounts).getByRole("radio", { name: "Per passenger" })).toHaveAttribute("aria-checked", "true");
     fireEvent.click(within(amounts).getByRole("radio", { name: "Total for PNR" }));
@@ -335,7 +423,7 @@ describe("Ticket Sale Entry", () => {
     expect(within(form).getByText(/Split equally across the 3 passengers/)).toBeInTheDocument();
     fireEvent.change(within(form).getByLabelText("Total cost for the PNR (Rs)"), { target: { value: "155000" } });
     fireEvent.change(within(form).getByLabelText("Total sale price for the PNR (Rs)"), { target: { value: "160000" } });
-    fireEvent.change(within(form).getByLabelText("Amount received (Rs, optional)"), { target: { value: "145000" } });
+    fireEvent.change(within(form).getByLabelText("Amount received (Rs)"), { target: { value: "145000" } });
     await waitFor(() => expect(api.previewTicketSale).toHaveBeenLastCalledWith(expect.objectContaining({
       amounts: "total", cost_minor: 15_500_000, sale_minor: 16_000_000, received_minor: 14_500_000,
       passengers: [0, 1, 2].map(() => expect.objectContaining({ cost_minor: 0, sale_minor: 0 })) }), expect.anything()));
@@ -347,15 +435,16 @@ describe("Ticket Sale Entry", () => {
     api.fetchSaleOptions.mockResolvedValue({ ...OPTIONS, is_finance: true });
     api.fetchTicketSales.mockResolvedValue({ items: [PNR], can_confirm: true, can_edit: true });
     api.previewTicketSaleCorrection.mockResolvedValue({ profit: rs(5_000), due: rs(0), problems: [], confirmed_on_save: true, effects: [] });
-    renderPage(<TicketSaleEntryPage />);
+    renderPage(<TicketSaleEntryPage />, "/?view=all");
     fireEvent.click(await screen.findByRole("button", { name: "Edit entry #1" }));
     const form = await screen.findByRole("form", { name: "Edit Ticket Sale Entry #1" });
+    step("Purchase & sale");
     expect(within(form).getByRole("radio", { name: "Total for PNR" })).toHaveAttribute("aria-checked", "true");
     expect(within(form).getByLabelText("Total cost for the PNR (Rs)")).toHaveValue("155000");
     // Per passenger: the split amounts on each row; empty ones are named.
     fireEvent.click(within(form).getByRole("radio", { name: "Per passenger" }));
-    fireEvent.change(within(within(form).getByRole("group", { name: "Passenger 2" })).getByLabelText("Cost (Rs)"), { target: { value: "" } });
-    fireEvent.change(within(within(form).getByRole("group", { name: "Passenger 3" })).getByLabelText("Sale price (Rs)"), { target: { value: "" } });
+    fireEvent.change(within(within(form).getByRole("group", { name: "Amounts for passenger 2" })).getByLabelText("Cost (Rs)"), { target: { value: "" } });
+    fireEvent.change(within(within(form).getByRole("group", { name: "Amounts for passenger 3" })).getByLabelText("Sale price (Rs)"), { target: { value: "" } });
     fireEvent.change(within(form).getByLabelText("Reason for the change"), { target: { value: "Fares differ" } });
     fireEvent.click(within(form).getByRole("button", { name: "Save changes" }));
     expect(await within(form).findByText("Enter the cost and sale price for Ayesha Azam and Ali Azam.")).toBeInTheDocument();
@@ -366,19 +455,18 @@ describe("Ticket Sale Entry", () => {
     api.fetchSaleOptions.mockResolvedValue({ ...OPTIONS, is_finance: true });
     api.previewTicketSale.mockResolvedValue({ profit: rs(0), due: rs(0), effects: [], problems: [], confirmed_on_save: true });
     renderPage(<TicketSaleEntryPage />);
-    fireEvent.click(within(await screen.findByRole("radiogroup", { name: "Purchased from" })).getByRole("radio", { name: "Group Supplier" }));
+    await newForm();
+    purchasedFrom("SkyPass");
+    step("Trip");
     expect(screen.getByLabelText("Group booking reference or temporary PNR")).toBeInTheDocument();
     expect(screen.getByLabelText("Airline")).toBeInTheDocument();
-    expect(screen.getByLabelText("Flight number")).toBeInTheDocument();
-    expect(screen.getByLabelText("Departure date and time")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Travel date (optional)")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Customer paid into (optional)")).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Departure date and time"), { target: { value: "2026-12-20T14:30" } });
-    fireEvent.change(screen.getByLabelText("Flight number"), { target: { value: "sv739" } });
-    fireEvent.change(screen.getByLabelText("Cost (Rs)"), { target: { value: "1" } });
-    await waitFor(() => expect(api.previewTicketSale).toHaveBeenLastCalledWith(expect.objectContaining({
-      ticket_status: "awaiting_final_pnr", supplier_payment: null, flight_number: "SV739", departure_at: "2026-12-20T14:30:00", travel_date: null,
-    }), expect.anything()));
+    expect(screen.queryByLabelText("Travel date")).not.toBeInTheDocument();
+    type("Departure date and time", "2026-12-20T14:30");
+    type("Flight number", "sv739");
+    step("Purchase & sale");
+    expect(screen.getByLabelText("Customer paid into")).toBeInTheDocument();
+    type("Cost (Rs)", "1");
+    await lastPreview({ ticket_status: "awaiting_final_pnr", supplier_payment: "balance", flight_number: "SV739", departure_at: "2026-12-20T14:30:00", travel_date: null });
   });
 
   it("records the final PNR and ticket numbers, then offers WhatsApp", async () => {
@@ -388,7 +476,7 @@ describe("Ticket Sale Entry", () => {
     api.fetchSaleOptions.mockResolvedValue({ ...OPTIONS, is_finance: true });
     api.fetchTicketSales.mockResolvedValue({ items: [GROUP], can_confirm: true, can_edit: false });
     api.recordFinalPnr.mockResolvedValue({ ...GROUP, final_pnr: "X7K9PQ", ticket_status: "issued" });
-    renderPage(<TicketSaleEntryPage />);
+    renderPage(<TicketSaleEntryPage />, "/?view=all");
     expect(await screen.findByText("2 passengers")).toBeInTheDocument();
     expect(screen.getByText("Awaiting final PNR")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /on WhatsApp/ })).not.toBeInTheDocument();
@@ -411,7 +499,7 @@ describe("Ticket Sale Entry", () => {
   it("an entry with its final PNR has the WhatsApp button", async () => {
     api.fetchSaleOptions.mockResolvedValue({ ...OPTIONS, is_finance: true });
     api.fetchTicketSales.mockResolvedValue({ items: [{ ...SALE, supplier_type: "group_supplier", final_pnr: "X7K9PQ" }], can_confirm: true });
-    renderPage(<TicketSaleEntryPage />);
+    renderPage(<TicketSaleEntryPage />, "/?view=all");
     await screen.findByRole("button", { name: "More actions for entry #1" });
     expect(openMore("More actions for entry #1")).toEqual(expect.arrayContaining(["Update final PNR", "Send on WhatsApp"]));
   });
@@ -420,7 +508,7 @@ describe("Ticket Sale Entry", () => {
     api.fetchSaleOptions.mockResolvedValue({ ...OPTIONS, is_finance: true });
     api.fetchTicketSales.mockResolvedValue({ items: [SALE], can_confirm: true, can_edit: true });
     api.voidTicketSale.mockResolvedValue({ ...SALE, state: "deleted" });
-    renderPage(<TicketSaleEntryPage />);
+    renderPage(<TicketSaleEntryPage />, "/?view=all");
     await screen.findByRole("button", { name: "More actions for entry #1" });
     chooseMore("More actions for entry #1", "Void");
     const dialog = await screen.findByRole("dialog", { name: "Void Ticket Sale Entry #1?" });

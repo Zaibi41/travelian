@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { gatewayView, isGateway, isLocal } from "./support/gateway";
 
 // Ticket Sale Entry (issue 298): Purchased from, how the supplier was paid, group ticket fields, several passengers,
@@ -44,6 +44,7 @@ async function session(page: Page, width: number, json: Record<string, unknown>)
   })));
 }
 
+const step = (form: Locator, name: string) => form.getByRole("tab", { name }).click();
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const shot = (width: number, name: string, fullPage = true) =>
   process.env.SHOT_DIR ? { path: `${process.env.SHOT_DIR}/tse-298-${width}-${name}.png`, animations: "disabled" as const, fullPage } : {};
@@ -57,31 +58,39 @@ for (const width of [1440, 1024, 768, 390]) {
     await page.goto("/admin/finance/ticket-sales");
     await expect(page.getByRole("heading", { level: 1, name: "Ticket Sale Entry" })).toBeVisible();
     const form = page.getByRole("form", { name: "Ticket Sale Entry" });
-    await form.getByRole("radiogroup", { name: "Purchased from" }).getByRole("radio", { name: "Group Supplier" }).click();
-    await form.getByLabel("Group Supplier").click();
+    await step(form, "4 · Purchase & sale");
+    await form.getByLabel("Purchased from").click();
     await page.getByRole("option", { name: LONG_GROUP }).click();
     await form.getByLabel("How you paid the supplier").click();
     await page.getByRole("option", { name: "Bank transfer" }).click();
     await expect(form.getByLabel("Transaction reference")).toBeVisible();
     await form.getByLabel("How you paid the supplier").click();
     await page.getByRole("option", { name: "Not paid yet" }).click();
+    await step(form, "2 · Trip");
     await form.getByLabel("Group booking reference or temporary PNR").fill("GRP123");
     await form.getByLabel("Airline").fill("Saudia");
     await form.getByLabel("Flight number").fill("SV739");
     await form.getByLabel("Departure date and time").fill("2026-12-20T14:30");
-    await form.getByLabel("Passenger", { exact: true }).fill(LONG_NAME);
-    await form.getByLabel("Cost (Rs)").fill("60000");
-    await form.getByLabel("Sale price (Rs)").fill("65000");
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await page.screenshot(shot(width, "trip-group"));
+    await step(form, "3 · Passengers");
+    await form.getByRole("combobox", { name: "Passenger" }).fill(LONG_NAME);
     await form.getByRole("button", { name: "Add passenger" }).click();
-    const second = form.getByRole("group", { name: "Passenger 2" });
-    await second.getByRole("textbox", { name: "Passenger 2" }).fill("Ayesha Azam");
-    await second.getByLabel("Cost (Rs)").fill("60000");
-    await second.getByLabel("Sale price (Rs)").fill("65000");
-    await expect(form.getByText("Total sale price")).toBeVisible();
+    await form.getByRole("group", { name: "Passenger 2" }).getByRole("combobox", { name: "Passenger" }).fill("Ayesha Azam");
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await page.screenshot(shot(width, "passengers"));
+    await step(form, "4 · Purchase & sale");
+    for (const n of [1, 2]) {
+      const amounts = form.getByRole("group", { name: `Amounts for passenger ${n}` });
+      await amounts.getByLabel("Cost (Rs)").fill("60000");
+      await amounts.getByLabel("Sale price (Rs)").fill("65000");
+    }
+    await expect(page.getByRole("region", { name: "This sale" }).getByText("Total sale")).toBeVisible();
     await expect(form.getByText(/what Travelian owes .* \(Unpaid to supplier\)/)).toBeVisible();
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await page.screenshot(shot(width, "form"));
 
+    await page.getByRole("tab", { name: "All sales" }).click();
     const list = page.getByRole("region", { name: "Ticket sales" });
     await expect(list.getByText("Awaiting final PNR")).toBeVisible();
     await expect(list.getByText("Not paid yet")).toBeVisible();

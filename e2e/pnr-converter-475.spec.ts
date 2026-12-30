@@ -103,9 +103,11 @@ test("Travelian staff: Ticket Sale Entry is filled with each passenger", async (
   });
   await page.getByRole("main").getByRole("link", { name: "Ticket Sale Entry" }).click();
   const form = page.getByRole("form", { name: "Ticket Sale Entry" });
-  await expect(form.getByLabel("Route (optional)")).toHaveValue("KHI-DXB-LHR-DXB-KHI");
-  await expect(form.getByLabel("PNR (optional)")).toHaveValue("SAMPLE");
-  await expect(form.getByLabel(/passenger 4/i).first()).toBeVisible();
+  await form.getByRole("tab", { name: "2 · Trip" }).click();
+  await expect(form.getByLabel("Route")).toHaveValue("KHI-DXB-LHR-DXB-KHI");
+  await expect(form.getByLabel("PNR")).toHaveValue("SAMPLE");
+  await form.getByRole("tab", { name: "3 · Passengers" }).click();
+  await expect(form.getByRole("group", { name: "Passenger 4" })).toBeVisible();
 });
 
 test("a failed conversion says why", async ({ page }) => {

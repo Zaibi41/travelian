@@ -40,7 +40,7 @@ async function open(page: Page, width: number, canEdit: boolean) {
     email: "layout-test@travelian.com", groups: ["super_admin"], name: "Layout Test", createdAt: new Date().toISOString(),
     accessToken: "local-test-only", idToken: "local-test-only", expiresAt: Date.now() + 3_600_000,
   })));
-  await page.goto("/admin/finance/ticket-sales");
+  await page.goto("/admin/finance/ticket-sales?view=all");
   await expect(page.getByRole("heading", { level: 1, name: "Ticket Sale Entry" })).toBeVisible();
   await expect(page.getByText("Replaced by #3")).toBeVisible();
 }
@@ -64,7 +64,9 @@ for (const width of [1440, 1024, 768, 390]) {
     await page.getByRole("button", { name: "Edit entry #2" }).click();
     const form = page.getByRole("form", { name: "Edit Ticket Sale Entry #2" });
     await expect(form.getByText("Editing Ticket Sale Entry #2")).toBeInViewport();
+    await form.getByRole("tab", { name: "2 · Trip" }).click();
     await expect(form.getByLabel("PNR")).toHaveValue("9Y08DC");
+    await form.getByRole("tab", { name: "4 · Purchase & sale" }).click();
     await form.getByLabel("Cost (Rs)").fill("72000");
     await expect(form.getByText(/^Reverse entry #2/)).toBeVisible();
     await form.getByLabel("Reason for the change").fill("Cost was Rs 72,000");
@@ -72,8 +74,10 @@ for (const width of [1440, 1024, 768, 390]) {
     await page.screenshot(shot(width, "editing"));
     await form.getByRole("button", { name: "Cancel edit" }).click();
     await expect(page.getByRole("form", { name: "Ticket Sale Entry" })).toBeVisible();
+    await page.getByRole("tab", { name: "4 · Purchase & sale" }).click();
     await expect(page.getByLabel("Cost (Rs)")).toHaveValue("");
 
+    await page.getByRole("tab", { name: "All sales" }).click();
     await page.getByRole("button", { name: "Void entry #4" }).click();
     const dialog = page.getByRole("dialog", { name: "Void Ticket Sale Entry #4?" });
     await expect(dialog.getByRole("button", { name: "Void entry" })).toBeInViewport();
