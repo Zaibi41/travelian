@@ -13,6 +13,7 @@ import { TripTypeControl } from "@/components/TripTypeControl";
 import { SectorPickerDialog } from "@/components/group-ticketing/SectorPickerDialog";
 import { GROUP_TRIP_TABS, type AvailableSector, type GroupTripTab } from "@/lib/group-ticketing";
 import { QuoteDialog } from "@/components/admin/search/QuoteDialog";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DashboardErrorNotice } from "@/components/admin/dashboard/DashboardStates";
 import { GroupTravelersPicker } from "@/components/admin/search/GroupTravelersPicker";
@@ -79,6 +80,7 @@ function departure(value?: string | null) {
 // otherwise widen the page at 390px).
 export function GroupTicketingSearch() {
   const navigate = useNavigate();
+  const isPhone = useIsMobile();
   const contact = useSiteContact(); // Travelian's WhatsApp number for the Share message (issue 331)
   const [params, setParams] = useSearchParams();
   const search = parseGroupSearch(params);
@@ -224,6 +226,88 @@ export function GroupTicketingSearch() {
           ) : (
             <>
             <Notice tone="action">{GROUP_FARE_NOTICE}</Notice>
+            {isPhone ? (
+              /* Phones: one stacked card per group, so nothing needs sideways scrolling. */
+              <ul className="flex min-w-0 flex-col gap-2.5">
+                {rows.map(row => {
+                  const back = row.returnLeg;
+                  const holdOff = !row.canHold || withKids;
+                  return (
+                    <li key={row.id} className="flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-background p-3 text-table">
+                      <span className="flex min-w-0 items-center gap-2">
+                        <GroupAirlineLogo row={row} />
+                        <span className="min-w-0">
+                          <span className="block truncate font-semibold text-foreground" title={row.airline ?? undefined}>{row.airline ?? "—"}</span>
+                          {row.flightNumber && <span className="block truncate text-label text-muted-foreground">{row.flightNumber}{back?.flightNumber ? ` / ${back.flightNumber}` : ""}</span>}
+                          {row.testing && <StatusBadge severity="action">Testing</StatusBadge>}
+                          {row.test && <StatusBadge severity="action">Test flight</StatusBadge>}
+                        </span>
+                      </span>
+                      <span className="block min-w-0">
+                        <span className="block tabular-nums text-foreground">{departure(row.departureDate)}{times(row.departureTime, row.arrivalTime)}</span>
+                        <span className="block truncate text-label text-muted-foreground">{[row.sector ?? "—", back ? row.flightNumber : null].filter(Boolean).join(" · ")}</span>
+                        {back && (
+                          <span data-return-leg className="mt-1.5 block border-t border-border pt-1.5">
+                            <span className="block tabular-nums text-foreground">Return {departure(back.departureDate)}{times(back.departureTime, back.arrivalTime)}</span>
+                            <span className="block truncate text-label text-muted-foreground">{[back.route ?? "—", back.flightNumber].filter(Boolean).join(" · ")}</span>
+                          </span>
+                        )}
+                      </span>
+                      <span className="flex flex-wrap gap-x-4 gap-y-0.5 text-foreground">
+                        <span><span className="text-muted-foreground">Seats left </span><span className="tabular-nums">{row.seatsLeft ?? "—"}</span></span>
+                        <span>{row.meal === "Yes" ? "Meal" : "No Meal"}</span>
+                        <span>{GROUP_FARE_REFUND}</span>
+                      </span>
+                      <span className="block min-w-0">
+                        {(returnBaggage(row.baggage, back?.baggage) ?? [{ label: "", baggage: row.baggage }]).map(way => (
+                          <span key={way.label} className={cn("block truncate", way.baggage.known ? "text-foreground" : "text-muted-foreground")} title={way.baggage.detail}>
+                            {way.label && `${way.label} `}{underBaggageLabel(way.baggage.short)}
+                          </span>
+                        ))}
+                      </span>
+                      <span className="block tabular-nums">
+                        {row.price ? <span className="font-semibold text-foreground">{withKids ? "Adult " : ""}{formatMoney(row.price)}</span> : <span className="text-muted-foreground">Price not available</span>}
+                        <span className="text-label text-muted-foreground">{row.price ? " per passenger" : ""}</span>
+                        {withKids && row.price && (
+                          <>
+                            {search.children ? <span className="block text-label text-foreground">Child {row.childPrice ? formatMoney(row.childPrice) : "no price"}</span> : null}
+                            {search.infants ? <span className="block text-label text-foreground">Infant {row.infantPrice ? formatMoney(row.infantPrice) : "no price"}</span> : null}
+                            {row.partyTotal
+                              ? <span className="block text-label font-semibold text-foreground">Total {formatMoney(row.partyTotal)}</span>
+                              : <span className="block whitespace-normal text-label text-status-action-text">Only adult fares are available for this flight</span>}
+                          </>
+                        )}
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        <Button type="button" variant="primary" size="control" disabled={holdOff}
+                          title={withKids ? KIDS_HOLD_REASON : row.canHold ? undefined : row.holdUnavailableReason ?? HOLD_OFF_REASON}
+                          aria-label={`Hold seats, ${row.airline ?? "group fare"} ${departure(row.departureDate)}`}
+                          aria-describedby={holdOff ? `hold-off-${row.id}` : undefined}
+                          onClick={() => navigate(groupHoldFormPath(row.id, search))}>
+                          Hold seats
+                        </Button>
+                        <Button asChild size="control" variant="outline">
+                          <a href={whatsappShareUrl(groupShareMessage(row, contact.phone))} target="_blank" rel="noopener noreferrer"
+                            aria-label={`Share ${row.airline ?? "group fare"} ${departure(row.departureDate)} on WhatsApp`} title="Send the fare details and price on WhatsApp">
+                            <Share2 className="h-3.5 w-3.5" aria-hidden="true" />Share
+                          </a>
+                        </Button>
+                        <Button type="button" variant="outline" size="control" disabled={withKids ? !row.partyTotal : !row.price}
+                          title={(withKids ? row.partyTotal : row.price) ? "Save this fare as a quotation to share with the customer" : "Price not available"}
+                          aria-label={`Create quote for ${row.airline ?? "group fare"} ${departure(row.departureDate)}`}
+                          onClick={() => setQuote({ ticketId: row.id, label: `${row.airline ?? "Group fare"} · ${departure(row.departureDate)}` })}>
+                          <FileText className="h-3.5 w-3.5" aria-hidden="true" />Create quote
+                        </Button>
+                      </div>
+                      {holdOff && <span id={`hold-off-${row.id}`} className="block text-table text-muted-foreground">{withKids ? KIDS_HOLD_REASON : row.holdUnavailableReason ?? HOLD_OFF_REASON}</span>}
+                      {/* Supplier access only: the gateway leaves group_source out for everyone else. */}
+                      {row.source && <span className="block truncate text-label text-muted-foreground" title={row.source}>Source: {row.source}</span>}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+            <>
             {/* From 1024px the table fits the card; only phones and tablets scroll it sideways. */}
             <div className="relative max-lg:overflow-x-auto">
               <table className="w-full border-collapse text-table max-lg:min-w-[54rem]">
@@ -330,6 +414,8 @@ export function GroupTicketingSearch() {
                 </tbody>
               </table>
             </div>
+            </>
+            )}
             </>
           )}
         </section>

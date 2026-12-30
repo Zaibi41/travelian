@@ -60,7 +60,8 @@ for (const width of [360, 390]) {
     await page.evaluate(() => window.scrollTo(0, 900));
     await expect(bar).not.toHaveAttribute("data-away", "");
     await expect(bar).toBeInViewport({ ratio: 1 });
-    for (const name of [/^Filters/, /^Sort:/]) expect((await bar.getByRole("button", { name }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    // Rounded to 0.01px: Chrome can report a 44px button as 43.999996 after the sub-pixel slide.
+    for (const name of [/^Filters/, /^Sort:/]) expect(Math.round((await bar.getByRole("button", { name }).boundingBox())!.height * 100) / 100).toBeGreaterThanOrEqual(44);
     await expect(bar.getByRole("link", { name: "Chat with Travelian on WhatsApp" })).toBeVisible();
     await shot(page, `scrolled-up-${width}`);
   });
