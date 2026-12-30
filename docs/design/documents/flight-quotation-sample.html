@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Travelian quotation</title>
-<style>@font-face{font-family:Inter;font-weight:400;src:url(file:///home/zohaib/codebase/travelian-api-gateway-wt/558-quote/app/documents/fonts/Inter-Regular.ttf) format('truetype')}
-@font-face{font-family:Inter;font-weight:500;src:url(file:///home/zohaib/codebase/travelian-api-gateway-wt/558-quote/app/documents/fonts/Inter-Medium.ttf) format('truetype')}
-@font-face{font-family:Inter;font-weight:600;src:url(file:///home/zohaib/codebase/travelian-api-gateway-wt/558-quote/app/documents/fonts/Inter-SemiBold.ttf) format('truetype')}
-@font-face{font-family:Inter;font-weight:700;src:url(file:///home/zohaib/codebase/travelian-api-gateway-wt/558-quote/app/documents/fonts/Inter-Bold.ttf) format('truetype')}
-@font-face{font-family:InterFallback;font-weight:400;src:url(file:///home/zohaib/codebase/travelian-api-gateway-wt/558-quote/app/assets/fonts/DejaVuSans.ttf) format('truetype')}
-@font-face{font-family:InterFallback;font-weight:700;src:url(file:///home/zohaib/codebase/travelian-api-gateway-wt/558-quote/app/assets/fonts/DejaVuSans-Bold.ttf) format('truetype')}
+<style>@font-face{font-family:Inter;font-weight:400;src:url(file:///home/zohaib/codebase/travelian-api-gateway/app/documents/fonts/Inter-Regular.ttf) format('truetype')}
+@font-face{font-family:Inter;font-weight:500;src:url(file:///home/zohaib/codebase/travelian-api-gateway/app/documents/fonts/Inter-Medium.ttf) format('truetype')}
+@font-face{font-family:Inter;font-weight:600;src:url(file:///home/zohaib/codebase/travelian-api-gateway/app/documents/fonts/Inter-SemiBold.ttf) format('truetype')}
+@font-face{font-family:Inter;font-weight:700;src:url(file:///home/zohaib/codebase/travelian-api-gateway/app/documents/fonts/Inter-Bold.ttf) format('truetype')}
+@font-face{font-family:InterFallback;font-weight:400;src:url(file:///home/zohaib/codebase/travelian-api-gateway/app/assets/fonts/DejaVuSans.ttf) format('truetype')}
+@font-face{font-family:InterFallback;font-weight:700;src:url(file:///home/zohaib/codebase/travelian-api-gateway/app/assets/fonts/DejaVuSans-Bold.ttf) format('truetype')}
 /* The one stylesheet of every customer document (docs/design/documents/ in the website repo is its reference).
    Print (the PDF, and the PNG rasterised from it) repeats the letterhead and footer on every page; a browser shows one sheet. */
 :root{--navy:#0B1F3A;--muted:#6B7280;--accent:#1E4E8C;--line:#E5E7EB;--head:#F3F4F6;--box:#FAFAFB}
@@ -152,7 +152,7 @@ body.q{font-size:10.5pt;color:#1A1D24}
 }
 .q .when{white-space:nowrap}
 
-/* The flight quotation (travelian#558). */
+/* The flight quotation (travelian#558) and booking (travelian#560). */
 .fq .brand .logo h1{font-size:17pt}
 .fq .prepared{border:1px solid var(--line);border-radius:2mm;padding:3.5mm 4mm;overflow-wrap:anywhere}
 .fq .content > .prepared{margin-top:5mm}
@@ -180,9 +180,42 @@ body.q{font-size:10.5pt;color:#1A1D24}
   body.q.fq{page:fq}
   .fq .ftr .rule{margin-bottom:5mm}
 }
+.fq .band{margin-top:4mm;background:#FCF3E0;border:1px solid #EFD59A;border-radius:2mm;border-collapse:separate;border-spacing:0}
+.fq .band td{padding:2.6mm 4mm;text-align:center}
+.fq .band td:first-child{text-align:left}
+.fq .band td:last-child{text-align:right}
+.fq .band .lbl{display:block;margin-bottom:.5mm}
+.fq .band b{font-size:12pt}
+.fq .band td.warn b{color:#8A4B00}
+.fq .notice{margin-top:1.5mm;color:#6B4300;font-size:9.5pt}
+.fq .band + .notice + .prepared{margin-top:3.5mm}
+.fq .prepared .right{float:right;white-space:nowrap}
+.fq .prepared .right b{margin:0;font-size:10.5pt}
+.fq .paid{text-align:right;margin-top:1.5mm;font-size:9.5pt}
+.fq .paid span{white-space:nowrap}
+.fq .totals .paid b{font-weight:700}
+@media print{.fq .content > .band{margin-top:0}}
+
+/* The flight quotation only (travelian#569): a slim TO line, and the footer straight after the terms with who made it. */
+.fquote .prepared{border:0;border-left:1.2mm solid var(--accent);border-radius:0 2mm 2mm 0;background:#F6F7FB;padding:2.4mm 4mm}
+.fquote .prepared .lbl{color:var(--accent);margin-right:4mm}
+.fquote .prepared b{margin-right:0}
+.fquote .prepared b + span::before{content:"·";color:var(--muted);margin:0 3mm}
+.fquote .ftr{break-inside:avoid}
+.fquote .ftr .rule{margin-bottom:0}
+.fquote .ftr .sign{margin-top:2.5mm;font-weight:700;color:#1A1D24}
+@media screen{
+  .fquote .page{min-height:0;padding-bottom:10mm}
+  .fquote .content{flex:0 0 auto}
+}
+@media print{
+  @page fquote{margin:42mm 12mm 12mm}
+  body.q.fq.fquote{page:fquote}
+  .fquote .ftr{position:static;margin-top:6mm}
+}
 </style>
 </head>
-<body class="h2 q fq">
+<body class="h2 q fq fquote">
 <div class="page">
   <div class="hdr">
     <table class="hdr-in"><tr>
@@ -193,19 +226,16 @@ body.q{font-size:10.5pt;color:#1A1D24}
       </td>
       <td class="doc">
         <h2>FLIGHT QUOTATION</h2>
-        <p>Quote <b>Q-5</b></p>
-        <p>Date <b>30 Dec 2026</b></p>
+        <p>Quote <b>Q-10023</b></p>
+        <p>Date <b>28 Dec 2026</b></p>
       </td>
     </tr></table>
   </div>
 
-  <div class="ftr">
-<div class="contacts"><span class="contact"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iIzFFNEU4QyI+PHBhdGggZD0iTTYuNiAxMC44YTE1IDE1IDAgMCAwIDYuNiA2LjZsMi4yLTIuMmMuMy0uMy43LS40IDEtLjIgMS4xLjQgMi4zLjYgMy42LjYuNiAwIDEgLjQgMSAxVjIwYzAgLjYtLjQgMS0xIDFBMTcgMTcgMCAwIDEgMyA0YzAtLjYuNC0xIDEtMWgzLjVjLjYgMCAxIC40IDEgMSAwIDEuMy4yIDIuNS42IDMuNi4xLjMgMCAuNy0uMiAxeiIvPjwvc3ZnPg==" alt=""> +92 324 4440014</span> <span class="contact"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iIzFFNEU4QyI+PHBhdGggZD0iTTQgNGgxNmEyIDIgMCAwIDEgMiAydjEyYTIgMiAwIDAgMS0yIDJINGEyIDIgMCAwIDEtMi0yVjZhMiAyIDAgMCAxIDItMnptOCA5IDgtNVY2bC04IDUtOC01djJ6Ii8+PC9zdmc+" alt=""> info@travelian.pk</span> <span class="contact"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iIzFFNEU4QyI+PHBhdGggZD0iTTEyIDJhMTAgMTAgMCAxIDAgMCAyMCAxMCAxMCAwIDAgMCAwLTIwem02LjkgNmgtM2ExNSAxNSAwIDAgMC0xLjMtMy40QTggOCAwIDAgMSAxOC45IDh6TTEyIDRjLjggMS4yIDEuNSAyLjUgMS45IDRoLTMuOGMuNC0xLjUgMS4xLTIuOCAxLjktNHpNNC4zIDE0YTggOCAwIDAgMSAwLTRoMy40YTE2IDE2IDAgMCAwIDAgNHptLjggMmgzYTE1IDE1IDAgMCAwIDEuMyAzLjRBOCA4IDAgMCAxIDUuMSAxNnptMy04aC0zYTggOCAwIDAgMSA0LjMtMy40QTE1IDE1IDAgMCAwIDguMSA4ek0xMiAyMGMtLjgtMS4yLTEuNS0yLjUtMS45LTRoMy44Yy0uNCAxLjUtMS4xIDIuOC0xLjkgNHptMi4zLTZIOS43YTE1IDE1IDAgMCAxIDAtNGg0LjZhMTUgMTUgMCAwIDEgMCA0em0uMyA1LjRjLjYtMSAxLTIuMiAxLjMtMy40aDNhOCA4IDAgMCAxLTQuMyAzLjR6TTE2LjMgMTRhMTYgMTYgMCAwIDAgMC00aDMuNGE4IDggMCAwIDEgMCA0eiIvPjwvc3ZnPg==" alt=""> www.travelian.pk</span> <span class="contact"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iIzFFNEU4QyI+PHBhdGggZD0iTTEyIDJhNyA3IDAgMCAwLTcgN2MwIDUgNyAxMyA3IDEzczctOCA3LTEzYTcgNyAwIDAgMC03LTd6bTAgOS41QTIuNSAyLjUgMCAxIDEgMTIgNi41YTIuNSAyLjUgMCAwIDEgMCA1eiIvPjwvc3ZnPg==" alt=""> 904-J2, Johar Town, Lahore</span> </div>    <div class="rule"></div>
-  </div>
-
   <div class="content">
 
-    <div class="prepared"><span class="lbl">Prepared for</span><b>Customer name</b><span>+92 3XX XXXXXXX</span></div>
+
+    <div class="prepared"><span class="lbl">TO</span><b>Customer name</b><span>+92 3XX XXXXXXX</span></div>
 
 
 
@@ -245,24 +275,14 @@ body.q{font-size:10.5pt;color:#1A1D24}
       <tr><td class="">
 Adult      </td><td class="r">
 2      </td><td class="r">
-PKR 150,000      </td><td class="r">
-PKR 300,000      </td></tr>
-      <tr><td class="">
-Child      </td><td class="r">
-1      </td><td class="r">
-PKR 120,000      </td><td class="r">
-PKR 120,000      </td></tr>
-      <tr><td class="">
-Infant      </td><td class="r">
-1      </td><td class="r">
-PKR 35,000      </td><td class="r">
-PKR 35,000      </td></tr>
+PKR 165,000      </td><td class="r">
+PKR 330,000      </td></tr>
       </tbody>
     </table>
 
 
     <div class="totals">
-      <table class="bar"><tr><td>Total price</td><td class="r">PKR 455,000</td></tr></table>
+      <table class="bar"><tr><td>Total price</td><td class="r">PKR 462,000</td></tr></table>
     </div>
 
 
@@ -271,6 +291,10 @@ PKR 35,000      </td></tr>
 <div class="lbl head">Terms &amp; conditions</div><p>• Fares and availability are subject to change until tickets are issued.</p><p>• Cancellation and change charges apply as per airline policy.</p><p>• Departure and arrival times are local times.</p>      </td>
     </tr></table>
   </div>
+  <div class="ftr">
+<div class="contacts"><span class="contact"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iIzFFNEU4QyI+PHBhdGggZD0iTTYuNiAxMC44YTE1IDE1IDAgMCAwIDYuNiA2LjZsMi4yLTIuMmMuMy0uMy43LS40IDEtLjIgMS4xLjQgMi4zLjYgMy42LjYuNiAwIDEgLjQgMSAxVjIwYzAgLjYtLjQgMS0xIDFBMTcgMTcgMCAwIDEgMyA0YzAtLjYuNC0xIDEtMWgzLjVjLjYgMCAxIC40IDEgMSAwIDEuMy4yIDIuNS42IDMuNi4xLjMgMCAuNy0uMiAxeiIvPjwvc3ZnPg==" alt=""> +92 324 4440014</span> <span class="contact"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iIzFFNEU4QyI+PHBhdGggZD0iTTQgNGgxNmEyIDIgMCAwIDEgMiAydjEyYTIgMiAwIDAgMS0yIDJINGEyIDIgMCAwIDEtMi0yVjZhMiAyIDAgMCAxIDItMnptOCA5IDgtNVY2bC04IDUtOC01djJ6Ii8+PC9zdmc+" alt=""> info@travelian.pk</span> <span class="contact"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iIzFFNEU4QyI+PHBhdGggZD0iTTEyIDJhMTAgMTAgMCAxIDAgMCAyMCAxMCAxMCAwIDAgMCAwLTIwem02LjkgNmgtM2ExNSAxNSAwIDAgMC0xLjMtMy40QTggOCAwIDAgMSAxOC45IDh6TTEyIDRjLjggMS4yIDEuNSAyLjUgMS45IDRoLTMuOGMuNC0xLjUgMS4xLTIuOCAxLjktNHpNNC4zIDE0YTggOCAwIDAgMSAwLTRoMy40YTE2IDE2IDAgMCAwIDAgNHptLjggMmgzYTE1IDE1IDAgMCAwIDEuMyAzLjRBOCA4IDAgMCAxIDUuMSAxNnptMy04aC0zYTggOCAwIDAgMSA0LjMtMy40QTE1IDE1IDAgMCAwIDguMSA4ek0xMiAyMGMtLjgtMS4yLTEuNS0yLjUtMS45LTRoMy44Yy0uNCAxLjUtMS4xIDIuOC0xLjkgNHptMi4zLTZIOS43YTE1IDE1IDAgMCAxIDAtNGg0LjZhMTUgMTUgMCAwIDEgMCA0em0uMyA1LjRjLjYtMSAxLTIuMiAxLjMtMy40aDNhOCA4IDAgMCAxLTQuMyAzLjR6TTE2LjMgMTRhMTYgMTYgMCAwIDAgMC00aDMuNGE4IDggMCAwIDEgMCA0eiIvPjwvc3ZnPg==" alt=""> www.travelian.pk</span> <span class="contact"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iIzFFNEU4QyI+PHBhdGggZD0iTTEyIDJhNyA3IDAgMCAwLTcgN2MwIDUgNyAxMyA3IDEzczctOCA3LTEzYTcgNyAwIDAgMC03LTd6bTAgOS41QTIuNSAyLjUgMCAxIDEgMTIgNi41YTIuNSAyLjUgMCAwIDEgMCA1eiIvPjwvc3ZnPg==" alt=""> 904-J2, Johar Town, Lahore</span> </div>    <div class="rule"></div>
+<div class="sign">User name · Travelian Private Limited</div>  </div>
+
 </div>
 </body>
 </html>
