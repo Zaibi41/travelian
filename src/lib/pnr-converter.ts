@@ -24,6 +24,8 @@ export interface TicketPrefill {
   pnr: string;
   route: string;
   travelDate: string;
+  /** The way back, for a return trip; "" for a one-way one. */
+  returnDate: string;
   passengers: string[];
 }
 
@@ -57,7 +59,10 @@ export async function downloadPnrInvoice(body: PnrInvoice) {
 }
 
 export const ticketPrefill = (result: PnrConversion): TicketPrefill => ({
-  pnr: result.pnr ?? "", route: result.route ?? "", travelDate: result.travel_date ?? "", passengers: result.passengers.map(person => person.name),
+  pnr: result.pnr ?? "", route: result.route ?? "", travelDate: result.travel_date ?? "",
+  // The way back is the first flight of the last journey.
+  returnDate: result.trip_type === "round_trip" ? result.flights.find(flight => flight.journey === result.flights[result.flights.length - 1].journey)?.departure_local.slice(0, 10) ?? "" : "",
+  passengers: result.passengers.map(person => person.name),
 });
 
 /** The flight search (New Booking) for the converted trip, where a fare is picked and Share quote used. A reason when the

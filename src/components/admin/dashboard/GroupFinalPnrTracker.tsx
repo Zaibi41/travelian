@@ -73,7 +73,14 @@ export function GroupFinalPnrTracker() {
                       </Link>
                     </td>
                     <td className={cn(TABLE.td, "max-w-[12rem] truncate")} title={item.route ?? undefined}>{item.route ?? "—"}</td>
-                    <td className={cn(TABLE.td, "max-w-[12rem] truncate")} title={flight || undefined}>{flight || "—"}</td>
+                    <td className={cn(TABLE.td, "max-w-[12rem] truncate")} title={flight || undefined}>
+                      <span className="block truncate">{flight || "—"}</span>
+                      {item.return_departure_at && (
+                        <span className="block truncate text-label text-muted-foreground">
+                          Return {[item.return_flight_number, format(new Date(item.return_departure_at), "d MMM yyyy, HH:mm")].filter(Boolean).join(" · ")}
+                        </span>
+                      )}
+                    </td>
                     <td className={cn(TABLE.td, "max-w-[16rem] truncate")} title={item.customer_or_agency ?? undefined}>{item.customer_or_agency ?? "—"}</td>
                     {showSupplier && <td className={cn(TABLE.td, "max-w-[10rem] truncate")} title={item.supplier_name ?? undefined}>{item.supplier_name ?? "—"}</td>}
                     <td className={cn(TABLE.td, "whitespace-nowrap")}>

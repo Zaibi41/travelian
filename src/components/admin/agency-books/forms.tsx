@@ -14,6 +14,7 @@ import {
   type BooksExpense, type BooksSale, type SaleFields,
 } from "@/lib/agency-books";
 import { FormDialog, rs } from "./shared";
+import { TripChoice, type Trip } from "@/components/admin/ticket-sales/TripChoice";
 
 const NONE = "none";
 
@@ -63,7 +64,8 @@ export function SaleDialog({ editing, prefill = null, onClose }: { editing: Book
   const [draft, setDraft] = useState(() => ({
     sold_on: editing?.sold_on ?? today, passenger_name: editing?.passenger_name ?? prefill?.passengers[0] ?? "", passengers: String(editing?.passengers ?? (prefill?.passengers.length || 1)),
     route: editing?.route ?? prefill?.route.slice(0, 200) ?? "", airline: editing?.airline ?? "", pnr: editing?.pnr ?? prefill?.pnr ?? "", ticket_number: editing?.ticket_number ?? "",
-    travel_date: editing?.travel_date ?? prefill?.travelDate ?? "", supplier_name: editing?.supplier_name ?? "", note: editing?.note ?? "",
+    travel_date: editing?.travel_date ?? prefill?.travelDate ?? "",
+    trip: (editing ? editing.trip_type : prefill?.returnDate ? "return" : "one_way") as Trip, return_date: editing?.return_date ?? prefill?.returnDate ?? "", supplier_name: editing?.supplier_name ?? "", note: editing?.note ?? "",
     sale: editing ? paisaToInput(editing.sale_minor) : "", cost: editing?.cost_minor != null ? paisaToInput(editing.cost_minor) : "",
     received: "", account: NONE, cashNote: "",
   }));
@@ -81,7 +83,7 @@ export function SaleDialog({ editing, prefill = null, onClose }: { editing: Book
     if (!chosen) return;
     set({
       passenger_name: chosen.customer_name ?? "", passengers: String(chosen.passengers), route: chosen.route ?? "", airline: chosen.airline ?? "",
-      pnr: chosen.pnr ?? "", travel_date: chosen.travel_date ?? "", cost: chosen.price_minor != null ? paisaToInput(chosen.price_minor) : "",
+      pnr: chosen.pnr ?? "", travel_date: chosen.travel_date ?? "", trip: "one_way", return_date: "", cost: chosen.price_minor != null ? paisaToInput(chosen.price_minor) : "",
     });
   };
 
@@ -92,6 +94,8 @@ export function SaleDialog({ editing, prefill = null, onClose }: { editing: Book
     if (!draft.sold_on || draft.sold_on > today) return "Enter the date of the sale (not in the future).";
     if (!draft.passenger_name.trim()) return "Enter the passenger's name.";
     if (!/^\d+$/.test(draft.passengers) || Number(draft.passengers) < 1 || Number(draft.passengers) > 100) return "Enter the number of passengers.";
+    if (draft.trip === "return" && !draft.return_date) return "Enter the return date, or choose One-way.";
+    if (draft.trip === "return" && draft.travel_date && draft.return_date < draft.travel_date) return "The return date is before the travel date. Choose a return date on or after it.";
     if (!sale) return "Enter the sale price in rupees.";
     if (Number.isNaN(cost)) return "Enter the cost in rupees, or leave it empty.";
     if (Number.isNaN(received)) return "Enter the amount received in rupees, or leave it empty.";
@@ -102,7 +106,8 @@ export function SaleDialog({ editing, prefill = null, onClose }: { editing: Book
     const fields: SaleFields = {
       sold_on: draft.sold_on, passenger_name: draft.passenger_name, customer_person_id: customer?.id ?? null, passengers: Number(draft.passengers),
       route: draft.route || null, airline: draft.airline || null, pnr: draft.pnr || null, ticket_number: draft.ticket_number || null,
-      travel_date: draft.travel_date || null, supplier_name: draft.supplier_name || null, sale_minor: sale!, cost_minor: cost, note: draft.note || null,
+      travel_date: draft.travel_date || null, trip_type: draft.trip,
+      return_date: draft.trip === "return" ? draft.return_date : null, supplier_name: draft.supplier_name || null, sale_minor: sale!, cost_minor: cost, note: draft.note || null,
     };
     return editing ? updateSale(editing.id, fields) : addSale({
       ...fields, booking_reference: booking === NONE ? null : booking, received_minor: received ?? 0, account_id: draft.account === NONE ? null : draft.account,
@@ -138,11 +143,13 @@ export function SaleDialog({ editing, prefill = null, onClose }: { editing: Book
           ))}
         </div>
       )}
+      <TripChoice value={draft.trip} onChange={trip => set(trip === "one_way" ? { trip, return_date: "" } : { trip })} />
       <div className="grid gap-3 sm:grid-cols-2">
         <TextField label="Route" maxLength={200} value={draft.route} onChange={route => set({ route })} />
         <TextField label="Passengers" inputMode="numeric" value={draft.passengers} onChange={passengers => set({ passengers })} />
         <TextField label="Airline" maxLength={120} value={draft.airline} onChange={airline => set({ airline })} />
         <TextField label="Travel date" type="date" value={draft.travel_date} onChange={travel_date => set({ travel_date })} />
+        {draft.trip === "return" && <TextField label="Return date" type="date" value={draft.return_date} onChange={return_date => set({ return_date })} />}
         <TextField label="PNR" maxLength={40} value={draft.pnr} onChange={pnr => set({ pnr })} />
         <TextField label="Ticket number" maxLength={120} value={draft.ticket_number} onChange={ticket_number => set({ ticket_number })} />
         <TextField label="Your supplier (optional)" maxLength={120} value={draft.supplier_name} onChange={supplier_name => set({ supplier_name })} />

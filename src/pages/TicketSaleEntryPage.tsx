@@ -27,6 +27,7 @@ import { fetchPerson } from "@/lib/saved-people/api";
 import { fullName } from "@/lib/saved-people/states";
 import { cn } from "@/lib/utils";
 import type { TicketPrefill } from "@/lib/pnr-converter";
+import { TripChoice, type Trip } from "@/components/admin/ticket-sales/TripChoice";
 
 // Finance > Ticket Sale Entry: a ticket sold outside the booking flow (replaces the Excel sheet). The gateway works out the
 // totals and profit and what saving will do ("This entry will also"), checks the negative-balance block (D52), and decides
@@ -52,6 +53,7 @@ interface Draft {
   channel: SaleRequest["channel"]; partner: string; customer: { id: string | null; name: string } | null; travelDate: string; route: string; pnr: string;
   sourceType: Source | null; supplier: string; payment: Payment; paidFrom: string; paidReference: string;
   airline: string; flightNumber: string; departure: string;
+  trip: Trip; returnDate: string; returnFlight: string; returnDeparture: string;
   passengers: PassengerDraft[]; received: string; account: string; cashNote: string; status: Status; notes: string;
   /** issue 314: several passengers priced each (per_passenger) or as one Total for PNR (the gateway splits it). */
   amounts: Amounts; totalCost: string; totalSale: string;
@@ -62,7 +64,7 @@ let nextKey = 1;
 const passenger = (over: Partial<PassengerDraft> = {}): PassengerDraft => ({ key: nextKey++, name: "", ticket: "", cost: "", sale: "", ...over });
 const blank = (): Draft => ({
   channel: "direct", partner: NONE, customer: null, travelDate: "", route: "", pnr: "", sourceType: null, supplier: NONE, payment: "balance",
-  paidFrom: NONE, paidReference: "", airline: "", flightNumber: "", departure: "", passengers: [passenger()], received: "", account: NONE, cashNote: "",
+  paidFrom: NONE, paidReference: "", airline: "", flightNumber: "", departure: "", trip: "one_way", returnDate: "", returnFlight: "", returnDeparture: "", passengers: [passenger()], received: "", account: NONE, cashNote: "",
   // Most entries are tickets just issued: both times start as now (issue 472); the person changes them when not.
   status: "issued", notes: "", bookedAt: nowPkt(), issuedAt: nowPkt(), deadline: "", supplierRef: "", amounts: "per_passenger", totalCost: "", totalSale: "",
 });
@@ -82,6 +84,8 @@ function fromSale(sale: TicketSale): Draft {
     travelDate: sale.travel_date ?? "", route: sale.route ?? "", pnr: sale.pnr ?? "", sourceType: sale.supplier_id ? sale.supplier_type ?? null : NO_PLATFORM, supplier: sale.supplier_id ?? NONE,
     payment: sale.supplier_payment ?? "balance", paidFrom: sale.supplier_paid_account_id ?? NONE, paidReference: sale.supplier_paid_reference ?? "",
     airline: sale.airline ?? "", flightNumber: sale.flight_number ?? "", departure: sale.departure_at ? pktLocal(sale.departure_at) : "",
+    trip: sale.trip_type ?? "one_way", returnDate: sale.return_date ?? "", returnFlight: sale.return_flight_number ?? "",
+    returnDeparture: sale.return_departure_at ? pktLocal(sale.return_departure_at) : "",
     passengers: people.map(p => passenger({ name: p.name, ticket: p.ticket_number ?? "", cost: rupees(p.cost.amount_minor), sale: rupees(p.sale.amount_minor) })),
     received: rupees(sale.received.amount_minor), account: sale.payment_account_id ?? NONE, cashNote: sale.cash_note ?? "", status: sale.ticket_status, notes: sale.notes ?? "",
     bookedAt: sale.booked_at ? pktLocal(sale.booked_at) : "", issuedAt: sale.issued_at ? pktLocal(sale.issued_at) : "",
@@ -99,8 +103,8 @@ const pktValue = (local: string) => (local ? `${local}:00` : null);
 /** Rupees typed → paisa; empty or zero → 0; not a rupee amount → null. */
 const paisaOr0 = (text: string) => (!text.trim() || /^\s*0+(\.0{1,2})?\s*$/.test(text) ? 0 : rupeesToPaisa(text));
 
-function fromPrefill({ pnr, route, travelDate, passengers: names }: TicketPrefill): Draft {
-  return { ...blank(), pnr, route: route.slice(0, 80), travelDate, passengers: names.length ? names.slice(0, 30).map(name => passenger({ name })) : [passenger()] };
+function fromPrefill({ pnr, route, travelDate, returnDate, passengers: names }: TicketPrefill): Draft {
+  return { ...blank(), pnr, route: route.slice(0, 80), travelDate, trip: returnDate ? "return" : "one_way", returnDate, passengers: names.length ? names.slice(0, 30).map(name => passenger({ name })) : [passenger()] };
 }
 
 /** issue 314: the passengers whose cost or sale price is still empty, by name or position. */
@@ -136,6 +140,9 @@ function toRequest(draft: Draft): SaleRequest | null {
     supplier_paid_reference: payment === "bank_transfer" ? draft.paidReference.trim() || null : null,
     airline: group ? draft.airline.trim() || null : null, flight_number: group ? draft.flightNumber.trim().toUpperCase() || null : null,
     departure_at: group && draft.departure ? `${draft.departure}:00` : null,
+    trip_type: draft.trip, return_date: draft.trip === "return" && !group ? draft.returnDate || null : null,
+    return_flight_number: draft.trip === "return" && group ? draft.returnFlight.trim().toUpperCase() || null : null,
+    return_departure_at: draft.trip === "return" && group && draft.returnDeparture ? `${draft.returnDeparture}:00` : null,
     // Per passenger: the gateway totals the passengers' amounts. Total for PNR: these are the totals and the gateway splits them.
     amounts: total ? "total" : "per_passenger", cost_minor: totalCost, sale_minor: totalSale, passengers: passengers as NonNullable<SaleRequest["passengers"]>,
     received_minor: received, payment_account_id: draft.account === NONE ? null : draft.account,
@@ -343,6 +350,9 @@ function SaleForm({ editing, prefill, onDone }: { editing: TicketSale | null; pr
           </div>
         )}
 
+        {/* issue 565: switching back to One-way clears the way back. */}
+        <TripChoice value={draft.trip} className={CHOICE}
+          onChange={trip => set(trip === "one_way" ? { trip, returnDate: "", returnFlight: "", returnDeparture: "" } : { trip })} />
         {group ? (
           <>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -354,11 +364,20 @@ function SaleForm({ editing, prefill, onDone }: { editing: TicketSale | null; pr
               <FieldShell id={`${id}-flight`} label="Flight number"><Input id={`${id}-flight`} value={draft.flightNumber} maxLength={12} placeholder="SV739" onChange={event => set({ flightNumber: event.target.value })} /></FieldShell>
               <FieldShell id={`${id}-departure`} label="Departure date and time"><Input id={`${id}-departure`} type="datetime-local" value={draft.departure} onChange={event => set({ departure: event.target.value })} /></FieldShell>
             </div>
+            {draft.trip === "return" && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <FieldShell id={`${id}-return-flight`} label="Return flight number"><Input id={`${id}-return-flight`} value={draft.returnFlight} maxLength={12} placeholder="SV738" onChange={event => set({ returnFlight: event.target.value })} /></FieldShell>
+                <FieldShell id={`${id}-return-departure`} label="Return departure date and time"><Input id={`${id}-return-departure`} type="datetime-local" value={draft.returnDeparture} min={draft.departure || undefined} onChange={event => set({ returnDeparture: event.target.value })} /></FieldShell>
+              </div>
+            )}
           </>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
             <FieldShell id={`${id}-route`} label="Route (optional)"><Input id={`${id}-route`} value={draft.route} maxLength={80} placeholder="LHE-JED" onChange={event => set({ route: event.target.value })} /></FieldShell>
             <FieldShell id={`${id}-pnr`} label="PNR (optional)"><Input id={`${id}-pnr`} value={draft.pnr} maxLength={20} onChange={event => set({ pnr: event.target.value })} /></FieldShell>
+            {draft.trip === "return" && (
+              <FieldShell id={`${id}-return-date`} label="Return date"><Input id={`${id}-return-date`} type="date" value={draft.returnDate} min={draft.travelDate || undefined} onChange={event => set({ returnDate: event.target.value })} /></FieldShell>
+            )}
           </div>
         )}
         {/* The select reports "" while its options swap (source type changed): keep the status the source type set. */}
