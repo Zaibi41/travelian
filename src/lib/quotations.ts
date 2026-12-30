@@ -82,20 +82,33 @@ export async function prepareImageShare(id: string): Promise<PreparedShare> {
   return { files, text: share.image_text, whatsappUrl: share.image_whatsapp_url };
 }
 
-export type ImageShare = "shared" | "cancelled" | "tap_again" | "downloaded";
+export type ImageShare = "shared" | "cancelled" | "tap_again" | "downloaded" | "copied" | "copied_first_page";
 
-/** Sends the quotation image on WhatsApp. A wa.me link can't attach a file, so on a phone the share sheet gets the image
- *  (the person picks WhatsApp); on a computer the image is downloaded and WhatsApp opens with the short message, to attach
- *  it there. The tab is opened first, inside the click, so a pop-up blocker lets it through. "tap_again": the phone no
- *  longer counts the click (preparing took too long); a second tap with the prepared image opens the share sheet. */
+/** WhatsApp's address without the message: only the image is shared. */
+const withoutText = (url: string) => url.split("?")[0];
+
+/** Sends the quotation image on WhatsApp, image only, no text. A wa.me link can't attach a file, so on a phone the share
+ *  sheet gets the image (the person picks WhatsApp); on a computer the image goes on the clipboard and WhatsApp opens with an
+ *  empty message, to paste it there (downloaded when it can't be copied, and all pages are downloaded when there are several).
+ *  The clipboard write starts first, inside the click, while the page is focused; then the tab is opened, still inside the
+ *  click, so a pop-up blocker lets it through. "tap_again": the phone no longer counts the click (preparing took too long);
+ *  a second tap with the prepared image opens the share sheet. */
 export async function shareImageOnWhatsApp(prepare: () => Promise<PreparedShare>): Promise<ImageShare> {
   const phone = typeof navigator.share === "function" && Boolean(window.matchMedia?.("(pointer: coarse)").matches);
+  const prepared = prepare();
+  prepared.catch(() => undefined);
+  let written: Promise<boolean> | null = null;
+  if (!phone && canWrite()) {
+    written = navigator.clipboard
+      .write([new ClipboardItem({ "image/png": prepared.then(({ files }) => files[0]) })])
+      .then(() => true, () => false);
+  }
   const tab = phone ? null : window.open("", "_blank");
   try {
-    const { files, text, whatsappUrl } = await prepare();
+    const { files, whatsappUrl } = await prepared;
     if (phone && navigator.canShare?.({ files })) {
       try {
-        await navigator.share({ files, text });
+        await navigator.share({ files });
         return "shared";
       } catch (error) {
         const name = (error as { name?: string }).name;
@@ -104,14 +117,17 @@ export async function shareImageOnWhatsApp(prepare: () => Promise<PreparedShare>
         throw error;
       }
     }
-    for (const file of files) saveFile(file, file.name);
+    const copied = written ? await written : false;
+    if (!copied || files.length > 1) for (const file of files) saveFile(file, file.name);
+    const url = withoutText(whatsappUrl);
     if (tab) {
       tab.opener = null;
-      tab.location.href = whatsappUrl;
+      tab.location.href = url;
     } else {
-      window.location.assign(whatsappUrl);
+      window.location.assign(url);
     }
-    return "downloaded";
+    if (!copied) return "downloaded";
+    return files.length > 1 ? "copied_first_page" : "copied";
   } catch (error) {
     tab?.close();
     throw error;
@@ -120,6 +136,8 @@ export async function shareImageOnWhatsApp(prepare: () => Promise<PreparedShare>
 
 export const SHARE_NOTE: Partial<Record<ImageShare, string>> = {
   tap_again: "The image is ready. Tap Share on WhatsApp again.",
+  copied: "Image copied. Choose a chat in WhatsApp and press Ctrl+V.",
+  copied_first_page: "Page 1 copied. Choose a chat in WhatsApp and press Ctrl+V. A clipboard holds one image, so all pages were downloaded: attach the other pages from there.",
   downloaded: "Image downloaded. Attach it to the message in WhatsApp.",
 };
 

@@ -84,7 +84,7 @@ describe("Share quote (issue 376)", () => {
     open();
     await screen.findByTitle("The quotation the customer will get");
     fireEvent.click(share());
-    await waitFor(() => expect(tab.location.href).toBe(SHARE.image_whatsapp_url));
+    await waitFor(() => expect(tab.location.href).toBe("https://wa.me/"));
     expect(creates()[0][1]).toEqual({ search_id: "search-123", fare_ids: ["f1"], valid_until: PREVIEW.valid_until, expected_total_minor: 9_450_000, markup_percent: 5 });
     expect(saveFile).toHaveBeenCalledWith(expect.any(File), "fare-quotation.png");
     await waitFor(() => expect(image()).toBeEnabled());
@@ -119,7 +119,7 @@ describe("sharing the image on a phone", () => {
   it("hands the PNG to the share sheet, with no download and no new tab", async () => {
     phone(async () => undefined);
     expect(await shareImageOnWhatsApp(prepare)).toBe("shared");
-    expect(navigator.share).toHaveBeenCalledWith({ files: [file], text: "Fare quotation" });
+    expect(navigator.share).toHaveBeenCalledWith({ files: [file] });
     expect(saveFile).not.toHaveBeenCalled();
     expect(window.open).not.toHaveBeenCalled();
   });
@@ -129,6 +129,41 @@ describe("sharing the image on a phone", () => {
     expect(await shareImageOnWhatsApp(prepare)).toBe("tap_again");
     phone(async () => { throw Object.assign(new Error(), { name: "AbortError" }); });
     expect(await shareImageOnWhatsApp(prepare)).toBe("cancelled");
+  });
+});
+
+describe("sharing the image on a computer", () => {
+  const png = (name: string) => new File(["png"], name, { type: "image/png" });
+  class Item { constructor(readonly items: Record<string, Promise<Blob>>) {} }
+  const computer = (write: () => Promise<void>) => {
+    const tab = { location: { href: "" }, close: vi.fn(), opener: {} };
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    vi.stubGlobal("navigator", { clipboard: { write: vi.fn(write) } });
+    vi.stubGlobal("ClipboardItem", Item);
+    vi.stubGlobal("open", vi.fn(() => tab));
+    return tab;
+  };
+  const prepare = (...files: File[]) => async () => ({ files, text: "Fare quotation", whatsappUrl: SHARE.image_whatsapp_url });
+
+  it("copies the image and opens WhatsApp with no text", async () => {
+    const tab = computer(async () => undefined);
+    expect(await shareImageOnWhatsApp(prepare(png("a.png")))).toBe("copied");
+    expect(navigator.clipboard.write).toHaveBeenCalledTimes(1);
+    expect(tab.location.href).toBe("https://wa.me/");
+    expect(saveFile).not.toHaveBeenCalled();
+  });
+
+  it("downloads the image when it can't be copied", async () => {
+    const tab = computer(async () => { throw new Error("blocked"); });
+    expect(await shareImageOnWhatsApp(prepare(png("a.png")))).toBe("downloaded");
+    expect(saveFile).toHaveBeenCalledTimes(1);
+    expect(tab.location.href).toBe("https://wa.me/");
+  });
+
+  it("copies page 1 and downloads every page when there are several", async () => {
+    computer(async () => undefined);
+    expect(await shareImageOnWhatsApp(prepare(png("a-page-1.png"), png("a-page-2.png")))).toBe("copied_first_page");
+    expect(saveFile).toHaveBeenCalledTimes(2);
   });
 });
 
