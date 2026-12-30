@@ -128,7 +128,7 @@ export function GroupTicketingSearch() {
   const sectors = inventorySectorsByTab(inventory.data?.data ?? []);
   const airports = (side: "from" | "to") => [...new Set(options.sectors.map(sector => sector[side]))].sort();
   const commit = (next: GroupSearch) => setParams(writeGroupSearch(params, next), { replace: true });
-  // An old link without a tab shows both kinds; a fare with a return flight is an Umrah group (travelian#553).
+  // An old link without a tab shows both kinds; a fare with a return flight is an Umrah group (issue 553).
   const rows = (results.data ? resultRows(results.data.data, search.route) : [])
     .filter(row => !search.type || (row.returnLeg ? "umrah" : "oneway") === search.type);
   const tab: GroupTripTab = draft.type ?? "oneway";
