@@ -180,6 +180,8 @@ for (const [width, height] of [[1440, 760], [1024, 700], [768, 900], [390, 700]]
     })));
     await page.goto("/admin/bookings");
     await expect(page.getByText("PNR030")).toBeAttached();
+    // travelian #587: on phones the filters sit behind a "Filters" button.
+    if (width < 768) await page.getByRole("button", { name: "Filters", exact: true }).click();
     const filters = page.locator("main button[role=combobox]");
     const count = await filters.count();
     expect(count).toBeGreaterThanOrEqual(5);
