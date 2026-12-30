@@ -7,6 +7,8 @@ on:
     paths-ignore: ['docs/**', '*.md']
   pull_request:
     paths-ignore: ['docs/**', '*.md']
+  # The issue automation runs the full suite on a branch before it merges.
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
