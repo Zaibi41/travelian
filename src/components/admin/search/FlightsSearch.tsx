@@ -336,7 +336,7 @@ function DateInput({ id, label, value, min, onChange, fareRoute, openSignal }: {
   return (
     <div className="relative flex min-w-0 flex-col gap-1">
       <label htmlFor={id} className="text-label font-medium text-muted-foreground">{label}</label>
-      <DayFirstDateField id={id} value={value} min={min} variant="search" calendarTitle={`Select ${label.toLowerCase()}`} onChange={onChange} openSignal={openSignal}
+      <DayFirstDateField id={id} value={value} min={min} variant="search" placeholder="Select date" calendarTitle={`Select ${label.toLowerCase()}`} onChange={onChange} openSignal={openSignal}
         fares={fares.ready ? { days: fares.days, checking: fares.checking, anyDate: true, status: fares.status } : undefined} />
     </div>
   );
