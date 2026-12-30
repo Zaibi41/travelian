@@ -631,7 +631,7 @@ function SalesList({ onEdit }: { onEdit: (sale: TicketSale) => void }) {
       {sales.data && items.length === 0 && <EmptyState title="No ticket sales here yet." />}
       {items.length > 0 && (
         <div className={cn(TABLE.wrap, "relative")}>
-          <table className={cn(TABLE.table, "min-w-[72rem]")}>
+          <table className={cn(TABLE.table, "stack-rows-lg lg:min-w-[72rem]")}>
             <thead>
               <tr className={TABLE.headRow}>
                 {["#", "Customer", "Channel", "Route / PNR", "Purchased from", "Cost", "Sale", "Received", "Profit", "Status", "Booked / Issued (PKT)", "Entry created", ""].map(column => (
@@ -642,13 +642,13 @@ function SalesList({ onEdit }: { onEdit: (sale: TicketSale) => void }) {
             <tbody>
               {items.map(sale => (
                 <tr key={sale.id} className={cn(TABLE.row, highlighted === sale.number && "bg-accent/60", sale.state === "reversed" && "text-muted-foreground")} aria-current={highlighted === sale.number ? "true" : undefined}>
-                  <td className={cn(TABLE.td, "tabular-nums")}>{sale.number}</td>
-                  <td className={cn(TABLE.td, "max-w-[12rem]")}>
+                  <td data-label="#" className={cn(TABLE.td, "tabular-nums")}>{sale.number}</td>
+                  <td data-label="Customer" className={cn(TABLE.td, "max-w-[12rem]")}>
                     <span className="block truncate" title={sale.passenger_name}>{sale.passenger_name}</span>
                     {(sale.passengers?.length ?? 0) > 1 && <span className="block text-label text-muted-foreground">{sale.passengers!.length} passengers</span>}
                   </td>
-                  <td className={cn(TABLE.td, "max-w-[10rem] truncate")} title={sale.agency_name ?? undefined}>{sale.agency_name ?? CHANNEL_LABEL[sale.channel]}</td>
-                  <td className={cn(TABLE.td, "sticky left-0 z-10 max-w-[9rem] sm:max-w-[14rem]", highlighted === sale.number ? "bg-accent" : "bg-card")}>
+                  <td data-label="Channel" className={cn(TABLE.td, "max-w-[10rem] truncate")} title={sale.agency_name ?? undefined}>{sale.agency_name ?? CHANNEL_LABEL[sale.channel]}</td>
+                  <td data-label="Route / PNR" className={cn(TABLE.td, "sticky left-0 z-10 max-w-[9rem] sm:max-w-[14rem]", highlighted === sale.number ? "bg-accent" : "bg-card")}>
                     {/* Phones: the PNR on its own line, so the narrow pinned column never cuts it off (issue 472). */}
                     <span className="flex flex-col sm:block sm:truncate" title={[sale.route, sale.final_pnr ?? sale.pnr].filter(Boolean).join(" · ") || undefined}>
                       {sale.route && <span className="truncate">{sale.route}</span>}
@@ -663,7 +663,7 @@ function SalesList({ onEdit }: { onEdit: (sale: TicketSale) => void }) {
                       </span>
                     )}
                   </td>
-                  <td className={cn(TABLE.td, "max-w-[12rem]")}>
+                  <td data-label="Purchased from" className={cn(TABLE.td, "max-w-[12rem]")}>
                     {(() => { const name = sale.supplier_name ?? (sale.supplier_id ? "—" : NO_PLATFORM_LABEL); return <span className="block truncate" title={name}>{name}</span>; })()}
                     {sale.supplier_type && <span className="block text-label text-muted-foreground">{SOURCE_TYPE_LABEL[sale.supplier_type]}</span>}
                     <span className="flex flex-wrap gap-1">
@@ -671,13 +671,13 @@ function SalesList({ onEdit }: { onEdit: (sale: TicketSale) => void }) {
                       {sale.supplier_payment === "unpaid" && <Tag>Not paid yet</Tag>}
                     </span>
                   </td>
-                  <td className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(sale.cost)}</td>
-                  <td className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(sale.sale)}</td>
-                  <td className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(sale.received)}</td>
-                  <td className={cn(TABLE.td, "whitespace-nowrap text-right font-semibold tabular-nums", sale.profit.amount_minor < 0 && "text-status-critical-text")}>{moneyOrDash(sale.profit)}</td>
-                  <td className={TABLE.td}><SaleState sale={sale} /></td>
-                  <td className={cn(TABLE.td, "whitespace-nowrap text-label")}><SaleDates sale={sale} /></td>
-                  <td className={cn(TABLE.td, "whitespace-nowrap text-label text-muted-foreground")}>{formatDateTime(sale.submitted_at)}<br />{roleName(sale.submitted_by_role)}</td>
+                  <td data-label="Cost" className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(sale.cost)}</td>
+                  <td data-label="Sale" className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(sale.sale)}</td>
+                  <td data-label="Received" className={cn(TABLE.td, "whitespace-nowrap text-right tabular-nums")}>{moneyOrDash(sale.received)}</td>
+                  <td data-label="Profit" className={cn(TABLE.td, "whitespace-nowrap text-right font-semibold tabular-nums", sale.profit.amount_minor < 0 && "text-status-critical-text")}>{moneyOrDash(sale.profit)}</td>
+                  <td data-label="Status" className={TABLE.td}><SaleState sale={sale} /></td>
+                  <td data-label="Booked / Issued (PKT)" className={cn(TABLE.td, "whitespace-nowrap text-label")}><SaleDates sale={sale} /></td>
+                  <td data-label="Entry created" className={cn(TABLE.td, "whitespace-nowrap text-label text-muted-foreground")}>{formatDateTime(sale.submitted_at)}<br />{roleName(sale.submitted_by_role)}</td>
                   <td className={cn(TABLE.td, "whitespace-nowrap text-right")}>
                     <SaleActions sale={sale} canConfirm={!!sales.data?.can_confirm} canEdit={canEdit} confirming={confirm.isPending}
                       onConfirm={() => confirm.mutate(sale)} onReject={() => setRejecting(sale)} onRecord={() => setRecording(sale)}
