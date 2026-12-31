@@ -6,6 +6,7 @@ import { formatDateTime, formatMoney } from "@/lib/admin-bookings/format";
 import { GatewayError } from "@/lib/gateway/client";
 import { AccountLedgerTable } from "@/components/admin/agency/AccountLedgerTable";
 import { LEDGER_KIND_LABEL, useAgencyLedger, useAgencyWallet } from "@/lib/agency-wallet";
+import { DatePickerField } from "@/components/ui/date-picker-field";
 
 /** Finance > Wallet (agency owner and staff): the agency's own balance and ledger. Travelian adds deposits and corrections;
  *  booking payments come off the balance. */
@@ -91,8 +92,8 @@ export default function AgencyWalletPage() {
               {ledger.data.entries.length > 0 && (
                 <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-end">
                   <FieldShell id="stmt-search" label="Search"><Input id="stmt-search" className="max-md:h-11" type="search" placeholder="PNR, ticket number or passenger name" value={q} onChange={event => setFilter("q", event.target.value)} /></FieldShell>
-                  <FieldShell id="stmt-from" label="From"><Input id="stmt-from" className="max-md:h-11" type="date" value={from} max={to || undefined} onChange={event => setFilter("from", event.target.value)} /></FieldShell>
-                  <FieldShell id="stmt-to" label="To"><Input id="stmt-to" className="max-md:h-11" type="date" value={to} min={from || undefined} onChange={event => setFilter("to", event.target.value)} /></FieldShell>
+                  <FieldShell id="stmt-from" label="From"><DatePickerField id="stmt-from" appearance="admin" className="max-md:h-11" value={from} max={to || undefined} onChange={value => setFilter("from", value ?? "")} /></FieldShell>
+                  <FieldShell id="stmt-to" label="To"><DatePickerField id="stmt-to" appearance="admin" className="max-md:h-11" value={to} min={from || undefined} onChange={value => setFilter("to", value ?? "")} /></FieldShell>
                 </div>
               )}
               {ledger.data.entries.length > 0 && found.length === 0

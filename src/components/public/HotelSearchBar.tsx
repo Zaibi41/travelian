@@ -7,6 +7,7 @@ import { CalendarIcon, ChevronDown, MapPin, Minus, Plus, Search, Users, X } from
 import { Button } from "@/components/ui/button";
 import { SearchShortcuts } from "./SearchShortcuts";
 import { Input } from "@/components/ui/input";
+import { PopupDateField } from "@/components/ui/popup-date-field";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { formatDateOnly, parseDateOnly } from "@/lib/date-only";
@@ -31,14 +32,9 @@ function StayDate({ label, value, minimum, onChange, hint }: { label: string; va
   const date = parseDateOnly(value);
   return <div className="min-w-0 space-y-1.5">
     <span className="text-xs font-medium text-muted-foreground">{label}{hint && <span className="font-normal"> · {hint}</span>}</span>
-    <CalendarPopup open={open} onOpenChange={setOpen}>
-      <CalendarPopupTrigger asChild><Button type="button" variant="outline" aria-label={label} className="h-12 w-full justify-start gap-2 rounded-xl border-muted bg-muted/30 px-3 font-normal">
-        <CalendarIcon className="h-4 w-4 shrink-0 text-muted-foreground" /><span className="truncate sm:hidden">{date ? format(date, "d MMM yyyy") : label}</span><span className="hidden truncate sm:block">{date ? format(date, "EEE, d MMM yyyy") : label}</span>
-      </Button></CalendarPopupTrigger>
-      <CalendarPopupContent title={`Select ${label.toLowerCase()}`}>
-        <Calendar size="large" mode="single" selected={date} defaultMonth={date} disabled={day => startOfDay(day) < startOfDay(minimum)} initialFocus className="pointer-events-auto p-3 sm:p-5" onSelect={next => { if (next) { onChange(formatDateOnly(next)); setOpen(false); } }} />
-      </CalendarPopupContent>
-    </CalendarPopup>
+    <PopupDateField ariaLabel={label} date={date} onTyped={next => onChange(next ? formatDateOnly(next) : "")} min={minimum} open={open} onOpenChange={setOpen} title={`Select ${label.toLowerCase()}`} placeholder={label}>
+      <Calendar size="large" mode="single" selected={date} defaultMonth={date} disabled={day => startOfDay(day) < startOfDay(minimum)} initialFocus className="pointer-events-auto p-3 sm:p-5" onSelect={next => { if (next) { onChange(formatDateOnly(next)); setOpen(false); } }} />
+    </PopupDateField>
   </div>;
 }
 

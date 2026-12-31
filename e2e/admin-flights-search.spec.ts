@@ -159,7 +159,7 @@ for (const width of [1920, 1440, 1280]) {
     await expect(page.locator(".admin-search-row")).not.toContainText("Allama Iqbal");
     await expectRowAligned(page, [
       "[data-route-row] > div:first-child .h-14", "[data-route-row] > div:last-child .h-14",
-      "[data-size='date'] input",
+      "[data-size='date'] [data-date-field]",
     ]);
     // Line 1 holds trip type, Travelers and Cabin, above the field row.
     const line1 = (await page.getByRole("radiogroup", { name: "Trip type" }).boundingBox())!;

@@ -1,3 +1,4 @@
+import { calendarButton } from "./support/date-field";
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { format, addDays } from "date-fns";
 import { isLocal } from "./support/gateway";
@@ -97,10 +98,10 @@ for (const width of [1440, 1024, 768, 390]) {
       const back = addDays(depart, 5);
       await pickIn(page, /return date/i, back);
       await expect(returnDialog).toBeHidden();
-      await expect(card(page).getByRole("button", { name: /Return date/i })).toContainText(format(back, "dd"));
+      await expect(card(page).getByLabel("Return Date", { exact: true })).toHaveValue(format(back, "dd-MM-yyyy"));
 
       // A departure moved past the return clears the return, says so at the field, and opens the return again.
-      await card(page).getByRole("button", { name: /Departure date/i }).click();
+      await calendarButton(card(page).getByLabel("Departure Date", { exact: true })).click();
       await pickIn(page, /departure date/i, addDays(back, 2));
       await expect(returnDialog).toBeVisible();
       // The departure calendar is still closing (its animation) when the return one opens; until it is gone it is the
@@ -133,7 +134,8 @@ for (const width of [1440, 390]) {
     await page.getByRole("button", { name: /Modify Search/ }).first().click();
     const modal = page.getByRole("dialog", { name: "Modify Search" });
     await expect(modal).toBeVisible();
-    await modal.getByRole("button", { name: format(depart, "d MMM yyyy") }).click();
+    await expect(modal.locator("#modify-departure")).toHaveValue(format(depart, "dd-MM-yyyy"));
+    await calendarButton(modal.locator("#modify-departure")).click();
     await pickIn(page, /departure date/i, addDays(back, 3));
     const returnDialog = page.getByRole("dialog", { name: "Select return date" });
     await expect(returnDialog).toBeVisible();
@@ -143,9 +145,9 @@ for (const width of [1440, 390]) {
     await expect(modal.getByRole("alert")).toHaveText("Pick a new return date");
     await modal.getByRole("button", { name: "Search Flights" }).click();
     await expect(modal.getByRole("alert")).toHaveText("Choose a return date");
-    await expect(modal.getByRole("button", { name: "Select return date" })).toBeFocused();
+    await expect(modal.locator("#modify-return")).toBeFocused();
     await shot(page, `after-modify-return-message-${width}`);
-    await modal.getByRole("button", { name: "Select return date" }).click();
+    await calendarButton(modal.locator("#modify-return")).click();
     await pickIn(page, /return date/i, addDays(back, 6));
     await expect(modal.getByRole("alert")).toHaveCount(0);
   });

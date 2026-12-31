@@ -1,3 +1,4 @@
+import { calendarButton } from "./support/date-field";
 import { expect, test, type Page } from "@playwright/test";
 import { gatewayView, isGateway, isLocal } from "./support/gateway";
 
@@ -64,7 +65,7 @@ for (const width of [1440, 1024, 768, 390]) {
     await page.keyboard.press("Enter");
     await page.getByRole("option", { name: "Male", exact: true }).press("Enter");
     for (const [label, year, month, day] of [["Date of Birth *", "1988", "3", "12"], ["Date of Expiry *", "2031", "0", "15"]]) {
-      await adult.getByLabel(label).click();
+      await calendarButton(adult.getByLabel(label)).click();
       const calendar = page.getByRole("dialog");
       await calendar.getByRole("combobox").nth(1).selectOption(year);
       await calendar.getByRole("combobox").nth(0).selectOption(month);

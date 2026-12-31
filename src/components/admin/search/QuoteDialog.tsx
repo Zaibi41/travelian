@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
 import { FieldShell, Input } from "@/components/ui/field";
+import { DateTimeField } from "@/components/ui/date-time-field";
 import { formatDateTime, formatMoney } from "@/lib/admin-bookings/format";
 import {
   COPY_NOTE, copyQuotationImage, copyQuotationMessage, createQuotation, downloadQuotationImage, downloadQuotationPdf, markupToMinor, MESSAGE_COPIED, MESSAGE_COPY_FAILED, prepareImageShare, quotationImages, QUOTATIONS_PATH, quotationError, SHARE_NOTE, shareImageOnWhatsApp,
@@ -136,8 +137,8 @@ export function QuoteDialog({ searchId, fareIds, groupTicketId, party, label, on
                 aria-invalid={errors.markup ? true : undefined} aria-describedby={errors.markup ? "quote-markup-error" : "quote-markup-hint"} />
             </FieldShell>
             <FieldShell id="quote-valid-until" label="Valid until" hint="Leave empty for 24 hours. At most 30 days." error={errors.validUntil}>
-              <Input id="quote-valid-until" type="datetime-local" value={validUntil} onChange={event => setValidUntil(event.target.value)}
-                aria-invalid={errors.validUntil ? true : undefined} aria-describedby={errors.validUntil ? "quote-valid-until-error" : "quote-valid-until-hint"} />
+              <DateTimeField id="quote-valid-until" timeLabel="Valid until time" value={validUntil} onChange={setValidUntil}
+                invalid={!!errors.validUntil} describedBy={errors.validUntil ? "quote-valid-until-error" : "quote-valid-until-hint"} />
             </FieldShell>
             {error && <p role="alert" className="text-body text-destructive">{error}</p>}
             <DialogFooter className="gap-2">

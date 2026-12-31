@@ -165,7 +165,7 @@ export function CustomerDocumentFields({ draft, onChange, problems, showProblems
           </Field>
           <div className="flex min-w-0 flex-col gap-1">
             <Field id="person-cnic-expiry" label="Expiry date" error={shown(problems.idCard.expiry)}>
-              <DatePickerField id="person-cnic-expiry" appearance="admin" value={card.lifetime ? "" : card.expiry} placeholder={card.lifetime ? "Lifetime" : "Select expiry date"}
+              <DatePickerField id="person-cnic-expiry" appearance="admin" value={card.lifetime ? "" : card.expiry} placeholder={card.lifetime ? "Lifetime" : "Select expiry date"} emptyText={card.lifetime ? "Lifetime" : undefined}
                 disabled={card.lifetime} onChange={value => setCard({ expiry: value ?? "" })} />
             </Field>
             <label className="flex min-h-control items-center gap-2 text-body text-foreground">

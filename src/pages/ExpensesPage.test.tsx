@@ -49,7 +49,7 @@ describe("Expenses", () => {
     fireEvent.click(within(form).getByRole("button", { name: "Save expense" }));
     expect(await within(form).findByText("Choose the category.")).toBeInTheDocument();
     expect(api.recordExpense).not.toHaveBeenCalled();
-    fireEvent.change(within(form).getByLabelText("Date"), { target: { value: "2026-12-10" } });
+    fireEvent.change(within(form).getByLabelText("Date"), { target: { value: "10-12-2026" } });
     fireEvent.change(within(form).getByLabelText("Amount (Rs)"), { target: { value: "12,500" } });
     fireEvent.change(within(form).getByLabelText("Note (optional)"), { target: { value: "Electricity" } });
     const file = new File(["%PDF"], "bill.pdf", { type: "application/pdf" });

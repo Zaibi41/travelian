@@ -23,6 +23,7 @@ import TicketSaleEntryPage from "./TicketSaleEntryPage";
 import FinanceOverviewPage from "./FinanceOverviewPage";
 import CustomerDuesPage from "./CustomerDuesPage";
 import SupplierRefundsPage from "./SupplierRefundsPage";
+import { calendarButton } from "@/test/pick-date";
 
 const rs = (rupees: number) => ({ amount_minor: rupees * 100, currency: "PKR" });
 const supplier = (over: Record<string, unknown>) => ({
@@ -291,7 +292,7 @@ describe("Ticket Sale Entry", () => {
     await waitFor(() => expect(api.previewTicketSaleCorrection).toHaveBeenLastCalledWith("s1", expect.objectContaining({
       sale_date: null, booked_at: SALE.booked_at, issued_at: SALE.issued_at, ticket_status: "issued",
       passengers: [expect.objectContaining({ document_number: "AB1234567" })] }), expect.anything()));
-    fireEvent.click(screen.getByRole("button", { name: "Sale date" }));
+    fireEvent.click(calendarButton(screen.getByLabelText("Sale date")));
     fireEvent.click(await screen.findByRole("gridcell", { name: "20" }));
     await waitFor(() => expect(api.previewTicketSaleCorrection).toHaveBeenLastCalledWith("s1", expect.objectContaining({
       sale_date: "2026-11-20", booked_at: null, issued_at: null }), expect.anything()));
@@ -325,7 +326,7 @@ describe("Ticket Sale Entry", () => {
     expect(within(table).getByText("Deadline passed")).toBeInTheDocument();
     expect(within(table).getByText("Supplier ref SPA-ZCP")).toBeInTheDocument();
     expect(api.fetchTicketSales).toHaveBeenCalledWith(undefined, undefined, { from: "2026-11-01", to: "2026-11-30" }, expect.anything());
-    expect(screen.getByLabelText("Issued from")).toHaveValue("2026-11-01");
+    expect(screen.getByLabelText("Issued from")).toHaveValue("01-11-2026");
   });
 
   it("hides Edit and Void unless the gateway says this user can edit", async () => {
@@ -461,12 +462,28 @@ describe("Ticket Sale Entry", () => {
     expect(screen.getByLabelText("Group booking reference or temporary PNR")).toBeInTheDocument();
     expect(screen.getByLabelText("Airline")).toBeInTheDocument();
     expect(screen.queryByLabelText("Travel date")).not.toBeInTheDocument();
-    type("Departure date and time", "2026-12-20T14:30");
+    type("Departure date and time", "20-12-2026");
+    type("Departure time", "14:30");
     type("Flight number", "sv739");
     step("Purchase & sale");
     expect(screen.getByLabelText("Customer paid into")).toBeInTheDocument();
     type("Cost (Rs)", "1");
     await lastPreview({ ticket_status: "awaiting_final_pnr", supplier_payment: "balance", flight_number: "SV739", departure_at: "2026-12-20T14:30:00", travel_date: null });
+  });
+
+  it("Save goes back to the step holding a wrong typed date, and sends nothing (#596)", async () => {
+    api.fetchSaleOptions.mockResolvedValue({ ...OPTIONS, is_finance: true });
+    api.previewTicketSale.mockResolvedValue({ profit: rs(0), due: rs(0), effects: [], problems: [], confirmed_on_save: true });
+    renderPage(<TicketSaleEntryPage />);
+    await newForm();
+    purchasedFrom("SkyPass");
+    step("Trip");
+    type("Departure date and time", "31-02-2027");
+    step("Purchase & sale");
+    fireEvent.submit(screen.getByRole("form", { name: "Ticket Sale Entry" }));
+    await waitFor(() => expect(screen.getByRole("tab", { name: /Trip/ })).toHaveAttribute("aria-selected", "true"));
+    expect(screen.getByText("This date does not exist. Check the day and month.")).toBeInTheDocument();
+    expect(api.saveTicketSale).not.toHaveBeenCalled();
   });
 
   it("records the final PNR and ticket numbers, then offers WhatsApp", async () => {
@@ -489,7 +506,8 @@ describe("Ticket Sale Entry", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Save final PNR" }));
     expect(await within(dialog).findByText("Enter when the ticket was issued.")).toBeInTheDocument(); // #317: it becomes Issued
     expect(api.recordFinalPnr).not.toHaveBeenCalled();
-    fireEvent.change(within(dialog).getByLabelText("Ticket issued on (PKT)"), { target: { value: "2026-12-10T14:30" } });
+    fireEvent.change(within(dialog).getByLabelText("Ticket issued on (PKT)"), { target: { value: "10-12-2026" } });
+    fireEvent.change(within(dialog).getByLabelText("Ticket issued time"), { target: { value: "14:30" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Save final PNR" }));
     await waitFor(() => expect(api.recordFinalPnr).toHaveBeenCalledWith("g1", {
       final_pnr: "X7K9PQ", ticket_pdf_key: null, issued_at: "2026-12-10T14:30:00", tickets: [{ position: 1, ticket_number: null }, { position: 2, ticket_number: "2142222222222" }] }));

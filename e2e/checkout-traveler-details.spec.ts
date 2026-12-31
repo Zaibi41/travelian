@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { calendarButton } from "./support/date-field";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { gatewayView, isGateway, isLocal } from "./support/gateway";
 
 // #155: traveler details check names, passport and date of birth as they are typed; the title sets the gender; the
@@ -39,11 +40,19 @@ async function fillTraveler(page: Page, index: number, t: { title?: string; firs
   await page.locator(`#passenger-${index}-docNumber`).fill(t.passport);
   const expiry = page.locator(`#passenger-${index}-expiryDate`);
   await expiry.evaluate(el => el.scrollIntoView({ block: "center" }));
-  await expiry.click();
+  await calendarButton(expiry).click();
   const calendar = page.getByRole("dialog");
   await calendar.locator("select").nth(1).selectOption("2032");
   await calendar.getByRole("gridcell", { name: "15" }).first().click();
   await expect(page.getByRole("dialog")).toHaveCount(0); // the picker has closed before the next field is used
+}
+
+/** The icon in the middle of the screen first: the phone's total bar comes back as the typed field loses focus, and would
+ *  take a tap meant for something at the very bottom. */
+async function openCalendarMidScreen(field: Locator) {
+  const icon = field.getByRole("button", { name: "Open calendar" });
+  await icon.evaluate(el => el.scrollIntoView({ block: "center" }));
+  await icon.click();
 }
 
 for (const [width, height] of [[390, 844], [768, 1024], [1440, 900]]) {
@@ -71,15 +80,15 @@ for (const [width, height] of [[390, 844], [768, 1024], [1440, 900]]) {
     await chooseTitle(page, 1, "Mrs");
     await expect(page.getByText(/Gender set to/)).toHaveCount(0);
 
-    // Date of birth: typed DD/MM/YYYY; the calendar opens about 30 years back for an adult, about 6 for a child.
+    // Date of birth: typed DD-MM-YYYY (digits only); the calendar opens about 30 years back for an adult, about 6 for a child.
     await page.locator("#passenger-0-dob").fill("14031990");
-    await expect(page.locator("#passenger-0-dob")).toHaveValue("14/03/1990");
+    await expect(page.locator("#passenger-0-dob")).toHaveValue("14-03-1990");
     const year = new Date().getFullYear();
-    await page.locator('[data-error-key="passenger-1-dob"]').getByRole("button", { name: "Open calendar" }).click();
+    await openCalendarMidScreen(page.locator('[data-error-key="passenger-1-dob"]'));
     await expect(page.getByRole("dialog").locator("select").nth(1)).toHaveValue(String(year - 30));
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0); // closed before the next picker opens
-    await page.locator('[data-error-key="passenger-2-dob"]').getByRole("button", { name: "Open calendar" }).click();
+    await openCalendarMidScreen(page.locator('[data-error-key="passenger-2-dob"]'));
     await expect(page.getByRole("dialog").locator("select").nth(1)).toHaveValue(String(year - 6));
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);

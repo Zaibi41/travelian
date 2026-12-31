@@ -395,8 +395,8 @@ describe("Search > Flights small fixes (item 3)", () => {
     const results = await screen.findByRole("region", { name: "Results" });
     expect(within(results).getAllByText(/27 Nov 2026 · KHI/).length).toBeGreaterThan(0);
     expect(within(results).getAllByText("23:00").length).toBeGreaterThan(0);
-    expect(screen.getByLabelText("Departure date")).toHaveValue("27 Nov 2026");
-    expect(screen.getByLabelText("Return date")).toHaveValue("3 Dec 2026");
+    expect(screen.getByLabelText("Departure date")).toHaveValue("27-11-2026");
+    expect(screen.getByLabelText("Return date")).toHaveValue("03-12-2026");
     expect(gateway.search).toHaveBeenCalledWith(expect.objectContaining({ date: "2026-11-27", returnDate: "2026-12-03" }), expect.anything());
   });
 
@@ -406,7 +406,7 @@ describe("Search > Flights small fixes (item 3)", () => {
     const field = screen.getByLabelText("Departure date");
     fireEvent.change(field, { target: { value: "5/1/2027" } });
     fireEvent.blur(field);
-    expect(field).toHaveValue("5 Jan 2027");
+    expect(field).toHaveValue("05-01-2027");
     fireEvent.click(screen.getByRole("button", { name: "Search flights" }));
     expect(await screen.findByRole("region", { name: "Results" })).toBeInTheDocument();
     expect(gateway.search).toHaveBeenCalledWith(expect.objectContaining({ date: "2027-01-05" }), expect.anything());
@@ -556,7 +556,7 @@ describe("date price bar above the results (issue 329)", () => {
     const bar = await screen.findByRole("region", { name: "Fares by date" });
     fireEvent.click(within(bar).getByRole("button", { name: /Sat, 28 Nov/ }));
     await waitFor(() => expect(gateway.search).toHaveBeenLastCalledWith(expect.objectContaining({ from: "KHI", to: "MUX", date: "2026-11-28", adults: 1 }), expect.anything()));
-    expect(screen.getByLabelText("Departure date")).toHaveValue("28 Nov 2026");
+    expect(screen.getByLabelText("Departure date")).toHaveValue("28-11-2026");
   });
 
   it("is not shown for multi-city", async () => {

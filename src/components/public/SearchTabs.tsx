@@ -1,4 +1,5 @@
 import { MAX_MULTI_CITY_FLIGHTS } from "@/lib/flight-search-limits";
+import { hasTypedDateError } from "@/components/ui/date-text-input";
 import { UmrahSearchBar } from "./umrah/UmrahSearchBar";
 import { DEFAULT_UMRAH_SEARCH, serializeUmrahSearch } from "@/lib/umrah-search";
 import { umrahOffers } from "@/data/services/umrah";
@@ -10,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { CalendarPopup, CalendarPopupContent, CalendarPopupTrigger } from "@/components/ui/calendar-popup";
 import { Calendar } from "@/components/ui/calendar";
+import { PopupDateField } from "@/components/ui/popup-date-field";
 import { format, startOfDay, addDays, parseISO } from "date-fns";
 import { GroupFareCalendar } from "@/components/GroupFareCalendar";
 import { useFlightFares } from "@/hooks/use-flight-fares";
@@ -37,8 +39,8 @@ interface MultiCitySegment {
 
 /** fares: the date's fare calendar (#55), loaded by the form in the background once From and To are set.
  *  min / marked (Return, #151): days before `min` can't be picked, and `marked` (the departure) is outlined. */
-function DatePickerField({ id, date, onSelect, placeholder, fares, openSignal, min, marked, invalid, describedBy }: {
-  id?: string; date: Date | undefined; onSelect: (d: Date | undefined) => void; placeholder: string; fares?: ReturnType<typeof useFlightFares>;
+function DatePickerField({ id, date, onSelect, onTyped, placeholder, fares, openSignal, min, marked, invalid, describedBy }: {
+  id?: string; date: Date | undefined; onSelect: (d: Date | undefined) => void; /** Typed by hand: the same as a pick, but without opening the next calendar. */ onTyped?: (d: Date | undefined) => void; placeholder: string; fares?: ReturnType<typeof useFlightFares>;
   openSignal?: number; min?: Date; marked?: Date; invalid?: boolean; describedBy?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -71,31 +73,17 @@ function DatePickerField({ id, date, onSelect, placeholder, fares, openSignal, m
   );
 
   return (
-    <>
-      <CalendarPopup open={open} onOpenChange={setOpen}>
-        <CalendarPopupTrigger asChild>
-          <button id={id} type="button" aria-invalid={invalid || undefined} aria-describedby={describedBy} className={cn(
-            "flex items-center gap-2 w-full h-12 bg-muted/30 border border-muted rounded-xl px-3 text-sm text-left transition-colors hover:border-primary/30",
-            !date && "text-muted-foreground", invalid && "border-destructive"
-          )}>
-            <CalendarIcon className="h-4 w-4 text-muted-foreground shrink-0" />
-            <span className="min-w-0 truncate sm:hidden">{date ? format(date, "d MMM yyyy") : placeholder}</span>
-            <span className="hidden min-w-0 truncate sm:block">{date ? format(date, "EEE, d MMM yyyy") : placeholder}</span>
-          </button>
-        </CalendarPopupTrigger>
-        <CalendarPopupContent title={placeholder === "Select date" ? "Select flight date" : `Select ${placeholder.toLowerCase()}`}>
-          {fares?.ready ? (
-            <div className="w-[min(46rem,calc(100vw-2.5rem))] overflow-y-auto p-3 sm:p-5">
-              <GroupFareCalendar days={fares.days} anyDate checking={fares.checking} selected={date ? format(date, "yyyy-MM-dd") : undefined}
-                min={min ? format(min, "yyyy-MM-dd") : undefined} marked={marked ? format(marked, "yyyy-MM-dd") : undefined}
-                status={fares.status === "loading" || fares.status === "error" ? fares.status : "ready"}
-                onPick={(picked) => selectDate(parseISO(picked))} />
-            </div>
-          ) : calendar}
-        </CalendarPopupContent>
-      </CalendarPopup>
-
-    </>
+    <PopupDateField id={id} date={date} onTyped={onTyped ?? onSelect} min={min} open={open} onOpenChange={setOpen} placeholder={placeholder}
+      title={placeholder === "Select date" ? "Select flight date" : `Select ${placeholder.toLowerCase()}`} invalid={invalid} describedBy={describedBy}>
+      {fares?.ready ? (
+        <div className="w-[min(46rem,calc(100vw-2.5rem))] overflow-y-auto p-3 sm:p-5">
+          <GroupFareCalendar days={fares.days} anyDate checking={fares.checking} selected={date ? format(date, "yyyy-MM-dd") : undefined}
+            min={min ? format(min, "yyyy-MM-dd") : undefined} marked={marked ? format(marked, "yyyy-MM-dd") : undefined}
+            status={fares.status === "loading" || fares.status === "error" ? fares.status : "ready"}
+            onPick={(picked) => selectDate(parseISO(picked))} />
+        </div>
+      ) : calendar}
+    </PopupDateField>
   );
 }
 
@@ -175,13 +163,13 @@ export function SearchTabs({
 
   // #151: a new departure after the return clears the return (with a note at the field); in round-trip the return
   // calendar opens next.
-  const pickDeparture = (d: Date | undefined) => {
+  const pickDeparture = (d: Date | undefined, openReturn = true) => {
     setDepartDate(d);
     const kept = keepReturnDate(d, returnDate);
     const cleared = Boolean(returnDate && !kept);
     if (cleared) setReturnDate(undefined);
     setErrors(p => ({ ...p, depart: undefined, return: cleared ? RETURN_CLEARED_MESSAGE : p.return }));
-    if (d && tripType === "roundtrip") advanceTo("return");
+    if (d && openReturn && tripType === "roundtrip") advanceTo("return");
   };
 
   const validateFlights = (): boolean => {
@@ -205,6 +193,7 @@ export function SearchTabs({
   };
 
   const handleSearch = () => {
+    if (hasTypedDateError()) return;
     if (activeTab === "flights") {
       if (tripType === "multicity") {
         // #160: a message under each field to fix, and the first one takes the focus.
@@ -400,7 +389,7 @@ export function SearchTabs({
             ) : tripType === "oneway" ? (
               /* One-way: From | swap | To | Date | Search (compact, balanced) */
               <div>
-                <div className="unified-search-flight-grid grid grid-cols-1 md:grid-cols-[1fr_auto_1fr_1fr_auto] gap-3 items-end">
+                <div className="unified-search-flight-grid grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_minmax(0,1fr)_auto] gap-3 items-end">
                   <div className="relative">
                     <label htmlFor={`${fieldId}-from`} className="mb-1 block text-xs font-medium text-muted-foreground">From</label>
                     <AirportCombobox id={`${fieldId}-from`} value={fromValue} onChange={code => { setFromValue(code); if (errors.from) setErrors(p => ({ ...p, from: undefined })); }} placeholder="Origin" invalid={!!errors.from}
@@ -424,7 +413,7 @@ export function SearchTabs({
                   </div>
                   <div className="min-w-0">
                     <label htmlFor={`${fieldId}-depart`} className="mb-1 block text-xs font-medium text-muted-foreground">Departure Date</label>
-                    <DatePickerField id={`${fieldId}-depart`} date={departDate} onSelect={pickDeparture} placeholder="Departure date" fares={departFares} openSignal={signal("depart")} invalid={!!errors.depart} />
+                    <DatePickerField id={`${fieldId}-depart`} date={departDate} onSelect={pickDeparture} onTyped={d => pickDeparture(d, false)} placeholder="Departure date" fares={departFares} openSignal={signal("depart")} invalid={!!errors.depart} />
                   </div>
                   <Button
                     onClick={handleSearch}
@@ -433,7 +422,7 @@ export function SearchTabs({
                     <Search className="h-4 w-4 mr-2" /> Search
                   </Button>
                 </div>
-                <FieldFeedback columns="md:grid-cols-[1fr_auto_1fr_1fr_auto]" messages={[errors.from, null, errors.to, errors.depart, null]} />
+                <FieldFeedback columns="md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_minmax(0,1fr)_auto]" messages={[errors.from, null, errors.to, errors.depart, null]} />
               </div>
             ) : (
               /* Round-trip: adds return date */
@@ -462,7 +451,7 @@ export function SearchTabs({
                   </div>
                   <div className="min-w-0">
                     <label htmlFor={`${fieldId}-depart`} className="mb-1 block text-xs font-medium text-muted-foreground">Departure Date</label>
-                    <DatePickerField id={`${fieldId}-depart`} date={departDate} onSelect={pickDeparture} placeholder="Departure date" fares={departFares} openSignal={signal("depart")} invalid={!!errors.depart} />
+                    <DatePickerField id={`${fieldId}-depart`} date={departDate} onSelect={pickDeparture} onTyped={d => pickDeparture(d, false)} placeholder="Departure date" fares={departFares} openSignal={signal("depart")} invalid={!!errors.depart} />
                   </div>
                   <div className="min-w-0">
                     <label htmlFor={`${fieldId}-return`} className="mb-1 block text-xs font-medium text-muted-foreground">Return Date</label>

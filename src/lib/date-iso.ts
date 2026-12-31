@@ -22,17 +22,34 @@ export const addDaysIso = (iso: string, days: number) => {
   return dateToIso(new Date(year, month - 1, day + days));
 };
 
-/** "14031990" / "14/03/1990" -> "14/03/1990" as it is typed (day, month, year; slashes added). */
+/** What a person types -> "14-03-1990" (day, month, year; dashes added). Digits only ("14031990"), "14/03/1990",
+ *  "14 03 1990" and "1/8/1990" all work; a day or month typed with one digit and a separator after it is padded.
+ *  Read one character at a time, so it works while typing: a digit past a full day or month starts the next part. */
 export function maskDayFirst(raw: string) {
-  const digits = raw.replace(/\D/g, "").slice(0, 8);
-  return [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)].filter(Boolean).join("/");
+  const sizes = [2, 2, 4];
+  const parts = ["", "", ""];
+  let at = 0;
+  for (const char of raw) {
+    if (/\d/.test(char)) {
+      if (parts[at].length === sizes[at] && at < 2) at += 1;
+      if (parts[at].length < sizes[at]) parts[at] += char;
+    } else if (/[\s/.-]/.test(char) && parts[at] && at < 2) {
+      parts[at] = parts[at].padStart(2, "0");
+      at += 1;
+    }
+  }
+  const text = parts.filter(Boolean).join("-");
+  return at > 0 && !parts[at] ? `${text}-` : text;
 }
 
-/** "14/03/1990" -> "1990-03-14" when it is a real day, else undefined. */
+/** "14-03-1990" (or with / or spaces) -> "1990-03-14" when it is a real day, else undefined. */
 export function dayFirstToIso(text: string) {
-  const match = text.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  const match = text.trim().match(/^(\d{2})[\s/.-](\d{2})[\s/.-](\d{4})$/);
   if (!match) return undefined;
   const iso = `${match[3]}-${match[2]}-${match[1]}`;
   const date = isoToDate(iso);
   return date && dateToIso(date) === iso ? iso : undefined;
 }
+
+/** "1990-03-14" -> "14-03-1990" (what the field shows); "" when empty or not a date. */
+export const isoToDayFirst = (iso?: string | null) => (isoToDate(iso) ? (iso as string).split("-").reverse().join("-") : "");

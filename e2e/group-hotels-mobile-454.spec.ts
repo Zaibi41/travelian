@@ -96,7 +96,7 @@ for (const width of WIDTHS) {
       await expect(page.getByRole("heading", { name: "Find your next stay" })).toBeVisible();
       await expect(page.getByRole("button", { name: "Filters" })).toHaveCount(0);
       await expect(page.getByLabel("Sort hotels")).toHaveCount(0);
-      await expect(page.getByRole("button", { name: "Check-in" })).toContainText(String(new Date(Date.now() + 7 * 86_400_000).getFullYear()));
+      await expect(page.getByLabel("Check-in", { exact: true })).toHaveValue(new RegExp(`^\\d{2}-\\d{2}-${new Date(Date.now() + 7 * 86_400_000).getFullYear()}$`));
       expect(await page.locator(".brand-tagline").evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(12);
       await shot(page, `hotels-empty-${width}`);
       await page.getByRole("textbox", { name: "Destination" }).fill("Dub");

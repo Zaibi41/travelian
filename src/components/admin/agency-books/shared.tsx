@@ -12,6 +12,7 @@ import { formatMoney } from "@/lib/admin-bookings/format";
 import { GatewayError } from "@/lib/gateway/client";
 import { downloadReport, useRefreshBooks, type Range, type Report } from "@/lib/agency-books";
 import { formatDate } from "@/lib/format-date";
+import { DatePickerField } from "@/components/ui/date-picker-field";
 
 export const rs = (amount_minor: number) => formatMoney({ amount_minor, currency: "PKR" });
 
@@ -53,8 +54,8 @@ export function DateFilter({ children }: { children?: ReactNode }) {
   const [range, set] = useRange();
   return (
     <div className="flex flex-wrap items-end gap-3">
-      <FieldShell id={`${id}-from`} label="From"><Input id={`${id}-from`} type="date" value={range.date_from ?? ""} onChange={event => set("from", event.target.value)} /></FieldShell>
-      <FieldShell id={`${id}-to`} label="To"><Input id={`${id}-to`} type="date" value={range.date_to ?? ""} onChange={event => set("to", event.target.value)} /></FieldShell>
+      <FieldShell id={`${id}-from`} label="From"><DatePickerField id={`${id}-from`} appearance="admin" value={range.date_from ?? ""} onChange={value => set("from", value ?? "")} /></FieldShell>
+      <FieldShell id={`${id}-to`} label="To"><DatePickerField id={`${id}-to`} appearance="admin" value={range.date_to ?? ""} onChange={value => set("to", value ?? "")} /></FieldShell>
       {children}
     </div>
   );

@@ -1,3 +1,4 @@
+import { calendarButton } from "./support/date-field";
 import { expect, test } from "@playwright/test";
 import { isLocal } from "./support/gateway";
 
@@ -59,9 +60,9 @@ for (const [width, height] of [[1366, 768], [1440, 900], [1920, 1080], [1024, 76
     // The form moves on by itself: choosing From opens To, and choosing To opens the departure calendar.
     await expect(page.getByLabel("Destination", { exact: true })).toHaveAttribute("aria-expanded", "true");
     await page.getByRole("option", { name: /DXB/ }).first().click();
-    await expect(page.getByLabel("Departure Date", { exact: true })).toHaveAttribute("aria-expanded", "true");
     // The fare calendar: each open day is a button named by its date ("Thursday 26 November: …").
     const calendar = page.getByRole("dialog", { name: "Select departure date" });
+    await expect(calendar).toBeVisible();
     await calendar.locator("button:not([disabled])").filter({ hasText: /^\d{1,2}/ }).first().click();
     await expect(calendar).toHaveCount(0);
     await expect(search).toBeEnabled();
@@ -83,7 +84,10 @@ for (const width of [1440, 1024, 320]) {
     });
     await page.goto("/");
     await page.getByRole("button", { name: "Round-trip", exact: true }).click();
+    // The text takes typing and opens nothing; the icon opens the calendar (#596).
     await page.getByLabel("Return Date", { exact: true }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await calendarButton(page.getByLabel("Return Date", { exact: true })).click();
     // The calendar shows two months side by side on wider screens.
     await expect(page.getByRole("grid").first()).toBeVisible();
     await page.getByRole("grid").first().locator("button:not([disabled])").first().click();
@@ -93,7 +97,7 @@ for (const width of [1440, 1024, 320]) {
     await expect(page.locator(".unified-search-segment-grid")).toHaveCount(3);
     const tabs = page.getByRole("group", { name: "Travelian products" });
     await tabs.getByRole("button", { name: "Hotels", exact: true }).click();
-    await page.getByRole("button", { name: "Check-in", exact: true }).click();
+    await calendarButton(page.getByLabel("Check-in", { exact: true })).click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);

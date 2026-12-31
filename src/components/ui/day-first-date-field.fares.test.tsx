@@ -19,6 +19,8 @@ describe("admin search date field with fares", () => {
     render(<DayFirstDateField id="d" variant="search" calendarTitle="Select departure date" onChange={onChange} onOpenChange={onOpenChange}
       fares={{ days, anyDate: true }} />);
     fireEvent.click(screen.getByRole("textbox"));
+    expect(onOpenChange).not.toHaveBeenCalled(); // the text never opens the calendar
+    fireEvent.click(screen.getByRole("button", { name: "Open calendar" }));
     expect(onOpenChange).toHaveBeenCalledWith(true);
     expect(screen.getByText("Lowest fares found for 2 dates")).toBeInTheDocument();
     expect(screen.getAllByText("14k").length).toBeGreaterThan(0);
@@ -29,7 +31,7 @@ describe("admin search date field with fares", () => {
 
   it("without fares the plain calendar shows (as before)", () => {
     render(<DayFirstDateField id="d" variant="search" onChange={() => {}} />);
-    fireEvent.click(screen.getByRole("textbox"));
+    fireEvent.click(screen.getByRole("button", { name: "Open calendar" }));
     expect(screen.queryByText(/Lowest fares/)).not.toBeInTheDocument();
     expect(screen.getAllByRole("grid").length).toBeGreaterThan(0);
   });

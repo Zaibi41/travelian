@@ -14,6 +14,7 @@ import { formatMoney } from "@/lib/admin-bookings/format";
 import { paisaToInput, receivedAtIso, rupeesToPaisa } from "@/lib/admin-bookings/payments";
 import { approveRefund, markRefundPaid, rejectRefund, requestRefund, type Refund, type RefundsDue } from "@/lib/finance/api";
 import { pktDay } from "@/lib/finance/date-range";
+import { DatePickerField } from "@/components/ui/date-picker-field";
 
 export const REFUND_METHOD_LABEL: Record<Refund["method"], string> = {
   bank_transfer: "Bank transfer", jazzcash: "JazzCash", "1link": "1Link", payfast: "PayFast (card reversal)", alfalah: "Bank Alfalah (card reversal)",
@@ -108,7 +109,7 @@ export function RefundStepDialog({ refund, step, onClose }: { refund: Refund; st
               </FieldShell>
               <div className="grid grid-cols-2 gap-2">
                 <FieldShell id={`${id}-date`} label="Paid on" error={touched && !paidAt ? "Enter a date and time (24-hour)." : undefined}>
-                  <Input id={`${id}-date`} type="date" value={date} onChange={event => setDate(event.target.value)} />
+                  <DatePickerField id={`${id}-date`} appearance="admin" value={date} onChange={value => setDate(value ?? "")} />
                 </FieldShell>
                 <FieldShell id={`${id}-time`} label="Time"><Input id={`${id}-time`} value={time} onChange={event => setTime(event.target.value)} /></FieldShell>
               </div>

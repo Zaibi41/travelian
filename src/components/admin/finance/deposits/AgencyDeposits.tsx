@@ -18,6 +18,7 @@ import {
 } from "@/lib/deposits";
 import { pktDay } from "@/lib/finance/date-range";
 import { cn } from "@/lib/utils";
+import { DatePickerField } from "@/components/ui/date-picker-field";
 
 // Finance > Deposits for an agency (issue 381): send a bank-transfer receipt, and see what happened to it. The wallet
 // changes only when Travelian approves. The gateway returns only this agency's deposits and Travelian's active accounts.
@@ -190,7 +191,7 @@ function AddDepositDialog({ onClose, onSaved }: { onClose: () => void; onSaved: 
           </fieldset>
           <div className="grid gap-3 sm:grid-cols-2">
             <FieldShell id={`${id}-amount`} label="Amount (Rs)"><Input id={`${id}-amount`} inputMode="decimal" value={amount} onChange={event => edit(setAmount)(event.target.value)} /></FieldShell>
-            <FieldShell id={`${id}-date`} label="Payment date"><Input id={`${id}-date`} type="date" value={paidOn} max={pktDay(new Date())} onChange={event => edit(setPaidOn)(event.target.value)} /></FieldShell>
+            <FieldShell id={`${id}-date`} label="Payment date"><DatePickerField id={`${id}-date`} appearance="admin" value={paidOn} max={pktDay(new Date())} onChange={value => edit(setPaidOn)(value ?? "")} /></FieldShell>
           </div>
           <FieldShell id={`${id}-reference`} label="Reference (transaction ID or slip number)">
             <Input id={`${id}-reference`} value={reference} maxLength={120} onChange={event => edit(setReference)(event.target.value)} />

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { hasTypedDateError } from "@/components/ui/date-text-input";
 import { Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -51,6 +52,7 @@ export function UmrahRequestForm() {
   };
 
   const submit = () => {
+    if (hasTypedDateError()) return;
     if (!validate()) return;
     const message = [
       "Assalam o Alaikum Travelian,",

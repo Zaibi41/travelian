@@ -22,6 +22,7 @@ import {
 } from "@/lib/finance/ops-api";
 import { cn } from "@/lib/utils";
 import { formatDate } from "@/lib/format-date";
+import { DatePickerField } from "@/components/ui/date-picker-field";
 
 // Finance > Expenses (issue 251): operating costs paid from a Travelian account. Saving one takes it off that account's
 // balance on Accounts & Ledgers (the gateway works the balance out). Finance records; Super Admin edits (with a reason) or
@@ -123,7 +124,7 @@ function ExpenseForm({ editing, onDone }: { editing: Expense | null; onDone: () 
         )}
         {options.error && <Notice tone="critical">{options.error.message}</Notice>}
         <div className="grid gap-3 sm:grid-cols-3">
-          <FieldShell id={`${id}-date`} label="Date"><Input id={`${id}-date`} type="date" value={draft.date} max={pktDay(new Date())} onChange={event => set({ date: event.target.value })} /></FieldShell>
+          <FieldShell id={`${id}-date`} label="Date"><DatePickerField id={`${id}-date`} appearance="admin" value={draft.date} max={pktDay(new Date())} onChange={value => set({ date: value ?? "" })} /></FieldShell>
           <LabeledSelect id={`${id}-category`} label="Category" value={draft.category} onChange={category => { if (category) set({ category: category as Draft["category"] }); }}
             options={[{ value: NONE, label: "Choose the category" }, ...EXPENSE_CATEGORIES]} />
           <FieldShell id={`${id}-amount`} label="Amount (Rs)"><Input id={`${id}-amount`} inputMode="decimal" value={draft.amount} onChange={event => set({ amount: event.target.value })} /></FieldShell>

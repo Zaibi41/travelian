@@ -127,12 +127,12 @@ describe("manual quote dialogs", () => {
     const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
     type("Package name and length", "15-day Standard");
     type("Departure city (optional)", "Lahore");
-    type("Departure date (optional)", "2027-02-06");
-    type("Return date (optional)", "2027-02-20");
+    type("Departure date (optional)", "06-02-2027");
+    type("Return date (optional)", "20-02-2027");
     for (const city of ["Makkah", "Madinah"]) {
       type(`${city} hotel name`, "Hotel");
-      type(`${city} check-in (optional)`, "2027-02-06");
-      type(`${city} check-out (optional)`, "2027-02-10");
+      type(`${city} check-in (optional)`, "06-02-2027");
+      type(`${city} check-out (optional)`, "10-02-2027");
       type(`${city} meals (optional)`, "Breakfast");
     }
     type("Metres to the Haram (optional)", "450");

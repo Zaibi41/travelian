@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { hasTypedDateError } from "@/components/ui/date-text-input";
 import { Archive, Edit, ImageIcon, Package, Plus, Search, Trash2, Upload } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -196,6 +197,7 @@ export default function PackagesPage() {
   };
 
   const handleSave = async () => {
+    if (hasTypedDateError()) return;
     if (!form.title.trim()) return toast.error("Package title is required");
     if (!form.duration.trim()) return toast.error("Duration is required");
     if (!form.makkahHotel.trim()) return toast.error("Makkah hotel is required");

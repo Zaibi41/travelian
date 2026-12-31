@@ -1,3 +1,4 @@
+import { calendarButton } from "./support/date-field";
 import { expect, test, type Page } from "@playwright/test";
 import { gatewayView, isGateway, isLocal } from "./support/gateway";
 import { expectReadableText } from "./support/type-scale";
@@ -93,7 +94,7 @@ for (const role of ["super_admin", "agency_owner"] as const) {
         await page.getByRole("option", { name: "Passport", exact: true }).click();
         await adult.getByLabel("Passport Number *").fill("AB1234567");
         const expiry = adult.getByLabel("Date of Expiry *");
-        await expiry.click();
+        await calendarButton(expiry).click();
         await page.getByRole("dialog").last().locator('button[name="day"]:not([disabled])').last().click();
       }
       // Agency phones: the bar with Hold seats steps aside while a text field has focus (issue 470).
