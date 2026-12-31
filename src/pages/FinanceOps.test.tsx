@@ -471,6 +471,21 @@ describe("Ticket Sale Entry", () => {
     await lastPreview({ ticket_status: "awaiting_final_pnr", supplier_payment: "balance", flight_number: "SV739", departure_at: "2026-12-20T14:30:00", travel_date: null });
   });
 
+  it("Save goes back to the step holding a wrong typed date, and sends nothing (#596)", async () => {
+    api.fetchSaleOptions.mockResolvedValue({ ...OPTIONS, is_finance: true });
+    api.previewTicketSale.mockResolvedValue({ profit: rs(0), due: rs(0), effects: [], problems: [], confirmed_on_save: true });
+    renderPage(<TicketSaleEntryPage />);
+    await newForm();
+    purchasedFrom("SkyPass");
+    step("Trip");
+    type("Departure date and time", "31-02-2027");
+    step("Purchase & sale");
+    fireEvent.submit(screen.getByRole("form", { name: "Ticket Sale Entry" }));
+    await waitFor(() => expect(screen.getByRole("tab", { name: /Trip/ })).toHaveAttribute("aria-selected", "true"));
+    expect(screen.getByText("This date does not exist. Check the day and month.")).toBeInTheDocument();
+    expect(api.saveTicketSale).not.toHaveBeenCalled();
+  });
+
   it("records the final PNR and ticket numbers, then offers WhatsApp", async () => {
     const GROUP = { ...SALE, id: "g1", number: 5, supplier_id: "skypass", supplier_name: "SkyPass", supplier_type: "group_supplier", ticket_status: "awaiting_final_pnr", issued_at: null,
       route: "LHE-JED", pnr: "GRP123", flight_number: "SV739", departure_at: "2026-12-20T09:30:00Z",
