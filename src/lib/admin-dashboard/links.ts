@@ -8,9 +8,9 @@
 // Payment pending = Payment pending, Expiring holds = Expiring within N hours
 // (same window setting). The list defaults to all dates (needs-action cards
 // ignore the date filter) and applies the same provider filter.
-// Payment pending counts every product, so it opens the Product filter's tab
-// (All: All Bookings). The others are flight-only: they open Flights, and
-// another product filter goes to the placeholder.
+// Payment pending and Pending issuance count more than flights, so they open
+// the Product filter's tab (All: All Bookings). The others are flight-only:
+// they open Flights, and another product filter goes to the placeholder.
 //
 // The old Flight Operations page (/admin/flight-bookings) reads the legacy
 // /content data, not the gateway, so its counts can't match.
@@ -20,7 +20,7 @@ import type { AttentionItem, DashboardQuery } from "./types";
 
 export const ATTENTION_QUEUE_PLACEHOLDER = "/admin/attention-queue";
 
-type FlightsCard = "awaiting_issuance" | "expiring_soon" | "unknown_issuance";
+type FlightsCard = "expiring_soon" | "unknown_issuance";
 
 function flightsCardList(card: FlightsCard, query: DashboardQuery) {
   if (query.product && query.product !== "flight") return ATTENTION_QUEUE_PLACEHOLDER;
@@ -31,16 +31,16 @@ function flightsCardList(card: FlightsCard, query: DashboardQuery) {
 
 const PRODUCT_TAB = { flight: "/flights", group: "/group-ticketing" } as const;
 
-function paymentPendingList(query: DashboardQuery) {
-  const params = new URLSearchParams({ card: "payment_pending" });
+function productTabList(card: "payment_pending" | "awaiting_issuance", query: DashboardQuery) {
+  const params = new URLSearchParams({ card });
   if (query.provider) params.set("provider", query.provider);
   return `${BOOKINGS_BASE}${query.product ? PRODUCT_TAB[query.product] : ""}?${params}`;
 }
 
 export function needsActionLinks(query: DashboardQuery) {
   return {
-    pendingIssuance: flightsCardList("awaiting_issuance", query),
-    paymentPending: paymentPendingList(query),
+    pendingIssuance: productTabList("awaiting_issuance", query),
+    paymentPending: productTabList("payment_pending", query),
     expiringHolds: flightsCardList("expiring_soon", query),
     unknownIssuance: flightsCardList("unknown_issuance", query),
   };

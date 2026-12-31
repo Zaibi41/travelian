@@ -120,7 +120,7 @@ describe("DashboardPage", () => {
 
   it("shows needs-action cards with status text, green Fine at zero, and matching links", () => {
     renderPage();
-    expect(screen.getByRole("link", { name: /Pending issuance: 2, Needs action/ })).toHaveAttribute("href", "/admin/bookings/flights?card=awaiting_issuance");
+    expect(screen.getByRole("link", { name: /Pending issuance: 2, Needs action/ })).toHaveAttribute("href", "/admin/bookings?card=awaiting_issuance");
     const payment = screen.getByRole("link", { name: /Payment pending: 0, Fine/ });
     expect(within(payment).getByText("Fine")).toBeInTheDocument();
     expect(payment).toHaveAttribute("href", "/admin/bookings?card=payment_pending");
@@ -137,7 +137,7 @@ describe("DashboardPage", () => {
 
   it("keeps the provider filter on the Pending issuance list", () => {
     renderPage("/admin?provider=airsial");
-    expect(screen.getByRole("link", { name: /Pending issuance/ })).toHaveAttribute("href", "/admin/bookings/flights?card=awaiting_issuance&provider=airsial");
+    expect(screen.getByRole("link", { name: /Pending issuance/ })).toHaveAttribute("href", "/admin/bookings?card=awaiting_issuance&provider=airsial");
   });
 
   it("shows Business results as neutral cards with Rs amounts", () => {
