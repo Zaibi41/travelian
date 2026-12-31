@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { hasTypedDateError } from "@/components/ui/date-text-input";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Download } from "lucide-react";
@@ -80,6 +81,7 @@ export default function HotelVoucherPage() {
   const change = (patch: Partial<VoucherDraft>) => { setDraft(current => ({ ...current, ...patch })); setErrors({}); };
 
   const download = async () => {
+    if (hasTypedDateError()) return;
     const next: Errors = {
       hotel: draft.hotel.trim() ? undefined : "Enter the hotel's name.",
       guests: draft.guests.trim() ? undefined : "Enter at least one guest name.",

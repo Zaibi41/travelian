@@ -82,8 +82,8 @@ for (const width of [390, 768, 1024, 1440]) {
     await invoice.getByRole("button", { name: "Add hotel" }).click();
     const stay = invoice.getByRole("group", { name: "Hotel 1" });
     await stay.getByLabel("Hotel name").fill("Synthetic Hotel");
-    await stay.getByLabel("Check-in").fill("2099-01-10");
-    await stay.getByLabel("Check-out").fill("2099-01-14");
+    await stay.getByLabel("Check-in").fill("10-01-2099");
+    await stay.getByLabel("Check-out").fill("14-01-2099");
     await stay.getByLabel("Rate per night (Rs)").fill("18000");
     await stay.scrollIntoViewIfNeeded();
     await shot(page, `pnr-invoice-${width}`);

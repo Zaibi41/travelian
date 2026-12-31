@@ -57,7 +57,14 @@ export interface DateTextInputProps {
   fieldRef?: React.Ref<HTMLDivElement>;
 }
 
-const formatShown = isoToDayFirst;
+/** For a Save or Search button that isn't a form's submit: true when a typed date is wrong, after putting the cursor on it,
+ *  so nothing is sent. Looks in the open dialog, else on the page. Forms' own submit is stopped by the field itself. */
+export function hasTypedDateError() {
+  const dialogs = document.querySelectorAll<HTMLElement>('[role="dialog"]');
+  const input = (dialogs[dialogs.length - 1] ?? document).querySelector<HTMLInputElement>("input[data-date-error]");
+  input?.focus();
+  return Boolean(input);
+}
 
 export function DateTextInput({
   id, value, onChange, min, max, placeholder = DATE_PLACEHOLDER, disabled, invalid, describedBy, ariaLabel, appearance = "public",
@@ -65,10 +72,20 @@ export function DateTextInput({
 }: DateTextInputProps) {
   const [text, setText] = React.useState(() => isoToDayFirst(value));
   const [wrong, setWrong] = React.useState("");
-  // The text follows the value when it changes from outside (the calendar, a saved draft, a reset).
+  // What typing last sent to the form, and whether the text on screen was typed (a saved date is never judged).
+  const sent = React.useRef(value || undefined);
+  const typedByHand = React.useRef(false);
+  const inputRef = React.useRef<HTMLInputElement>(null);
+  const show = (iso?: string) => {
+    sent.current = iso;
+    typedByHand.current = false;
+    setText(isoToDayFirst(iso));
+    setWrong("");
+  };
+  // The text follows the value when it changes from outside (the calendar, a saved draft, a reset), never while the
+  // change is the one typing made: the wrong date stays on screen with its message.
   React.useEffect(() => {
-    setText(current => (dayFirstToIso(current) === (value || undefined) ? current : isoToDayFirst(value)));
-    if (value) setWrong("");
+    if ((value || undefined) !== sent.current) show(value || undefined);
   }, [value]);
 
   const problem = (typed: string): string => {
@@ -78,25 +95,66 @@ export function DateTextInput({
       // 8 digits that are not a real day (31-02-2026) read differently from an unfinished date.
       return /^\d{2}-\d{2}-\d{4}$/.test(typed) ? "This date does not exist. Check the day and month." : "Enter the date as DD-MM-YYYY, for example 31-12-2026.";
     }
-    if (min && iso < min) return `Choose ${formatShown(min)} or later.`;
-    if (max && iso > max) return `Choose ${formatShown(max)} or earlier.`;
+    if (min && iso < min) return `Choose ${isoToDayFirst(min)} or later.`;
+    if (max && iso > max) return `Choose ${isoToDayFirst(max)} or earlier.`;
     return "";
   };
-  const typed = (raw: string) => {
-    const next = maskDayFirst(raw);
+  const send = (iso: string | undefined) => {
+    sent.current = iso;
+    onChange(iso);
+  };
+  const typed = (raw: string, atEnd: boolean) => {
+    // Correcting a digit in the middle is left as typed, so the cursor doesn't jump; it is tidied on leaving the field.
+    const next = atEnd ? maskDayFirst(raw) : raw;
+    typedByHand.current = true;
     setText(next);
     const iso = dayFirstToIso(next);
     const message = problem(next);
     // A complete date is judged at once; an unfinished one only when the person leaves the field.
     setWrong(next.length === 10 ? message : "");
-    if (iso && !message) onChange(iso);
-    else if (value) onChange(undefined);
+    if (iso && !message) send(iso);
+    else if (value) send(undefined);
   };
+  const left = () => {
+    if (!typedByHand.current) return;
+    const tidy = maskDayFirst(text).replace(/-$/, "");
+    if (tidy !== text) typed(tidy, true);
+    setWrong(problem(tidy));
+  };
+  const typedProblem = typedByHand.current ? problem(text) : "";
+  // A limit that moves (departure changed after the return was typed) can make the typed date right again.
+  React.useEffect(() => {
+    if (!typedByHand.current) return;
+    const iso = dayFirstToIso(text);
+    if (wrong) setWrong(problem(text));
+    if (iso && !problem(text) && !value) send(iso);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the limits move
+  }, [min, max]);
+  // A form holding a wrong date is not submitted: the cursor goes to the field, with its message.
+  const check = React.useRef<() => string>(() => "");
+  check.current = () => (typedByHand.current && inputRef.current ? problem(inputRef.current.value) : "");
+  React.useEffect(() => {
+    const input = inputRef.current;
+    const form = input?.form;
+    if (!form) return;
+    const stop = (event: Event) => {
+      const message = check.current();
+      if (!message) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setWrong(message);
+      input.focus();
+    };
+    form.addEventListener("submit", stop);
+    return () => form.removeEventListener("submit", stop);
+  }, []);
   const wrongId = id ? `${id}-typed` : undefined;
   const field = (
     <div
       ref={fieldRef}
       data-date-field=""
+      // Opening the calendar shows the date the form still holds, not a wrong one typed over it.
+      onClickCapture={event => { if (value && value !== dayFirstToIso(text) && (event.target as HTMLElement).closest("button")) show(value); }}
       className={cn(
         "flex w-full min-w-0 items-center border bg-background transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 hover:border-primary/50",
         appearance === "admin" ? "h-control rounded-md border-input text-body" : "h-11 rounded-xl border-input text-sm",
@@ -108,9 +166,13 @@ export function DateTextInput({
       )}
     >
       <input
+        ref={inputRef}
+        data-date-error={typedProblem ? "" : undefined}
         id={id}
         type="text"
         inputMode="numeric"
+        // About the natural width of the date box this replaced; in a wider space the field still fills it.
+        size={8}
         autoComplete="off"
         placeholder={placeholder}
         disabled={disabled}
@@ -118,9 +180,13 @@ export function DateTextInput({
         aria-invalid={invalid || Boolean(wrong) || undefined}
         aria-describedby={[describedBy, wrong ? wrongId : null].filter(Boolean).join(" ") || undefined}
         value={text}
-        onChange={event => typed(event.target.value)}
-        onBlur={() => setWrong(problem(text))}
-        className="h-full min-w-0 flex-1 rounded-[inherit] bg-transparent px-3 text-foreground outline-none placeholder:text-muted-foreground"
+        onChange={event => typed(event.target.value, event.target.selectionStart === event.target.value.length)}
+        onBlur={left}
+        className={cn(
+          "h-full w-full min-w-0 flex-1 text-ellipsis rounded-[inherit] bg-transparent text-foreground outline-none placeholder:text-muted-foreground",
+          // Little padding beside the icon: a typed date must read whole in the narrowest search and filter fields.
+          iconSide === "left" ? "pl-0 pr-0.5" : cn("pr-0", appearance === "admin" ? "pl-2" : "pl-3"),
+        )}
       />
       {children}
     </div>

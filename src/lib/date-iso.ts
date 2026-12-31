@@ -22,26 +22,24 @@ export const addDaysIso = (iso: string, days: number) => {
   return dateToIso(new Date(year, month - 1, day + days));
 };
 
-const SEPARATOR = /[\s/.-]/;
-
 /** What a person types -> "14-03-1990" (day, month, year; dashes added). Digits only ("14031990"), "14/03/1990",
- *  "14 03 1990" and "1/8/1990" all work; a day or month typed with one digit and a separator after it is padded. */
+ *  "14 03 1990" and "1/8/1990" all work; a day or month typed with one digit and a separator after it is padded.
+ *  Read one character at a time, so it works while typing: a digit past a full day or month starts the next part. */
 export function maskDayFirst(raw: string) {
-  const parts = raw.trim().split(/[\s/.-]+/);
-  const digitsOf = (part: string) => part.replace(/\D/g, "");
-  if (parts.length > 1 && parts[0] && parts.slice(0, 2).every((part, index) => index >= parts.length - 1 || digitsOf(part).length <= 2)) {
-    const trailing = SEPARATOR.test(raw.slice(-1));
-    const out = parts.slice(0, 3).map((part, index) => {
-      const digits = digitsOf(part);
-      if (index === 2) return digits.slice(0, 4);
-      return digits.length === 1 && (index < parts.length - 1 || trailing) ? `0${digits}` : digits.slice(0, 2);
-    });
-    const filled = out.filter(Boolean);
-    const text = filled.join("-");
-    return trailing && filled.length < 3 && filled[filled.length - 1].length === 2 ? `${text}-` : text;
+  const sizes = [2, 2, 4];
+  const parts = ["", "", ""];
+  let at = 0;
+  for (const char of raw) {
+    if (/\d/.test(char)) {
+      if (parts[at].length === sizes[at] && at < 2) at += 1;
+      if (parts[at].length < sizes[at]) parts[at] += char;
+    } else if (/[\s/.-]/.test(char) && parts[at] && at < 2) {
+      parts[at] = parts[at].padStart(2, "0");
+      at += 1;
+    }
   }
-  const digits = raw.replace(/\D/g, "").slice(0, 8);
-  return [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)].filter(Boolean).join("-");
+  const text = parts.filter(Boolean).join("-");
+  return at > 0 && !parts[at] ? `${text}-` : text;
 }
 
 /** "14-03-1990" (or with / or spaces) -> "1990-03-14" when it is a real day, else undefined. */

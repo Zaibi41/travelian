@@ -368,6 +368,23 @@
     outline: 2px solid hsl(var(--ring));
     outline-offset: 2px;
   }
+  /* Date fields (#596) are a text box with a calendar icon inside one frame: the frame takes the look above. */
+  .travelian-search-card [data-date-field]:not(.border-destructive) {
+    border-color: hsl(var(--muted-foreground) / 0.8);
+  }
+  .home-search .travelian-search-card [data-date-field] {
+    background-color: hsl(var(--muted) / 0.55);
+  }
+  .home-search .travelian-search-card [data-date-field] > :is(input, button[aria-haspopup="dialog"]) {
+    background-color: transparent;
+    border-color: transparent;
+  }
+  /* Six fields in one row on a tablet: the smallest text, so the typed year stays visible. */
+  @media (min-width: 768px) and (max-width: 899px) {
+    .travelian-search-card .unified-search-flight-grid [data-date-field] > input {
+      font-size: 0.75rem;
+    }
+  }
   .home-search .travelian-search-card .unified-search-submit {
     background-image: none;
     background-color: hsl(var(--primary));
@@ -510,4 +527,12 @@ html:has([data-auth-page]) { overflow-y: scroll; }
   visibility: hidden;
   opacity: 0;
   pointer-events: none;
+}
+
+/* Date fields (#596) two to a row on the smallest phones: smaller text, so the typed year stays visible. */
+@media (max-width: 374px) {
+  [data-date-field]:not(.flex-row-reverse) > input {
+    padding-left: 0.25rem;
+    font-size: 0.75rem;
+  }
 }

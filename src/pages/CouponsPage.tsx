@@ -1,4 +1,5 @@
 import { PageHeading } from "@/components/admin/TabbedAdminPage";
+import { hasTypedDateError } from "@/components/ui/date-text-input";
 import { useState } from "react";
 import { Coupon } from "@/data/models";
 import { Card, CardContent } from "@/components/ui/card";
@@ -33,6 +34,7 @@ export default function CouponsPage() {
   const openEdit = (c: Coupon) => { setEditing(c); setForm(c); setDialogOpen(true); };
 
   const handleSave = () => {
+    if (hasTypedDateError()) return;
     if (!form.code) { toast.error("Coupon code is required"); return; }
     if (editing) {
       setCoupons(prev => prev.map(c => c.couponId === editing.couponId ? { ...c, ...form } : c));

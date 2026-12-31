@@ -1,3 +1,4 @@
+import { calendarButton } from "./support/date-field";
 import { expect, test, type Page } from "@playwright/test";
 import { gatewayView, isGateway, isLocal } from "./support/gateway";
 
@@ -90,7 +91,7 @@ const inView = async (page: Page, name: string | RegExp) => {
 
 /** The admin's date fields are calendars: the first day that can be picked (in `year`, when given). */
 async function pickDate(page: Page, field: ReturnType<Page["getByLabel"]>, year?: string) {
-  await field.click();
+  await calendarButton(field).click();
   if (year) await page.getByRole("dialog").last().getByRole("combobox").last().selectOption(year);
   await page.getByRole("dialog").last().locator('button[name="day"]:not([disabled])').first().click();
 }
@@ -135,7 +136,7 @@ for (const width of [360, 390, 768, 1024, 1440]) {
     for (const label of ["Date of Expiry *", "Date of Birth *"]) {
       const field = adult.getByLabel(label, { exact: true });
       await field.scrollIntoViewIfNeeded();
-      await field.click();
+      await calendarButton(field).click();
       const calendar = page.getByRole("dialog").last();
       await expect(calendar).toBeVisible();
       await page.waitForTimeout(300);

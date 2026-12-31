@@ -1,3 +1,4 @@
+import { calendarButton } from "./support/date-field";
 import { expect, test, type Page, type Request } from "@playwright/test";
 import { gatewayView, isGateway, isLocal } from "./support/gateway";
 
@@ -76,7 +77,7 @@ for (const width of [390, 768, 1024, 1440]) {
     await page.getByLabel("Hotel name").fill("Pearl Continental Hotel and Convention Centre, Upper Mall Lahore Cantonment");
     await page.getByLabel("Guest names, one per line").fill("Test Guest\nSecond Test Guest");
     for (const [field, day] of [["Check-in", "10/01/2027"], ["Check-out", "13/01/2027"]]) {
-      await page.getByLabel(field, { exact: true }).click();
+      await calendarButton(page.getByLabel(field, { exact: true })).click();
       const calendar = page.getByRole("dialog");
       await calendar.getByRole("combobox").nth(1).selectOption("2027").catch(async () => calendar.locator("select").nth(1).selectOption("2027"));
       await calendar.locator("select").first().selectOption("0");

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { hasTypedDateError } from "@/components/ui/date-text-input";
 import { toast } from "sonner";
 import { ANY_AIRLINE, AirlineSelect } from "@/components/admin/AirlineSelect";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
@@ -94,6 +95,7 @@ export function AgencyPricing({ agency, canEdit }: { agency: Agency; canEdit: bo
   };
 
   const submit = () => {
+    if (hasTypedDateError()) return;
     const amount = draft.amount.trim();
     const value = Number(amount);
     if (draft.supplier === ANY && (hotels || draft.airline === ANY_AIRLINE)) return setFormError(hotels ? "Choose a provider." : "Choose a provider, an airline, or both.");

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FieldShell, Input } from "@/components/ui/field";
+import { DatePickerField } from "@/components/ui/date-picker-field";
 import { LabeledSelect } from "@/components/ui/labeled-select";
 import { cn } from "@/lib/utils";
 import { blankExtra, blankFlight, MAX_FLIGHTS, type Draft, type FlightRow, type HotelStayDraft } from "./manualQuoteForm";
@@ -11,10 +12,15 @@ export type FormProps = { draft: Draft; set: (patch: Partial<Draft>) => void; er
 export function Field({ id, label, value, onChange, error, hint, className, ...props }: {
   id: string; label: string; value: string; onChange: (value: string) => void; error?: string; hint?: string; className?: string;
 } & Omit<React.ComponentProps<"input">, "onChange" | "value" | "id">) {
+  const describedBy = error ? `mq-${id}-error` : hint ? `mq-${id}-hint` : undefined;
   return (
     <FieldShell id={`mq-${id}`} label={label} error={error} hint={hint} className={className}>
-      <Input id={`mq-${id}`} value={value} autoComplete="off" {...props} onChange={event => onChange(event.target.value)}
-        aria-invalid={error ? true : undefined} aria-describedby={error ? `mq-${id}-error` : hint ? `mq-${id}-hint` : undefined} />
+      {props.type === "date" ? (
+        <DatePickerField id={`mq-${id}`} appearance="admin" value={value} onChange={date => onChange(date ?? "")} invalid={!!error} describedBy={describedBy} />
+      ) : (
+        <Input id={`mq-${id}`} value={value} autoComplete="off" {...props} onChange={event => onChange(event.target.value)}
+          aria-invalid={error ? true : undefined} aria-describedby={describedBy} />
+      )}
     </FieldShell>
   );
 }

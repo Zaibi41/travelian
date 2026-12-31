@@ -32,6 +32,13 @@
   :root[data-app-theme="admin"] :is(button, a[class*="rounded"]):not([role="checkbox"], [role="radio"], [role="switch"]) {
     min-width: 44px;
   }
+  /* A date field (#596) is one frame around its text box and calendar icon: the frame is the 44px control. */
+  :root[data-app-theme="admin"] [data-date-field] {
+    min-height: 44px;
+  }
+  :root[data-app-theme="admin"] [data-date-field] > :is(input, button) {
+    margin-block: -1px;
+  }
   /* Small controls and text links keep their look; an invisible layer around them takes the tap. */
   :root[data-app-theme="admin"] :is([role="checkbox"], [role="radio"], [role="switch"]) {
     position: relative;

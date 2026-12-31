@@ -1,10 +1,11 @@
+import { calendarButton } from "./support/date-field";
 import { expect, test, type Page } from "@playwright/test";
 import { gatewayView, isGateway, isLocal } from "./support/gateway";
 
 // Search date fields (Flights departure and return, Group Tickets departure), as on the public
-// site: clicking the field opens the calendar as a centred popup with a title, a close button and
+// site: the calendar icon opens the calendar as a centred popup with a title, a close button and
 // two months (stacked on phones, scrolling inside); picking a day fills the field; Escape and the
-// close button close it; tabbing into the field doesn't open it, so the date can still be typed.
+// close button close it; clicking or tabbing into the text doesn't open it, so the date can be typed.
 // Local-only session and intercepted gateway answers.
 if (process.env.PLAYWRIGHT_CHANNEL) test.use({ channel: process.env.PLAYWRIGHT_CHANNEL });
 test.use({ launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } });
@@ -31,11 +32,13 @@ async function open(page: Page, width: number, tab: "flights" | "group-ticketing
 }
 
 for (const width of [1440, 1280, 390]) {
-  test(`clicking the departure date opens the calendar popup with two months at ${width}px`, async ({ page }) => {
+  test(`the departure date's icon opens the calendar popup with two months at ${width}px`, async ({ page }) => {
     await open(page, width, "flights");
     const departure = page.getByLabel("Departure date", { exact: true });
-    await departure.click();
     const popup = page.getByRole("dialog", { name: "Select departure date" });
+    await departure.click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await calendarButton(departure).click();
     await expect(popup).toBeVisible();
     await expect(popup.getByRole("grid")).toHaveCount(2);
     const box = (await popup.boundingBox())!;
@@ -53,14 +56,15 @@ for (const width of [1440, 1280, 390]) {
     // month the 26th is in the past, and can't be picked, from the 27th on).
     await popup.getByRole("grid").nth(1).getByRole("gridcell", { name: "26" }).first().click();
     await expect(popup).toBeHidden();
-    await expect(departure).toHaveValue(/^26 [A-Z][a-z]{2} \d{4}$/);
+    await expect(departure).toHaveValue(/^26-\d{2}-\d{4}$/);
 
     // The close button and Escape close it.
-    await departure.click();
+    await calendarButton(departure).click();
     await expect(popup).toBeVisible();
     await popup.getByRole("button", { name: "Close" }).click();
     await expect(popup).toBeHidden();
-    await departure.click();
+    await calendarButton(departure).click();
+    await expect(popup).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(popup).toBeHidden();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
@@ -74,21 +78,21 @@ test("tabbing into the field doesn't open the popup, so the date can be typed da
   await expect(page.getByRole("dialog")).toHaveCount(0);
   // Always a future day (a past one can't be picked): the 24th of next December.
   const year = new Date().getFullYear() + 1;
-  await departure.fill(`24/12/${year}`);
+  await departure.pressSequentially(`2412${year}`);
   await departure.press("Enter");
-  await expect(departure).toHaveValue(`24 Dec ${year}`);
+  await expect(departure).toHaveValue(`24-12-${year}`);
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
 test("return date (round trip) and Group Tickets's date open the same popup", async ({ page }) => {
   await open(page, 1440, "flights");
   await page.getByRole("radio", { name: "Round-trip" }).click();
-  await page.getByLabel("Return date", { exact: true }).click();
+  await calendarButton(page.getByLabel("Return date", { exact: true })).click();
   const returnPopup = page.getByRole("dialog", { name: "Select return date" });
   await expect(returnPopup.getByRole("grid")).toHaveCount(2);
   await page.keyboard.press("Escape");
 
   await open(page, 1440, "group-ticketing");
-  await page.getByLabel("Departure Date", { exact: true }).click();
+  await calendarButton(page.getByLabel("Departure Date", { exact: true })).click();
   await expect(page.getByRole("dialog", { name: "Select departure date" }).getByRole("grid")).toHaveCount(2);
 });

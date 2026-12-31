@@ -175,7 +175,7 @@ for (const width of [1440, 1024, 768, 390]) {
     await expect(page.getByRole("cell", { name: "Travelian — Direct (no platform)" })).toBeVisible();
     // #317: Booked / Issued (PKT), a passed ticketing deadline in words, and the issue-date filter.
     await expect(page.getByText("Deadline passed")).toBeVisible();
-    await page.getByLabel("Issued from").fill("2026-11-01");
+    await page.getByLabel("Issued from").fill("01-11-2026");
     await expect(page).toHaveURL(/issued_from=2026-11-01/);
     // Bring the box fully into view first: on CI its list has opened outside the window and couldn't be clicked.
     await page.getByRole("tabpanel", { name: "All sales" }).getByRole("combobox", { name: "Purchased from" }).evaluate(element => element.scrollIntoView({ block: "center" }));

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import { hasTypedDateError } from "@/components/ui/date-text-input";
 import { ArrowLeftRight, CalendarIcon, Compass, Search } from "lucide-react";
 
 import { TripTypeControl } from "@/components/TripTypeControl";
@@ -263,6 +264,7 @@ export function GroupTicketingSearchBar({
   const pickedRoute = picked && picked.from === fromValue && picked.to === toValue ? picked.sector : undefined;
 
   const handleSearch = () => {
+    if (hasTypedDateError()) return;
 
     onSearch({
 
@@ -391,7 +393,7 @@ export function GroupTicketingSearchBar({
           </button>
         </div>
         <div>
-          <div className="unified-search-flight-grid grid grid-cols-1 md:grid-cols-[1fr_auto_1fr_1fr_auto] gap-3 items-end">
+          <div className="unified-search-flight-grid grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_minmax(0,1fr)_auto] gap-3 items-end">
             <div className="relative">
               <span className={fieldLabel}>From</span>
               <AirportCombobox value={fromValue} onChange={setFromValue} placeholder="Origin" onAdvance={() => setToSignal(n => n + 1)} />
@@ -539,7 +541,7 @@ export function GroupTicketingSearchBar({
 
       {/* Main Search Inputs */}
 
-      <div className="group-search-fields grid grid-cols-1 items-end gap-3 md:grid-cols-[1fr_auto_1fr_1fr_auto]">
+      <div className="group-search-fields grid grid-cols-1 items-end gap-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_minmax(0,1fr)_auto]">
 
         <div>
 

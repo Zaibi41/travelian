@@ -1,4 +1,5 @@
 import { MAX_MULTI_CITY_FLIGHTS } from "@/lib/flight-search-limits";
+import { hasTypedDateError } from "@/components/ui/date-text-input";
 import { UmrahSearchBar } from "./umrah/UmrahSearchBar";
 import { DEFAULT_UMRAH_SEARCH, serializeUmrahSearch } from "@/lib/umrah-search";
 import { umrahOffers } from "@/data/services/umrah";
@@ -192,6 +193,7 @@ export function SearchTabs({
   };
 
   const handleSearch = () => {
+    if (hasTypedDateError()) return;
     if (activeTab === "flights") {
       if (tripType === "multicity") {
         // #160: a message under each field to fix, and the first one takes the focus.
@@ -387,7 +389,7 @@ export function SearchTabs({
             ) : tripType === "oneway" ? (
               /* One-way: From | swap | To | Date | Search (compact, balanced) */
               <div>
-                <div className="unified-search-flight-grid grid grid-cols-1 md:grid-cols-[1fr_auto_1fr_1fr_auto] gap-3 items-end">
+                <div className="unified-search-flight-grid grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_minmax(0,1fr)_auto] gap-3 items-end">
                   <div className="relative">
                     <label htmlFor={`${fieldId}-from`} className="mb-1 block text-xs font-medium text-muted-foreground">From</label>
                     <AirportCombobox id={`${fieldId}-from`} value={fromValue} onChange={code => { setFromValue(code); if (errors.from) setErrors(p => ({ ...p, from: undefined })); }} placeholder="Origin" invalid={!!errors.from}
@@ -420,7 +422,7 @@ export function SearchTabs({
                     <Search className="h-4 w-4 mr-2" /> Search
                   </Button>
                 </div>
-                <FieldFeedback columns="md:grid-cols-[1fr_auto_1fr_1fr_auto]" messages={[errors.from, null, errors.to, errors.depart, null]} />
+                <FieldFeedback columns="md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_minmax(0,1fr)_auto]" messages={[errors.from, null, errors.to, errors.depart, null]} />
               </div>
             ) : (
               /* Round-trip: adds return date */

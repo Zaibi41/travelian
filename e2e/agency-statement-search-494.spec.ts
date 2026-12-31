@@ -47,7 +47,7 @@ for (const width of [390, 768, 1024, 1440]) {
     await expect(page.getByText("No lines match this search.")).toBeVisible();
     await search.fill("");
     await expect(rows).toHaveCount(2);
-    await page.getByLabel("From", { exact: true }).fill("2026-12-15");
+    await page.getByLabel("From", { exact: true }).fill("15-12-2026");
     await expect(rows).toHaveCount(1);
     await expect(rows).toContainText("TRV-AAAA1111");
     await expect(page.getByText("Balance owed")).toBeVisible();

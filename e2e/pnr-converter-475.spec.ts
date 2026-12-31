@@ -73,7 +73,7 @@ test("itinerary file, Ticket Sale Entry filled in, and the search for Share quot
   const dialog = page.getByRole("dialog", { name: "New ticket sale" });
   await expect(dialog.getByLabel("PNR")).toHaveValue("SAMPLE");
   await expect(dialog.getByLabel("Route")).toHaveValue("KHI-DXB-LHR-DXB-KHI");
-  await expect(dialog.getByLabel("Travel date")).toHaveValue("2027-01-15");
+  await expect(dialog.getByLabel("Travel date")).toHaveValue("15-01-2027");
   await expect(dialog.getByLabel("Passengers")).toHaveValue("4");
   await expect(dialog.getByLabel("Passenger name")).toHaveValue(CONVERSION.passengers[0].name);
   await page.goBack();

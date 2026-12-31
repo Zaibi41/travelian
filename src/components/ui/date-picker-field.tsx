@@ -41,11 +41,13 @@ export interface DatePickerFieldProps {
   typeable?: boolean;
   /** #585, date of birth: narrower month and year lists on a phone, so the previous-month arrow doesn't cover them. */
   narrowListsOnPhone?: boolean;
+  /** Shown in the empty box instead of the date format, when it says something (a CNIC valid for "Lifetime"). */
+  emptyText?: string;
 }
 
 export function DatePickerField({
   id, value, onChange, min, max, disabled, invalid, describedBy, ariaLabel, appearance = "public", keepOnScreen = false, className,
-  defaultMonth, narrowListsOnPhone = false,
+  defaultMonth, narrowListsOnPhone = false, emptyText,
 }: DatePickerFieldProps) {
   const selected = toDate(value);
   const minDate = toDate(min);
@@ -76,7 +78,7 @@ export function DatePickerField({
     <Popover open={open} onOpenChange={next => !disabled && setOpen(next)}>
       <DateTextInput
         id={id} value={value} onChange={onChange} min={min} max={max} disabled={disabled} invalid={invalid} describedBy={describedBy}
-        ariaLabel={ariaLabel} appearance={appearance} className={className} fieldRef={fieldRef} anchored
+        ariaLabel={ariaLabel} appearance={appearance} className={className} fieldRef={fieldRef} placeholder={emptyText} anchored
       >
         <PopoverTrigger asChild>
           <DateIconButton disabled={disabled} />

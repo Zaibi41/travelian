@@ -1,4 +1,5 @@
 import { MAX_MULTI_CITY_FLIGHTS } from "@/lib/flight-search-limits";
+import { hasTypedDateError } from "@/components/ui/date-text-input";
 import { TripTypeControl } from "@/components/TripTypeControl";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -419,6 +420,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
   };
 
   const applyModify = () => {
+    if (hasTypedDateError()) return;
     const effectiveSegments = editTripType === "multicity" ? editSegments : [];
     if (editTripType === "roundtrip") {
       const message = returnDateError(editDate, editReturnDate);

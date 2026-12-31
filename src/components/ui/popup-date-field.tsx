@@ -42,9 +42,9 @@ export function PopupDateField({ id, date, onTyped, min, max, open: controlledOp
       <DateTextInput
         id={id} value={date ? dateToIso(date) : undefined} min={floor} max={max ? dateToIso(max) : undefined}
         onChange={iso => onTyped(iso ? parseISO(iso) : undefined)} placeholder={placeholder} invalid={invalid} describedBy={describedBy}
-        ariaLabel={ariaLabel} appearance={appearance} className={className}
+        ariaLabel={ariaLabel} appearance={appearance} className={className} iconSide="left"
       >
-        <CalendarPopupTrigger asChild><DateIconButton /></CalendarPopupTrigger>
+        <CalendarPopupTrigger asChild><DateIconButton side="left" /></CalendarPopupTrigger>
       </DateTextInput>
       <CalendarPopupContent title={title}>{children}</CalendarPopupContent>
     </CalendarPopup>

@@ -7,6 +7,7 @@ import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialo
 import { FieldShell, Input, Textarea } from "@/components/ui/field";
 import { LabeledSelect } from "@/components/ui/labeled-select";
 import { Notice } from "@/components/ui/feedback";
+import { DatePickerField } from "@/components/ui/date-picker-field";
 import { correctCustomerName, correctTraveler, type TravelerCorrection } from "@/lib/admin-bookings/api";
 import type { BookingDetail, BookingPassenger } from "@/lib/admin-bookings/types";
 
@@ -107,8 +108,12 @@ export function CorrectTravelerDialog({ booking, passenger, onClose }: { booking
           options={titles.map(([value, label]) => ({ value, label }))} />
         {TRAVELER_FIELDS.map(field => (
           <FieldShell key={field.key} id={`${id}-${field.key}`} label={field.label}>
-            <Input id={`${id}-${field.key}`} type={field.type ?? "text"} maxLength={field.maxLength} autoComplete="off" value={values[field.key]}
-              onChange={event => { const next = field.upper ? event.target.value.toUpperCase() : event.target.value; setValues(v => ({ ...v, [field.key]: next })); }} />
+            {field.type === "date" ? (
+              <DatePickerField id={`${id}-${field.key}`} appearance="admin" value={values[field.key]} onChange={date => setValues(v => ({ ...v, [field.key]: date ?? "" }))} />
+            ) : (
+              <Input id={`${id}-${field.key}`} type="text" maxLength={field.maxLength} autoComplete="off" value={values[field.key]}
+                onChange={event => { const next = field.upper ? event.target.value.toUpperCase() : event.target.value; setValues(v => ({ ...v, [field.key]: next })); }} />
+            )}
           </FieldShell>
         ))}
         <div className="sm:col-span-2"><Reason id={`${id}-reason`} value={reason} onChange={setReason} /></div>

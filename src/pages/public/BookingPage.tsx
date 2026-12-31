@@ -1,4 +1,5 @@
 import { AdminFlightCheckout } from "@/components/admin/search/AdminFlightCheckout";
+import { hasTypedDateError } from "@/components/ui/date-text-input";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -467,6 +468,7 @@ function FlightCheckout({ productCtx, params }: { productCtx: ProductCtx; params
   };
 
   const handleContinue = () => {
+    if (hasTypedDateError()) return;
     setTouched(true);
     if (!isStep1Valid) {
       focusFirstInvalidField();
