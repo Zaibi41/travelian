@@ -32,7 +32,7 @@ function StayDate({ label, value, minimum, onChange, hint }: { label: string; va
   const date = parseDateOnly(value);
   return <div className="min-w-0 space-y-1.5">
     <span className="text-xs font-medium text-muted-foreground">{label}{hint && <span className="font-normal"> · {hint}</span>}</span>
-    <PopupDateField ariaLabel={label} date={date} onTyped={next => { if (next) onChange(formatDateOnly(next)); }} min={minimum} open={open} onOpenChange={setOpen} title={`Select ${label.toLowerCase()}`} placeholder={label}>
+    <PopupDateField ariaLabel={label} date={date} onTyped={next => onChange(next ? formatDateOnly(next) : "")} min={minimum} open={open} onOpenChange={setOpen} title={`Select ${label.toLowerCase()}`} placeholder={label}>
       <Calendar size="large" mode="single" selected={date} defaultMonth={date} disabled={day => startOfDay(day) < startOfDay(minimum)} initialFocus className="pointer-events-auto p-3 sm:p-5" onSelect={next => { if (next) { onChange(formatDateOnly(next)); setOpen(false); } }} />
     </PopupDateField>
   </div>;

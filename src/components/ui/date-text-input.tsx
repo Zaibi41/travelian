@@ -117,6 +117,8 @@ export function DateTextInput({
   };
   const left = () => {
     if (!typedByHand.current) return;
+    // A field the form won't empty (the date of a sale) shows that date again rather than looking blank.
+    if (!text && value) return show(value);
     const tidy = maskDayFirst(text).replace(/-$/, "");
     if (tidy !== text) typed(tidy, true);
     setWrong(problem(tidy));

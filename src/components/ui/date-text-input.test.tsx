@@ -45,6 +45,13 @@ describe("typing a date key by key (#596)", () => {
     expect(hasTypedDateError()).toBe(true);
   });
 
+  it("shows the kept date again when the form doesn't let it be emptied", () => {
+    render(<DatePickerField ariaLabel="Date" value="2026-05-05" onChange={() => {}} />);
+    fireEvent.change(field(), { target: { value: "" } });
+    fireEvent.blur(field());
+    expect(field()).toHaveValue("05-05-2026");
+  });
+
   it("does not judge a saved date that was not typed", () => {
     const onSubmit = vi.fn();
     render(<Form onSubmit={onSubmit} initial="2020-01-01" min="2026-01-01" />);
