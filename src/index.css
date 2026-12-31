@@ -368,6 +368,10 @@
     outline: 2px solid hsl(var(--ring));
     outline-offset: 2px;
   }
+  /* A date field draws one ring around the whole field (issue 596): no second ring over the typed date. */
+  .home-search .travelian-search-card [data-date-field] :is(input, button):focus-visible {
+    outline: none;
+  }
   /* Date fields (#596) are a text box with a calendar icon inside one frame: the frame takes the look above. */
   .travelian-search-card [data-date-field]:not(.border-destructive) {
     border-color: hsl(var(--muted-foreground) / 0.8);
