@@ -12,6 +12,7 @@ import type { Agency } from "@/lib/admin-agencies";
 import { useAgencyPricing, useAgencyPricingActions, type AgencyPricingProvider, type AgencyPricingRule, type AgencyPricingRuleInput } from "@/lib/agency-pricing";
 import { airlineName } from "@/lib/flight-pricing";
 import { formatDate } from "@/lib/format-date";
+import { DatePickerField } from "@/components/ui/date-picker-field";
 
 // Agencies > one agency > Pricing (issue 379): this agency's own discount and markup rules, after the global pricing
 // rules. The gateway calculates every price and enforces the cost floor; this tab only shows and sends the rules.
@@ -158,10 +159,10 @@ export function AgencyPricing({ agency, canEdit }: { agency: Agency; canEdit: bo
                 onChange={value => change({ basis: value as Basis })} />
             )}
             <FieldShell id="agency-rule-starts" label="Start date (optional)">
-              <Input id="agency-rule-starts" type="date" value={draft.starts} onChange={event => change({ starts: event.target.value })} />
+              <DatePickerField id="agency-rule-starts" appearance="admin" value={draft.starts} onChange={value => change({ starts: value ?? "" })} />
             </FieldShell>
             <FieldShell id="agency-rule-ends" label="End date (optional)">
-              <Input id="agency-rule-ends" type="date" value={draft.ends} min={draft.starts || undefined} onChange={event => change({ ends: event.target.value })} />
+              <DatePickerField id="agency-rule-ends" appearance="admin" value={draft.ends} min={draft.starts || undefined} onChange={value => change({ ends: value ?? "" })} />
             </FieldShell>
           </div>
           {onBase && !chosen?.base_fare && (

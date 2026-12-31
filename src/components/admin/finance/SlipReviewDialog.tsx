@@ -15,6 +15,7 @@ import { formatMoney } from "@/lib/admin-bookings/format";
 import { PAYMENT_METHOD_LABEL, paisaToInput, receivedAtIso, rupeesToPaisa } from "@/lib/admin-bookings/payments";
 import { confirmSlip, fetchSlipLink, rejectSlip, type FinancePayment } from "@/lib/finance/api";
 import { pktDay } from "@/lib/finance/date-range";
+import { DatePickerField } from "@/components/ui/date-picker-field";
 
 export function SlipPreview({ slipId }: { slipId: string }) {
   const link = useQuery({ queryKey: ["finance", "slip-link", slipId], queryFn: () => fetchSlipLink(slipId), staleTime: 60_000, gcTime: 120_000 });
@@ -111,7 +112,7 @@ export function SlipReviewDialog({ payment, onClose }: { payment: FinancePayment
                 </FieldShell>
                 <div className="grid grid-cols-2 gap-2">
                   <FieldShell id={`${formId}-date`} label="Received on" error={touched && !receivedAt ? "Enter a date and time (24-hour)." : undefined}>
-                    <Input id={`${formId}-date`} type="date" value={date} onChange={event => setDate(event.target.value)} />
+                    <DatePickerField id={`${formId}-date`} appearance="admin" value={date} onChange={value => setDate(value ?? "")} />
                   </FieldShell>
                   <FieldShell id={`${formId}-time`} label="Time">
                     <Input id={`${formId}-time`} value={time} placeholder="14:05" onChange={event => setTime(event.target.value)} />

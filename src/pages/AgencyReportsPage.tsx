@@ -5,6 +5,7 @@ import { LabeledSelect } from "@/components/ui/labeled-select";
 import { formatMoney } from "@/lib/admin-bookings/format";
 import { GatewayError } from "@/lib/gateway/client";
 import { useAgencySales } from "@/lib/agency-reports";
+import { DatePickerField } from "@/components/ui/date-picker-field";
 
 const PRODUCT_LABEL = { flight: "Flights", group: "Group Tickets", hotel: "Hotels" } as const;
 const iso = (date: Date) => date.toLocaleDateString("en-CA");
@@ -25,8 +26,8 @@ export default function AgencyReportsPage() {
         <p className="text-body text-muted-foreground">Sales of your agency's bookings, by day and product.</p>
       </div>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-        <FieldShell id="rep-from" label="From"><Input id="rep-from" type="date" value={from} max={to || undefined} onChange={event => setFrom(event.target.value)} /></FieldShell>
-        <FieldShell id="rep-to" label="To"><Input id="rep-to" type="date" value={to} min={from || undefined} onChange={event => setTo(event.target.value)} /></FieldShell>
+        <FieldShell id="rep-from" label="From"><DatePickerField id="rep-from" appearance="admin" value={from} max={to || undefined} onChange={value => setFrom(value ?? "")} /></FieldShell>
+        <FieldShell id="rep-to" label="To"><DatePickerField id="rep-to" appearance="admin" value={to} min={from || undefined} onChange={value => setTo(value ?? "")} /></FieldShell>
         <LabeledSelect id="rep-product" label="Product" value={product || "all"} onChange={value => setProduct(value === "all" ? "" : value as typeof product)}
           options={[{ value: "all", label: "All products" }, ...Object.entries(PRODUCT_LABEL).map(([value, label]) => ({ value, label }))]} />
       </div>

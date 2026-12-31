@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 
 import { CalendarPopup, CalendarPopupContent, CalendarPopupTrigger } from "@/components/ui/calendar-popup";
 
+import { PopupDateField } from "@/components/ui/popup-date-field";
 import { Calendar } from "@/components/ui/calendar";
 
 import {
@@ -130,72 +131,18 @@ function DatePickerField({
 
 
   return (
-
-    <CalendarPopup open={open} onOpenChange={setOpen}>
-
-      <CalendarPopupTrigger asChild>
-
-        <button
-
-          type="button"
-
-          className={cn(
-
-            "flex h-12 w-full items-center gap-2 rounded-xl border border-muted bg-muted/30 px-3 text-left text-sm transition-colors hover:border-primary/30",
-
-            !date && "text-muted-foreground",
-
-          )}
-
-        >
-
-          <CalendarIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
-
-          {date ? format(date, "EEE, d MMM yyyy") : placeholder}
-
-        </button>
-
-      </CalendarPopupTrigger>
-
-      <CalendarPopupContent title="Select departure date">
-
-        {fares && (fares.days.length > 0 || fares.status === "loading" || fares.status === "error") ? (
-
-          <div className="w-[min(46rem,calc(100vw-2.5rem))] overflow-y-auto p-3 sm:p-5">
-
-            <GroupFareCalendar days={fares.days} selected={date ? formatDateOnly(date) : undefined}
-              status={fares.status === "loading" || fares.status === "error" ? fares.status : "ready"}
-
-              onPick={(picked) => selectDate(parseDateOnly(picked))} />
-
-          </div>
-
-        ) : (
-
-        <Calendar size="large"
-
-          mode="single"
-
-          selected={date}
-
-          onSelect={selectDate}
-
-          disabled={(day) => startOfDay(day) < today}
-
-          initialFocus
-
-          className="pointer-events-auto p-3 sm:p-5"
-
-        />
-
-        )}
-
-      </CalendarPopupContent>
-
-    </CalendarPopup>
-
+    <PopupDateField date={date} onTyped={onSelect} open={open} onOpenChange={setOpen} title="Select departure date" placeholder={placeholder}>
+      {fares && (fares.days.length > 0 || fares.status === "loading" || fares.status === "error") ? (
+        <div className="w-[min(46rem,calc(100vw-2.5rem))] overflow-y-auto p-3 sm:p-5">
+          <GroupFareCalendar days={fares.days} selected={date ? formatDateOnly(date) : undefined}
+            status={fares.status === "loading" || fares.status === "error" ? fares.status : "ready"}
+            onPick={(picked) => selectDate(parseDateOnly(picked))} />
+        </div>
+      ) : (
+        <Calendar size="large" mode="single" selected={date} onSelect={selectDate} disabled={(day) => startOfDay(day) < today} initialFocus className="pointer-events-auto p-3 sm:p-5" />
+      )}
+    </PopupDateField>
   );
-
 }
 
 

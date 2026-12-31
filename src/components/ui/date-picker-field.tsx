@@ -1,15 +1,15 @@
 import * as React from "react";
-import { CalendarIcon } from "lucide-react";
 import { DayPicker } from "react-day-picker";
 import { cn } from "@/lib/utils";
-import { dateToIso, dayFirstToIso, formatPickedDate, isoToDate, maskDayFirst } from "@/lib/date-iso";
-import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { dateToIso, isoToDate } from "@/lib/date-iso";
+import { DateIconButton, DateTextInput } from "@/components/ui/date-text-input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { buttonVariants } from "@/components/ui/button";
 
-// The one date picker for forms on the public site and in the admin (date of birth, passport expiry, travel and
-// transfer dates, coupon and package dates). Click (or Enter / Space) opens a calendar with month and year lists for a
-// quick jump; arrow keys move between days, Enter picks, Escape closes. With `typeable` the date can also be typed day
-// first (DD/MM/YYYY, never read month first) and the calendar opens from its own button.
+// The one date field for forms on the public site, the admin and the agency screens (date of birth, passport expiry,
+// travel and transfer dates, coupon and package dates, date filters). The date is typed day first (31-12-2026, never
+// month first); the calendar is optional and opens only from its icon button, with month and year lists for a quick
+// jump; arrow keys move between days, Enter picks, Escape closes.
 // The value is ISO yyyy-MM-dd (what forms keep and send); it is shown day first ("24 Nov 2026") everywhere.
 // Search bars keep their own range calendars (approved layouts).
 
@@ -37,17 +37,15 @@ export interface DatePickerFieldProps {
   className?: string;
   /** Where the calendar opens while nothing is picked (ISO), e.g. a date of birth about 30 years back. Default: today. */
   defaultMonth?: string;
-  /** #155: the date can also be typed day first (DD/MM/YYYY) in the field; the calendar opens from its own button. */
+  /** @deprecated Every date field can be typed now (issue 596); kept so existing callers still compile. */
   typeable?: boolean;
   /** #585, date of birth: narrower month and year lists on a phone, so the previous-month arrow doesn't cover them. */
   narrowListsOnPhone?: boolean;
 }
 
-const isoToDayFirst = (iso?: string | null) => (iso && isoToDate(iso) ? iso.split("-").reverse().join("/") : "");
-
 export function DatePickerField({
-  id, value, onChange, min, max, placeholder = "Select date", disabled, invalid, describedBy, ariaLabel, appearance = "public", keepOnScreen = false, className,
-  defaultMonth, typeable, narrowListsOnPhone = false,
+  id, value, onChange, min, max, disabled, invalid, describedBy, ariaLabel, appearance = "public", keepOnScreen = false, className,
+  defaultMonth, narrowListsOnPhone = false,
 }: DatePickerFieldProps) {
   const selected = toDate(value);
   const minDate = toDate(min);
@@ -72,112 +70,18 @@ export function DatePickerField({
     setOpen(false);
   };
 
-  // Typing (typeable only): the text follows the value when it changes from outside (the calendar, a saved draft).
-  const [text, setText] = React.useState(() => isoToDayFirst(value));
-  const [typedWrong, setTypedWrong] = React.useState("");
-  React.useEffect(() => {
-    if (!typeable) return;
-    setText(current => (dayFirstToIso(current) === (value || undefined) ? current : isoToDayFirst(value)));
-  }, [value, typeable]);
-  const typed = (raw: string) => {
-    const next = maskDayFirst(raw);
-    setText(next);
-    setTypedWrong("");
-    const iso = dayFirstToIso(next);
-    const inRange = iso && (!min || iso >= min) && (!max || iso <= max);
-    if (inRange) onChange(iso);
-    else if (value) onChange(undefined);
-  };
-  const typedOut = () => {
-    const iso = dayFirstToIso(text);
-    if (!text) setTypedWrong("");
-    else if (!iso) setTypedWrong("Enter the date as DD/MM/YYYY.");
-    else if (min && iso < min) setTypedWrong(`Choose ${formatPickedDate(min)} or later.`);
-    else if (max && iso > max) setTypedWrong(`Choose ${formatPickedDate(max)} or earlier.`);
-    else setTypedWrong("");
-  };
-  // Typeable: a click anywhere in the field (text or icon) opens the calendar; the focus stays in the text while it was
-  // opened from there, so typing keeps working. Enter / Space on the text opens it too; Escape closes (the popover).
   const fieldRef = React.useRef<HTMLDivElement>(null);
-  const openedFromText = React.useRef(false);
-  const openFromText = () => { if (disabled) return; openedFromText.current = true; setOpen(true); };
-  const wrongId = id ? `${id}-typed` : undefined;
-
-  const trigger = typeable ? (
-    <div
-      ref={fieldRef}
-      onClick={event => { if (!(event.target as HTMLElement).closest("button")) openFromText(); }}
-      className={cn(
-        "flex w-full min-w-0 items-center border bg-background transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 hover:border-primary/50",
-        appearance === "public" ? "h-11 rounded-xl border-input text-sm" : "h-control rounded-md border-input text-body",
-        (invalid || Boolean(typedWrong)) && "border-destructive",
-        disabled && "cursor-not-allowed opacity-50",
-        className,
-      )}
-    >
-      <input
-        id={id}
-        type="text"
-        inputMode="numeric"
-        autoComplete="off"
-        placeholder="DD/MM/YYYY"
-        disabled={disabled}
-        aria-label={ariaLabel}
-        aria-invalid={invalid || Boolean(typedWrong) || undefined}
-        aria-describedby={[describedBy, typedWrong ? wrongId : null].filter(Boolean).join(" ") || undefined}
-        value={text}
-        onChange={event => typed(event.target.value)}
-        onBlur={typedOut}
-        onKeyDown={event => {
-          if (event.key === "Enter") { event.preventDefault(); openFromText(); }
-          else if (event.key === " ") { event.preventDefault(); openFromText(); }
-        }}
-        className="h-full cursor-pointer min-w-0 flex-1 rounded-[inherit] bg-transparent px-3 text-foreground outline-none placeholder:text-muted-foreground"
-      />
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          disabled={disabled}
-          aria-label="Open calendar"
-          aria-haspopup="dialog"
-          onClick={() => { openedFromText.current = false; }}
-          className="flex h-full w-11 shrink-0 items-center justify-center rounded-r-[inherit] text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <CalendarIcon className="h-4 w-4" aria-hidden="true" />
-        </button>
-      </PopoverTrigger>
-    </div>
-  ) : null;
 
   return (
-    <>
     <Popover open={open} onOpenChange={next => !disabled && setOpen(next)}>
-      {typeable ? (
-        <PopoverAnchor asChild>{trigger}</PopoverAnchor>
-      ) : (
-      <PopoverTrigger asChild>
-        <button
-          id={id}
-          type="button"
-          disabled={disabled}
-          aria-label={ariaLabel}
-          aria-haspopup="dialog"
-          aria-invalid={invalid || undefined}
-          aria-describedby={describedBy}
-          className={cn(
-            "flex w-full min-w-0 items-center gap-2 border bg-background px-3 text-left transition-colors hover:border-primary/50",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
-            appearance === "public" ? "h-11 rounded-xl border-input text-sm" : "h-control rounded-md border-input text-body",
-            invalid && "border-destructive",
-            !selected && "text-muted-foreground",
-            className,
-          )}
-        >
-          <CalendarIcon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <span className="truncate">{selected ? formatPickedDate(value) : placeholder}</span>
-        </button>
-      </PopoverTrigger>
-      )}
+      <DateTextInput
+        id={id} value={value} onChange={onChange} min={min} max={max} disabled={disabled} invalid={invalid} describedBy={describedBy}
+        ariaLabel={ariaLabel} appearance={appearance} className={className} fieldRef={fieldRef} anchored
+      >
+        <PopoverTrigger asChild>
+          <DateIconButton disabled={disabled} />
+        </PopoverTrigger>
+      </DateTextInput>
       <PopoverContent
         className={cn("w-auto max-w-[calc(100vw-1.5rem)] p-0", keepOnScreen && "overflow-y-auto")}
         align="start"
@@ -186,13 +90,12 @@ export function DatePickerField({
         collisionPadding={keepOnScreen ? { top: 72, bottom: 96, left: 12, right: 12 } : 12}
         flip={!keepOnScreen}
         fit={keepOnScreen}
-        // Typeable: a click on the field's own text isn't an outside click (it would close and reopen the calendar).
-        onInteractOutside={event => { if (typeable && fieldRef.current?.contains(event.target as Node)) event.preventDefault(); }}
+        // A click on the field's own text isn't an outside click that needs handling; the calendar closes from its icon.
+        onInteractOutside={event => { if (fieldRef.current?.contains(event.target as Node) && !(event.target as HTMLElement).closest("button")) event.preventDefault(); }}
         // The calendar opens below its field, or above it when there's more room there (flip); then the chosen day (or
         // today) takes the focus for the arrow keys, without scrolling, so the month and year lists stay in view.
         onOpenAutoFocus={event => {
           event.preventDefault();
-          if (typeable && openedFromText.current) return;
           const content = event.currentTarget as HTMLElement;
           window.requestAnimationFrame(() => {
             const day = content.querySelector<HTMLElement>('button[name="day"][tabindex="0"]') ?? content.querySelector<HTMLElement>('button[name="day"]:not([disabled])');
@@ -249,11 +152,5 @@ export function DatePickerField({
         />
       </PopoverContent>
     </Popover>
-    {typeable && typedWrong && (
-      <p id={wrongId} className={appearance === "public" ? "mt-1 text-xs text-destructive" : "mt-1 text-helper text-status-critical-text"}>
-        {typedWrong}
-      </p>
-    )}
-    </>
   );
 }

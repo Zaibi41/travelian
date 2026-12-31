@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { DatePickerField } from "@/components/ui/date-picker-field";
 import { useQuery } from "@tanstack/react-query";
 import { FieldShell, Input, Textarea } from "@/components/ui/field";
 import { LabeledSelect } from "@/components/ui/labeled-select";
@@ -24,7 +25,7 @@ function TextField({ label, value, onChange, type, max, maxLength, inputMode }: 
   const id = useId();
   return (
     <FieldShell id={id} label={label}>
-      <Input id={id} type={type} max={max} maxLength={maxLength} inputMode={inputMode} value={value} onChange={event => onChange(event.target.value)} />
+      {type === "date" ? <DatePickerField id={id} appearance="admin" value={value} max={max} onChange={date => onChange(date ?? "")} /> : <Input id={id} type={type} max={max} maxLength={maxLength} inputMode={inputMode} value={value} onChange={event => onChange(event.target.value)} />}
     </FieldShell>
   );
 }

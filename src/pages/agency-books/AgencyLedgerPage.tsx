@@ -12,6 +12,7 @@ import { pktDay } from "@/lib/finance/date-range";
 import {
   WALLET_ACCOUNT, addAccount, addMoney, updateAccount, useBooksAccounts, useBooksLedger, voidEntry, type BooksAccount, type LedgerRow,
 } from "@/lib/agency-books";
+import { DatePickerField } from "@/components/ui/date-picker-field";
 
 const ALL = "all";
 const KIND = { cash: "Cash", bank: "Bank", wallet: "Travelian wallet" } as const;
@@ -129,7 +130,7 @@ function MoneyDialog({ kind, accounts, chosen, onClose }: { kind: "money_in" | "
         options={accounts.map(item => ({ value: item.id, label: item.name }))} />
       <div className="grid gap-3 sm:grid-cols-2">
         <FieldShell id={`${id}-amount`} label="Amount (Rs)"><Input id={`${id}-amount`} inputMode="decimal" value={amount} onChange={event => setAmount(event.target.value)} /></FieldShell>
-        <FieldShell id={`${id}-date`} label="Date"><Input id={`${id}-date`} type="date" max={today} value={date} onChange={event => setDate(event.target.value)} /></FieldShell>
+        <FieldShell id={`${id}-date`} label="Date"><DatePickerField id={`${id}-date`} appearance="admin" value={date} max={today} onChange={value => setDate(value ?? "")} /></FieldShell>
       </div>
       <FieldShell id={`${id}-description`} label="What for"><Input id={`${id}-description`} value={description} maxLength={500} onChange={event => setDescription(event.target.value)} /></FieldShell>
     </FormDialog>

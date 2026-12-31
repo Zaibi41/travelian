@@ -111,8 +111,9 @@ describe("shared search form parts", () => {
 
   it("DayFirstDateField search look: leading calendar, day-first value", () => {
     render(<DayFirstDateField id="d" variant="search" value="2026-11-24" onChange={() => undefined} />);
-    expect(screen.getByRole("textbox")).toHaveValue("24 Nov 2026");
-    expect(screen.getByRole("button", { name: "Choose from calendar" }).className).toContain("left-1");
+    expect(screen.getByRole("textbox")).toHaveValue("24-11-2026");
+    const field = screen.getByRole("textbox").closest("[data-date-field]")!;
+    expect(field).toHaveClass("flex-row-reverse"); // the icon leads the field; the text is first in the tab order
   });
 
   it("choosing an airport shows one line, 'Lahore – LHE', with no airport name; the suggestions still show the name", () => {

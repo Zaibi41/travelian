@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { CalendarPopup, CalendarPopupContent, CalendarPopupTrigger } from "@/components/ui/calendar-popup";
 import { Calendar } from "@/components/ui/calendar";
+import { PopupDateField } from "@/components/ui/popup-date-field";
 import { format, startOfDay, addDays, parseISO } from "date-fns";
 import { GroupFareCalendar } from "@/components/GroupFareCalendar";
 import { useFlightFares } from "@/hooks/use-flight-fares";
@@ -37,8 +38,8 @@ interface MultiCitySegment {
 
 /** fares: the date's fare calendar (#55), loaded by the form in the background once From and To are set.
  *  min / marked (Return, #151): days before `min` can't be picked, and `marked` (the departure) is outlined. */
-function DatePickerField({ id, date, onSelect, placeholder, fares, openSignal, min, marked, invalid, describedBy }: {
-  id?: string; date: Date | undefined; onSelect: (d: Date | undefined) => void; placeholder: string; fares?: ReturnType<typeof useFlightFares>;
+function DatePickerField({ id, date, onSelect, onTyped, placeholder, fares, openSignal, min, marked, invalid, describedBy }: {
+  id?: string; date: Date | undefined; onSelect: (d: Date | undefined) => void; /** Typed by hand: the same as a pick, but without opening the next calendar. */ onTyped?: (d: Date | undefined) => void; placeholder: string; fares?: ReturnType<typeof useFlightFares>;
   openSignal?: number; min?: Date; marked?: Date; invalid?: boolean; describedBy?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -71,31 +72,17 @@ function DatePickerField({ id, date, onSelect, placeholder, fares, openSignal, m
   );
 
   return (
-    <>
-      <CalendarPopup open={open} onOpenChange={setOpen}>
-        <CalendarPopupTrigger asChild>
-          <button id={id} type="button" aria-invalid={invalid || undefined} aria-describedby={describedBy} className={cn(
-            "flex items-center gap-2 w-full h-12 bg-muted/30 border border-muted rounded-xl px-3 text-sm text-left transition-colors hover:border-primary/30",
-            !date && "text-muted-foreground", invalid && "border-destructive"
-          )}>
-            <CalendarIcon className="h-4 w-4 text-muted-foreground shrink-0" />
-            <span className="min-w-0 truncate sm:hidden">{date ? format(date, "d MMM yyyy") : placeholder}</span>
-            <span className="hidden min-w-0 truncate sm:block">{date ? format(date, "EEE, d MMM yyyy") : placeholder}</span>
-          </button>
-        </CalendarPopupTrigger>
-        <CalendarPopupContent title={placeholder === "Select date" ? "Select flight date" : `Select ${placeholder.toLowerCase()}`}>
-          {fares?.ready ? (
-            <div className="w-[min(46rem,calc(100vw-2.5rem))] overflow-y-auto p-3 sm:p-5">
-              <GroupFareCalendar days={fares.days} anyDate checking={fares.checking} selected={date ? format(date, "yyyy-MM-dd") : undefined}
-                min={min ? format(min, "yyyy-MM-dd") : undefined} marked={marked ? format(marked, "yyyy-MM-dd") : undefined}
-                status={fares.status === "loading" || fares.status === "error" ? fares.status : "ready"}
-                onPick={(picked) => selectDate(parseISO(picked))} />
-            </div>
-          ) : calendar}
-        </CalendarPopupContent>
-      </CalendarPopup>
-
-    </>
+    <PopupDateField id={id} date={date} onTyped={onTyped ?? onSelect} min={min} open={open} onOpenChange={setOpen} placeholder={placeholder}
+      title={placeholder === "Select date" ? "Select flight date" : `Select ${placeholder.toLowerCase()}`} invalid={invalid} describedBy={describedBy}>
+      {fares?.ready ? (
+        <div className="w-[min(46rem,calc(100vw-2.5rem))] overflow-y-auto p-3 sm:p-5">
+          <GroupFareCalendar days={fares.days} anyDate checking={fares.checking} selected={date ? format(date, "yyyy-MM-dd") : undefined}
+            min={min ? format(min, "yyyy-MM-dd") : undefined} marked={marked ? format(marked, "yyyy-MM-dd") : undefined}
+            status={fares.status === "loading" || fares.status === "error" ? fares.status : "ready"}
+            onPick={(picked) => selectDate(parseISO(picked))} />
+        </div>
+      ) : calendar}
+    </PopupDateField>
   );
 }
 
@@ -175,13 +162,13 @@ export function SearchTabs({
 
   // #151: a new departure after the return clears the return (with a note at the field); in round-trip the return
   // calendar opens next.
-  const pickDeparture = (d: Date | undefined) => {
+  const pickDeparture = (d: Date | undefined, openReturn = true) => {
     setDepartDate(d);
     const kept = keepReturnDate(d, returnDate);
     const cleared = Boolean(returnDate && !kept);
     if (cleared) setReturnDate(undefined);
     setErrors(p => ({ ...p, depart: undefined, return: cleared ? RETURN_CLEARED_MESSAGE : p.return }));
-    if (d && tripType === "roundtrip") advanceTo("return");
+    if (d && openReturn && tripType === "roundtrip") advanceTo("return");
   };
 
   const validateFlights = (): boolean => {
@@ -424,7 +411,7 @@ export function SearchTabs({
                   </div>
                   <div className="min-w-0">
                     <label htmlFor={`${fieldId}-depart`} className="mb-1 block text-xs font-medium text-muted-foreground">Departure Date</label>
-                    <DatePickerField id={`${fieldId}-depart`} date={departDate} onSelect={pickDeparture} placeholder="Departure date" fares={departFares} openSignal={signal("depart")} invalid={!!errors.depart} />
+                    <DatePickerField id={`${fieldId}-depart`} date={departDate} onSelect={pickDeparture} onTyped={d => pickDeparture(d, false)} placeholder="Departure date" fares={departFares} openSignal={signal("depart")} invalid={!!errors.depart} />
                   </div>
                   <Button
                     onClick={handleSearch}
@@ -462,7 +449,7 @@ export function SearchTabs({
                   </div>
                   <div className="min-w-0">
                     <label htmlFor={`${fieldId}-depart`} className="mb-1 block text-xs font-medium text-muted-foreground">Departure Date</label>
-                    <DatePickerField id={`${fieldId}-depart`} date={departDate} onSelect={pickDeparture} placeholder="Departure date" fares={departFares} openSignal={signal("depart")} invalid={!!errors.depart} />
+                    <DatePickerField id={`${fieldId}-depart`} date={departDate} onSelect={pickDeparture} onTyped={d => pickDeparture(d, false)} placeholder="Departure date" fares={departFares} openSignal={signal("depart")} invalid={!!errors.depart} />
                   </div>
                   <div className="min-w-0">
                     <label htmlFor={`${fieldId}-return`} className="mb-1 block text-xs font-medium text-muted-foreground">Return Date</label>

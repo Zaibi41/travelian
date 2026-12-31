@@ -24,6 +24,7 @@ import {
   addAgencyWalletEntry, fetchAgencyAccountLedger, fetchAgencyWalletStatement, fetchAgencyWallets, fetchSaleOptions, roleName, setAgencyWalletLow, type AgencyWallet,
 } from "@/lib/finance/ops-api";
 import { cn } from "@/lib/utils";
+import { DatePickerField } from "@/components/ui/date-picker-field";
 
 // Finance > Wallets (issue 224, decision D3): each B2B agency's prepaid wallet. B2C customers have no wallet (they pay per
 // booking). Supplier balances (South Air, Sooperfare, airline IDs, portals, hotels) are on Supplier Balances. The gateway
@@ -214,7 +215,7 @@ function EntryDialog({ wallet, kind, onClose }: { wallet: AgencyWallet; kind: "d
           <FieldShell id={`${id}-ref`} label={deposit ? "Transfer reference" : "Reference (optional)"}><Input id={`${id}-ref`} value={reference} maxLength={120} onChange={event => setReference(event.target.value)} /></FieldShell>
           {!deposit && <FieldShell id={`${id}-reason`} label="Reason"><Input id={`${id}-reason`} value={reason} maxLength={500} onChange={event => setReason(event.target.value)} /></FieldShell>}
           <div className="grid grid-cols-2 gap-2">
-            <FieldShell id={`${id}-date`} label={deposit ? "Received on" : "As of"}><Input id={`${id}-date`} type="date" value={date} onChange={event => setDate(event.target.value)} /></FieldShell>
+            <FieldShell id={`${id}-date`} label={deposit ? "Received on" : "As of"}><DatePickerField id={`${id}-date`} appearance="admin" value={date} onChange={value => setDate(value ?? "")} /></FieldShell>
             <FieldShell id={`${id}-time`} label="Time"><Input id={`${id}-time`} value={time} onChange={event => setTime(event.target.value)} /></FieldShell>
           </div>
           {touched && problem && <Notice tone="critical">{problem}</Notice>}

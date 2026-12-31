@@ -234,11 +234,11 @@ describe("Traveler details and Review (#155)", () => {
     expect(screen.queryByText(/on the travel date/)).toBeNull();
   });
 
-  it("date of birth can be typed DD/MM/YYYY", () => {
+  it("date of birth can be typed day first as DD-MM-YYYY", () => {
     renderAt(url());
     const dob = document.getElementById("passenger-0-dob") as HTMLInputElement;
     fireEvent.change(dob, { target: { value: "14031990" } });
-    expect(dob).toHaveValue("14/03/1990");
+    expect(dob).toHaveValue("14-03-1990");
   });
 
   it("Review lists every traveler's full name, contact and total, and asks for the names check there", async () => {

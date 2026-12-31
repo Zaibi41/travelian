@@ -23,6 +23,7 @@ import TicketSaleEntryPage from "./TicketSaleEntryPage";
 import FinanceOverviewPage from "./FinanceOverviewPage";
 import CustomerDuesPage from "./CustomerDuesPage";
 import SupplierRefundsPage from "./SupplierRefundsPage";
+import { calendarButton } from "@/test/pick-date";
 
 const rs = (rupees: number) => ({ amount_minor: rupees * 100, currency: "PKR" });
 const supplier = (over: Record<string, unknown>) => ({
@@ -291,7 +292,7 @@ describe("Ticket Sale Entry", () => {
     await waitFor(() => expect(api.previewTicketSaleCorrection).toHaveBeenLastCalledWith("s1", expect.objectContaining({
       sale_date: null, booked_at: SALE.booked_at, issued_at: SALE.issued_at, ticket_status: "issued",
       passengers: [expect.objectContaining({ document_number: "AB1234567" })] }), expect.anything()));
-    fireEvent.click(screen.getByRole("button", { name: "Sale date" }));
+    fireEvent.click(calendarButton(screen.getByLabelText("Sale date")));
     fireEvent.click(await screen.findByRole("gridcell", { name: "20" }));
     await waitFor(() => expect(api.previewTicketSaleCorrection).toHaveBeenLastCalledWith("s1", expect.objectContaining({
       sale_date: "2026-11-20", booked_at: null, issued_at: null }), expect.anything()));
@@ -325,7 +326,7 @@ describe("Ticket Sale Entry", () => {
     expect(within(table).getByText("Deadline passed")).toBeInTheDocument();
     expect(within(table).getByText("Supplier ref SPA-ZCP")).toBeInTheDocument();
     expect(api.fetchTicketSales).toHaveBeenCalledWith(undefined, undefined, { from: "2026-11-01", to: "2026-11-30" }, expect.anything());
-    expect(screen.getByLabelText("Issued from")).toHaveValue("2026-11-01");
+    expect(screen.getByLabelText("Issued from")).toHaveValue("01-11-2026");
   });
 
   it("hides Edit and Void unless the gateway says this user can edit", async () => {

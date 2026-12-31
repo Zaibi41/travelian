@@ -290,7 +290,7 @@ describe("Hold group seats (step 2)", () => {
     expect(customerField("Email *")).toHaveValue("ali@example.invalid");
     expect(within(adult1).getByLabelText("Gender *")).toHaveTextContent("Male");               // from the saved title (Mr)
     // The saved record has no date of birth or passport expiry: staff add them (they are saved to the record).
-    expect(within(adult1).getByLabelText("Date of Birth *")).toHaveTextContent("Select date of birth");
+    expect(within(adult1).getByLabelText("Date of Birth *")).toHaveValue("");
     pickDate(within(adult1).getByLabelText("Date of Birth *"), "1988-04-12");
     pickDate(within(adult1).getByLabelText("Date of Expiry *"), "2031-01-01");
     fillTraveler(screen.getByRole("region", { name: "Adult 2" }), { first: "Sana", last: "Raza", dob: "1990-09-23", passport: "CD7654321" });

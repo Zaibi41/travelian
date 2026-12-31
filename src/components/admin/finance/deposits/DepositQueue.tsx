@@ -19,6 +19,7 @@ import {
 } from "@/lib/deposits";
 import { fetchAgencyWallets, fetchSaleOptions } from "@/lib/finance/ops-api";
 import { cn } from "@/lib/utils";
+import { DatePickerField } from "@/components/ui/date-picker-field";
 
 // Finance > Deposits (issue 381): agencies' bank-transfer receipts. Pending ones come first (the gateway orders them).
 // Approving credits the agency wallet and can't be undone; the gateway checks who may and refuses your own deposit.
@@ -166,8 +167,8 @@ function Filters({ values, set }: { values: ReturnType<typeof useFilters>["value
         options={[{ value: ALL, label: "All" }, ...(agencies.data?.wallets ?? []).map(w => ({ value: w.agency_id, label: w.agency_name }))]} />
       <LabeledSelect id="deposit-account" label="Bank account" value={values.account || ALL} onChange={value => { if (value) set("account", value === ALL ? "" : value); }}
         options={[{ value: ALL, label: "All" }, ...(options.data?.accounts ?? []).map(a => ({ value: a.id, label: a.name }))]} />
-      <FieldShell id="deposit-from" label="Payment date from"><Input id="deposit-from" type="date" value={values.from} max={values.to || undefined} onChange={event => set("from", event.target.value)} /></FieldShell>
-      <FieldShell id="deposit-to" label="Payment date to"><Input id="deposit-to" type="date" value={values.to} min={values.from || undefined} onChange={event => set("to", event.target.value)} /></FieldShell>
+      <FieldShell id="deposit-from" label="Payment date from"><DatePickerField id="deposit-from" appearance="admin" value={values.from} max={values.to || undefined} onChange={value => set("from", value ?? "")} /></FieldShell>
+      <FieldShell id="deposit-to" label="Payment date to"><DatePickerField id="deposit-to" appearance="admin" value={values.to} min={values.from || undefined} onChange={value => set("to", value ?? "")} /></FieldShell>
       <FieldShell id="deposit-search" label="Search by reference">
         <Input id="deposit-search" type="search" value={search} maxLength={120} enterKeyHint="search" onChange={event => setSearch(event.target.value)} onBlur={() => set("q", search.trim())} />
       </FieldShell>

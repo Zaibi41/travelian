@@ -36,7 +36,7 @@ function Form({ fetch }: { fetch: Parameters<typeof useFlightFares>[2] }) {
 
 const type = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } });
 const wait = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
-const openCalendar = () => fireEvent.click(document.getElementById("d")!);
+const openCalendar = () => fireEvent.click(screen.getByRole("button", { name: "Open calendar" }));
 const closeCalendar = () => fireEvent.click(screen.getByRole("button", { name: "Close" }));
 
 describe("calendar fares load early", () => {

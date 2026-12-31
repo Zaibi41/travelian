@@ -25,6 +25,7 @@ import {
 } from "@/lib/finance/ops-api";
 import { cn } from "@/lib/utils";
 import type { TicketPrefill } from "@/lib/pnr-converter";
+import { DatePickerField } from "@/components/ui/date-picker-field";
 
 // Finance > Ticket Sale Entry: a ticket sold outside the booking flow (replaces the Excel sheet). The gateway works out the
 // totals and profit and what saving will do ("This entry will also"), checks the negative-balance block (D52), and decides
@@ -153,10 +154,10 @@ function SalesList({ onEdit }: { onEdit: (sale: TicketSale) => void }) {
             <LabeledSelect id="sales-platform" label="Purchased from" value={platform} onChange={setParam("platform")} triggerClassName="h-control w-60 max-w-full"
               options={[{ value: "all", label: "All" }, { value: NO_PLATFORM, label: NO_PLATFORM_LABEL }, ...suppliers.map(supplier => ({ value: supplier.id, label: supplier.name }))]} />
             <FieldShell id="sales-issued-from" label="Issued from">
-              <Input id="sales-issued-from" type="date" className="w-40" value={issuedFrom} max={issuedTo || undefined} onChange={event => setParam("issued_from")(event.target.value)} />
+              <DatePickerField id="sales-issued-from" appearance="admin" className="w-40" value={issuedFrom} max={issuedTo || undefined} onChange={value => setParam("issued_from")(value ?? "")} />
             </FieldShell>
             <FieldShell id="sales-issued-to" label="Issued to">
-              <Input id="sales-issued-to" type="date" className="w-40" value={issuedTo} min={issuedFrom || undefined} onChange={event => setParam("issued_to")(event.target.value)} />
+              <DatePickerField id="sales-issued-to" appearance="admin" className="w-40" value={issuedTo} min={issuedFrom || undefined} onChange={value => setParam("issued_to")(value ?? "")} />
             </FieldShell>
             <LabeledSelect id="sales-state" label="Show" value={filter} onChange={setParam("state")} triggerClassName="h-control w-44"
               options={[{ value: "all", label: "All" }, { value: "pending", label: "Waiting for Finance" }, { value: "confirmed", label: "Confirmed" }, { value: "rejected", label: "Rejected" }, { value: "voided", label: "Voided" }]} />

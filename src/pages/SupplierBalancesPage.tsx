@@ -23,6 +23,7 @@ import {
 } from "@/lib/finance/ops-api";
 import { GatewayError } from "@/lib/gateway/client";
 import { cn } from "@/lib/utils";
+import { DatePickerField } from "@/components/ui/date-picker-field";
 
 // Finance > Supplier Balances. Every figure comes from the gateway; the balance only moves three ways (a top-up, a Ticket
 // Sale Entry, a real booking's issuance or its Supplier payment settlement) and never below zero (D52).
@@ -337,7 +338,7 @@ function BalanceDialog({ supplier, action, onClose }: { supplier: SupplierRow; a
           )}
           {action !== "threshold" && (
             <div className="grid grid-cols-2 gap-2">
-              <FieldShell id={`${id}-date`} label={action === "top_up" ? "Paid on" : "As of"}><Input id={`${id}-date`} type="date" value={date} onChange={event => setDate(event.target.value)} /></FieldShell>
+              <FieldShell id={`${id}-date`} label={action === "top_up" ? "Paid on" : "As of"}><DatePickerField id={`${id}-date`} appearance="admin" value={date} onChange={value => setDate(value ?? "")} /></FieldShell>
               <FieldShell id={`${id}-time`} label="Time"><Input id={`${id}-time`} value={time} onChange={event => setTime(event.target.value)} /></FieldShell>
             </div>
           )}

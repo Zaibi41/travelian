@@ -26,7 +26,7 @@ vi.mock("@/lib/admin-search/flights", async importOriginal => ({
 import HoldFlightPage from "@/pages/HoldFlightPage";
 import GroupHoldPage from "@/pages/GroupHoldPage";
 import { ADMIN_DRAFT, STAFF_DRAFT } from "@/test/hold-fixtures";
-import { chooseOption, pickDate } from "@/test/pick-date";
+import { calendarButton, chooseOption, pickDate } from "@/test/pick-date";
 
 globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
 // Each hold test fills whole traveler cards through the real calendars and dropdowns: slower than typing.
@@ -133,7 +133,7 @@ describe("Shared booking form on the Flights hold page", () => {
     expect(within(contactCard()).getByLabelText("Email *")).toHaveValue("info@travelian.pk");
     expect(within(contactCard()).getByRole("button", { name: "Use my account details" })).toBeDisabled();
     for (const label of ["First Name *", "Last Name *", "Passport Number *"]) expect(within(infant).getByLabelText(label)).toHaveValue("");
-    for (const label of ["Date of Birth *", "Date of Expiry *"]) expect(within(adult).getByLabelText(label)).toHaveTextContent(/^Select/);
+    for (const label of ["Date of Birth *", "Date of Expiry *"]) expect(within(adult).getByLabelText(label)).toHaveValue("");
     expect(within(adult).getByLabelText("Title *")).toHaveTextContent("Mr");
     expect(within(infant).getByLabelText("Title *")).toHaveTextContent("Mstr");
     expect(adult).toHaveTextContent("12+ years");
@@ -162,7 +162,7 @@ describe("Shared booking form on the Flights hold page", () => {
     expect(within(adult).getByText("Expiry date is required")).toBeInTheDocument();
     expect(gateway.hold).not.toHaveBeenCalled();
     // Expiry days on or before the travel date (19 Nov 2026) can't be picked.
-    fireEvent.click(within(adult).getByLabelText("Date of Expiry *"));
+    fireEvent.click(calendarButton(within(adult).getByLabelText("Date of Expiry *")));
     const nineteenth = Array.from(screen.getByRole("dialog").querySelectorAll("button")).find(button => button.textContent === "19");
     expect(nineteenth).toBeDisabled();
   });
@@ -480,8 +480,8 @@ describe("country dropdowns on the hold form", () => {
       expect(customer).toHaveTextContent("Changes to the phone, email or document are saved to this customer's record.");
       type("Email *", "ali.new@example.invalid", contactCard());
       const adult = adultCard();
-      expect(within(adult).getByLabelText("Date of Birth *")).toHaveTextContent("31 Jan 1990");
-      expect(within(adult).getByLabelText("Date of Expiry *")).toHaveTextContent("1 Jan 2031");
+      expect(within(adult).getByLabelText("Date of Birth *")).toHaveValue("31-01-1990");
+      expect(within(adult).getByLabelText("Date of Expiry *")).toHaveValue("01-01-2031");
       expect(within(adult).getByLabelText("Gender *")).toHaveTextContent("Male");
       // The infant: a saved traveler fills its card too (the passport still valid is used).
       const infant = screen.getByRole("region", { name: "Infant 1" });
@@ -516,9 +516,9 @@ describe("country dropdowns on the hold form", () => {
       const adult = screen.getByRole("region", { name: "Adult 1" });
       expect(within(adult).getByLabelText("Title *")).toHaveTextContent("Mr");
       expect(within(adult).getByLabelText("Gender *")).toHaveTextContent("Male");
-      expect(within(adult).getByLabelText("Date of Birth *")).toHaveTextContent("14 Mar 1988");
+      expect(within(adult).getByLabelText("Date of Birth *")).toHaveValue("14-03-1988");
       expect(within(adult).getByLabelText("Passport Number *")).toHaveValue("BX7654321");
-      expect(within(adult).getByLabelText("Date of Expiry *")).toHaveTextContent("7 Nov 2040");
+      expect(within(adult).getByLabelText("Date of Expiry *")).toHaveValue("07-11-2040");
       expect(within(adult).getByRole("combobox", { name: "Nationality *" })).toHaveTextContent("Pakistan");
       fillInfant();
       fireEvent.click(screen.getByRole("button", { name: "Hold seats" }));
@@ -578,7 +578,7 @@ describe("country dropdowns on the hold form", () => {
       expect(within(adultCard()).getByLabelText("First Name *")).toHaveValue("Ali");
       fireEvent.click(within(adultCard()).getByRole("button", { name: "Clear existing customer" }));
       expect(within(adultCard()).getByLabelText("First Name *")).toHaveValue("");
-      expect(within(adultCard()).getByLabelText("Date of Birth *")).toHaveTextContent(/^Select/);
+      expect(within(adultCard()).getByLabelText("Date of Birth *")).toHaveValue("");
       expect(within(contactCard()).getByLabelText("Mobile Number *")).toHaveValue("+92 324 4440014");
       expect(adultCard()).not.toHaveTextContent("Filled from existing customer");
     });

@@ -9,7 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Slider } from "@/components/ui/slider";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Calendar } from "@/components/ui/calendar";
-import { CalendarPopup, CalendarPopupContent, CalendarPopupTrigger } from "@/components/ui/calendar-popup";
+import { PopupDateField } from "@/components/ui/popup-date-field";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { ArrowRight, Plane, Search, Wifi, Coffee, ArrowLeftRight, Shield, Luggage, CalendarIcon, Pencil, Calculator, Clock, FileText, Utensils, UtensilsCrossed, ChevronDown, ChevronUp, Check, Users, Loader2, SlidersHorizontal, ArrowUpDown, X } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -377,7 +377,6 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
     cabin: editTravelers.cabin.toLowerCase().replace(/\s+/g, "_"), start: editDate ? formatDateOnly(editDate) : undefined,
   });
   const [editReturnError, setEditReturnError] = useState<string>();
-  const editReturnRef = useRef<HTMLButtonElement>(null);
   const pickEditDeparture = (date: Date | undefined) => {
     setEditDate(date);
     if (!date) return;
@@ -425,7 +424,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
       const message = returnDateError(editDate, editReturnDate);
       if (message) {
         setEditReturnError(message);
-        editReturnRef.current?.focus();
+        document.getElementById("modify-return")?.focus();
         return;
       }
     }
@@ -2700,29 +2699,22 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                       </div>
                       <div className="min-w-0">
                         <label htmlFor={`${legId}-date`} className="mb-1 block text-xs font-medium text-muted-foreground">Date</label>
-                        <CalendarPopup open={editSegmentDateOpen === index} onOpenChange={(open) => setEditSegmentDateOpen(open ? index : null)}>
-                          <CalendarPopupTrigger asChild>
-                            <button id={`${legId}-date`} type="button" aria-invalid={legError.date ? true : undefined} aria-describedby={legError.date ? `${legId}-date-error` : undefined}
-                              className={cn("flex h-11 w-full items-center gap-2 rounded-xl border border-input bg-background px-3 text-left text-sm", legError.date && "border-destructive")}>
-                              <CalendarIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
-                              <span className="truncate">{segment.date ? format(segment.date, "d MMM yyyy") : "Select date"}</span>
-                            </button>
-                          </CalendarPopupTrigger>
-                          <CalendarPopupContent title="Select flight date">
-                            <Calendar size="large" numberOfMonths={calendarMonths}
-                              mode="single"
-                              selected={segment.date}
-                              onSelect={(date) => {
-                                changeEditLeg(index, { date });
-                                if (date) setEditSegmentDateOpen(null);
-                              }}
-                              disabled={previousDate ? { before: startOfDay(previousDate) } : undefined}
-                              defaultMonth={segment.date ?? previousDate}
-                              initialFocus
-                              className="p-3 sm:p-5 pointer-events-auto"
-                            />
-                          </CalendarPopupContent>
-                        </CalendarPopup>
+                        <PopupDateField id={`${legId}-date`} appearance="public" date={segment.date} onTyped={(date) => changeEditLeg(index, { date })}
+                          min={previousDate} open={editSegmentDateOpen === index} onOpenChange={(open) => setEditSegmentDateOpen(open ? index : null)}
+                          title="Select flight date" placeholder="Select date" invalid={!!legError.date} describedBy={legError.date ? `${legId}-date-error` : undefined}>
+                          <Calendar size="large" numberOfMonths={calendarMonths}
+                            mode="single"
+                            selected={segment.date}
+                            onSelect={(date) => {
+                              changeEditLeg(index, { date });
+                              if (date) setEditSegmentDateOpen(null);
+                            }}
+                            disabled={previousDate ? { before: startOfDay(previousDate) } : undefined}
+                            defaultMonth={segment.date ?? previousDate}
+                            initialFocus
+                            className="p-3 sm:p-5 pointer-events-auto"
+                          />
+                        </PopupDateField>
                         {message("date")}
                       </div>
                     </div>
@@ -2752,45 +2744,32 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
             )}
             <div>
               <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Departure Date</label>
-              <CalendarPopup open={editDateOpen} onOpenChange={setEditDateOpen}>
-                <CalendarPopupTrigger asChild>
-                  <button type="button" className="flex items-center gap-2 h-11 w-full bg-background border border-input rounded-xl px-3 text-sm text-left">
-                    <CalendarIcon className="h-4 w-4 text-muted-foreground shrink-0" />
-                    {editDate ? format(editDate, "d MMM yyyy") : "Select date"}
-                  </button>
-                </CalendarPopupTrigger>
-                <CalendarPopupContent title="Select departure date">
-                  {editFares.ready ? (
-                    <div className="w-[min(46rem,calc(100vw-2.5rem))] overflow-y-auto p-3 sm:p-5">
-                      <GroupFareCalendar days={editFares.days} anyDate checking={editFares.checking}
-                        status={editFares.status === "loading" || editFares.status === "error" ? editFares.status : "ready"}
-                        selected={editDate ? format(editDate, "yyyy-MM-dd") : undefined}
-                        onPick={(picked) => pickEditDeparture(parseISO(picked))} />
-                    </div>
-                  ) : (
-                  <Calendar size="large" numberOfMonths={calendarMonths}
-                    mode="single"
-                    selected={editDate}
-                    onSelect={pickEditDeparture}
-                    initialFocus
-                    className="p-3 sm:p-5 pointer-events-auto"
-                  />
-                  )}
-                </CalendarPopupContent>
-              </CalendarPopup>
+              <PopupDateField id="modify-departure" appearance="public" date={editDate} onTyped={(date) => { setEditDate(date); if (date) { const kept = keepReturnDate(date, editReturnDate); if (editReturnDate && !kept) { setEditReturnDate(undefined); setEditReturnError(RETURN_CLEARED_MESSAGE); } } }}
+                open={editDateOpen} onOpenChange={setEditDateOpen} title="Select departure date" placeholder="Select date">
+                {editFares.ready ? (
+                  <div className="w-[min(46rem,calc(100vw-2.5rem))] overflow-y-auto p-3 sm:p-5">
+                    <GroupFareCalendar days={editFares.days} anyDate checking={editFares.checking}
+                      status={editFares.status === "loading" || editFares.status === "error" ? editFares.status : "ready"}
+                      selected={editDate ? format(editDate, "yyyy-MM-dd") : undefined}
+                      onPick={(picked) => pickEditDeparture(parseISO(picked))} />
+                  </div>
+                ) : (
+                <Calendar size="large" numberOfMonths={calendarMonths}
+                  mode="single"
+                  selected={editDate}
+                  onSelect={pickEditDeparture}
+                  initialFocus
+                  className="p-3 sm:p-5 pointer-events-auto"
+                />
+                )}
+              </PopupDateField>
             </div>
             {editTripType === "roundtrip" && (
               <div>
                 <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Return Date</label>
-                <CalendarPopup open={editReturnDateOpen} onOpenChange={setEditReturnDateOpen}>
-                  <CalendarPopupTrigger asChild>
-                    <button ref={editReturnRef} type="button" aria-invalid={editReturnError ? true : undefined} aria-describedby={editReturnError ? "modify-return-error" : undefined}
-                      className={cn("flex items-center gap-2 h-11 w-full bg-background border border-input rounded-xl px-3 text-sm text-left", editReturnError && "border-destructive")}>
-                      <CalendarIcon className="h-4 w-4 text-muted-foreground shrink-0" />
-                      {editReturnDate ? format(editReturnDate, "d MMM yyyy") : "Select return date"}
-                    </button>
-                  </CalendarPopupTrigger>
-                  <CalendarPopupContent title="Select return date">
+                <PopupDateField id="modify-return" appearance="public" date={editReturnDate} onTyped={(date) => { setEditReturnDate(date); if (date) setEditReturnError(undefined); }}
+                  min={editDate} open={editReturnDateOpen} onOpenChange={setEditReturnDateOpen} title="Select return date" placeholder="Select return date"
+                  invalid={!!editReturnError} describedBy={editReturnError ? "modify-return-error" : undefined}>
                     {editDate && editReturnFares.ready ? (
                       <div className="w-[min(46rem,calc(100vw-2.5rem))] overflow-y-auto p-3 sm:p-5">
                         <GroupFareCalendar days={editReturnFares.days} anyDate checking={editReturnFares.checking}
@@ -2815,8 +2794,7 @@ export default function PublicFlightsPage({ bookingPath = "/booking", adminMode 
                       className="p-3 sm:p-5 pointer-events-auto"
                     />
                     )}
-                  </CalendarPopupContent>
-                </CalendarPopup>
+                </PopupDateField>
                 {editReturnError && <p id="modify-return-error" role="alert" className="mt-1 text-xs text-destructive">{editReturnError}</p>}
               </div>
             )}
