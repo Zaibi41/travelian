@@ -56,12 +56,12 @@ for (const width of [1440, 1024, 768, 390]) {
     const fill = (label: string, value: string) => dialog.getByLabel(label, { exact: true }).fill(value);
     await fill("Package name and length", "15-day Standard");
     await fill("Departure city (optional)", "Lahore");
-    await fill("Departure date (optional)", "2027-02-06");
-    await fill("Return date (optional)", "2027-02-20");
+    await fill("Departure date (optional)", "06-02-2027");
+    await fill("Return date (optional)", "20-02-2027");
     for (const city of ["Makkah", "Madinah"]) {
       await fill(`${city} hotel name`, LONG);
-      await fill(`${city} check-in (optional)`, "2027-02-06");
-      await fill(`${city} check-out (optional)`, "2027-02-10");
+      await fill(`${city} check-in (optional)`, "06-02-2027");
+      await fill(`${city} check-out (optional)`, "10-02-2027");
       await fill(`${city} meals (optional)`, "Breakfast");
     }
     await fill("Metres to the Haram (optional)", "450");
