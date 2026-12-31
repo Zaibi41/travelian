@@ -55,18 +55,18 @@ describe("URL filters", () => {
 describe("card links: only to lists whose counts match", () => {
   it("opens Bookings with the matching card picked", () => {
     expect(needsActionLinks({ period: "all" })).toEqual({
-      pendingIssuance: "/admin/bookings/flights?card=awaiting_issuance",
+      pendingIssuance: "/admin/bookings?card=awaiting_issuance",
       paymentPending: "/admin/bookings?card=payment_pending",
       expiringHolds: "/admin/bookings/flights?card=expiring_soon",
       unknownIssuance: "/admin/bookings/flights?card=unknown_issuance",
     });
     // Needs-action cards ignore the date filter; the list defaults to all dates.
     expect(needsActionLinks({ period: "today", product: "flight" }).pendingIssuance).toBe("/admin/bookings/flights?card=awaiting_issuance");
-    expect(needsActionLinks({ period: "all", provider: "airsial" }).pendingIssuance).toBe("/admin/bookings/flights?card=awaiting_issuance&provider=airsial");
+    expect(needsActionLinks({ period: "all", provider: "airsial" }).pendingIssuance).toBe("/admin/bookings?card=awaiting_issuance&provider=airsial");
   });
   it("falls back to the placeholder for another product", () => {
     expect(needsActionLinks({ period: "all", product: "group" })).toEqual({
-      pendingIssuance: ATTENTION_QUEUE_PLACEHOLDER, paymentPending: "/admin/bookings/group-ticketing?card=payment_pending", expiringHolds: ATTENTION_QUEUE_PLACEHOLDER,
+      pendingIssuance: "/admin/bookings/group-ticketing?card=awaiting_issuance", paymentPending: "/admin/bookings/group-ticketing?card=payment_pending", expiringHolds: ATTENTION_QUEUE_PLACEHOLDER,
       unknownIssuance: ATTENTION_QUEUE_PLACEHOLDER,
     });
   });

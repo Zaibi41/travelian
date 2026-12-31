@@ -140,6 +140,8 @@ function Cards({ cards, flights, filters }: { cards: BookingList["cards"]; fligh
       {card("on_hold", "On Hold", cards.on_hold, "action")}
       {card("cancelled", "Cancelled", cards.cancelled)}
       {card("unpaid", "Unpaid", cards.unpaid, "action")}
+      {/* The dashboard's Pending issuance opens here when Product is All (gateway#96). */}
+      {cards.awaiting_issuance != null && card("awaiting_issuance", "Awaiting issuance", cards.awaiting_issuance, "action")}
       {/* The dashboard's Payment pending opens here when Product is All (issue 368). */}
       {cards.payment_pending != null && card("payment_pending", "Payment pending", cards.payment_pending, "action")}
       {card("expiring_soon", expiringLabel, cards.expiring_soon, "action")}
