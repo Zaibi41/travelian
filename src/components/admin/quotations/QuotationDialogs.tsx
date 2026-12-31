@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
 import { FieldShell, Input } from "@/components/ui/field";
+import { DateTimeField } from "@/components/ui/date-time-field";
 import { formatDateTime, formatMoney } from "@/lib/admin-bookings/format";
 import { HOLD_PATH } from "@/lib/admin-search/hold";
 import { continueQuotationToBooking, markupToMinor, priceChange, quotationError, reviseQuotation, type Money, type Quotation } from "@/lib/quotations";
@@ -64,8 +65,8 @@ export function ReviseDialog({ quotation, onClose }: { quotation: Quotation; onC
               aria-invalid={errors.markup ? true : undefined} aria-describedby={errors.markup ? "revise-markup-error" : undefined} />
           </FieldShell>
           <FieldShell id="revise-valid-until" label="Valid until" hint={`Now ${formatDateTime(quotation.valid_until)}. Leave empty to keep it. At most 30 days.`} error={errors.validUntil}>
-            <Input id="revise-valid-until" type="datetime-local" value={validUntil} onChange={event => setValidUntil(event.target.value)}
-              aria-invalid={errors.validUntil ? true : undefined} aria-describedby={errors.validUntil ? "revise-valid-until-error" : "revise-valid-until-hint"} />
+            <DateTimeField id="revise-valid-until" timeLabel="Valid until time" value={validUntil} onChange={setValidUntil}
+              invalid={!!errors.validUntil} describedBy={errors.validUntil ? "revise-valid-until-error" : "revise-valid-until-hint"} />
           </FieldShell>
           <label className="flex min-h-11 items-center gap-2 text-body">
             <input type="checkbox" checked={refresh} onChange={event => setRefresh(event.target.checked)} className="h-4 w-4 accent-primary" />

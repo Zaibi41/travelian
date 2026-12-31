@@ -462,7 +462,8 @@ describe("Ticket Sale Entry", () => {
     expect(screen.getByLabelText("Group booking reference or temporary PNR")).toBeInTheDocument();
     expect(screen.getByLabelText("Airline")).toBeInTheDocument();
     expect(screen.queryByLabelText("Travel date")).not.toBeInTheDocument();
-    type("Departure date and time", "2026-12-20T14:30");
+    type("Departure date and time", "20-12-2026");
+    type("Departure time", "14:30");
     type("Flight number", "sv739");
     step("Purchase & sale");
     expect(screen.getByLabelText("Customer paid into")).toBeInTheDocument();
@@ -490,7 +491,8 @@ describe("Ticket Sale Entry", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Save final PNR" }));
     expect(await within(dialog).findByText("Enter when the ticket was issued.")).toBeInTheDocument(); // #317: it becomes Issued
     expect(api.recordFinalPnr).not.toHaveBeenCalled();
-    fireEvent.change(within(dialog).getByLabelText("Ticket issued on (PKT)"), { target: { value: "2026-12-10T14:30" } });
+    fireEvent.change(within(dialog).getByLabelText("Ticket issued on (PKT)"), { target: { value: "10-12-2026" } });
+    fireEvent.change(within(dialog).getByLabelText("Ticket issued time"), { target: { value: "14:30" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Save final PNR" }));
     await waitFor(() => expect(api.recordFinalPnr).toHaveBeenCalledWith("g1", {
       final_pnr: "X7K9PQ", ticket_pdf_key: null, issued_at: "2026-12-10T14:30:00", tickets: [{ position: 1, ticket_number: null }, { position: 2, ticket_number: "2142222222222" }] }));

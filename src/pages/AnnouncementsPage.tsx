@@ -7,6 +7,8 @@ import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } fr
 import { PanelDialogContent as DialogContent } from "@/components/ui/panel-dialog";
 import { EmptyState, LoadingCards, Notice, Panel, PanelHeader } from "@/components/ui/feedback";
 import { FieldShell, Input, Textarea } from "@/components/ui/field";
+import { DateTimeField } from "@/components/ui/date-time-field";
+import { hasTypedDateError } from "@/components/ui/date-text-input";
 import { LabeledSelect } from "@/components/ui/labeled-select";
 import { Tag } from "@/components/ui/status-badge";
 import { formatDateAndTime } from "@/lib/format-date";
@@ -38,7 +40,7 @@ export default function AnnouncementsPage() {
   const trimmed = message.trim();
 
   const post = () => {
-    if (!trimmed) return;
+    if (!trimmed || hasTypedDateError()) return;
     setFormError(null);
     const body = { message: trimmed, starts_at: localInputToIso(startsAt), ends_at: localInputToIso(endsAt), audience };
     const onError = (problem: Error) => setFormError(problem.message);
@@ -89,12 +91,12 @@ export default function AnnouncementsPage() {
           <LabeledSelect id="announcement-audience" label="Audience" value={audience} onChange={value => setAudience(value as Audience)}
             options={(Object.keys(AUDIENCE_LABEL) as Audience[]).map(value => ({ value, label: AUDIENCE_LABEL[value] }))} />
           <FieldShell id="announcement-start" label="Start (optional)" hint="Leave empty to show it now.">
-            <Input id="announcement-start" type="datetime-local" value={startsAt} aria-describedby="announcement-start-hint"
-              onChange={event => { setStartsAt(event.target.value); setFormError(null); }} />
+            <DateTimeField id="announcement-start" timeLabel="Start time" value={startsAt} describedBy="announcement-start-hint"
+              onChange={value => { setStartsAt(value); setFormError(null); }} />
           </FieldShell>
           <FieldShell id="announcement-end" label="End (optional)" hint="Leave empty to show it until you end it.">
-            <Input id="announcement-end" type="datetime-local" value={endsAt} aria-describedby="announcement-end-hint"
-              onChange={event => { setEndsAt(event.target.value); setFormError(null); }} />
+            <DateTimeField id="announcement-end" timeLabel="End time" value={endsAt} describedBy="announcement-end-hint"
+              onChange={value => { setEndsAt(value); setFormError(null); }} />
           </FieldShell>
         </div>
         <div className="flex flex-wrap justify-end gap-2">

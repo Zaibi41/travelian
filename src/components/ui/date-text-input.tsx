@@ -146,6 +146,8 @@ export function DateTextInput({
       event.stopPropagation();
       setWrong(message);
       input.focus();
+      // A form in steps opens the step that holds the field.
+      if (input.closest("[hidden]")) input.dispatchEvent(new CustomEvent("date-error-hidden", { bubbles: true }));
     };
     form.addEventListener("submit", stop);
     return () => form.removeEventListener("submit", stop);

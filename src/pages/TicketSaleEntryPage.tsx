@@ -26,6 +26,7 @@ import {
 import { cn } from "@/lib/utils";
 import type { TicketPrefill } from "@/lib/pnr-converter";
 import { DatePickerField } from "@/components/ui/date-picker-field";
+import { DateTimeField } from "@/components/ui/date-time-field";
 
 // Finance > Ticket Sale Entry: a ticket sold outside the booking flow (replaces the Excel sheet). The gateway works out the
 // totals and profit and what saving will do ("This entry will also"), checks the negative-balance block (D52), and decides
@@ -395,8 +396,8 @@ function FinalPnrDialog({ sale, onClose }: { sale: TicketSale; onClose: () => vo
           </FieldShell>
           {(becomesIssued || sale.issued_at) && (
             <FieldShell id={`${id}-issued`} label="Ticket issued on (PKT)" error={touched && issuedProblem ? issuedProblem : undefined}>
-              <Input id={`${id}-issued`} type="datetime-local" value={issuedAt} min={sale.booked_at ? pktLocal(sale.booked_at) : undefined} max={nowPkt()}
-                onChange={event => setIssuedAt(event.target.value)} />
+              <DateTimeField id={`${id}-issued`} timeLabel="Ticket issued time" value={issuedAt} min={sale.booked_at ? pktLocal(sale.booked_at) : undefined} max={nowPkt()}
+                onChange={setIssuedAt} />
             </FieldShell>
           )}
           {passengers.map(p => (

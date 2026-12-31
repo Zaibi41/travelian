@@ -70,7 +70,8 @@ for (const width of [1440, 1024, 768, 390]) {
     await form.getByLabel("Group booking reference or temporary PNR").fill("GRP123");
     await form.getByLabel("Airline").fill("Saudia");
     await form.getByLabel("Flight number").fill("SV739");
-    await form.getByLabel("Departure date and time").fill("2026-12-20T14:30");
+    await form.getByLabel("Departure date and time").fill("20-12-2026");
+    await form.getByLabel("Departure time").fill("14:30");
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await page.screenshot(shot(width, "trip-group"));
     await step(form, "3 · Passengers");

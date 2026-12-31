@@ -3,6 +3,7 @@ import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FieldShell, Input } from "@/components/ui/field";
 import { DatePickerField } from "@/components/ui/date-picker-field";
+import { DateTimeField } from "@/components/ui/date-time-field";
 import { LabeledSelect } from "@/components/ui/labeled-select";
 import { cn } from "@/lib/utils";
 import { blankExtra, blankFlight, MAX_FLIGHTS, type Draft, type FlightRow, type HotelStayDraft } from "./manualQuoteForm";
@@ -17,6 +18,8 @@ export function Field({ id, label, value, onChange, error, hint, className, ...p
     <FieldShell id={`mq-${id}`} label={label} error={error} hint={hint} className={className}>
       {props.type === "date" ? (
         <DatePickerField id={`mq-${id}`} appearance="admin" value={value} onChange={date => onChange(date ?? "")} invalid={!!error} describedBy={describedBy} />
+      ) : props.type === "datetime-local" ? (
+        <DateTimeField id={`mq-${id}`} timeLabel={`${label} time`} value={value} onChange={onChange} invalid={!!error} describedBy={describedBy} />
       ) : (
         <Input id={`mq-${id}`} value={value} autoComplete="off" {...props} onChange={event => onChange(event.target.value)}
           aria-invalid={error ? true : undefined} aria-describedby={describedBy} />

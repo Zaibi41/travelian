@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DatePickerField } from "@/components/ui/date-picker-field";
+import { DateTimeField } from "@/components/ui/date-time-field";
 import { Notice, Panel } from "@/components/ui/feedback";
 import { FieldShell, Input, Textarea } from "@/components/ui/field";
 import { LabeledSelect } from "@/components/ui/labeled-select";
@@ -135,6 +136,16 @@ export function SaleForm({ options, editing, prefill, active, onDone }: {
     if (target) { setStep(target); return; }
     if (request && !unchanged && !preview.isFetching) save.mutate();
   };
+  // A wrong typed date on another step stops the save; open that step so its message is seen (issue 596).
+  useEffect(() => {
+    const form = formRef.current;
+    const open = (event: Event) => {
+      const value = (event.target as HTMLElement).closest<HTMLElement>("[data-step]")?.dataset.step;
+      if (value) setStep(value as Step);
+    };
+    form?.addEventListener("date-error-hidden", open);
+    return () => form?.removeEventListener("date-error-hidden", open);
+  }, []);
   const accountOptions = (empty: string) => [{ value: NONE, label: empty }, ...options.accounts.map(account => ({ value: account.id, label: account.detail === "personal" ? `${account.name} (personal)` : account.name }))];
   // An entry being edited can name a supplier that has since left the list.
   const gone = editing?.supplier_id && !options.suppliers.some(s => s.id === editing.supplier_id) ? { id: editing.supplier_id, name: editing.supplier_name ?? "Current supplier" } : null;
@@ -163,7 +174,7 @@ export function SaleForm({ options, editing, prefill, active, onDone }: {
     </div>
   );
   const panel = (value: Step, children: React.ReactNode) => (
-    <TabsContent value={value} forceMount hidden={step !== value} className="mt-4">
+    <TabsContent value={value} forceMount hidden={step !== value} data-step={value} className="mt-4">
       <div className="flex min-w-0 flex-col gap-4">{children}</div>
     </TabsContent>
   );
@@ -239,12 +250,12 @@ export function SaleForm({ options, editing, prefill, active, onDone }: {
                   <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                     <FieldShell id={`${id}-airline`} label="Airline"><Input id={`${id}-airline`} value={draft.airline} maxLength={80} onChange={event => set({ airline: event.target.value })} /></FieldShell>
                     <FieldShell id={`${id}-flight`} label="Flight number"><Input id={`${id}-flight`} value={draft.flightNumber} maxLength={12} placeholder="SV739" onChange={event => set({ flightNumber: event.target.value })} /></FieldShell>
-                    <FieldShell id={`${id}-departure`} label="Departure date and time"><Input id={`${id}-departure`} type="datetime-local" value={draft.departure} onChange={event => set({ departure: event.target.value })} /></FieldShell>
+                    <FieldShell id={`${id}-departure`} label="Departure date and time"><DateTimeField id={`${id}-departure`} timeLabel="Departure time" value={draft.departure} onChange={departure => set({ departure })} /></FieldShell>
                   </div>
                   {draft.trip === "return" && (
                     <div className="grid gap-3 sm:grid-cols-2">
                       <FieldShell id={`${id}-return-flight`} label="Return flight number"><Input id={`${id}-return-flight`} value={draft.returnFlight} maxLength={12} placeholder="SV738" onChange={event => set({ returnFlight: event.target.value })} /></FieldShell>
-                      <FieldShell id={`${id}-return-departure`} label="Return departure date and time"><Input id={`${id}-return-departure`} type="datetime-local" value={draft.returnDeparture} min={draft.departure || undefined} onChange={event => set({ returnDeparture: event.target.value })} /></FieldShell>
+                      <FieldShell id={`${id}-return-departure`} label="Return departure date and time"><DateTimeField id={`${id}-return-departure`} timeLabel="Return departure time" value={draft.returnDeparture} min={draft.departure || undefined} onChange={returnDeparture => set({ returnDeparture })} /></FieldShell>
                     </div>
                   )}
                 </>
