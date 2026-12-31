@@ -60,7 +60,8 @@ export interface DateTextInputProps {
 /** For a Save or Search button that isn't a form's submit: true when a typed date is wrong, after putting the cursor on it,
  *  so nothing is sent. Looks in the open dialog, else on the page. Forms' own submit is stopped by the field itself. */
 export function hasTypedDateError() {
-  const dialogs = document.querySelectorAll<HTMLElement>('[role="dialog"]');
+  // A calendar is a "dialog" too and can stay in the page after it closes; only real dialogs count (popovers carry data-side).
+  const dialogs = document.querySelectorAll<HTMLElement>('[role="dialog"]:not([data-side])');
   const input = (dialogs[dialogs.length - 1] ?? document).querySelector<HTMLInputElement>("input[data-date-error]");
   input?.focus();
   return Boolean(input);

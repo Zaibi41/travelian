@@ -61,3 +61,9 @@ describe("typing a date key by key (#596)", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 });
+
+it("a calendar left in the page doesn't hide a wrong date from the Save check", () => {
+  render(<><Form onSubmit={() => {}} /><div role="dialog" data-side="bottom" data-state="closed" /></>);
+  type("31022026");
+  expect(hasTypedDateError()).toBe(true);
+});
