@@ -379,6 +379,19 @@
     background-color: transparent;
     border-color: transparent;
   }
+  /* A wrong typed date adds a message under its field: the fields stay level instead of that one jumping up. */
+  .travelian-search-card :is(.unified-search-flight-grid, .hotel-search-fields):has([data-date-field] + [role="alert"]) > :has([data-date-field]) {
+    align-self: start;
+  }
+  @media (min-width: 768px) {
+    .travelian-search-card .unified-search-flight-grid:has([data-date-field] + [role="alert"]) {
+      align-items: start;
+    }
+    /* The swap and Search buttons have no label above them: drop them by a label's height. */
+    .travelian-search-card .unified-search-flight-grid:has([data-date-field] + [role="alert"]) > :is(.unified-search-swap, .unified-search-submit) {
+      margin-top: 1.25rem;
+    }
+  }
   /* Six fields in one row on a tablet: the smallest text, so the typed year stays visible. */
   @media (min-width: 768px) and (max-width: 899px) {
     .travelian-search-card .unified-search-flight-grid [data-date-field] > input {
