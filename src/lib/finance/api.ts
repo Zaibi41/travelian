@@ -61,6 +61,8 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   agency_created: "Agency added",
   agency_updated: "Agency changed",
   agency_user_added: "Agency user added",
+  receiving_account_edited: "Account edited",
+  receiving_account_deactivated: "Account deactivated",
   announcement_posted: "Announcement posted",
   announcement_changed: "Announcement changed",
   announcement_ended: "Announcement ended",
