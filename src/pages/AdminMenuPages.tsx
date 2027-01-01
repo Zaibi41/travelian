@@ -1,7 +1,8 @@
 // The tabbed menu pages of the admin sidebar (menu cleanup, 2026-11-27). Each tab is an existing screen; the open
 // tab is `?tab=` in the URL. Tabs a role may not open are left out (src/lib/admin-navigation.tsx, ADMIN_HUB_TABS).
 import type { ReactNode } from "react";
-import { TabbedAdminPage, type AdminTab } from "@/components/admin/TabbedAdminPage";
+import { useSearchParams } from "react-router-dom";
+import { QueryTabStrip, TabbedAdminPage, type AdminTab } from "@/components/admin/TabbedAdminPage";
 import { Notice } from "@/components/ui/feedback";
 import { useRole } from "@/contexts/RoleContext";
 import { hubTabsForRole } from "@/lib/admin-navigation";
@@ -12,6 +13,7 @@ import BlogPage from "./BlogPage";
 import CouponsPage from "./CouponsPage";
 import FareSimulatorPage from "./FareSimulatorPage";
 import FlightPricingPage from "./FlightPricingPage";
+import GroupPricingPage from "./GroupPricingPage";
 import IntegrationsSuppliersPage from "./IntegrationsSuppliersPage";
 import IntegrationsPaymentsPage from "./IntegrationsPaymentsPage";
 import SystemErrorsPage from "./SystemErrorsPage";
@@ -60,10 +62,30 @@ export function BookingsMenuPage({ tab, newBooking = false }: { tab?: string; ne
   );
 }
 
+const RULE_TABS = [
+  { id: "flights", label: "Flights", path: "/admin/pricing?tab=rules", render: () => <FlightPricingPage /> },
+  { id: "group", label: "Group", path: "/admin/pricing?tab=rules&rules=group", render: () => <GroupPricingPage /> },
+];
+
+/** Pricing Rules: flight rules and group rules, the open one in `?rules=`. */
+function PricingRules() {
+  const [params] = useSearchParams();
+  const active = RULE_TABS.find(tab => tab.id === params.get("rules")) ?? RULE_TABS[0];
+  // Not a flex column: each tab centres itself (mx-auto), which there would size it to its longest line.
+  return (
+    <div className="min-w-0">
+      <div className="mb-section-gap">
+        <QueryTabStrip label="Pricing rules" basePath="/admin/pricing" tabs={RULE_TABS} activeId={active.id} />
+      </div>
+      {active.render()}
+    </div>
+  );
+}
+
 export function PricingMenuPage() {
   return (
     <MenuPage title="Pricing" basePath="/admin/pricing" renderers={{
-      rules: () => <FlightPricingPage />,
+      rules: () => <PricingRules />,
       promotions: () => <CouponsPage />,
       simulator: () => <FareSimulatorPage />,
     }} />

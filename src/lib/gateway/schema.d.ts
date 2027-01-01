@@ -3364,6 +3364,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/flight-pricing/group-routes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Group Routes
+         * @description The routes a group rule can be limited to: those in the group stock the suppliers offer now.
+         */
+        get: operations["list_group_routes_v1_admin_flight_pricing_group_routes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/flight-pricing/rules": {
         parameters: {
             query?: never;
@@ -13052,6 +13072,11 @@ export interface components {
              */
             product: "flights" | "groups";
             /**
+             * Route
+             * @description Group fares only: 'LHE-JED', the outbound journey's first and last airport; empty = all routes. Left out of an update: unchanged.
+             */
+            route?: string | null;
+            /**
              * Source
              * @description SooperFare only; empty = any source.
              */
@@ -13118,6 +13143,11 @@ export interface components {
              * @enum {string}
              */
             product: "flights" | "groups";
+            /**
+             * Route
+             * @description Group fares only: 'LHE-JED', the outbound journey's first and last airport; empty = all routes. Left out of an update: unchanged.
+             */
+            route?: string | null;
             /**
              * Source
              * @description SooperFare only; empty = any source.
@@ -14035,6 +14065,14 @@ export interface components {
             passenger_count: number;
             /** Return Date */
             return_date?: string | null;
+        };
+        /** GroupRouteList */
+        GroupRouteList: {
+            /**
+             * Routes
+             * @description The routes in the group stock the suppliers offer now, e.g. 'LHE-JED'.
+             */
+            routes: string[];
         };
         /**
          * GroupSearchRequest
@@ -30850,6 +30888,47 @@ export interface operations {
                 content?: never;
             };
             /** @description Booking data is not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_group_routes_v1_admin_flight_pricing_group_routes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupRouteList"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Super Admin only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Group suppliers unavailable. */
             503: {
                 headers: {
                     [name: string]: unknown;

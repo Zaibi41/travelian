@@ -76,7 +76,7 @@ export function TabbedAdminPage({ title, basePath, tabs, actions, label, activeT
 }
 
 /** Underlined tabs in the shared page-tab style (src/components/ui/tab-links.tsx), selected by `?tab=`. */
-function QueryTabStrip({ label, basePath, tabs, activeId }: { label: string; basePath: string; tabs: AdminTab[]; activeId: string }) {
+export function QueryTabStrip({ label, basePath, tabs, activeId }: { label: string; basePath: string; tabs: AdminTab[]; activeId: string }) {
   const { search } = useLocation();
   const nav = useTabStrip(search);
   return (
