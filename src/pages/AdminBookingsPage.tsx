@@ -91,7 +91,7 @@ function BookingsRegister({ tab }: { tab: BookingsTab }) {
           {data && <TestBookingsNote count={data.cards.test_bookings} where="in these numbers" />}
           <Filters filters={filters} data={data} flights={flights} onChange={change} />
           {bookings.error && <DashboardErrorNotice message={errorMessage(bookings.error)} />}
-          <BookingsTable data={data} loading={bookings.isPending} flights={flights} filters={filters} onPage={page => change({ page })}
+          <BookingsTable data={data} loading={bookings.isPending} flights={flights} exactExpiry={tab.product === "flight"} filters={filters} onPage={page => change({ page })}
             onClearSearch={() => change({ q: undefined })} />
         </>
       )}
@@ -291,6 +291,8 @@ interface TableProps {
   data?: BookingList;
   loading: boolean;
   flights: boolean;
+  /** Flights list only: the expiry date and time before the time left. */
+  exactExpiry?: boolean;
   filters: BookingsFilters;
   onPage: (page: number) => void;
   onClearSearch: () => void;
@@ -306,7 +308,7 @@ const TH = "h-table-header px-2.5 font-semibold text-foreground";
 const TD = "px-2.5 py-2 align-top";
 
 /** Also the agency page's Bookings tab (an agency's bookings, listed there). */
-export function BookingsTable({ data, loading, flights, filters, onPage, onClearSearch }: TableProps) {
+export function BookingsTable({ data, loading, flights, exactExpiry = false, filters, onPage, onClearSearch }: TableProps) {
   // Under 768px the wide table hides statuses, amount and the action off-screen; a phone gets one card per booking instead.
   const isMobile = useIsMobile();
   if (loading && !data) {
@@ -333,10 +335,11 @@ export function BookingsTable({ data, loading, flights, filters, onPage, onClear
           <p className="py-2 text-body text-muted-foreground">No bookings match these filters.</p>
         )
       ) : isMobile ? (
-        <BookingCardList items={data.items} flights={flights} showSource={showSource} />
+        <BookingCardList items={data.items} flights={flights} exactExpiry={exactExpiry} showSource={showSource} />
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[52rem] border-collapse text-table">
+          {/* The longer expiry text adds width rather than squeezing the other columns. */}
+          <table className={`w-full ${exactExpiry ? "min-w-[58rem]" : "min-w-[52rem]"} border-collapse text-table`}>
             <thead>
               <tr className="bg-muted text-left">
                 <th scope="col" className={TH}>PNR</th>
@@ -399,7 +402,7 @@ export function BookingsTable({ data, loading, flights, filters, onPage, onClear
                   )}
                   {!flights && <td className={`${TD} whitespace-nowrap tabular-nums text-foreground`}>{formatDateTime(item.created_at)}</td>}
                   {!flights && <td className={`${TD} whitespace-nowrap tabular-nums text-foreground`}><HoldExpiry expiresAt={item.expires_at} statuses={item.statuses} show="both" /></td>}
-                  {flights && <td className={`${TD} whitespace-nowrap tabular-nums text-foreground`}><HoldExpiry expiresAt={item.expires_at} statuses={item.statuses} show="left" /></td>}
+                  {flights && <td className={`${TD} whitespace-nowrap tabular-nums text-foreground`}><HoldExpiry expiresAt={item.expires_at} statuses={item.statuses} show="left" compact={exactExpiry} /></td>}
                   <td className={`${TD} sticky right-0 bg-card`}>
                     <Button asChild variant="outline" size="control-sm">
                       <Link to={rowHref(item)} aria-label={`${flights ? "Open" : "View"} booking ${item.pnr ?? item.booking_id}`}>
@@ -419,7 +422,7 @@ export function BookingsTable({ data, loading, flights, filters, onPage, onClear
 }
 
 /** Phone layout of the bookings list: the same fields and the same View / Open link as a table row. */
-function BookingCardList({ items, flights, showSource }: { items: BookingList["items"]; flights: boolean; showSource: boolean }) {
+function BookingCardList({ items, flights, exactExpiry, showSource }: { items: BookingList["items"]; flights: boolean; exactExpiry: boolean; showSource: boolean }) {
   return (
     <ul className="flex flex-col gap-2.5">
       {items.map(item => {
@@ -454,8 +457,8 @@ function BookingCardList({ items, flights, showSource }: { items: BookingList["i
             <StatusChips statuses={item.statuses} direction="row" />
             <dl className="grid grid-cols-2 gap-x-3 gap-y-1">
               {flights ? (
-                <div className="flex min-w-0 flex-col"><dt className="text-label text-muted-foreground">Time left</dt>
-                  <dd className="tabular-nums text-foreground"><HoldExpiry expiresAt={item.expires_at} statuses={item.statuses} show="left" /></dd></div>
+                <div className={exactExpiry ? "col-span-2 flex min-w-0 flex-col items-start" : "flex min-w-0 flex-col"}><dt className="text-label text-muted-foreground">Time left</dt>
+                  <dd className="tabular-nums text-foreground"><HoldExpiry expiresAt={item.expires_at} statuses={item.statuses} show="left" compact={exactExpiry} /></dd></div>
               ) : (
                 <>
                   <div className="flex min-w-0 flex-col"><dt className="text-label text-muted-foreground">Created at</dt><dd className="tabular-nums text-foreground">{formatDateTime(item.created_at)}</dd></div>
