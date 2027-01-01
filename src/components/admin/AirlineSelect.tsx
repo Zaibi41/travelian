@@ -10,9 +10,11 @@ export const ANY_AIRLINE = "any";
 const ANY = ANY_AIRLINE;
 
 /** Searchable airline picker of the pricing rule forms (Flight Pricing & Rules, and an agency's Pricing tab). */
-export function AirlineSelect({ id, value, onChange }: { id: string; value: string; onChange: (code: string) => void }) {
+export function AirlineSelect({ id, value, onChange, anyLabel = "Any airline" }: {
+  id: string; value: string; onChange: (code: string) => void; anyLabel?: string;
+}) {
   const [open, setOpen] = useState(false);
-  const label = value === ANY ? "Any airline" : `${airlineName(value)} (${value})`;
+  const label = value === ANY ? anyLabel : `${airlineName(value)} (${value})`;
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -27,7 +29,7 @@ export function AirlineSelect({ id, value, onChange }: { id: string; value: stri
           <CommandInput placeholder="Search airline or code" aria-label="Search airline" className="text-body" />
           <CommandList className="max-h-64">
             <CommandEmpty className="py-4 text-center text-body text-muted-foreground">No airline found.</CommandEmpty>
-            {[{ code: ANY, name: "Any airline" }, ...AIRLINE_OPTIONS].map(option => (
+            {[{ code: ANY, name: anyLabel }, ...AIRLINE_OPTIONS].map(option => (
               <CommandItem key={option.code} value={`${option.name} ${option.code === ANY ? "" : option.code}`}
                 onSelect={() => { onChange(option.code); setOpen(false); }} className="gap-2 text-body">
                 <Check className={cn("h-4 w-4 shrink-0", value === option.code ? "opacity-100" : "opacity-0")} aria-hidden="true" />

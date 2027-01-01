@@ -30,6 +30,16 @@ export function useFlightPricingRules() {
   });
 }
 
+/** The routes a group rule can be limited to: those in the group stock offered now. */
+export function useGroupRoutes() {
+  return useQuery({
+    queryKey: [...KEY, "group-routes"],
+    queryFn: ({ signal }) => gatewayGet("/v1/admin/flight-pricing/group-routes", undefined, { signal, unavailableMessage }),
+    staleTime: 5 * 60_000,
+    retry: 1,
+  });
+}
+
 export function useFlightPricingActions() {
   const queryClient = useQueryClient();
   const refresh = () => void queryClient.invalidateQueries({ queryKey: [...KEY, "rules"] });
@@ -48,6 +58,24 @@ export function useFlightPricingActions() {
     onSuccess: refresh,
   });
   return { create, update, remove };
+}
+
+// Labels and checks shared by the Flights and Group tabs of Pricing Rules.
+export type RuleChannel = NonNullable<FlightPricingRule["channel"]>;
+export type RuleKind = NonNullable<FlightPricingRule["kind"]>;
+export const KIND_LABEL: Record<RuleKind, string> = { fixed: "Flat amount (Rs)", percent: "Percentage (%)" };
+export const CHANNEL_LABEL: Record<RuleChannel, string> = { b2c: "B2C", b2b: "B2B", both: "Both" };
+/** A percentage with at most two decimals, e.g. "-5" or "2.5". */
+const PERCENT = /^-?\d{1,2}(\.\d{1,2})?$/;
+
+/** What is wrong with the amount typed in a rule form, or null. */
+export function ruleAmountProblem(kind: RuleKind, amount: string): string | null {
+  const value = Number(amount.trim());
+  if (kind === "percent") {
+    if (!PERCENT.test(amount.trim()) || value === 0) return "Enter the percentage, for example -5 or 2.5 (up to two decimals).";
+    return Math.abs(value) > 50 ? "The percentage can be at most 50% either way." : null;
+  }
+  return !amount.trim() || !Number.isInteger(value) || value === 0 ? "Enter the amount in whole rupees, for example -100 or 500." : null;
 }
 
 /** "-Rs 100" / "+Rs 500" from paisa. */

@@ -12,8 +12,8 @@ import { LabeledSelect } from "@/components/ui/labeled-select";
 import { Tag } from "@/components/ui/status-badge";
 import { Switch } from "@/components/ui/switch";
 import {
-  airlineName, ruleIsNegative, ruleValueText, useFlightPricingActions, useFlightPricingRules, useFlightSuppliers,
-  type FlightPricingRule, type FlightPricingRuleInput, type FlightSupplier,
+  CHANNEL_LABEL, KIND_LABEL, airlineName, ruleAmountProblem, ruleIsNegative, ruleValueText, useFlightPricingActions, useFlightPricingRules, useFlightSuppliers,
+  type FlightPricingRule, type FlightPricingRuleInput, type FlightSupplier, type RuleChannel as Channel, type RuleKind as Kind,
 } from "@/lib/flight-pricing";
 import { cn } from "@/lib/utils";
 import { formatDateAndTime } from "@/lib/format-date";
@@ -29,13 +29,9 @@ const STATUS: Record<FlightSupplier["status"], { label: string; tone: "teal" | "
 };
 
 type Product = FlightPricingRule["product"];
-type Channel = FlightPricingRule["channel"];
-type Kind = NonNullable<FlightPricingRule["kind"]>;
 type Basis = NonNullable<FlightPricingRule["basis"]>;
-const KIND_LABEL: Record<Kind, string> = { fixed: "Flat amount (Rs)", percent: "Percentage (%)" };
 const BASIS_LABEL: Record<Basis, string> = { total: "Total fare", base: "Base fare" };
 const PRODUCT_LABEL: Record<NonNullable<Product>, string> = { flights: "Flights", groups: "Groups" };
-const CHANNEL_LABEL: Record<NonNullable<Channel>, string> = { b2c: "B2C", b2b: "B2B", both: "Both" };
 /** What a supplier's status means for its rules, when they don't reach customers. */
 const RULES_NOTE: Partial<Record<FlightSupplier["status"], string>> = {
   not_public: "Rules apply, but only to staff and agency searches: the website doesn't search it yet.",
@@ -43,12 +39,10 @@ const RULES_NOTE: Partial<Record<FlightSupplier["status"], string>> = {
 };
 
 interface Draft {
-  product: NonNullable<Product>; channel: NonNullable<Channel>; supplier: string; source: string; airline: string;
+  product: NonNullable<Product>; channel: Channel; supplier: string; source: string; airline: string;
   kind: Kind; basis: Basis; amount: string; active: boolean;
 }
 const EMPTY: Draft = { product: "flights", channel: "both", supplier: "southair", source: ANY, airline: ANY, kind: "fixed", basis: "total", amount: "", active: true };
-/** A percentage with at most two decimals, e.g. "-5" or "2.5". */
-const PERCENT = /^-?\d{1,2}(\.\d{1,2})?$/;
 
 export default function FlightPricingPage() {
   const suppliersQuery = useFlightSuppliers();
@@ -60,7 +54,8 @@ export default function FlightPricingPage() {
   const [confirmDelete, setConfirmDelete] = useState<FlightPricingRule | null>(null);
 
   const suppliers = useMemo(() => suppliersQuery.data?.suppliers ?? [], [suppliersQuery.data]);
-  const rules = rulesQuery.data?.rules ?? [];
+  // A group rule for one route is managed on the Group tab: here it would show without its route.
+  const rules = (rulesQuery.data?.rules ?? []).filter(rule => !rule.route);
   const supplierByCode = useMemo(() => new Map(suppliers.map(supplier => [supplier.code, supplier])), [suppliers]);
   const productSuppliers = suppliers.filter(supplier => supplier.product === draft.product);
   const negative = Number(draft.amount) < 0;
@@ -95,12 +90,8 @@ export default function FlightPricingPage() {
   const save = () => {
     const value = Number(draft.amount.trim());
     if (!draft.supplier) return setFormError("Choose a supplier.");
-    if (percent) {
-      if (!PERCENT.test(draft.amount.trim()) || value === 0) return setFormError("Enter the percentage, for example -5 or 2.5 (up to two decimals).");
-      if (Math.abs(value) > 50) return setFormError("The percentage can be at most 50% either way.");
-    } else if (!draft.amount.trim() || !Number.isInteger(value) || value === 0) {
-      return setFormError("Enter the amount in whole rupees, for example -100 or 500.");
-    }
+    const problem = ruleAmountProblem(draft.kind, draft.amount);
+    if (problem) return setFormError(problem);
     const body: FlightPricingRuleInput = {
       product: draft.product,
       channel: draft.channel,
@@ -179,7 +170,7 @@ export default function FlightPricingPage() {
               supplier: suppliers.find(supplier => supplier.product === value)?.code ?? "" })} />
           <LabeledSelect id="flight-rule-channel" label="Channel" value={draft.channel}
             options={(["b2c", "b2b", "both"] as const).map(value => ({ value, label: CHANNEL_LABEL[value] }))}
-            onChange={value => change({ channel: value as NonNullable<Channel> })} />
+            onChange={value => change({ channel: value as Channel })} />
           <LabeledSelect id="flight-rule-supplier" label="Supplier" value={draft.supplier}
             options={productSuppliers.length ? productSuppliers.map(s => ({ value: s.code, label: s.name })) : [{ value: draft.supplier, label: "Loading…" }]}
             onChange={supplier => change({ supplier, source: ANY })} />
