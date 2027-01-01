@@ -154,6 +154,16 @@ describe("Bookings register", () => {
     expect(screen.getAllByRole("link", { name: /Open booking/ })[0]).toHaveAttribute("href", "/admin/bookings/1");
   });
 
+  it("only the Flights list shows the expiry date and time with the time left", () => {
+    const expires_at = new Date(Date.now() + 25.5 * 3_600_000).toISOString();
+    list.current = ok({ ...ADMIN_LIST, items: [row("1", { expires_at })] });
+    const { unmount } = renderPage("flights", "/admin/bookings/flights");
+    expect(screen.getByText(/^\d{1,2} [A-Z][a-z]{2}, \d{2}:\d{2} · 1d left$/)).toBeInTheDocument();
+    unmount();
+    renderPage("group-ticketing", "/admin/bookings/group-ticketing");
+    expect(screen.getByText("1d 1h left")).toBeInTheDocument();
+  });
+
   it("Flights tab: a dashboard link opens with its card picked", () => {
     list.current = ok({ ...ADMIN_LIST, cards: { ...ADMIN_LIST.cards, hold_deadlines: 2, awaiting_issuance: 0, payment_pending: 3 } });
     renderPage("flights", "/admin/bookings/flights?card=payment_pending");
