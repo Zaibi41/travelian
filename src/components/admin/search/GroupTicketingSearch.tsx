@@ -329,13 +329,13 @@ export function GroupTicketingSearch() {
               </ul>
             ) : (
             <>
-            {/* From 1024px the table fits the card; only phones and tablets scroll it sideways. */}
-            <div className="relative max-lg:overflow-x-auto">
+            {/* Below 1440px the cells are tighter and wrap (issue 610); where the table still doesn't fit, only it scrolls, not the page. */}
+            <div className="relative overflow-x-auto">
               <table className="w-full border-collapse text-table max-lg:min-w-[54rem]">
                 <thead>
                   <tr className="bg-muted text-left">
                     {["Departure", "Airline", "Seats left", "Baggage", "Meal", "Refund", "Price per passenger"].map(column => (
-                      <th key={column} scope="col" className="h-table-header px-2.5 font-semibold text-foreground">{column}</th>
+                      <th key={column} scope="col" className="h-table-header px-2.5 font-semibold text-foreground max-[1440px]:px-1.5">{column}</th>
                     ))}
                     <th scope="col" className="h-table-header px-2.5"><span className="sr-only">Action</span></th>
                   </tr>
@@ -346,44 +346,44 @@ export function GroupTicketingSearch() {
                     return (
                       <Fragment key={row.id}>
                       <tr className={cn("border-border", row.source ? "" : "border-b last:border-b-0")}>
-                        <td className="px-2.5 py-2 align-top">
-                          <span className="block whitespace-nowrap tabular-nums text-foreground">
-                            {departure(row.departureDate)}{times(row.departureTime, row.arrivalTime)}
+                        <td className="px-2.5 py-2 align-top max-[1440px]:px-1.5">
+                          <span className="block tabular-nums text-foreground">
+                            <span className="whitespace-nowrap">{departure(row.departureDate)}</span><wbr /><span className="whitespace-nowrap">{times(row.departureTime, row.arrivalTime)}</span>
                           </span>
                           <span className="block text-label text-muted-foreground">{[row.sector ?? "—", back ? row.flightNumber : null].filter(Boolean).join(" · ")}</span>
                           {back && (
                             <span data-return-leg className="mt-1.5 block border-t border-border pt-1.5">
-                              <span className="block whitespace-nowrap tabular-nums text-foreground">
-                                Return {departure(back.departureDate)}{times(back.departureTime, back.arrivalTime)}
+                              <span className="block tabular-nums text-foreground">
+                                <span className="whitespace-nowrap">Return {departure(back.departureDate)}</span><wbr /><span className="whitespace-nowrap">{times(back.departureTime, back.arrivalTime)}</span>
                               </span>
                               <span className="block text-label text-muted-foreground">{[back.route ?? "—", back.flightNumber].filter(Boolean).join(" · ")}</span>
                             </span>
                           )}
                         </td>
-                        <td className="max-w-[16rem] px-2.5 py-2 align-top">
+                        <td className="max-w-[16rem] px-2.5 py-2 align-top max-[1440px]:px-1.5">
                           <span className="flex min-w-0 items-center gap-2">
                             <GroupAirlineLogo row={row} />
                             <span className="min-w-0">
-                              <span className="block truncate font-semibold text-foreground" title={row.airline ?? undefined}>{row.airline ?? "—"}</span>
-                              {row.flightNumber && <span className="block truncate text-label text-muted-foreground">{row.flightNumber}{back?.flightNumber ? ` / ${back.flightNumber}` : ""}</span>}
+                              <span className="block truncate font-semibold text-foreground max-[1440px]:whitespace-normal max-[1440px]:break-words" title={row.airline ?? undefined}>{row.airline ?? "—"}</span>
+                              {row.flightNumber && <span className="block truncate text-label text-muted-foreground max-[1440px]:whitespace-normal">{row.flightNumber}{back?.flightNumber ? ` / ${back.flightNumber}` : ""}</span>}
                               {row.testing && <StatusBadge severity="action">Testing</StatusBadge>}
                               {row.test && <StatusBadge severity="action">Test flight</StatusBadge>}
                             </span>
                           </span>
                         </td>
-                        <td className="px-2.5 py-2 align-top tabular-nums text-foreground">{row.seatsLeft ?? "—"}</td>
-                        <td className="max-w-[12rem] px-2.5 py-2 align-top">
+                        <td className="px-2.5 py-2 align-top tabular-nums text-foreground max-[1440px]:px-1.5">{row.seatsLeft ?? "—"}</td>
+                        <td className="max-w-[12rem] px-2.5 py-2 align-top max-[1440px]:px-1.5">
                           {(returnBaggage(row.baggage, back?.baggage) ?? [{ label: "", baggage: row.baggage }]).map(way => (
-                            <span key={way.label} className={cn("block truncate", way.baggage.known ? "text-foreground" : "text-muted-foreground")} title={way.baggage.detail}>
+                            <span key={way.label} className={cn("block truncate max-[1440px]:whitespace-normal", way.baggage.known ? "text-foreground" : "text-muted-foreground")} title={way.baggage.detail}>
                               {way.label && `${way.label} `}{underBaggageLabel(way.baggage.short)}
                             </span>
                           ))}
                         </td>
-                        <td className="whitespace-nowrap px-2.5 py-2 align-top text-foreground">
+                        <td className="px-2.5 py-2 align-top text-foreground max-[1440px]:px-1.5 min-[1440px]:whitespace-nowrap">
                           {row.meal === "Yes" ? "Meal" : "No Meal"}
                         </td>
-                        <td className="whitespace-nowrap px-2.5 py-2 align-top text-foreground">{GROUP_FARE_REFUND}</td>
-                        <td className="whitespace-nowrap px-2.5 py-2 align-top tabular-nums">
+                        <td className="px-2.5 py-2 align-top text-foreground max-[1440px]:px-1.5 min-[1440px]:whitespace-nowrap">{GROUP_FARE_REFUND}</td>
+                        <td className="px-2.5 py-2 align-top tabular-nums max-[1440px]:px-1.5 min-[1440px]:whitespace-nowrap">
                           {row.price ? <span className="font-semibold text-foreground">{withKids ? "Adult " : ""}{formatMoney(row.price)}</span> : <span className="text-muted-foreground">Price not available</span>}
                           {/* gateway issue 105: each searched type at its own price; never an adult price for a child or infant. */}
                           {withKids && row.price && (
@@ -396,7 +396,7 @@ export function GroupTicketingSearch() {
                             </>
                           )}
                         </td>
-                        <td className="px-2.5 py-2 text-right align-top">
+                        <td className="px-2.5 py-2 text-right align-top max-[1440px]:px-1.5">
                           <div className="ml-auto flex w-max flex-col gap-1.5 2xl:flex-row">
                             <Button type="button" variant="primary" size="control-sm" disabled={!row.canHold || withKids}
                               title={withKids ? KIDS_HOLD_REASON : row.canHold ? undefined : row.holdUnavailableReason ?? HOLD_OFF_REASON}
@@ -408,7 +408,7 @@ export function GroupTicketingSearch() {
                             <FareActions row={row} size="control-sm" phone={contact.phone} quoteOff={withKids ? !row.partyTotal : !row.price}
                               onQuote={() => setQuote({ ticketId: row.id, label: `${row.airline ?? "Group fare"} · ${departure(row.departureDate)}` })} />
                           </div>
-                          {(!row.canHold || withKids) && <span id={`hold-off-${row.id}`} className="mt-1 block max-w-[10rem] text-left text-table text-muted-foreground sm:ml-auto">{withKids ? KIDS_HOLD_REASON : row.holdUnavailableReason ?? HOLD_OFF_REASON}</span>}
+                          {(!row.canHold || withKids) && <span id={`hold-off-${row.id}`} className="mt-1 block max-w-[10rem] text-left text-table max-[1440px]:max-w-[7.5rem] text-muted-foreground sm:ml-auto">{withKids ? KIDS_HOLD_REASON : row.holdUnavailableReason ?? HOLD_OFF_REASON}</span>}
                         </td>
                       </tr>
                       {/* Supplier access only: the gateway leaves group_source out for everyone else. */}
