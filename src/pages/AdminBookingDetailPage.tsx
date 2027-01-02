@@ -207,7 +207,7 @@ function Overview({ booking }: { booking: BookingDetail }) {
 }
 
 // Searched price, booked price, difference, base fare, taxes and discount are what was recorded when the booking was made
-// (gateway#102): a row shows only when the gateway sends it. Supplier taxes, fees, service charge, cost and margin arrive
+// (gateway issue 102): a row shows only when the gateway sends it. Supplier taxes, fees, service charge, cost and margin arrive
 // only with the cost and margin permission.
 const RECORDED_ROWS = [
   ["searched_price", "Searched price"], ["booked_price", "Booked price"], ["price_difference", "Price difference"],
