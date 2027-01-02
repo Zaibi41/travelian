@@ -13,6 +13,7 @@ import { FieldShell, Input } from "@/components/ui/field";
 import { LabeledSelect } from "@/components/ui/labeled-select";
 import { StatusBadge, Tag } from "@/components/ui/status-badge";
 import { TABLE, describedBy } from "@/components/ui/classes";
+import { MoreActions } from "@/components/admin/MoreActions";
 import { NotAvailableNotice } from "@/components/admin/bookings/NotAvailable";
 import { GatewayError } from "@/lib/gateway/client";
 import {
@@ -135,19 +136,17 @@ function AccountsTable({ accounts, onDeactivate, onEdit }: {
     },
     onError: error => toast.error(error.message),
   });
-  // The Active toggle: Deactivate an active account, Activate an inactive one.
+  // The Active toggle: Deactivate an active account, Activate an inactive one. Bank and JazzCash accounts also have
+  // Edit (the details customers see at checkout), so those rows keep both behind one "⋯" button.
   const toggle = (account: ReceivingAccount) => account.active
-    ? <Button variant="outline" size="control-sm" onClick={() => onDeactivate(account)} aria-label={`Deactivate ${account.label}`}>Deactivate</Button>
-    : <Button variant="outline" size="control-sm" disabled={activate.isPending} onClick={() => activate.mutate(account)} aria-label={`Activate ${account.label}`}>Activate</Button>;
-  // Bank and JazzCash accounts: edit the details customers see at checkout (number, IBAN, QR image: replace or remove).
-  const action = (account: ReceivingAccount) => (
-    <span className="inline-flex flex-wrap justify-end gap-2">
-      {hasCheckoutDetails(account.method) && (
-        <Button variant="outline" size="control-sm" onClick={() => onEdit(account)} aria-label={`Edit ${account.label}`}>Edit</Button>
-      )}
-      {toggle(account)}
-    </span>
-  );
+    ? { label: "Deactivate", onSelect: () => onDeactivate(account) }
+    : { label: "Activate", disabled: activate.isPending, onSelect: () => activate.mutate(account) };
+  const action = (account: ReceivingAccount) => {
+    const { label, disabled, onSelect } = toggle(account);
+    return hasCheckoutDetails(account.method)
+      ? <MoreActions name={account.label} actions={[{ label: "Edit", onSelect: () => onEdit(account) }, toggle(account)]} />
+      : <Button variant="outline" size="control-sm" disabled={disabled} onClick={onSelect} aria-label={`${label} ${account.label}`}>{label}</Button>;
+  };
   // D40: the receiving account is shown in full. An old account saved before that kept only the last 4 digits, so
   // checkout can't offer it until the full number (or IBAN, or a QR image) is added again.
   const details = (account: ReceivingAccount) => [account.bank_name, account.account_title, account.account_number ?? account.account_number_masked,
@@ -163,7 +162,7 @@ function AccountsTable({ accounts, onDeactivate, onEdit }: {
               <th scope="col" className={TABLE.th}>Account name</th>
               <th scope="col" className={cn(TABLE.th, "w-36")}>Method</th>
               <th scope="col" className={cn(TABLE.th, "w-28")}>Status</th>
-              <th scope="col" className={cn(TABLE.th, "w-48")}><span className="sr-only">Action</span></th>
+              <th scope="col" className={cn(TABLE.th, "w-32")}><span className="sr-only">Action</span></th>
             </tr>
           </thead>
           <tbody>

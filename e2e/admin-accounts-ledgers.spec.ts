@@ -63,7 +63,9 @@ for (const width of [1440, 1024, 768, 390]) {
     await page.keyboard.press("Escape");
     await expect(add).toHaveCount(0);
 
-    await page.getByRole("button", { name: `Deactivate ${LONG}` }).filter({ visible: true }).click();
+    await page.getByRole("button", { name: `More actions for ${LONG}` }).filter({ visible: true }).click();
+    await page.screenshot(shot(width, "menu"));
+    await page.getByRole("menuitem", { name: "Deactivate" }).click();
     const confirm = page.getByRole("dialog", { name: "Deactivate account?" });
     await expect(confirm.getByRole("button", { name: "Deactivate account" })).toBeVisible();
     expect(await overflow(page)).toBeLessThanOrEqual(0);

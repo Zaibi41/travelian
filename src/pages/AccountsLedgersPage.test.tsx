@@ -14,6 +14,7 @@ vi.mock("@/lib/admin-uploads", async (original) => ({ ...(await original<object>
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import AccountsLedgersPage from "./AccountsLedgersPage";
+import { chooseMore, openMore } from "@/test/more-menu";
 
 globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
 Element.prototype.hasPointerCapture ??= () => false;
@@ -52,7 +53,9 @@ describe("Accounts & Ledgers: Bank and cash book", () => {
     expect(within(table()).getAllByRole("row")).toHaveLength(4);
     expect(within(table()).getByText(LONG)).toHaveAttribute("title", LONG);
     expect(within(table()).getByText(LONG).className).toContain("truncate");
-    expect(within(table()).getAllByRole("button", { name: /^Deactivate/ })).toHaveLength(2);   // Active rows only
+    // Rows with two actions keep both behind one "⋯": Deactivate when active, Activate when not.
+    expect(openMore(`More actions for ${LONG}`, within(table()))).toEqual(["Edit", "Deactivate"]);
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
     expect(within(table()).getByText("Inactive")).toBeInTheDocument();
     expect(screen.getByText("3 accounts, 2 active")).toBeInTheDocument();
   });
@@ -97,7 +100,7 @@ describe("Accounts & Ledgers: Bank and cash book", () => {
     api.deactivateReceivingAccount.mockResolvedValue({ ...ACCOUNTS.accounts[2], active: false });
     renderPage();
     await screen.findByRole("table");
-    fireEvent.click(within(table()).getByRole("button", { name: "Deactivate JazzCash business wallet" }));
+    chooseMore("More actions for JazzCash business wallet", "Deactivate", within(table()));
     const dialog = await screen.findByRole("dialog", { name: "Deactivate account?" });
     expect(dialog).toHaveTextContent("JazzCash business wallet");
     expect(dialog).toHaveTextContent('Staff will no longer be able to choose it as "Received into" for new payments.');
@@ -150,7 +153,8 @@ describe("Accounts & Ledgers: Bank and cash book", () => {
     api.updateReceivingAccount.mockResolvedValue({ id: "a-1", method: "bank_transfer", label: "Meezan", active: true });
     uploads.uploadImage.mockResolvedValueOnce({ assetKey: "payment-qr/new.png", publicUrl: "https://assets.example/payment-qr/new.png" });
     renderPage();
-    fireEvent.click((await screen.findAllByRole("button", { name: "Edit Meezan" }))[0]);
+    await screen.findAllByRole("button", { name: "More actions for Meezan" });
+    chooseMore("More actions for Meezan", "Edit");
     let dialog = await screen.findByRole("dialog", { name: "Edit Meezan" });
     expect(within(dialog).getByAltText("QR code preview")).toHaveAttribute("src", "https://assets.example/payment-qr/old.png");
     fireEvent.change(within(dialog).getByLabelText("QR code image"), { target: { files: [new File(["x"], "qr.png", { type: "image/png" })] } });
@@ -161,7 +165,7 @@ describe("Accounts & Ledgers: Bank and cash book", () => {
       qr_asset_key: "payment-qr/new.png", remove_qr: false }]);
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    fireEvent.click(screen.getAllByRole("button", { name: "Edit Meezan" })[0]);
+    chooseMore("More actions for Meezan", "Edit");
     dialog = await screen.findByRole("dialog", { name: "Edit Meezan" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Remove QR" }));
     expect(within(dialog).getByText("The QR image will be removed when you save.")).toBeInTheDocument();
@@ -196,8 +200,10 @@ describe("Accounts & Ledgers: Bank and cash book", () => {
     ] });
     api.updateReceivingAccount.mockResolvedValue({ id: "a-2", method: "jazzcash", label: "Wallet", active: true });
     renderPage();
-    fireEvent.click((await screen.findAllByRole("button", { name: "Edit Wallet" }))[0]);
-    expect(screen.queryByRole("button", { name: "Edit One" })).not.toBeInTheDocument();
+    await screen.findAllByRole("button", { name: "More actions for Wallet" });
+    expect(screen.getAllByRole("button", { name: "Deactivate One" })[0]).toBeInTheDocument();
+    chooseMore("More actions for Wallet", "Edit");
+    expect(screen.queryByRole("button", { name: "More actions for One" })).not.toBeInTheDocument();   // one action: a plain button
     const dialog = await screen.findByRole("dialog", { name: "Edit Wallet" });
     expect(within(dialog).queryByLabelText("IBAN")).not.toBeInTheDocument();
     expect(within(dialog).getByAltText("QR code preview")).toHaveAttribute("src", "https://assets.example/payment-qr/old.png");
@@ -232,7 +238,7 @@ describe("Accounts & Ledgers: Bank and cash book", () => {
     uploads.uploadImage.mockResolvedValueOnce({ assetKey: "bank-logo/new.png", publicUrl: "https://assets.example/bank-logo/new.png" });
     renderPage();
     expect((await screen.findAllByAltText("Bank logo for Meezan"))[0]).toHaveAttribute("src", "https://assets.example/bank-logo/old.png");
-    fireEvent.click(screen.getAllByRole("button", { name: "Edit Meezan" })[0]);
+    chooseMore("More actions for Meezan", "Edit");
     let dialog = await screen.findByRole("dialog", { name: "Edit Meezan" });
     expect(within(dialog).getByAltText("Bank logo preview")).toHaveAttribute("src", "https://assets.example/bank-logo/old.png");
     fireEvent.change(within(dialog).getByLabelText("Bank logo"), { target: { files: [new File(["x"], "big.png", { type: "image/png" })] } });
@@ -244,7 +250,7 @@ describe("Accounts & Ledgers: Bank and cash book", () => {
     expect(api.updateReceivingAccount.mock.calls[0][1]).toMatchObject({ logo_asset_key: "bank-logo/new.png" });
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    fireEvent.click(screen.getAllByRole("button", { name: "Edit Meezan" })[0]);
+    chooseMore("More actions for Meezan", "Edit");
     dialog = await screen.findByRole("dialog", { name: "Edit Meezan" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Remove logo" }));
     expect(within(dialog).getByText(/The bank logo will be removed when you save/)).toBeInTheDocument();
