@@ -8,7 +8,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { SearchExpiredDialog } from "@/components/SearchExpiredDialog";
 import { searchDeadline, useDeadlinePassed } from "@/lib/search-expiry";
 import { format, parseISO } from "date-fns";
-import { Compass, FileText, MoreHorizontal, Share2 } from "lucide-react";
+import { Compass, FileText, Info, MoreHorizontal, Share2 } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { TripTypeControl } from "@/components/TripTypeControl";
 import { SectorPickerDialog } from "@/components/group-ticketing/SectorPickerDialog";
@@ -43,9 +44,50 @@ const sectorKey = (search: GroupSearch) => search.route ?? (search.from && searc
 /** Shown under a disabled Hold seats when the gateway gave no reason of its own. */
 const HOLD_OFF_REASON = "Holding isn't available for this provider";
 /** gateway issue 105 (owner, 12 Dec 2026): holds stay adults only; children and infants are confirmed with the supplier. */
-const KIDS_HOLD_REASON = "Holds are for adults only. Confirm children and infants with the supplier.";
+const KIDS_HOLD_REASON = "Holds are for adults only. Confirm child and infant seats with the supplier.";
 const errorMessage = (error: unknown) =>
   error instanceof GatewayError ? error.message : "Group fares couldn't be loaded. Try again in a few minutes.";
+
+/** The (i) beside a short price note: the full sentence, on hover with a mouse and on tap or Enter. */
+function PriceInfo({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  const hover = (next: boolean) => (event: React.PointerEvent) => { if (event.pointerType === "mouse") setOpen(next); };
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger type="button" aria-label={text} onPointerEnter={hover(true)} onPointerLeave={hover(false)}
+        // Open only, so a click after hovering doesn't shut it again; outside click and Escape close it.
+        onClick={event => { event.preventDefault(); setOpen(true); }}
+        className="-my-3 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-status-action-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <Info className="h-4 w-4" aria-hidden="true" />
+      </PopoverTrigger>
+      <PopoverContent className="w-56 p-3 text-table text-foreground" onOpenAutoFocus={event => event.preventDefault()}>{text}</PopoverContent>
+    </Popover>
+  );
+}
+
+/** gateway issue 105: each searched type at its own price; never an adult price for a child or infant. With no price for
+ *  any of them the row says only "Adult fare only". */
+function PartyPrices({ row, search }: { row: GroupResultRow; search: GroupSearch }) {
+  const types = [
+    search.children ? { label: "Child", price: row.childPrice } : null,
+    search.infants ? { label: "Infant", price: row.infantPrice } : null,
+  ].filter(type => type !== null);
+  const missing = types.filter(type => !type.price).map(type => type.label.toLowerCase());
+  const info = missing.length ? <PriceInfo text={`No ${missing.join(" or ")} price for this flight. Confirm with the supplier.`} /> : null;
+  if (missing.length === types.length) {
+    return <span className="flex items-center whitespace-nowrap text-label text-status-action-text">Adult fare only{info}</span>;
+  }
+  return (
+    <>
+      {types.map(type => (
+        <span key={type.label} className="flex items-center whitespace-nowrap text-label text-foreground">
+          {type.label} {type.price ? formatMoney(type.price) : "no price"}{type.price ? null : info}
+        </span>
+      ))}
+      {row.partyTotal ? <span className="block text-label font-semibold text-foreground">Total {formatMoney(row.partyTotal)}</span> : null}
+    </>
+  );
+}
 
 /** Travelian's own logo file first, then the gateway-served logo (never the supplier's host), then the airline code. */
 function GroupAirlineLogo({ row }: { row: GroupResultRow }) {
@@ -257,6 +299,8 @@ export function GroupTicketingSearch() {
           ) : (
             <>
             <Notice tone="action">{GROUP_FARE_NOTICE}</Notice>
+            {/* Said once for the whole list, not under every Hold seats. */}
+            {withKids && <p id="group-kids-note" className="text-body text-foreground">{KIDS_HOLD_REASON}</p>}
             {isPhone ? (
               /* Phones: one stacked card per group, so nothing needs sideways scrolling. */
               <ul className="flex min-w-0 flex-col gap-2.5">
@@ -299,28 +343,20 @@ export function GroupTicketingSearch() {
                       <span className="block tabular-nums">
                         {row.price ? <span className="font-semibold text-foreground">{withKids ? "Adult " : ""}{formatMoney(row.price)}</span> : <span className="text-muted-foreground">Price not available</span>}
                         <span className="text-label text-muted-foreground">{row.price ? " per passenger" : ""}</span>
-                        {withKids && row.price && (
-                          <>
-                            {search.children ? <span className="block text-label text-foreground">Child {row.childPrice ? formatMoney(row.childPrice) : "no price"}</span> : null}
-                            {search.infants ? <span className="block text-label text-foreground">Infant {row.infantPrice ? formatMoney(row.infantPrice) : "no price"}</span> : null}
-                            {row.partyTotal
-                              ? <span className="block text-label font-semibold text-foreground">Total {formatMoney(row.partyTotal)}</span>
-                              : <span className="block whitespace-normal text-label text-status-action-text">Only adult fares are available for this flight</span>}
-                          </>
-                        )}
+                        {withKids && row.price && <PartyPrices row={row} search={search} />}
                       </span>
                       <div className="grid grid-cols-[1fr_auto] gap-1.5">
                         <Button type="button" variant="primary" size="control" disabled={holdOff}
                           title={withKids ? KIDS_HOLD_REASON : row.canHold ? undefined : row.holdUnavailableReason ?? HOLD_OFF_REASON}
                           aria-label={`Hold seats, ${row.airline ?? "group fare"} ${departure(row.departureDate)}`}
-                          aria-describedby={holdOff ? `hold-off-${row.id}` : undefined}
+                          aria-describedby={withKids ? "group-kids-note" : holdOff ? `hold-off-${row.id}` : undefined}
                           onClick={() => navigate(groupHoldFormPath(row.id, search))}>
                           Hold seats
                         </Button>
                         <FareActions row={row} size="control" phone={contact.phone} quoteOff={withKids ? !row.partyTotal : !row.price}
                           onQuote={() => setQuote({ ticketId: row.id, label: `${row.airline ?? "Group fare"} · ${departure(row.departureDate)}` })} />
                       </div>
-                      {holdOff && <span id={`hold-off-${row.id}`} className="block text-table text-muted-foreground">{withKids ? KIDS_HOLD_REASON : row.holdUnavailableReason ?? HOLD_OFF_REASON}</span>}
+                      {!withKids && !row.canHold && <span id={`hold-off-${row.id}`} className="block text-table text-muted-foreground">{row.holdUnavailableReason ?? HOLD_OFF_REASON}</span>}
                       {/* Supplier access only: the gateway leaves group_source out for everyone else. */}
                       {row.source && <span className="block truncate text-label text-muted-foreground" title={row.source}>Source: {row.source}</span>}
                     </li>
@@ -385,30 +421,21 @@ export function GroupTicketingSearch() {
                         <td className="whitespace-nowrap px-2 py-2 align-top text-foreground">{GROUP_FARE_REFUND}</td>
                         <td className="px-2 py-2 align-top tabular-nums">
                           {row.price ? <span className="whitespace-nowrap font-semibold text-foreground">{withKids ? "Adult " : ""}{formatMoney(row.price)}</span> : <span className="text-muted-foreground">Price not available</span>}
-                          {/* gateway issue 105: each searched type at its own price; never an adult price for a child or infant. */}
-                          {withKids && row.price && (
-                            <>
-                              {search.children ? <span className="block text-label text-foreground">Child {row.childPrice ? formatMoney(row.childPrice) : "no price"}</span> : null}
-                              {search.infants ? <span className="block text-label text-foreground">Infant {row.infantPrice ? formatMoney(row.infantPrice) : "no price"}</span> : null}
-                              {row.partyTotal
-                                ? <span className="block text-label font-semibold text-foreground">Total {formatMoney(row.partyTotal)}</span>
-                                : <span className="block max-w-[8rem] text-label text-status-action-text">Only adult fares are available for this flight</span>}
-                            </>
-                          )}
+                          {withKids && row.price && <PartyPrices row={row} search={search} />}
                         </td>
                         <td className="px-2 py-2 text-right align-top">
                           <div className="ml-auto flex w-max items-center gap-1.5">
                             <Button type="button" variant="primary" size="control-sm" disabled={!row.canHold || withKids}
                               title={withKids ? KIDS_HOLD_REASON : row.canHold ? undefined : row.holdUnavailableReason ?? HOLD_OFF_REASON}
                               aria-label={`Hold seats, ${row.airline ?? "group fare"} ${departure(row.departureDate)}`}
-                              aria-describedby={row.canHold && !withKids ? undefined : `hold-off-${row.id}`}
+                              aria-describedby={withKids ? "group-kids-note" : row.canHold ? undefined : `hold-off-${row.id}`}
                               onClick={() => navigate(groupHoldFormPath(row.id, search))}>
                               Hold seats
                             </Button>
                             <FareActions row={row} size="control-sm" phone={contact.phone} quoteOff={withKids ? !row.partyTotal : !row.price}
                               onQuote={() => setQuote({ ticketId: row.id, label: `${row.airline ?? "Group fare"} · ${departure(row.departureDate)}` })} />
                           </div>
-                          {(!row.canHold || withKids) && <span id={`hold-off-${row.id}`} className="mt-1 block max-w-[8.5rem] text-left text-table text-muted-foreground sm:ml-auto">{withKids ? KIDS_HOLD_REASON : row.holdUnavailableReason ?? HOLD_OFF_REASON}</span>}
+                          {!withKids && !row.canHold && <span id={`hold-off-${row.id}`} className="mt-1 block max-w-[8.5rem] text-left text-table text-muted-foreground sm:ml-auto">{row.holdUnavailableReason ?? HOLD_OFF_REASON}</span>}
                         </td>
                       </tr>
                       {/* Supplier access only: the gateway leaves group_source out for everyone else. */}
