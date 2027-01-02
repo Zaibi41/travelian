@@ -157,3 +157,21 @@ for (const width of [1440, 390]) {
     expect(await overflow(page)).toBeLessThanOrEqual(0);
   });
 }
+
+for (const width of [360, 390]) {
+  test(`phone: Travelers shows the number and shares a row with All available sectors at ${width}px`, async ({ page }) => {
+    await open(page, width);
+    const travelers = page.getByRole("button", { name: /^Travelers/ });
+    const sectors = page.getByRole("button", { name: "All available sectors" });
+    const sameRow = async () => expect((await travelers.boundingBox())!.y).toBe((await sectors.boundingBox())!.y);
+    await expect(travelers).toHaveText("1", { useInnerText: true });
+    await sameRow();
+    await travelers.click();
+    for (const name of ["More adults", "More children", "More infants"]) await page.getByRole("button", { name }).click();
+    await page.keyboard.press("Escape");
+    await expect(travelers).toHaveText("4", { useInnerText: true });
+    await expect(travelers).toHaveAccessibleName("Travelers: 2 adults, 1 child, 1 infant");
+    await sameRow();
+    expect(await overflow(page)).toBe(0);
+  });
+}

@@ -173,7 +173,7 @@ export function GroupTicketingSearch() {
             <GroupTravelersPicker value={draft} onChange={party => setDraft({ ...draft, ...party })} />
             <SectorPickerDialog sectors={sectors} status={inventory.error ? "error" : inventory.isPending ? "loading" : "ready"}
               selected={sectorKey(draft)} onPick={pickSector}>
-              <Button type="button" variant="outline" size="control-sm" className="gap-1.5">
+              <Button type="button" variant="outline" size="control-sm" className="gap-1.5 max-sm:flex-1">
                 <Compass className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />All available sectors
               </Button>
             </SectorPickerDialog>
