@@ -39,7 +39,9 @@ export function GroupTravelersPicker({ value, onChange }: { value: Party; onChan
       <PopoverTrigger asChild>
         <Button type="button" variant="outline" size="control-sm" aria-label={`Travelers: ${groupTravelersLabel(value)}`} className="max-w-full gap-1.5">
           <Users className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <span className="truncate">{groupTravelersLabel(value)}</span>
+          {/* Phones: only the number, so the button shares its row with All available sectors. */}
+          <span className="sm:hidden">{total}</span>
+          <span className="truncate max-sm:hidden">{groupTravelersLabel(value)}</span>
           <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         </Button>
       </PopoverTrigger>
