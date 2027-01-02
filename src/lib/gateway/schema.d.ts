@@ -10495,12 +10495,20 @@ export interface components {
         };
         /** BookingFare */
         BookingFare: {
+            /** @description The airline's base fare for every traveler, when the supplier sent it. */
+            base_fare?: components["schemas"]["BookingMoney"] | null;
             billable_price: components["schemas"]["BookingMoney"];
+            /** @description gateway#102: the total when the booking was made. This and the fields below are as recorded then; omitted for older bookings, and each one when not known. */
+            booked_price?: components["schemas"]["BookingMoney"] | null;
             /**
              * Cost Unknown
              * @description True when no real supplier cost exists (none recorded, or an imported booking whose cost was filled in as its total): show cost and profit as n/a. Only with the cost and margin permission.
              */
             cost_unknown?: boolean | null;
+            /** @description What the pricing rules took off the total. */
+            discount?: components["schemas"]["BookingMoney"] | null;
+            /** @description The supplier's fees and surcharge (SooperFare). Cost and margin permission only. */
+            fees?: components["schemas"]["BookingMoney"] | null;
             /** @description Omitted without the cost and margin permission, or when unknown. */
             margin?: components["schemas"]["BookingMoney"] | null;
             /**
@@ -10508,10 +10516,20 @@ export interface components {
              * @description Selling price (and cost, with access) per passenger type. Omitted when no travelers were saved.
              */
             per_passenger?: components["schemas"]["FarePerPassenger"][] | null;
+            /** @description booked_price less searched_price. */
+            price_difference?: components["schemas"]["BookingMoney"] | null;
             /** @description travelian#70: selling + fees charged - supplier actual charge - payment fees - refunds paid. Cost and margin permission only. */
             profit?: components["schemas"]["ProfitView"] | null;
+            /** @description The total at the search prices (flights for adults only). */
+            searched_price?: components["schemas"]["BookingMoney"] | null;
+            /** @description The supplier's service charges (SooperFare). Cost and margin permission only. */
+            service_charge?: components["schemas"]["BookingMoney"] | null;
             /** @description Omitted without the cost and margin permission, or when unknown. */
             supplier_cost?: components["schemas"]["BookingMoney"] | null;
+            /** @description The supplier's taxes (SooperFare). Cost and margin permission only. */
+            taxes?: components["schemas"]["BookingMoney"] | null;
+            /** @description booked_price less base_fare. Sent with base_fare. */
+            taxes_and_fees?: components["schemas"]["BookingMoney"] | null;
         };
         /** BookingFinanceView */
         BookingFinanceView: {
