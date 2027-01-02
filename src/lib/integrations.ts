@@ -40,7 +40,7 @@ export function useSupplierActions() {
 export type TestFlightSwitches = components["schemas"]["TestFlightSwitches"];
 const SWITCHES_KEY = ["integrations", "test-flight"] as const;
 
-/** Where the Travelian Test flight (Rs 20) is shown: the admin panel, agency accounts and the public website. Super Admin only. */
+/** Where the Travelian Test flight is shown: the admin panel, agency accounts and the public website. Super Admin only. */
 export function useTestFlightSwitches() {
   return useQuery({
     queryKey: SWITCHES_KEY,
@@ -58,6 +58,26 @@ export function useChangeTestFlightSwitches() {
       // The row of the provider in the list shows the admin panel switch as its On or Off.
       void queryClient.invalidateQueries({ queryKey: KEY });
     },
+  });
+}
+
+export type GroupTestFares = components["schemas"]["GroupTestFares"];
+const TEST_FARES_KEY = ["integrations", "group-test-fares"] as const;
+
+/** "Show test fares": whether a group supplier's own test listing is shown to everyone. Super Admin only. */
+export function useGroupTestFares() {
+  return useQuery({
+    queryKey: TEST_FARES_KEY,
+    queryFn: ({ signal }) => gatewayGet("/v1/admin/suppliers/group-test-fares", undefined, { signal, unavailableMessage: "The test fare switch can't be reached right now. Try again in a minute." }),
+    retry: 1,
+  });
+}
+
+export function useChangeGroupTestFares() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: GroupTestFares) => gatewayPut("/v1/admin/suppliers/group-test-fares", body, { unavailableMessage: saveMessage }),
+    onSuccess: fares => queryClient.setQueryData(TEST_FARES_KEY, fares),
   });
 }
 

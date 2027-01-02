@@ -21,7 +21,8 @@ async function open(page: Page, tab: string, { width = 1440, status = 200, withT
     row("payfast", "PayFast", "payments", 1), row("alfalah", "Bank Alfalah", "payments", 2, { environment: "test", enabled: false }),
     ...(withTest ? [row("travelian_test", "Travelian Test", "flights", 4, { secret: "none" })] : []),
   ];
-  let switches = { admin_panel: true, agencies: true, website: false };
+  let switches = { admin_panel: true, agencies: true, website: false, price_minor: 2000 };
+  let testFares = { show: false };
   await page.setViewportSize({ width, height: 900 });
   await page.route("**/*", route => {
     const request = route.request();
@@ -34,6 +35,10 @@ async function open(page: Page, tab: string, { width = 1440, status = 200, withT
     if (at === "/v1/admin/suppliers/test-flight") {
       if (request.method() === "PUT") switches = { ...switches, ...body };
       return route.fulfill({ json: switches });
+    }
+    if (at === "/v1/admin/suppliers/group-test-fares") {
+      if (request.method() === "PUT") testFares = body;
+      return route.fulfill({ json: testFares });
     }
     if (at === "/v1/admin/suppliers/order") {
       suppliers = [...body.codes.map((code: string, i: number) => ({ ...suppliers.find(s => s.code === code)!, priority: i + 1 })), ...suppliers.filter(s => s.product !== body.product)];
@@ -155,11 +160,10 @@ for (const width of [1440, 1024, 768, 390]) {
   });
 }
 
-test("Suppliers: the Travelian Test flight card has three switches, the website one asks first, nothing overflows", async ({ page }) => {
+test("Suppliers: the Testing card has the test flight switches and Show test fares, the website one asks first, nothing overflows", async ({ page }) => {
   const sent = await open(page, "suppliers", { withTest: true });
-  const card = page.getByRole("region", { name: "Travelian Test flight" });
+  const card = page.getByRole("region", { name: "Testing" });
   await expect(card).toBeVisible();
-  await expect(card.getByText("Test flight", { exact: true })).toBeVisible(); // the badge has words
   await expect(page.getByRole("switch", { name: "Travelian Test Testing or Live" })).toHaveCount(0); // no status for it any more
   await expect(card.getByRole("switch", { name: "Test flight on Admin panel" })).toBeChecked();
   await expect(card.getByRole("switch", { name: "Test flight on Public website" })).not.toBeChecked();
@@ -170,7 +174,13 @@ test("Suppliers: the Travelian Test flight card has three switches, the website 
   await expect(dialog).toContainText("Real customers will see a Rs 20 test flight");
   await dialog.getByRole("button", { name: "Turn on" }).click();
   await expect(card.getByRole("switch", { name: "Test flight on Public website" })).toBeChecked();
+  const fares = card.getByRole("switch", { name: "Show test fares" });
+  await expect(fares).not.toBeChecked();
+  await fares.click();
+  await expect.poll(() => sent.at(-1)).toEqual({ method: "PUT", path: "/v1/admin/suppliers/group-test-fares", body: { show: true } });
+  await expect(fares).toBeChecked();
   for (const width of [1440, 768, 390]) {
+    await docsShot(page, `integrations-testing-${width}`);
     await page.setViewportSize({ width, height: 900 });
     expect(await overflow(page)).toBe(0);
   }

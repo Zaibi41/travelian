@@ -8,7 +8,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { SearchExpiredDialog } from "@/components/SearchExpiredDialog";
 import { searchDeadline, useDeadlinePassed } from "@/lib/search-expiry";
 import { format, parseISO } from "date-fns";
-import { Compass, FileText, Share2 } from "lucide-react";
+import { ChevronDown, Compass, FileText, Share2 } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { TripTypeControl } from "@/components/TripTypeControl";
 import { SectorPickerDialog } from "@/components/group-ticketing/SectorPickerDialog";
 import { GROUP_TRIP_TABS, type AvailableSector, type GroupTripTab } from "@/lib/group-ticketing";
@@ -68,6 +69,36 @@ function departure(value?: string | null) {
   if (!value) return "—";
   const date = parseISO(value);
   return Number.isFinite(date.getTime()) ? format(date, "d MMM yyyy") : value;
+}
+
+/** A fare's other actions behind one "Actions" button, so Hold seats stays the main one. */
+function FareActions({ row, size, phone, quoteOff, onQuote }: {
+  row: GroupResultRow; size: "control" | "control-sm"; phone: Parameters<typeof groupShareMessage>[1]; quoteOff: boolean; onQuote: () => void;
+}) {
+  const fare = `${row.airline ?? "group fare"} ${departure(row.departureDate)}`;
+  return (
+    // Not modal: the quote dialog opened from the menu then takes focus and clicks normally.
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild>
+        <Button type="button" variant="outline" size={size} className="gap-1.5" aria-label={`Actions for ${fare}`}>
+          Actions<ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-48">
+        <DropdownMenuItem asChild className="min-h-11 gap-2">
+          <a href={whatsappShareUrl(groupShareMessage(row, phone))} target="_blank" rel="noopener noreferrer"
+            aria-label={`Share ${fare} on WhatsApp`} title="Send the fare details and price on WhatsApp">
+            <Share2 className="h-3.5 w-3.5" aria-hidden="true" />Share
+          </a>
+        </DropdownMenuItem>
+        <DropdownMenuItem className="min-h-11 gap-2" disabled={quoteOff} onSelect={onQuote}
+          title={quoteOff ? "Price not available" : "Save this fare as a quotation to share with the customer"}
+          aria-label={`Create quote for ${row.airline ?? "group fare"} ${departure(row.departureDate)}`}>
+          <FileText className="h-3.5 w-3.5" aria-hidden="true" />Create quote
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 }
 
 // Search > Group Ticketing (spec 6; mockup PDF docs/2026-11-14 page 9), on the gateway's real
@@ -278,7 +309,7 @@ export function GroupTicketingSearch() {
                           </>
                         )}
                       </span>
-                      <div className="flex flex-wrap gap-1.5">
+                      <div className="grid grid-cols-2 gap-1.5">
                         <Button type="button" variant="primary" size="control" disabled={holdOff}
                           title={withKids ? KIDS_HOLD_REASON : row.canHold ? undefined : row.holdUnavailableReason ?? HOLD_OFF_REASON}
                           aria-label={`Hold seats, ${row.airline ?? "group fare"} ${departure(row.departureDate)}`}
@@ -286,18 +317,8 @@ export function GroupTicketingSearch() {
                           onClick={() => navigate(groupHoldFormPath(row.id, search))}>
                           Hold seats
                         </Button>
-                        <Button asChild size="control" variant="outline">
-                          <a href={whatsappShareUrl(groupShareMessage(row, contact.phone))} target="_blank" rel="noopener noreferrer"
-                            aria-label={`Share ${row.airline ?? "group fare"} ${departure(row.departureDate)} on WhatsApp`} title="Send the fare details and price on WhatsApp">
-                            <Share2 className="h-3.5 w-3.5" aria-hidden="true" />Share
-                          </a>
-                        </Button>
-                        <Button type="button" variant="outline" size="control" disabled={withKids ? !row.partyTotal : !row.price}
-                          title={(withKids ? row.partyTotal : row.price) ? "Save this fare as a quotation to share with the customer" : "Price not available"}
-                          aria-label={`Create quote for ${row.airline ?? "group fare"} ${departure(row.departureDate)}`}
-                          onClick={() => setQuote({ ticketId: row.id, label: `${row.airline ?? "Group fare"} · ${departure(row.departureDate)}` })}>
-                          <FileText className="h-3.5 w-3.5" aria-hidden="true" />Create quote
-                        </Button>
+                        <FareActions row={row} size="control" phone={contact.phone} quoteOff={withKids ? !row.partyTotal : !row.price}
+                          onQuote={() => setQuote({ ticketId: row.id, label: `${row.airline ?? "Group fare"} · ${departure(row.departureDate)}` })} />
                       </div>
                       {holdOff && <span id={`hold-off-${row.id}`} className="block text-table text-muted-foreground">{withKids ? KIDS_HOLD_REASON : row.holdUnavailableReason ?? HOLD_OFF_REASON}</span>}
                       {/* Supplier access only: the gateway leaves group_source out for everyone else. */}
@@ -376,27 +397,17 @@ export function GroupTicketingSearch() {
                           )}
                         </td>
                         <td className="px-2.5 py-2 text-right align-top">
-                          <div className="flex flex-wrap justify-end gap-1.5 2xl:flex-nowrap">
+                          <div className="ml-auto flex w-max flex-col gap-1.5 2xl:flex-row">
                             <Button type="button" variant="primary" size="control-sm" disabled={!row.canHold || withKids}
                               title={withKids ? KIDS_HOLD_REASON : row.canHold ? undefined : row.holdUnavailableReason ?? HOLD_OFF_REASON}
                               aria-label={`Hold seats, ${row.airline ?? "group fare"} ${departure(row.departureDate)}`}
                               aria-describedby={row.canHold && !withKids ? undefined : `hold-off-${row.id}`}
                               onClick={() => navigate(groupHoldFormPath(row.id, search))}>
                               Hold seats
-                          </Button>
-                            <Button asChild size="control-sm" variant="outline">
-                              <a href={whatsappShareUrl(groupShareMessage(row, contact.phone))} target="_blank" rel="noopener noreferrer"
-                                aria-label={`Share ${row.airline ?? "group fare"} ${departure(row.departureDate)} on WhatsApp`} title="Send the fare details and price on WhatsApp">
-                                <Share2 className="h-3.5 w-3.5" aria-hidden="true" />Share
-                              </a>
                             </Button>
+                            <FareActions row={row} size="control-sm" phone={contact.phone} quoteOff={withKids ? !row.partyTotal : !row.price}
+                              onQuote={() => setQuote({ ticketId: row.id, label: `${row.airline ?? "Group fare"} · ${departure(row.departureDate)}` })} />
                           </div>
-                          <Button type="button" variant="outline" size="control-sm" className="mt-1.5" disabled={withKids ? !row.partyTotal : !row.price}
-                            title={(withKids ? row.partyTotal : row.price) ? "Save this fare as a quotation to share with the customer" : "Price not available"}
-                            aria-label={`Create quote for ${row.airline ?? "group fare"} ${departure(row.departureDate)}`}
-                            onClick={() => setQuote({ ticketId: row.id, label: `${row.airline ?? "Group fare"} · ${departure(row.departureDate)}` })}>
-                            <FileText className="h-3.5 w-3.5" aria-hidden="true" />Create quote
-                          </Button>
                           {(!row.canHold || withKids) && <span id={`hold-off-${row.id}`} className="mt-1 block max-w-[10rem] text-left text-table text-muted-foreground sm:ml-auto">{withKids ? KIDS_HOLD_REASON : row.holdUnavailableReason ?? HOLD_OFF_REASON}</span>}
                         </td>
                       </tr>

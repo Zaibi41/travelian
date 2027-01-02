@@ -126,7 +126,8 @@ describe("Group Ticketing search with any one field, and return tickets", () => 
     expect(row).toHaveTextContent("Return 10+30 kg");
     expect(within(row).getByRole("button", { name: /Hold seats/ })).toBeEnabled();
     // issue 331: Share on WhatsApp beside Hold seats; the message has both flights and no supplier or PNR.
-    const share = within(row).getByRole("link", { name: /Share .* on WhatsApp/ });
+    fireEvent.keyDown(within(row).getByRole("button", { name: /^Actions for/ }), { key: "Enter" });
+    const share = await screen.findByRole("menuitem", { name: /Share .* on WhatsApp/ });
     const text = decodeURIComponent(share.getAttribute("href") ?? "");
     expect(share.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/\?text=/);
     expect(text).toContain("9P700");
@@ -240,7 +241,8 @@ describe("Group Ticketing results: Create quote", () => {
     gateway.search.mockResolvedValue(view({ party_total: { amount_minor: 24_000_000, currency: "PKR" }, child_selling_price: { amount_minor: 6_000_000, currency: "PKR" } }));
     quotes.create.mockResolvedValue({ id: "q1", product: "group", total: { amount_minor: 24_500_000, currency: "PKR" }, valid_until: "2099-01-01T10:00:00Z" });
     renderAt("from=LHE&to=DMM&date=2026-11-20&adults=2&children=1");
-    fireEvent.click(await screen.findByRole("button", { name: /Create quote for Fly Jinnah/ }));
+    fireEvent.keyDown(await screen.findByRole("button", { name: /Actions for Fly Jinnah/ }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: /Create quote for Fly Jinnah/ }));
     fireEvent.change(screen.getByLabelText("Markup (Rs)"), { target: { value: "500" } });
     fireEvent.click(screen.getByRole("button", { name: "Create quote" }));
     expect(await screen.findByText("Quotation created")).toBeInTheDocument();
@@ -252,6 +254,7 @@ describe("Group Ticketing results: Create quote", () => {
   it("is off when the fare has no price", async () => {
     gateway.search.mockResolvedValue(view({ selling_price: undefined }));
     renderAt();
-    expect(await screen.findByRole("button", { name: /Create quote for Fly Jinnah/ })).toBeDisabled();
+    fireEvent.keyDown(await screen.findByRole("button", { name: /Actions for Fly Jinnah/ }), { key: "Enter" });
+    expect(await screen.findByRole("menuitem", { name: /Create quote for Fly Jinnah/ })).toHaveAttribute("aria-disabled", "true");
   });
 });

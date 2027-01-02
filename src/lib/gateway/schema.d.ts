@@ -3739,6 +3739,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/suppliers/group-test-fares": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Group Test Fares
+         * @description The "Show test fares" switch of the group suppliers.
+         */
+        get: operations["get_group_test_fares_v1_admin_suppliers_group_test_fares_get"];
+        /**
+         * Change Group Test Fares
+         * @description Show or hide suppliers' test listings for everyone but Super Admin and Admin. Super Admin only; audited.
+         */
+        put: operations["change_group_test_fares_v1_admin_suppliers_group_test_fares_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/suppliers/hotelbeds/bookings/{reference}/cancel": {
         parameters: {
             query?: never;
@@ -14156,6 +14180,17 @@ export interface components {
              */
             result: "sent" | "unknown" | "not_sent";
         };
+        /**
+         * GroupTestFares
+         * @description Whether suppliers' test listings ("TEST" as the airline name) are shown to everyone. Super Admin only.
+         */
+        GroupTestFares: {
+            /**
+             * Show
+             * @description Off by default: only Super Admin and Admin see test listings.
+             */
+            show: boolean;
+        };
         /** GroupTicketNumber */
         GroupTicketNumber: {
             /**
@@ -20528,6 +20563,11 @@ export interface components {
              * @description Agency accounts that have the Travelian Test provider turned on for them. On by default.
              */
             agencies: boolean;
+            /**
+             * Price Minor
+             * @description The price of a test trip per passenger, in paisa.
+             */
+            price_minor: number;
             /**
              * Website
              * @description The public website, for real customers. Off by default.
@@ -31991,6 +32031,101 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_group_test_fares_v1_admin_suppliers_group_test_fares_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupTestFares"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Super Admin only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not available. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    change_group_test_fares_v1_admin_suppliers_group_test_fares_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupTestFares"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupTestFares"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Super Admin only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
             /** @description Not available. */
             503: {
