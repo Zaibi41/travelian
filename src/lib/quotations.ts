@@ -86,10 +86,12 @@ export type ImageShare = "shared" | "cancelled" | "tap_again" | "downloaded" | "
 
 /** WhatsApp's address without the message: only the image is shared. */
 const withoutText = (url: string) => url.split("?")[0];
+/** On a computer a bare wa.me link stops at WhatsApp's "Open WhatsApp" page, so WhatsApp Web is opened directly (#605). */
+const WHATSAPP_WEB = "https://web.whatsapp.com/";
 
 /** Sends the quotation image on WhatsApp, image only, no text. A wa.me link can't attach a file, so on a phone the share
- *  sheet gets the image (the person picks WhatsApp); on a computer the image goes on the clipboard and WhatsApp opens with an
- *  empty message, to paste it there (downloaded when it can't be copied, and all pages are downloaded when there are several).
+ *  sheet gets the image (the person picks WhatsApp); on a computer the image goes on the clipboard and WhatsApp Web
+ *  opens, to paste it into a chat (downloaded when it can't be copied, and all pages are downloaded when there are several).
  *  The clipboard write starts first, inside the click, while the page is focused; then the tab is opened, still inside the
  *  click, so a pop-up blocker lets it through. "tap_again": the phone no longer counts the click (preparing took too long);
  *  a second tap with the prepared image opens the share sheet. */
@@ -119,7 +121,7 @@ export async function shareImageOnWhatsApp(prepare: () => Promise<PreparedShare>
     }
     const copied = written ? await written : false;
     if (!copied || files.length > 1) for (const file of files) saveFile(file, file.name);
-    const url = withoutText(whatsappUrl);
+    const url = phone ? withoutText(whatsappUrl) : WHATSAPP_WEB;
     if (tab) {
       tab.opener = null;
       tab.location.href = url;
