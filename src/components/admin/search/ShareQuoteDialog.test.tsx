@@ -78,13 +78,13 @@ describe("Share quote (issue 376)", () => {
     expect(share()).toBeDisabled();
   });
 
-  it("on a computer: saves the quotation once, downloads the saved image and opens WhatsApp", async () => {
+  it("on a computer: saves the quotation once, downloads the saved image and opens WhatsApp Web", async () => {
     const tab = { location: { href: "" }, close: vi.fn(), opener: {} };
     vi.stubGlobal("open", vi.fn(() => tab));
     open();
     await screen.findByTitle("The quotation the customer will get");
     fireEvent.click(share());
-    await waitFor(() => expect(tab.location.href).toBe("https://wa.me/"));
+    await waitFor(() => expect(tab.location.href).toBe("https://web.whatsapp.com/"));
     expect(creates()[0][1]).toEqual({ search_id: "search-123", fare_ids: ["f1"], valid_until: PREVIEW.valid_until, expected_total_minor: 9_450_000, markup_percent: 5 });
     expect(saveFile).toHaveBeenCalledWith(expect.any(File), "fare-quotation.png");
     await waitFor(() => expect(image()).toBeEnabled());
@@ -145,11 +145,11 @@ describe("sharing the image on a computer", () => {
   };
   const prepare = (...files: File[]) => async () => ({ files, text: "Fare quotation", whatsappUrl: SHARE.image_whatsapp_url });
 
-  it("copies the image and opens WhatsApp with no text", async () => {
+  it("copies the image and opens WhatsApp Web with no text (issue 605)", async () => {
     const tab = computer(async () => undefined);
     expect(await shareImageOnWhatsApp(prepare(png("a.png")))).toBe("copied");
     expect(navigator.clipboard.write).toHaveBeenCalledTimes(1);
-    expect(tab.location.href).toBe("https://wa.me/");
+    expect(tab.location.href).toBe("https://web.whatsapp.com/");
     expect(saveFile).not.toHaveBeenCalled();
   });
 
@@ -157,7 +157,7 @@ describe("sharing the image on a computer", () => {
     const tab = computer(async () => { throw new Error("blocked"); });
     expect(await shareImageOnWhatsApp(prepare(png("a.png")))).toBe("downloaded");
     expect(saveFile).toHaveBeenCalledTimes(1);
-    expect(tab.location.href).toBe("https://wa.me/");
+    expect(tab.location.href).toBe("https://web.whatsapp.com/");
   });
 
   it("copies page 1 and downloads every page when there are several", async () => {
