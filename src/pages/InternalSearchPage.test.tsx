@@ -18,6 +18,8 @@ vi.mock("@/lib/admin-search/group-ticketing", async importOriginal => ({
 }));
 
 import AdminSearchPage from "./AdminSearchPage";
+
+globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
 // These searches use fixed November 2026 dates; "today" is pinned before them (a date that has passed is dropped).
 vi.mock("@/lib/admin-search/date-display", async (original) => ({ ...(await original<object>()), todayIso: () => "2026-11-01" }));
 
@@ -96,7 +98,9 @@ describe("Search (internal roles)", () => {
     expect(within(second).getByRole("button", { name: /^Hold seats/ })).toHaveAccessibleDescription("Holding isn't available for this provider");
     expect(gateway.search).toHaveBeenCalledWith(expect.objectContaining({ from: "LHE", to: "DMM", date: "2026-11-13", adults: 2 }), expect.anything());
     expect(document.body.textContent).not.toMatch(/Owned|Supplier|dhillu|skypass/i);
-    expect(screen.getAllByRole("button", { name: /^Create quote/ }).length).toBeGreaterThan(0);   // quotations for group fares (owner, 18 Dec)
+    fireEvent.keyDown(within(first).getByRole("button", { name: /^Actions for/ }), { key: "Enter" });   // quotations for group fares (owner, 18 Dec)
+    expect(await screen.findByRole("menuitem", { name: /^Create quote/ })).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
     expect(screen.queryByRole("button", { name: /^(Book|Quote)/ })).not.toBeInTheDocument();   // (the fare notice says "after booking")
     expect(screen.getByRole("button", { name: "All available sectors" })).toBeInTheDocument(); // travelian#553
   });
