@@ -8,7 +8,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { SearchExpiredDialog } from "@/components/SearchExpiredDialog";
 import { searchDeadline, useDeadlinePassed } from "@/lib/search-expiry";
 import { format, parseISO } from "date-fns";
-import { ChevronDown, Compass, FileText, Share2 } from "lucide-react";
+import { Compass, FileText, MoreHorizontal, Share2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { TripTypeControl } from "@/components/TripTypeControl";
 import { SectorPickerDialog } from "@/components/group-ticketing/SectorPickerDialog";
@@ -71,7 +71,7 @@ function departure(value?: string | null) {
   return Number.isFinite(date.getTime()) ? format(date, "d MMM yyyy") : value;
 }
 
-/** A fare's other actions behind one "Actions" button, so Hold seats stays the main one. */
+/** A fare's other actions behind one ⋯ button, so Hold seats stays the main one. */
 function FareActions({ row, size, phone, quoteOff, onQuote }: {
   row: GroupResultRow; size: "control" | "control-sm"; phone: Parameters<typeof groupShareMessage>[1]; quoteOff: boolean; onQuote: () => void;
 }) {
@@ -80,8 +80,8 @@ function FareActions({ row, size, phone, quoteOff, onQuote }: {
     // Not modal: the quote dialog opened from the menu then takes focus and clicks normally.
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
-        <Button type="button" variant="outline" size={size} className="gap-1.5" aria-label={`Actions for ${fare}`}>
-          Actions<ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+        <Button type="button" variant="outline" size={size} className="w-11 shrink-0 px-0" aria-label={`Actions for ${fare}`} title="More actions">
+          <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-48">
@@ -309,7 +309,7 @@ export function GroupTicketingSearch() {
                           </>
                         )}
                       </span>
-                      <div className="grid grid-cols-2 gap-1.5">
+                      <div className="grid grid-cols-[1fr_auto] gap-1.5">
                         <Button type="button" variant="primary" size="control" disabled={holdOff}
                           title={withKids ? KIDS_HOLD_REASON : row.canHold ? undefined : row.holdUnavailableReason ?? HOLD_OFF_REASON}
                           aria-label={`Hold seats, ${row.airline ?? "group fare"} ${departure(row.departureDate)}`}
@@ -329,13 +329,13 @@ export function GroupTicketingSearch() {
               </ul>
             ) : (
             <>
-            {/* From 1024px the table fits the card; only phones and tablets scroll it sideways. */}
-            <div className="relative max-lg:overflow-x-auto">
+            {/* The table wraps to fit the card; where it still can't, only the table scrolls sideways, never the page. */}
+            <div className="relative overflow-x-auto">
               <table className="w-full border-collapse text-table max-lg:min-w-[54rem]">
                 <thead>
                   <tr className="bg-muted text-left">
                     {["Departure", "Airline", "Seats left", "Baggage", "Meal", "Refund", "Price per passenger"].map(column => (
-                      <th key={column} scope="col" className="h-table-header px-2.5 font-semibold text-foreground">{column}</th>
+                      <th key={column} scope="col" className="h-table-header px-2 font-semibold text-foreground">{column}</th>
                     ))}
                     <th scope="col" className="h-table-header px-2.5"><span className="sr-only">Action</span></th>
                   </tr>
@@ -346,45 +346,45 @@ export function GroupTicketingSearch() {
                     return (
                       <Fragment key={row.id}>
                       <tr className={cn("border-border", row.source ? "" : "border-b last:border-b-0")}>
-                        <td className="px-2.5 py-2 align-top">
-                          <span className="block whitespace-nowrap tabular-nums text-foreground">
-                            {departure(row.departureDate)}{times(row.departureTime, row.arrivalTime)}
+                        <td className="px-2 py-2 align-top">
+                          <span className="block tabular-nums text-foreground">
+                            <span className="whitespace-nowrap">{departure(row.departureDate)}</span><span className="whitespace-nowrap max-2xl:block">{times(row.departureTime, row.arrivalTime)}</span>
                           </span>
                           <span className="block text-label text-muted-foreground">{[row.sector ?? "—", back ? row.flightNumber : null].filter(Boolean).join(" · ")}</span>
                           {back && (
                             <span data-return-leg className="mt-1.5 block border-t border-border pt-1.5">
-                              <span className="block whitespace-nowrap tabular-nums text-foreground">
-                                Return {departure(back.departureDate)}{times(back.departureTime, back.arrivalTime)}
+                              <span className="block tabular-nums text-foreground">
+                                <span className="whitespace-nowrap">Return {departure(back.departureDate)}</span><span className="whitespace-nowrap max-2xl:block">{times(back.departureTime, back.arrivalTime)}</span>
                               </span>
                               <span className="block text-label text-muted-foreground">{[back.route ?? "—", back.flightNumber].filter(Boolean).join(" · ")}</span>
                             </span>
                           )}
                         </td>
-                        <td className="max-w-[16rem] px-2.5 py-2 align-top">
+                        <td className="max-w-[16rem] px-2 py-2 align-top">
                           <span className="flex min-w-0 items-center gap-2">
                             <GroupAirlineLogo row={row} />
                             <span className="min-w-0">
-                              <span className="block truncate font-semibold text-foreground" title={row.airline ?? undefined}>{row.airline ?? "—"}</span>
+                              <span className="block max-w-[8rem] break-words font-semibold text-foreground" title={row.airline ?? undefined}>{row.airline ?? "—"}</span>
                               {row.flightNumber && <span className="block truncate text-label text-muted-foreground">{row.flightNumber}{back?.flightNumber ? ` / ${back.flightNumber}` : ""}</span>}
                               {row.testing && <StatusBadge severity="action">Testing</StatusBadge>}
                               {row.test && <StatusBadge severity="action">Test flight</StatusBadge>}
                             </span>
                           </span>
                         </td>
-                        <td className="px-2.5 py-2 align-top tabular-nums text-foreground">{row.seatsLeft ?? "—"}</td>
-                        <td className="max-w-[12rem] px-2.5 py-2 align-top">
+                        <td className="px-2 py-2 align-top tabular-nums text-foreground">{row.seatsLeft ?? "—"}</td>
+                        <td className="max-w-[12rem] px-2 py-2 align-top">
                           {(returnBaggage(row.baggage, back?.baggage) ?? [{ label: "", baggage: row.baggage }]).map(way => (
-                            <span key={way.label} className={cn("block truncate", way.baggage.known ? "text-foreground" : "text-muted-foreground")} title={way.baggage.detail}>
+                            <span key={way.label} className={cn("block break-words", way.baggage.known ? "text-foreground" : "text-muted-foreground")} title={way.baggage.detail}>
                               {way.label && `${way.label} `}{underBaggageLabel(way.baggage.short)}
                             </span>
                           ))}
                         </td>
-                        <td className="whitespace-nowrap px-2.5 py-2 align-top text-foreground">
+                        <td className="whitespace-nowrap px-2 py-2 align-top text-foreground">
                           {row.meal === "Yes" ? "Meal" : "No Meal"}
                         </td>
-                        <td className="whitespace-nowrap px-2.5 py-2 align-top text-foreground">{GROUP_FARE_REFUND}</td>
-                        <td className="whitespace-nowrap px-2.5 py-2 align-top tabular-nums">
-                          {row.price ? <span className="font-semibold text-foreground">{withKids ? "Adult " : ""}{formatMoney(row.price)}</span> : <span className="text-muted-foreground">Price not available</span>}
+                        <td className="whitespace-nowrap px-2 py-2 align-top text-foreground">{GROUP_FARE_REFUND}</td>
+                        <td className="px-2 py-2 align-top tabular-nums">
+                          {row.price ? <span className="whitespace-nowrap font-semibold text-foreground">{withKids ? "Adult " : ""}{formatMoney(row.price)}</span> : <span className="text-muted-foreground">Price not available</span>}
                           {/* gateway issue 105: each searched type at its own price; never an adult price for a child or infant. */}
                           {withKids && row.price && (
                             <>
@@ -392,12 +392,12 @@ export function GroupTicketingSearch() {
                               {search.infants ? <span className="block text-label text-foreground">Infant {row.infantPrice ? formatMoney(row.infantPrice) : "no price"}</span> : null}
                               {row.partyTotal
                                 ? <span className="block text-label font-semibold text-foreground">Total {formatMoney(row.partyTotal)}</span>
-                                : <span className="block max-w-[11rem] whitespace-normal text-label text-status-action-text">Only adult fares are available for this flight</span>}
+                                : <span className="block max-w-[8rem] text-label text-status-action-text">Only adult fares are available for this flight</span>}
                             </>
                           )}
                         </td>
-                        <td className="px-2.5 py-2 text-right align-top">
-                          <div className="ml-auto flex w-max flex-col gap-1.5 2xl:flex-row">
+                        <td className="px-2 py-2 text-right align-top">
+                          <div className="ml-auto flex w-max items-center gap-1.5">
                             <Button type="button" variant="primary" size="control-sm" disabled={!row.canHold || withKids}
                               title={withKids ? KIDS_HOLD_REASON : row.canHold ? undefined : row.holdUnavailableReason ?? HOLD_OFF_REASON}
                               aria-label={`Hold seats, ${row.airline ?? "group fare"} ${departure(row.departureDate)}`}
@@ -408,7 +408,7 @@ export function GroupTicketingSearch() {
                             <FareActions row={row} size="control-sm" phone={contact.phone} quoteOff={withKids ? !row.partyTotal : !row.price}
                               onQuote={() => setQuote({ ticketId: row.id, label: `${row.airline ?? "Group fare"} · ${departure(row.departureDate)}` })} />
                           </div>
-                          {(!row.canHold || withKids) && <span id={`hold-off-${row.id}`} className="mt-1 block max-w-[10rem] text-left text-table text-muted-foreground sm:ml-auto">{withKids ? KIDS_HOLD_REASON : row.holdUnavailableReason ?? HOLD_OFF_REASON}</span>}
+                          {(!row.canHold || withKids) && <span id={`hold-off-${row.id}`} className="mt-1 block max-w-[8.5rem] text-left text-table text-muted-foreground sm:ml-auto">{withKids ? KIDS_HOLD_REASON : row.holdUnavailableReason ?? HOLD_OFF_REASON}</span>}
                         </td>
                       </tr>
                       {/* Supplier access only: the gateway leaves group_source out for everyone else. */}
