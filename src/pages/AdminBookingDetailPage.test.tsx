@@ -163,6 +163,16 @@ describe("Booking detail", () => {
     ]);
   });
 
+  it("Fare: the prices recorded at booking show only when the gateway sends them (gateway#102)", () => {
+    detail.current = ok({ ...ADMIN_VIEW, fare: { billable_price: rs(12_500), searched_price: rs(12_000), booked_price: rs(12_500), price_difference: rs(500),
+      base_fare: rs(10_000), taxes_and_fees: rs(2_500) } });
+    renderAt("/admin/bookings/TRV-1/fare");
+    expect(within(screen.getByRole("region", { name: "Fare" })).getAllByRole("row").map(row => row.textContent)).toEqual([
+      "ItemAmount", "Billable priceRs 12,500", "Searched priceRs 12,000", "Booked priceRs 12,500", "Price differenceRs 500",
+      "Base fareRs 10,000", "Taxes and feesRs 2,500",
+    ]);
+  });
+
   it("Fare: the selling price per passenger type, cost each only with access, and the selling price form before payment", async () => {
     const per = [{ passenger_type: "ADT" as const, count: 2, selling_each: rs(6_000), supplier_cost_each: rs(5_500) },
       { passenger_type: "INF" as const, count: 1, selling_each: rs(500), supplier_cost_each: rs(450) }];

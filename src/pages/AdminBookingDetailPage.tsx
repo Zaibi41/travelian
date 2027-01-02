@@ -206,9 +206,14 @@ function Overview({ booking }: { booking: BookingDetail }) {
   );
 }
 
-// Searched price, booked price, difference, base fare, taxes, fees, service charge and
-// discount are hidden: not recorded yet. Supplier cost and margin arrive only with the
-// cost and margin permission.
+// Searched price, booked price, difference, base fare, taxes and discount are what was recorded when the booking was made
+// (gateway issue 102): a row shows only when the gateway sends it. Supplier taxes, fees, service charge, cost and margin arrive
+// only with the cost and margin permission.
+const RECORDED_ROWS = [
+  ["searched_price", "Searched price"], ["booked_price", "Booked price"], ["price_difference", "Price difference"],
+  ["base_fare", "Base fare"], ["taxes_and_fees", "Taxes and fees"], ["discount", "Discount"],
+  ["taxes", "Supplier taxes"], ["fees", "Supplier fees"], ["service_charge", "Supplier service charge"],
+] as const;
 const TYPE_LABEL = { ADT: "Adult", CHD: "Child", INF: "Infant" } as const;
 
 function Fare({ booking }: { booking: BookingDetail }) {
@@ -216,6 +221,10 @@ function Fare({ booking }: { booking: BookingDetail }) {
   for (const item of booking.fare.per_passenger ?? []) {
     rows.push([`${TYPE_LABEL[item.passenger_type]} × ${item.count}, selling price each`, formatMoney(item.selling_each)]);
     if (item.supplier_cost_each) rows.push([`${TYPE_LABEL[item.passenger_type]}, supplier cost each`, formatMoney(item.supplier_cost_each)]);
+  }
+  for (const [field, label] of RECORDED_ROWS) {
+    const amount = booking.fare[field];
+    if (amount) rows.push([label, formatMoney(amount)]);
   }
   if (booking.fare.supplier_cost) rows.push(["Supplier cost", formatMoney(booking.fare.supplier_cost)]);
   const profit = booking.fare.profit;
