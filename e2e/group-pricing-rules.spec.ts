@@ -117,4 +117,21 @@ for (const width of [390, 768, 1024, 1440]) {
     await expect(page.getByRole("heading", { level: 2, name: "Flight Pricing & Rules" })).toBeVisible();
     await expect(page.getByTestId("flight-rule")).toHaveCount(0);
   });
+
+  test(`${width}px: a rule for all suppliers is chosen, never preselected, and stays off the Flights tab`, async ({ page }) => {
+    const { sent } = await open(page, width);
+    await expect(page.getByRole("combobox", { name: "Supplier" })).toHaveText("Skypass");
+    await page.getByRole("combobox", { name: "Supplier" }).click();
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/group-all-list-${width}.png` });
+    await page.getByRole("option", { name: "All suppliers" }).click();
+    await page.getByLabel("Rs per passenger").fill("-250");
+    await page.getByRole("button", { name: "Save rule" }).click();
+    await expect.poll(() => sent[0]?.body).toMatchObject({ supplier: "all", route: null, amount_minor: -25_000 });
+    await expect(page.getByTestId("group-rule")).toContainText("All suppliers · Route: All routes");
+    expect(await noSideScroll(page)).toBeLessThanOrEqual(0);
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/group-all-saved-${width}.png`, fullPage: true });
+    await page.getByRole("link", { name: "Flights", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 2, name: "Flight Pricing & Rules" })).toBeVisible();
+    await expect(page.getByTestId("flight-rule")).toHaveCount(0);
+  });
 }

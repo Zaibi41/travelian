@@ -55,7 +55,7 @@ export default function FlightPricingPage() {
 
   const suppliers = useMemo(() => suppliersQuery.data?.suppliers ?? [], [suppliersQuery.data]);
   // A group rule for one route is managed on the Group tab: here it would show without its route.
-  const rules = (rulesQuery.data?.rules ?? []).filter(rule => !rule.route);
+  const rules = (rulesQuery.data?.rules ?? []).filter(rule => !rule.route && rule.supplier !== "all");
   const supplierByCode = useMemo(() => new Map(suppliers.map(supplier => [supplier.code, supplier])), [suppliers]);
   const productSuppliers = suppliers.filter(supplier => supplier.product === draft.product);
   const negative = Number(draft.amount) < 0;
