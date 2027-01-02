@@ -19,6 +19,8 @@ import { cn } from "@/lib/utils";
 // stores the rules and works out every price; this page only shows and sends.
 
 interface Draft { channel: RuleChannel; supplier: string; route: string; airline: string; kind: RuleKind; amount: string; active: boolean }
+/** Every group supplier; a supplier's own rule wins over it (the gateway decides). Never preselected. */
+const ALL_SUPPLIERS = { value: "all", label: "All suppliers" };
 const EMPTY: Draft = { channel: "both", supplier: "", route: ANY, airline: ANY, kind: "fixed", amount: "", active: true };
 
 export default function GroupPricingPage() {
@@ -38,7 +40,7 @@ export default function GroupPricingPage() {
   const routes = [...new Set([...(routesQuery.data?.routes ?? []), ...(draft.route === ANY ? [] : [draft.route])])].sort();
   const percent = draft.kind === "percent";
   const saving = create.isPending || update.isPending;
-  const supplierName = (code: string) => suppliers.find(s => s.code === code)?.name ?? code;
+  const supplierName = (code: string) => code === ALL_SUPPLIERS.value ? ALL_SUPPLIERS.label : suppliers.find(s => s.code === code)?.name ?? code;
 
   const change = (patch: Partial<Draft>) => { setDraft(current => ({ ...current, ...patch })); setFormError(null); };
   const cancel = () => { setEditingId(null); setDraft(EMPTY); setFormError(null); };
@@ -101,7 +103,7 @@ export default function GroupPricingPage() {
             options={(["b2c", "b2b", "both"] as const).map(value => ({ value, label: CHANNEL_LABEL[value] }))}
             onChange={value => change({ channel: value as RuleChannel })} />
           <LabeledSelect id="group-rule-supplier" label="Supplier" value={supplier || ANY}
-            options={suppliers.length ? suppliers.map(s => ({ value: s.code, label: s.name })) : [{ value: supplier || ANY, label: "Loading…" }]}
+            options={suppliers.length ? [ALL_SUPPLIERS, ...suppliers.map(s => ({ value: s.code, label: s.name }))] : [{ value: supplier || ANY, label: "Loading…" }]}
             onChange={value => change({ supplier: value })} />
           <LabeledSelect id="group-rule-route" label="Route" value={draft.route}
             options={[{ value: ANY, label: "All routes" }, ...routes.map(route => ({ value: route, label: route }))]}
